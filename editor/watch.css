@@ -1,0 +1,153 @@
+footer:has(> #watch:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+}
+footer:has(> #watch:not([hidden])) > nav {
+  flex-shrink: 0;
+}
+#watch:not([hidden]) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 90px;
+  color: #263d56;
+  font:
+    12px/1.45 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.watch-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #f5f8fc;
+  border-bottom: 1px solid #dce4ee;
+  padding: 4px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  flex: none;
+  white-space: nowrap;
+}
+#watch button {
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-weight: 600;
+}
+.watch-tabs button {
+  flex: none;
+}
+#watch button[aria-pressed="true"],
+#watch button:hover {
+  color: #09695f;
+  background: #d9f3ed;
+}
+#watch-state {
+  margin-inline-end: 6px;
+  font-weight: 650;
+  color: #546a83;
+}
+#watch-state:is([data-state="running"], [data-state="done"]) {
+  color: #087568;
+}
+#watch-state[data-state="paused"] {
+  color: #915010;
+}
+#watch-state[data-state="error"] {
+  color: #a42f45;
+}
+.watch-panel {
+  padding: 0 10px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+#watch-error,
+.watch-note {
+  padding: 6px;
+}
+.watch-note {
+  color: #5a6f89;
+}
+#watch-at,
+#watch-inputs,
+.watch-metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+#watch-at {
+  margin-top: 6px;
+  background: #fffaef;
+  border-inline-start: 3px solid #df9828;
+  border-radius: 4px;
+  padding: 4px 6px;
+  color: #71420d;
+}
+#watch-inputs {
+  flex-basis: 100%;
+  padding: 0 6px 2px;
+}
+#watch-inputs code,
+.watch-value {
+  color: #14375b;
+  font:
+    12px ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+}
+.watch-metrics {
+  padding: 8px 6px 0;
+  color: #4d6481;
+}
+.watch-metrics b {
+  color: #0b6b61;
+  white-space: nowrap;
+}
+#watch table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#watch th,
+#watch td {
+  text-align: start;
+  border-bottom: 1px solid #e9eef4;
+  padding: 2px 6px;
+}
+#watch th {
+  background: #fff;
+  color: #5a6f89;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+}
+#watch td:first-child {
+  padding-inline-start: 0;
+}
+#watch td:last-child,
+#watch th:last-child,
+#watch td[data-ns] {
+  text-align: end;
+  white-space: nowrap;
+}
+#watch tr[aria-current] {
+  background: #fffaef;
+}
+#watch button[data-action="locate"] {
+  text-align: start;
+  color: #235e9c;
+  overflow-wrap: anywhere;
+}
+#watch button[data-action="remove"] {
+  font-size: 16px;
+  color: #61748a;
+  line-height: 1.1;
+}
+#watch button[data-action="remove"]:hover {
+  color: #a42f45;
+  background: #ffebed;
+}

@@ -1,0 +1,24 @@
+section:has(#debugBar:not([hidden])) {
+  grid-template-rows: 52px auto minmax(130px, 1fr) clamp(180px, 28vh, 320px);
+}
+section:has(#debugBar:not([hidden])):has(> #frameBar) {
+  grid-template-rows: 52px auto auto minmax(130px, 1fr) clamp(
+      180px,
+      28vh,
+      320px
+    );
+}
+#report[hidden],
+#watch[hidden] {
+  display: none;
+}
+section > nav:has(#debugToggle) {
+  gap: 4px;
+  padding: 0 9px;
+}
+#debugToggle {
+  white-space: nowrap;
+}
+#where {
+  flex-shrink: 1;
+}

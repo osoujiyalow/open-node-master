@@ -1,0 +1,95 @@
+/* Keep sockets, the selected outline and the existing card dimensions intact. */
+.node.debugExecuted {
+  border-color: #149782;
+  box-shadow:
+    inset 0 -3px #149782,
+    0 4px 9px #1c395510;
+}
+.node.debugCurrent {
+  border-color: #bd7606;
+  background: #fffbeb;
+  box-shadow:
+    0 0 0 4px #ffca57,
+    0 5px 13px #854d0e22;
+}
+.node.debugCurrent.selected {
+  outline-offset: 5px;
+}
+.debugBadges {
+  position: absolute;
+  right: 9px;
+  top: -11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.debugBadges span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 1px 4px #17344c40;
+}
+.breakBadge {
+  background: #c72d48;
+}
+.probeBadge {
+  background: #215abc;
+}
+.probeBadge::before {
+  content: "";
+  border: 2px solid white;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.currentBadge {
+  background: #ffca57;
+}
+.currentBadge::before {
+  content: "";
+  border-left: 7px solid #5f3700;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  margin-left: 2px;
+}
+.node:has(.probePreview) > .value {
+  display: none;
+}
+.probePreview {
+  margin-top: 10px;
+  border-radius: 5px;
+  padding: 6px;
+  font: 600 14px monospace;
+  background: #eaf2ff;
+  color: #144d9e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#wires path.debugEdge {
+  stroke: #078a77;
+  stroke-width: 3.5;
+}
+#menu [data-action="breakpoint"] span::before,
+#menu [data-action="probe"] span::before {
+  content: "";
+  display: inline-block;
+  box-sizing: border-box;
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border: 2px solid var(--badge-color);
+}
+#menu [data-action="breakpoint"] {
+  --badge-color: #c72d48;
+}
+#menu [data-action="probe"] {
+  --badge-color: #215abc;
+}
+#menu [aria-checked="true"] span::before {
+  background: var(--badge-color);
+}

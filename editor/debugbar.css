@@ -1,0 +1,133 @@
+#debugToggle[aria-expanded="true"] {
+  background: #dff6ef;
+  color: #06685e;
+  opacity: 1;
+}
+#debugBar[hidden] {
+  display: none;
+}
+#debugBar {
+  container-type: inline-size;
+  min-width: 0;
+  background: #f5f8fc;
+  border-bottom: 1px solid #d9e2eb;
+  padding: 6px 10px;
+  color: #344c68;
+}
+#debugBar .debug-tools,
+#debugBar .debug-info,
+#debugBar button,
+#debugState {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#debugBar .debug-tools {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+#debugBar button {
+  flex: 1 0 auto;
+  justify-content: center;
+  padding: 5px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+#debugBar button svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#debugBar #debugStop svg {
+  fill: currentColor;
+}
+#debugBar #debugPause svg {
+  stroke-width: 3.2;
+}
+#debugBar #debugStop:enabled {
+  color: #aa3247;
+  border-color: #e7b6bf;
+}
+#debugBar #debugStop:enabled:hover {
+  background: #ffebed;
+}
+#debugBar :is(#debugStart, #debugContinue):enabled {
+  color: white;
+  background: #087e71;
+  border-color: #087e71;
+}
+#debugBar :is(#debugStart, #debugContinue):enabled:hover {
+  background: #086459;
+}
+#debugBar button:disabled {
+  background: transparent;
+}
+#debugBar .debug-info {
+  margin: 4px 3px 0;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 18px;
+}
+#debugState {
+  flex: none;
+  color: #526781;
+}
+#debugState::before {
+  content: "";
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+}
+#debugBar:is([data-state="running"], [data-state="done"]) #debugState {
+  color: #027565;
+}
+#debugBar[data-state="paused"] #debugState {
+  color: #97550b;
+}
+#debugBar[data-state="error"] #debugState {
+  color: #aa3247;
+}
+#debugPath,
+#debugNode {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: ui-monospace, monospace;
+}
+#debugNode {
+  color: #174778;
+  flex: none;
+  max-width: 46%;
+}
+#debugNode:not(:empty)::before {
+  content: "› ";
+}
+#debugBar .debug-short {
+  display: none;
+}
+@container (max-width: 730px) {
+  #debugBar :is(#debugInto, #debugOver, #debugOut) .debug-long {
+    display: none;
+  }
+  #debugBar .debug-short {
+    display: inline;
+  }
+}
+@container (max-width: 560px) {
+  #debugBar .debug-short {
+    display: none;
+  }
+}
+@container (max-width: 480px) {
+  #debugBar button:disabled span {
+    display: none;
+  }
+}

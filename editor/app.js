@@ -97,6 +97,10 @@ function icon(a, k) {
   el(a, "i", items.get(k).icon);
 }
 function fail(msg) {
+  if (dbg.open) {
+    dbg.error = msg;
+    renderWatch();
+  }
   $("report").className = "error";
   $("report").textContent = msg;
   $("status").textContent = "";
@@ -112,6 +116,8 @@ function stop() {
 }
 function execute(run, buffer, fileName, save = false, restored = false) {
   stop();
+  resetDebug();
+  dbg.open = false;
   const input = buffer || new TextEncoder().encode(str(project)).buffer;
   job = new Worker(workerUrl);
   $("run").textContent = "■ " + t("停止", "Stop");
@@ -170,6 +176,7 @@ const workerUrl = URL.createObjectURL(
   new Blob([$("worker").textContent], { type: "text/javascript" }),
 );
 function report() {
+  renderDebug();
   const a = $("report");
   a.replaceChildren();
   a.className = "";
@@ -248,6 +255,7 @@ function change(fn) {
   record(undo, old);
   redo = [];
   dirty = true;
+  resetDebug();
   scheduleRecovery();
   stop();
   result = null;
@@ -260,6 +268,7 @@ function travel(from, to) {
   renderFrame.trail = clone(from.at(-1).trail || []);
   ({ project, name, scope } = from.pop());
   dirty = true;
+  resetDebug();
   scheduleRecovery();
   stop();
   result = null;
@@ -273,6 +282,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  resetDebug(true);
   flushRecovery();
   resetFrames();
   name = n;
@@ -571,6 +581,7 @@ function path(x, y, u, v, cls) {
   );
   p.setAttribute("class", cls);
   $("wires").append(p);
+  return p;
 }
 const pinY = (n, i) => height(n) / 2 + (i - (count(n) - 1) / 2) * 24;
 function lines(m) {
@@ -580,14 +591,17 @@ function lines(m) {
     const { x, y } = m.get(n.id);
     for (const [i, id] of (n.inputs || []).entries()) {
       const p = m.get(id);
-      if (p)
-        path(
+      if (p) {
+        const edge = path(
           p.x + 174,
           p.y + height(byId.get(id)) / 2,
           x,
           y + pinY(n, i),
-          result?.trace ? "flow" : "",
+          !dbg.open && result?.trace ? "flow" : "",
         );
+        edge.dataset.source = id;
+        edge.dataset.target = n.id;
+      }
     }
     for (const id of n.after || []) {
       const p = m.get(id);
@@ -708,6 +722,7 @@ function draw() {
       if (lookup(r)) go(defs().indexOf(lookup(r)) + 1);
     };
   }
+  paintDebug();
 }
 function connect(n, i, id) {
   if (id === n.id)
@@ -763,6 +778,7 @@ window.onpointermove = (e) => {
     b.style.top = q.y + "px";
   }
   lines(next);
+  paintDebug();
 };
 window.onpointerup = () => {
   const m = drag?.next;
@@ -995,6 +1011,14 @@ function inspect() {
         panel,
         "p",
         t(
+          "右クリックで停止点とプローブを設定し、F5 でデバッグを開始します。",
+          "Right-click to set breakpoints and probes, then press F5 to debug.",
+        ),
+      );
+      el(
+        panel,
+        "p",
+        t(
           "操作パネルで定数を変えて実行できます。波形の例は上部から waveform を選びます。",
           "Choose waveform above and open Front panel to adjust inputs and plot the output.",
         ),
@@ -1135,6 +1159,8 @@ function commitPanel() {
 function showDashboard(open) {
   if (composing || open === !$("dashboard").hidden) return;
   if (!open && !commitPanel()) return;
+  if (dbg.worker) return;
+  if (open && dbg.open) debugSetOpen(false);
   $("menu").hidden = true;
   $("dashboard").hidden = !open;
   for (const part of document.querySelectorAll("main > :not(#dashboard)"))

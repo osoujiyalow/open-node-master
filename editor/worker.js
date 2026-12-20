@@ -1,17 +1,143 @@
+// JSPI suspends the active WASM stack inside fd_read. No replay or second
+// evaluation is needed to inspect a value or to resume an invocation.
+function debugTransport(config, memorySize) {
+  const decoder = new TextDecoder();
+  const key = (e) => JSON.stringify([e.graph?.id, e.graph?.version, e.id]);
+  let breaks = new Map(config.breaks);
+  let command = "into",
+    depth = 0,
+    ticket = 0,
+    resolvePause;
+  let pending = "",
+    at,
+    done,
+    lastYield = performance.now();
+  let values = new Map(),
+    reserved = 0;
+  function chunk(bytes) {
+    pending += decoder.decode(bytes, { stream: true });
+    if (!pending.includes("\n")) return;
+    const lines = pending.split("\n");
+    pending = lines.pop();
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const event = JSON.parse(line);
+      if (event.kind === "done") {
+        done = event;
+        continue;
+      }
+      reserved = event.reserved;
+      if (event.kind === "before") at = event;
+      else if (event.kind === "after") {
+        const k = key(event);
+        event.count = (values.get(k)?.count || 0) + 1;
+        values.set(k, event);
+      }
+    }
+  }
+  function send(kind, extra = {}) {
+    postMessage({
+      kind,
+      values: [...values.values()],
+      at,
+      reserved,
+      memory: memorySize(),
+      ...extra,
+    });
+    values.clear();
+  }
+  self.onmessage = ({ data }) => {
+    if (data.breaks) breaks = new Map(data.breaks);
+    if (data.command === "pause" && !resolvePause) command = "into";
+    if (
+      !resolvePause ||
+      data.ticket !== ticket ||
+      !["into", "over", "out", "continue"].includes(data.command)
+    )
+      return;
+    command = data.command;
+    depth = at.depth;
+    const resume = resolvePause;
+    resolvePause = null;
+    resume();
+  };
+  function hit(event) {
+    const condition = breaks.get(key(event));
+    if (condition === undefined) return false;
+    if (condition === null) return true;
+    const { index, operator, value } = condition;
+    const input = event.inputs[index];
+    if (typeof input !== typeof value) return null;
+    switch (operator) {
+      case "==":
+        return input === value;
+      case "!=":
+        return input !== value;
+      case ">=":
+        return input >= value;
+      case "<=":
+        return input <= value;
+      case ">":
+        return input > value;
+      case "<":
+        return input < value;
+      default:
+        return null;
+    }
+  }
+  async function wait() {
+    if (!at) throw Error("Missing debug event");
+    // Yield periodically so Pause and updated breakpoints reach a busy worker.
+    if (performance.now() - lastYield > 32) {
+      send("progress");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      lastYield = performance.now();
+    }
+    const match = hit(at);
+    if (
+      command === "into" ||
+      (command === "over" && at.depth <= depth) ||
+      (command === "out" && at.depth < depth) ||
+      match !== false
+    ) {
+      await new Promise((resolve) => {
+        resolvePause = resolve;
+        send("paused", { ticket: ++ticket, conditionError: match === null });
+      });
+      lastYield = performance.now();
+    }
+  }
+  return {
+    chunk,
+    wait,
+    finish(error) {
+      if (error || !done) send("error", { error: error || "Missing result" });
+      else send("complete", { result: done });
+    },
+  };
+}
 // Minimal WASI preview 1 host. No directories, environment variables or sockets.
-self.onmessage = async ({ data: { input, lang, run, draft } }) => {
+self.onmessage = async ({ data: { input, lang, run, draft, debug } }) => {
   try {
     const encode = (s) => new TextEncoder().encode(s);
     const args = [
       "onm",
       "--lang",
       lang,
-      run ? "editor-run" : draft ? "editor-draft" : "editor-check",
+      debug
+        ? "editor-debug"
+        : run
+          ? "editor-run"
+          : draft
+            ? "editor-draft"
+            : "editor-check",
     ].map((s) => encode(s + "\0"));
-    const bytes = new Uint8Array(input),
+    let bytes = new Uint8Array(input),
       streams = [[], [], []];
     let offset = 0,
       memory;
+    const session =
+      debug && debugTransport(debug, () => memory.buffer.byteLength);
     const view = () => new DataView(memory.buffer);
     const put = (p, v) => view().setUint32(p, v, true);
     const get = (p) => view().getUint32(p, true);
@@ -26,7 +152,8 @@ self.onmessage = async ({ data: { input, lang, run, draft } }) => {
           offset += chunk.length;
           total += chunk.length;
         } else {
-          streams[fd].push(buf.slice());
+          if (session && fd === 1) session.chunk(buf);
+          else streams[fd].push(buf.slice());
           total += buf.length;
         }
       }
@@ -77,17 +204,38 @@ self.onmessage = async ({ data: { input, lang, run, draft } }) => {
         throw { code };
       },
     };
+    if (session) {
+      if (!WebAssembly.Suspending || !WebAssembly.promising) {
+        postMessage({
+          error:
+            lang === "ja"
+              ? "このブラウザーは WebAssembly JSPI に対応していません。"
+              : "WebAssembly JSPI is unavailable in this browser.",
+        });
+        return;
+      }
+      wasi.fd_read = new WebAssembly.Suspending(async (...args) => {
+        if (offset === bytes.length) {
+          await session.wait();
+          bytes = encode("go\n");
+          offset = 0;
+        }
+        return transfer(...args, true);
+      });
+    }
     const { instance } = await WebAssembly.instantiate(
       Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)),
       { wasi_snapshot_preview1: wasi },
     );
     memory = instance.exports.memory;
     try {
-      instance.exports._start();
+      if (session) await WebAssembly.promising(instance.exports._start)();
+      else instance.exports._start();
     } catch (e) {
       if (e.code === undefined) throw e;
     }
     const error = await new Blob(streams[2]).text();
+    if (session) return session.finish(error);
     postMessage(
       error ? { error } : JSON.parse(await new Blob(streams[1]).text()),
     );

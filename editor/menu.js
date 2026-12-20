@@ -10,8 +10,17 @@
   }
 
   function action(id, label, run, shortcut) {
+    const owner = current();
     const b = button(menu, "", () => {
+      if (!b.isConnected || menu.hidden) return;
       close();
+      if (
+        composing ||
+        current() !== owner ||
+        $("caseFrame") ||
+        !$("dashboard").hidden
+      )
+        return;
       run();
     });
     b.dataset.action = id;
@@ -86,6 +95,45 @@
     });
   }
 
+  function debugAction(kind, target, source = null) {
+    const graph = debugGraph(),
+      isBreak = kind === "breakpoint",
+      marks = isBreak ? dbg.breaks : dbg.probes,
+      key = debugKey(graph, target.id),
+      active = marks.has(key);
+    const label = isBreak
+      ? active
+        ? t("ブレークポイントを解除", "Remove breakpoint")
+        : t("ブレークポイントを設定", "Set breakpoint")
+      : active
+        ? t("プローブを解除", "Remove probe")
+        : t("プローブを追加", "Add probe");
+    const suffix = source || selected.size > 1 ? " · " + target.id : "";
+    const b = action(
+      kind,
+      label + suffix,
+      () => {
+        if (
+          node(target.id) !== target ||
+          debugKey(debugGraph(), target.id) !== key
+        )
+          return;
+        if (
+          source &&
+          (node(source.owner.id) !== source.owner ||
+            source.owner.inputs?.[source.index] !== target.id)
+        )
+          return;
+        if ((isBreak ? dbg.breaks : dbg.probes).has(key) !== active) return;
+        debugToggle(kind, graph, target.id);
+      },
+      isBreak ? "F9" : undefined,
+    );
+    b.title = label + " · " + target.id;
+    b.setAttribute("role", "menuitemcheckbox");
+    b.setAttribute("aria-checked", String(active));
+  }
+
   function nodeMenu(n) {
     if (!selected.has(n.id)) select([n.id]);
     if (selected.size === 1) {
@@ -102,6 +150,9 @@
       }
       action("rename", t("ラベルを編集", "Edit label"), rename, "F2");
     }
+    debugAction("breakpoint", n);
+    debugAction("probe", n);
+    divider();
     action(
       "duplicate",
       t("配線ごと複製", "Duplicate with wires"),
@@ -116,6 +167,7 @@
   function outputMenu(n) {
     const consumers = nodes().filter((other) => other.inputs?.includes(n.id));
     const armed = wire === n.id;
+    debugAction("probe", n);
     action(
       "wire",
       armed
@@ -173,11 +225,13 @@
 
   function inputMenu(n, i) {
     const id = n.inputs?.[i];
+    const producer = id && node(id);
+    if (producer) debugAction("probe", producer, { owner: n, index: i });
     if (wire && wire !== n.id && wire !== id)
       action("connect", t("ここに接続", "Connect here"), () =>
         connect(n, i, wire),
       );
-    if (node(id))
+    if (producer)
       action("source", t("接続元を選択", "Select source") + " · " + id, () =>
         select([id]),
       );
@@ -291,9 +345,30 @@
         e.isComposing ||
         e.keyCode === 229 ||
         !$("dashboard").hidden ||
-        e.target.closest("input,textarea,select,dialog,[contenteditable]")
+        e.defaultPrevented ||
+        e.target.closest?.("input,textarea,select,dialog,[contenteditable]") ||
+        document.querySelector("dialog[open]")
       )
         return;
+      if (
+        e.key === "F9" &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.shiftKey
+      ) {
+        const item = menu.hidden
+          ? null
+          : menu.querySelector('[data-action="breakpoint"]');
+        const target = selected.size === 1 && node([...selected][0]);
+        if (item || (menu.hidden && target)) {
+          e.preventDefault();
+          if (e.repeat) return;
+          if (item) item.click();
+          else debugToggle("breakpoint", debugGraph(), target.id);
+        }
+        return;
+      }
       if (!menu.hidden) {
         const buttons = [...menu.querySelectorAll("button:enabled")];
         const index = buttons.indexOf(document.activeElement);

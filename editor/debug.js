@@ -1,0 +1,272 @@
+// Debug data belongs to the open document only. Never persist values in
+// the project, recovery snapshots or libraries.
+const dbg = {
+  open: false,
+  breaks: new Map(),
+  probes: new Map(),
+  state: "idle",
+  values: new Map(),
+  edges: new Set(),
+  at: null,
+  error: "",
+  worker: null,
+};
+function debugGraph() {
+  return scope ? ref(current()) : null;
+}
+function debugKey(graph, id) {
+  return str([graph?.id, graph?.version, id]);
+}
+function debugValue(value) {
+  if (value && Object.hasOwn(value, "preview"))
+    return str(value.preview) + " … (" + value.length + ")";
+  return str(value);
+}
+function debugNode(graph, id) {
+  return (graph ? lookup(graph) : project)?.graph.nodes.find(
+    (n) => n.id === id,
+  );
+}
+function debugLocate(graph, id) {
+  const target = debugNode(graph, id);
+  if (!target || composing) return;
+  treeOpen(graph ? defs().indexOf(lookup(graph)) + 1 : 0, target);
+}
+function debugToggle(kind, graph, id) {
+  if (composing || !debugNode(graph, id)) return;
+  const key = debugKey(graph, id);
+  const map = kind === "probe" ? dbg.probes : dbg.breaks;
+  if (!map.delete(key)) map.set(key, { graph, id });
+  if (kind === "breakpoint") dbg.worker?.postMessage({ breaks: debugBreaks() });
+  $("watch").dataset.tab = kind === "probe" ? "probes" : "breakpoints";
+  const opening = !dbg.open;
+  dbg.open = true;
+  renderDebug();
+  if (opening) fit();
+}
+function renderDebug() {
+  renderDebugBar();
+  $("watch").hidden = !dbg.open;
+  $("report").hidden = dbg.open;
+  $("trace").hidden = dbg.open;
+  $("results").textContent = dbg.open
+    ? t("デバッグ", "Debug")
+    : t("実行結果", "Results");
+  for (const id of ["run", "front", "check", "save", "open", "example"])
+    $(id).disabled = !!dbg.worker;
+  if (dbg.open) renderWatch();
+  paintDebug();
+}
+function releaseDebugger() {
+  clearTimeout(dbg.timer);
+  dbg.worker?.terminate();
+  dbg.worker = null;
+}
+function resetDebug(replace = false) {
+  const stopped = !!dbg.worker;
+  releaseDebugger();
+  if (replace) {
+    dbg.breaks.clear();
+    dbg.probes.clear();
+    dbg.open = false;
+    $("watch").dataset.tab = "probes";
+  }
+  dbg.values.clear();
+  dbg.edges.clear();
+  Object.assign(dbg, {
+    state: stopped && !replace ? "stopped" : "idle",
+    at: null,
+    error: "",
+    ns: null,
+    memory: null,
+    reserved: null,
+    ticket: null,
+  });
+  for (const map of [dbg.breaks, dbg.probes]) {
+    for (const [key, { graph, id }] of map)
+      if (!debugNode(graph, id)) {
+        map.delete(key);
+        dbg.error = t(
+          "削除されたノードの設定を解除しました。",
+          "Removed debug settings for deleted nodes.",
+        );
+      }
+  }
+}
+function debugError(message) {
+  releaseDebugger();
+  dbg.state = "error";
+  dbg.error = message;
+  renderDebug();
+}
+function debugDeadline() {
+  clearTimeout(dbg.timer);
+  // Time spent waiting for the user does not consume a run's time limit.
+  dbg.timer = setTimeout(
+    () => debugError(t("実行時間の上限です", "Run timed out")),
+    15000,
+  );
+}
+function trackInputs(ev) {
+  const n = debugNode(ev.graph, ev.id);
+  for (const source of n?.inputs || [])
+    dbg.edges.add(debugKey(ev.graph, [source, ev.id]));
+}
+function debugMessage(data) {
+  for (const item of data.values || []) {
+    const key = debugKey(item.graph, item.id);
+    item.count += dbg.values.get(key)?.count || 0;
+    dbg.values.set(key, item);
+    trackInputs(item);
+  }
+  if (data.at) trackInputs(data.at);
+  dbg.memory = data.memory;
+  dbg.reserved = data.reserved;
+  dbg.at = data.at;
+  if (data.error) return debugError(data.error);
+  if (data.kind === "progress") {
+    // Avoid rebuilding tables on each loop iteration.
+    if (performance.now() - dbg.lastPaint > 180) {
+      renderDebugBar();
+      paintDebug();
+      renderWatch();
+      dbg.lastPaint = performance.now();
+    }
+    return;
+  }
+  clearTimeout(dbg.timer);
+  if (data.kind === "paused") {
+    dbg.error = data.conditionError
+      ? t(
+          "停止条件の入力が欠落、型違い、または省略されています。",
+          "Condition input is missing, incompatible or truncated.",
+        )
+      : "";
+    dbg.ticket = data.ticket;
+    dbg.state = "paused";
+    const { graph, id } = data.at;
+    if (!composing) {
+      if ($("caseFrame") || debugKey(debugGraph(), id) !== debugKey(graph, id))
+        debugLocate(graph, id);
+      else {
+        const point = positions().get(id);
+        const canvas = $("canvas");
+        if (
+          point &&
+          (point.x * scale + dx < 10 ||
+            (point.x + 174) * scale + dx > canvas.clientWidth - 10 ||
+            point.y * scale + dy < 10 ||
+            (point.y + height(node(id))) * scale + dy >
+              canvas.clientHeight - 35)
+        )
+          debugLocate(graph, id);
+      }
+    }
+  } else if (data.kind === "complete") {
+    releaseDebugger();
+    dbg.state = "done";
+    dbg.at = null;
+    result = data.result;
+    dbg.ns = result.ns;
+    draw();
+    report();
+  }
+  renderDebug();
+}
+function debugCommand(command) {
+  if (composing || !dbg.open) return;
+  if (command === "stop") {
+    releaseDebugger();
+    dbg.state = "stopped";
+    dbg.at = null;
+    renderDebug();
+    return;
+  }
+  if (command === "pause") {
+    if (dbg.state === "running") dbg.worker.postMessage({ command });
+    return;
+  }
+  if (command === "start") {
+    if (job || dbg.worker) return;
+    resetDebug();
+    trace = false;
+    result = null;
+    wire = null;
+    const worker = (dbg.worker = new Worker(workerUrl));
+    worker.onmessage = ({ data }) => {
+      if (worker === dbg.worker) debugMessage(data);
+    };
+    worker.onerror = (e) => {
+      if (worker === dbg.worker) debugError(e.message);
+    };
+    dbg.state = "running";
+    dbg.lastPaint = performance.now();
+    $("watch").dataset.tab = "probes";
+    draw();
+    report();
+    worker.postMessage({
+      debug: { breaks: debugBreaks() },
+      input: new TextEncoder().encode(str(project) + "\n").buffer,
+      lang: t("ja", "en"),
+    });
+  } else {
+    if (
+      dbg.state !== "paused" ||
+      !["into", "over", "out", "continue"].includes(command)
+    )
+      return;
+    dbg.state = "running";
+    dbg.error = "";
+    dbg.worker.postMessage({
+      command,
+      ticket: dbg.ticket,
+      breaks: debugBreaks(),
+    });
+  }
+  debugDeadline();
+  renderDebug();
+}
+
+// A condition is one typed scalar comparison. No scripting or implicit casts.
+function debugCondition(entry) {
+  const current = entry.condition;
+  const answer = prompt(
+    t(
+      '入力番号（0から）と比較式  例  0 >= 3  または  0 == "測定開始"\n空欄で毎回停止',
+      'Zero-based input and comparison, e.g. 0 >= 3 or 0 == "Start"\nLeave empty to stop every time',
+    ),
+    current?.text || "",
+  );
+  if (answer === null) return;
+  try {
+    const text = answer.trim();
+    if (!text) delete entry.condition;
+    else {
+      const match = /^(\d+)\s*(==|!=|<=|>=|<|>)\s*(.+)$/.exec(text);
+      if (!match) throw Error();
+      const index = Number(match[1]),
+        operator = match[2],
+        value = JSON.parse(match[3]);
+      if (
+        index >= 64 ||
+        !["string", "boolean", "number"].includes(typeof value) ||
+        (typeof value === "number"
+          ? !Number.isFinite(value)
+          : !["==", "!="].includes(operator))
+      )
+        throw Error();
+      entry.condition = { text, index, operator, value };
+    }
+    dbg.error = "";
+    dbg.worker?.postMessage({ breaks: debugBreaks() });
+  } catch {
+    dbg.error = t(
+      "入力番号 0～63 と比較演算子、JSON の数値・文字列・真偽値を指定してください。",
+      "Use input 0–63, a comparison and a JSON number, string or boolean.",
+    );
+  }
+  renderWatch();
+}
+function debugBreaks() {
+  return [...dbg.breaks].map(([key, entry]) => [key, entry.condition || null]);
+}
