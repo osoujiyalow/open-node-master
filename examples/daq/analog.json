@@ -1,0 +1,12 @@
+{
+  "device": "mock0",
+  "name": "analog",
+  "channels": [
+    "ai0",
+    "ai1"
+  ],
+  "hz": 1000,
+  "samples": 128,
+  "capacity": 256,
+  "deadline_ms": 200
+}

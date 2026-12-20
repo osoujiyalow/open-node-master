@@ -1,0 +1,13 @@
+{
+  "device": "mock0",
+  "name": "continuous",
+  "channels": [
+    "ai0",
+    "ai1"
+  ],
+  "hz": 1000,
+  "samples": 32,
+  "capacity": 100,
+  "deadline_ms": 100,
+  "continuous": true
+}

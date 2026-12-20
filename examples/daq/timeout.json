@@ -1,0 +1,32 @@
+{
+  "device": "mock0",
+  "name": "timeout",
+  "channels": [
+    "ao0"
+  ],
+  "hz": 100,
+  "samples": 4,
+  "capacity": 256,
+  "deadline_ms": 100,
+  "values": [
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      0
+    ]
+  ],
+  "trigger": "rising",
+  "events": [
+    {
+      "ms": 80,
+      "edge": "rising"
+    }
+  ]
+}

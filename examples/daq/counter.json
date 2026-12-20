@@ -1,0 +1,12 @@
+{
+  "device": "mock0",
+  "name": "counter",
+  "channels": [
+    "ci0"
+  ],
+  "hz": 1000,
+  "samples": 32,
+  "capacity": 256,
+  "deadline_ms": 200,
+  "count_edge": "rising"
+}

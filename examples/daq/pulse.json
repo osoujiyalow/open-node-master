@@ -1,0 +1,15 @@
+{
+  "device": "mock0",
+  "name": "pulse",
+  "channels": [
+    "co0"
+  ],
+  "hz": 1000,
+  "samples": 64,
+  "capacity": 256,
+  "deadline_ms": 200,
+  "pulse": {
+    "period": 8,
+    "high": 3
+  }
+}

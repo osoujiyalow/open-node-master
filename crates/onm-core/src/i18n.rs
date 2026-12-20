@@ -147,6 +147,10 @@ impl Lang {
                 "要求された権限を許可できません。",
                 "Unsupported permission.",
             ),
+            "DAQ" => (
+                "模擬計測の設定または状態が不正です。",
+                "Invalid virtual acquisition configuration or state.",
+            ),
             "ENV_PATH" => ("環境のパスが無効です。", "Invalid environment path."),
             "ENV_VERSION" => (
                 "Python の版が指定範囲外です。",

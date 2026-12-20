@@ -1,0 +1,29 @@
+{
+  "device": "mock0",
+  "name": "digital",
+  "channels": [
+    "di1",
+    "di0",
+    "di2"
+  ],
+  "hz": 1000,
+  "samples": 16,
+  "capacity": 256,
+  "deadline_ms": 200,
+  "trigger": "rising",
+  "events": [
+    {
+      "ms": 5,
+      "edge": "rising"
+    },
+    {
+      "ms": 10,
+      "edge": "rising"
+    },
+    {
+      "ms": 25,
+      "edge": "rising"
+    }
+  ],
+  "repeats": 1
+}

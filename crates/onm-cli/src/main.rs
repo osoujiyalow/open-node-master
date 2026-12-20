@@ -103,7 +103,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 8\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 9\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] daq capabilities | daq simulate FILE | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -136,6 +136,32 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                         "Pass a JSON array. Grant insert or run per call. Use a new output file.",
                 }
             );
+        }
+        (Some("daq"), Some(action), 2) if action == "capabilities" => println!(
+            "{}",
+            serde_json::json!({"device":"mock0","channels":onm_sdk::daq::CHANNELS,"max_rows":onm_sdk::daq::LIMIT,"max_hz":100000,"clock":"virtual","physical":false})
+        ),
+        (Some("daq"), Some(action), 3) if action == "simulate" => {
+            let path = &rest[2];
+            let bytes = if path == "-" {
+                read_limited(std::io::stdin(), path)?
+            } else {
+                read_limited(
+                    File::open(path).map_err(|_| Diagnostic::new("IO", path))?,
+                    path,
+                )?
+            };
+            let raw =
+                onm_core::parse_unique_json(&bytes).map_err(|_| Diagnostic::new("JSON", path))?;
+            let plan = serde_json::from_value(raw).map_err(|_| Diagnostic::new("DAQ", path))?;
+            let record = onm_sdk::daq::Task::new(plan)?.run()?;
+            println!("{}", serde_json::to_string(&record).map_err(|_| arg())?);
+            if !cfg!(target_os = "wasi") && record.status == "timeout" {
+                return Err(Diagnostic::new("TIMEOUT", "daq"));
+            }
+            if !cfg!(target_os = "wasi") && record.status == "overflow" {
+                return Err(Diagnostic::new("LIMIT", "capacity"));
+            }
         }
         (Some("editor-plugin"), Some(action), 2) => plugin::worker(action)?,
         #[cfg(not(target_os = "wasi"))]
