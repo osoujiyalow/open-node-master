@@ -1,0 +1,4 @@
+Phase 0: The Rust workspace uses only the Rust standard library and internal crates.
+No third-party code or visual assets are vendored in this repository.
+Build tooling and runtime dependencies added later must be reviewed, and any
+required notices added here or in ATTRIBUTION.md before distribution.

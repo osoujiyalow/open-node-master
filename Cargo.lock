@@ -1,0 +1,12 @@
+version = 4
+
+[[package]]
+name = "onm-cli"
+version = "0.1.0"
+dependencies = [
+ "onm-core",
+]
+
+[[package]]
+name = "onm-core"
+version = "0.1.0"

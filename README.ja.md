@@ -1,0 +1,30 @@
+# Open Node Master（ONM・仮称）
+
+**開発初期のPhase 0です。現時点ではノード編集や機器制御が可能な完成ソフトではありません。**
+
+LabVIEWユーザーが移行しやすく、ノード・テキストコード・AIを相互に利用できる独立した開発環境を目指す。研究・計測・機器制御にも一般的な開発にも利用できるよう、Rustを中心に設計する。
+
+## 確定した方針
+
+- Rust主体。必要な部分のみ他言語・外部SDKを利用する。
+- Windows、macOS、Linux、iOS/iPadOS、Androidを目標とし、Webも検討する。
+- GUI候補はDioxus。試作で操作性・描画速度・移植性を検証し、必要ならwgpuを検討する。
+- GUI、CLI、MCP Server/Client、実行エンジン、共通IRを分離する。
+- データフロー・自動並列実行・明示的な実行順序を扱う。
+- `.onm`（UTF-8 JSON）、永続ID、JSON Schema、バージョン管理、GUI配置と処理の分離。
+- テキストコードとの相互変換。Rust・Pythonを優先し、C/C++/C#等を段階追加。
+- AIベンダーに依存しないMCP Server/Client。AI必須ではない。機器操作・実行は権限を分離する。
+- GitHub Public、Codespaces、Codex Cloud等のAI、GitHub Actionsによる開発基盤。
+- 本体は MIT OR Apache-2.0。公式配布は無償を方針とし、商用利用・別ブランドでの再配布は各ライセンスの条件に従い許可する。名称とロゴ等は別規定。
+- 独自の実装・UI・設計とする。既存製品のコードや画像を複製しない。
+
+## 開発
+
+```sh
+cargo test --workspace --locked
+cargo run -p onm-cli -- --version
+```
+
+現時点のCLIはプロジェクトのバージョン表示とヘルプのみで、ノードの実行機能は未実装。
+
+[Architecture](docs/architecture.md) / [保存形式](docs/file-format.md) / [言語変換](docs/conversion.md) / [MCP](docs/mcp.md) / [ロードマップ](docs/roadmap.md) / [開発環境](docs/development.md)
