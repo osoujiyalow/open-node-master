@@ -163,6 +163,47 @@ impl DeviceSdk for MockSdk {
     }
 }
 
+/// A host-supplied input driver. The host configures its clock and port.
+/// Implementations must bound blocking operations by the supplied deadline.
+pub trait InputStream: DeviceSdk {
+    fn begin_input(&mut self, deadline: Instant) -> Result<(), Diagnostic>;
+    fn next_input(&mut self, max: usize, deadline: Instant) -> Result<Vec<f64>, Diagnostic>;
+    /// Safe to call after partially failed initialization, including expired grants.
+    fn end_input(&mut self) -> Result<(), Diagnostic>;
+}
+impl<S: InputStream> DeviceAdapter<S> {
+    pub fn capture(
+        &mut self,
+        principal: &str,
+        grant: &DeviceGrant,
+        count: usize,
+        mut consume: impl FnMut(&[f64]) -> Result<(), Diagnostic>,
+    ) -> Result<(), Diagnostic> {
+        if !(1..=crate::daq::LIMIT).contains(&count) {
+            return Err(Diagnostic::new("LIMIT", "capture"));
+        }
+        self.authorize(principal, Some(grant), DeviceAction::Read)?;
+        let outcome = (|| {
+            self.sdk.begin_input(grant.expires_at)?;
+            let mut remaining = count;
+            while remaining > 0 {
+                self.authorize(principal, Some(grant), DeviceAction::Read)?;
+                let max = remaining.min(256);
+                let block = self.sdk.next_input(max, grant.expires_at)?;
+                self.authorize(principal, Some(grant), DeviceAction::Read)?;
+                if block.is_empty() || block.len() > max || block.iter().any(|x| !x.is_finite()) {
+                    return Err(Diagnostic::new("DAQ", "block"));
+                }
+                consume(&block)?;
+                remaining -= block.len();
+            }
+            Ok(())
+        })();
+        let cleanup = self.sdk.end_input();
+        outcome.and(cleanup)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

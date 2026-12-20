@@ -1,6 +1,7 @@
 //! Declarative, versioned graph extensions. Inspection never invokes an engine.
 //! Device access is separate and is not available to pure graph packages.
 #![forbid(unsafe_code)]
+pub mod acquisition;
 pub mod compat;
 pub mod daq;
 pub mod device;

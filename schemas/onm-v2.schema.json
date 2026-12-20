@@ -188,6 +188,15 @@
           "maxProperties": 1,
           "additionalProperties": false,
           "properties": {
+            "acquire": {
+              "type": "object",
+              "required": ["plan", "channel"],
+              "additionalProperties": false,
+              "properties": {
+                "plan": {"type": "object"},
+                "channel": {"type": "integer", "minimum": 0}
+              }
+            },
             "constant": {
               "$ref": "#/$defs/value"
             },

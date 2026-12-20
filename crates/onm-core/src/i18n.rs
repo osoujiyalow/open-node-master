@@ -15,6 +15,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Constant",
         "∅ → T",
     ),
+    ("DAQ-017", "acquire", "模擬収録", "Virtual DAQ", "∅ → Array"),
     ("NUM-002", "add", "加算", "Add", "f64, f64 → f64"),
     ("NUM-003", "subtract", "減算", "Subtract", "f64, f64 → f64"),
     ("NUM-004", "multiply", "乗算", "Multiply", "f64, f64 → f64"),
@@ -328,7 +329,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 23);
+            assert_eq!(lang.search("").len(), 24);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

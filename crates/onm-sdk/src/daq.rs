@@ -262,6 +262,14 @@ impl Task {
         }
     }
     pub fn wait(&mut self) -> Result<&str> {
+        self.advance_to(self.p.deadline_ms)
+    }
+    /// Advance a shared virtual clock, preserving trigger and sample cursors.
+    pub fn advance_to(&mut self, ms: u32) -> Result<&str> {
+        if ms < self.r.elapsed_ms {
+            return Err(bad("clock"));
+        }
+        let until = ms.min(self.p.deadline_ms);
         if self.r.status != "pending" {
             return Err(bad("wait"));
         }
@@ -269,7 +277,7 @@ impl Task {
             return Err(bad("wait"));
         }
         while let Some(e) = self.p.events.get(self.index).cloned() {
-            if e.ms > self.p.deadline_ms {
+            if e.ms > until {
                 break;
             }
             self.index += 1;
@@ -287,9 +295,12 @@ impl Task {
                 self.r.ignored += 1
             }
         }
-        self.advance(self.p.deadline_ms);
+        self.advance(until);
         if matches!(self.r.state, State::Running | State::Armed) {
-            self.r.elapsed_ms = self.p.deadline_ms;
+            self.r.elapsed_ms = until;
+            if until < self.p.deadline_ms {
+                return Ok(&self.r.status);
+            }
             self.r.status = if self.p.continuous && self.r.state == State::Running {
                 "window_end"
             } else {

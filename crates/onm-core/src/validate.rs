@@ -276,6 +276,7 @@ fn output_type(
             [_] => Err(error("HISTORY")),
             _ => Err(error("ARITY")),
         },
+        Op::Acquire { .. } => signature(&[], Type::Array),
         Op::Constant(value) => signature(&[], check_value(value)?),
         Op::Add | Op::Subtract | Op::Multiply | Op::Divide => signature(&[Number, Number], Number),
         Op::Greater => signature(&[Number, Number], Bool),
@@ -344,6 +345,9 @@ fn plan_graph<'a>(
         for &i in &ready {
             let node = &nodes[i];
             let inputs: Vec<_> = node.inputs.iter().map(|id| outputs[id.as_str()]).collect();
+            if matches!(node.op, Op::Acquire { .. }) && (!main || !node.after.is_empty()) {
+                return Err(Diagnostic::new("DAQ", &node.id));
+            }
             if main && matches!(node.op, Op::Param { .. }) {
                 return Err(Diagnostic::new("PARAM", &node.id));
             }

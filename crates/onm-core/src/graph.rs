@@ -26,6 +26,10 @@ pub struct Node {
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Op {
     Constant(Value),
+    Acquire {
+        plan: serde_json::Value,
+        channel: usize,
+    },
     Param {
         index: usize,
         ty: Type,

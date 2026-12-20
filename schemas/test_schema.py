@@ -41,7 +41,11 @@ class SchemaTests(unittest.TestCase):
                 data = read(path)
                 self.validators[data["schema_version"]].validate(data)
                 for version, validator in self.validators.items():
-                    validator.validate({**project(version), **data, "schema_version": version})
+                    converted = {**project(version), **data, "schema_version": version}
+                    if version == 1 and any("acquire" in n["op"] for n in data["graph"]["nodes"]):
+                        self.assertFalse(validator.is_valid(converted))
+                    else:
+                        validator.validate(converted)
 
     def test_version_and_required_sections(self):
         for version, validator in self.validators.items():

@@ -1,10 +1,13 @@
 //! Bilingual command line for inspecting and running pure ONM graphs.
 #![forbid(unsafe_code)]
 mod convert;
+use onm_sdk::acquisition::{Batch, materialize};
 mod debug;
 mod plugin;
 use onm_core::i18n::Lang;
-use onm_core::{Diagnostic, Project, validate_project};
+#[cfg(not(target_os = "wasi"))]
+use onm_core::validate_project;
+use onm_core::{Diagnostic, Project};
 use std::{env, fs::File, io::Read, process::ExitCode};
 
 const LIMIT: usize = 8 * 1024 * 1024;
@@ -103,7 +106,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 9\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] daq capabilities | daq simulate FILE | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 9.5\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] daq capabilities | daq simulate FILE | daq record PROJECT CSV | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -136,6 +139,37 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                         "Pass a JSON array. Grant insert or run per call. Use a new output file.",
                 }
             );
+        }
+        #[cfg(not(target_os = "wasi"))]
+        (Some("daq"), Some(action), 4) if action == "record" => {
+            use std::io::{BufWriter, Write};
+            let p = read_project(&rest[2])?;
+            if Batch::prepare(&p)?.is_empty() {
+                return Err(Diagnostic::new("DAQ", "acquire"));
+            }
+            let io = |_: std::io::Error| Diagnostic::new("IO", &rest[3]);
+            let mut out = BufWriter::new(File::create_new(&rest[3]).map_err(io)?);
+            writeln!(out, "task,channel,index,time_ms,value,unit").map_err(io)?;
+            let q = materialize(&p, |frame| {
+                for (i, row) in frame.rows.iter().enumerate() {
+                    for (ch, v) in frame.channels.iter().zip(row) {
+                        writeln!(
+                            out,
+                            "{},{},{},{},{},{}",
+                            frame.task,
+                            ch,
+                            frame.offset + i,
+                            frame.times_ms[i],
+                            v,
+                            frame.unit
+                        )
+                        .map_err(io)?;
+                    }
+                }
+                out.flush().map_err(io)
+            })?;
+            let r = onm_engine::run_project(&q, jobs)?;
+            println!("{}", serde_json::json!(r.outputs));
         }
         (Some("daq"), Some(action), 2) if action == "capabilities" => println!(
             "{}",
@@ -180,10 +214,11 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
         (Some(command @ ("run" | "check")), Some(path), 2) => {
             let p = read_project(path)?;
             if command == "check" {
-                validate_project(&p)?;
+                Batch::prepare(&p)?;
                 println!("{}", lang.message("VALID"));
             } else {
-                let r = onm_engine::run_project(&p, jobs)?;
+                let q = materialize(&p, |_| Ok(()))?;
+                let r = onm_engine::run_project(&q, jobs)?;
                 if trace {
                     for m in r.trace {
                         eprintln!("[{}] {:?} {} ns", m.level, m.id, m.elapsed.as_nanos());
@@ -261,7 +296,7 @@ fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, 
                 }
             }
         }
-        let issue = validate_project(&project)
+        let issue = Batch::prepare(&project)
             .err()
             .map(|e| format!("[{}] {} {:?}", e.code, lang.message(e.code), e.node));
         let document =
@@ -271,10 +306,16 @@ fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, 
         );
     }
     if command == "editor-check" {
-        validate_project(&project)?;
+        Batch::prepare(&project)?;
         return Ok(json!({"valid":true}));
     }
-    let result = onm_engine::run_project(&project, 1)?;
+    let acquired = materialize(&project, |frame| {
+        if cfg!(target_os = "wasi") {
+            eprintln!("@daq {}", serde_json::json!(frame));
+        }
+        Ok(())
+    })?;
+    let result = onm_engine::run_project(&acquired, 1)?;
     let trace: Vec<_> = result
         .trace
         .iter()

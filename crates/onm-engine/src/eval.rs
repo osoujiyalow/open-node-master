@@ -9,6 +9,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
 
     let error = |code| Diagnostic::new(code, &node.id);
     let arity = match &node.op {
+        Op::Acquire { .. } => return Err(error("DAQ")),
         Op::Constant(_) => 0,
         Op::Length | Op::ByteLength | Op::Case { .. } | Op::Display | Op::Size | Op::Sum => 1,
         Op::Add

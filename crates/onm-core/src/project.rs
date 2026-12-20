@@ -61,6 +61,7 @@ fn operation_shape(op: &Json) -> bool {
     };
     fields.iter().all(|(tag, arg)| match tag.as_str() {
         "constant" => true,
+        "acquire" => arg.is_object() && arg["plan"].is_object(),
         "param" => arg.is_object() && arg["ty"].is_string(),
         "call" | "port" | "case" => arg.is_object(),
         "for_loop" | "while_loop" => arg["body"].is_object(),
@@ -153,6 +154,17 @@ impl Project {
             None if schema_version == 1 => vec![],
             _ => return Err(json_error("/subgraphs")),
         };
+        if schema_version == 1
+            && std::iter::once(&graph)
+                .chain(subgraphs.iter().map(|s| &s.graph))
+                .any(|g| {
+                    g.nodes
+                        .iter()
+                        .any(|n| matches!(n.op, crate::Op::Acquire { .. }))
+                })
+        {
+            return Err(Diagnostic::new("VERSION", "acquire"));
+        }
         let layout = match fields.remove("layout") {
             Some(Json::Object(map)) => map.into_iter().collect(),
             None if schema_version == 1 => BTreeMap::new(),

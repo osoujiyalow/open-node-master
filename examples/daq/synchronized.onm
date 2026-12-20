@@ -1,0 +1,75 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "source0",
+        "op": {
+          "acquire": {
+            "plan": {
+              "device": "mock0",
+              "name": "電圧",
+              "channels": [
+                "ai0"
+              ],
+              "hz": 200,
+              "samples": 400,
+              "capacity": 400,
+              "deadline_ms": 2500
+            },
+            "channel": 0
+          }
+        }
+      },
+      {
+        "id": "wave0",
+        "op": "display",
+        "inputs": [
+          "source0"
+        ]
+      },
+      {
+        "id": "source1",
+        "op": {
+          "acquire": {
+            "plan": {
+              "device": "mock0",
+              "name": "信号",
+              "channels": [
+                "di0"
+              ],
+              "hz": 100,
+              "samples": 200,
+              "capacity": 400,
+              "deadline_ms": 2500
+            },
+            "channel": 0
+          }
+        }
+      },
+      {
+        "id": "wave1",
+        "op": "display",
+        "inputs": [
+          "source1"
+        ]
+      },
+      {
+        "id": "count",
+        "op": "size",
+        "inputs": [
+          "source0"
+        ]
+      },
+      {
+        "id": "samples",
+        "op": "display",
+        "inputs": [
+          "count"
+        ]
+      }
+    ]
+  },
+  "subgraphs": [],
+  "layout": {}
+}
