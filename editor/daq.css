@@ -16,3 +16,7 @@
 #daqDialog .row{flex-wrap:wrap}
 header{overflow-x:auto}
 header button{white-space:nowrap}
+#liveDAQ{position:fixed;bottom:18px;right:24px;width:min(450px,45vw);background:#10263a;color:white;border-radius:12px;box-shadow:0 8px 28px #11293f45;z-index:20;padding:14px}
+#liveDAQ output{margin-right:auto;color:#88e3d5}
+#liveDAQ canvas{width:100%;margin:10px 0 4px}
+#liveLegend{font:12px system-ui;display:flex;flex-wrap:wrap;gap:5px 14px;max-height:90px;overflow:auto;overflow-wrap:anywhere}

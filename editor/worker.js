@@ -141,6 +141,28 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }
     const view = () => new DataView(memory.buffer);
     const put = (p, v) => view().setUint32(p, v, true);
     const get = (p) => view().getUint32(p, true);
+    // Only Rust-generated progress lines are consumed. Preserve diagnostics.
+    const decoder=new TextDecoder();
+    let pending="", firstTick, sleeper;
+    function progress(buf){
+      pending+=decoder.decode(buf,{stream:true});
+      let end;
+      while((end=pending.indexOf("\n"))>=0){
+        const line=pending.slice(0,end);
+        pending=pending.slice(end+1);
+        if(!line.startsWith("@daq ")){streams[2].push(encode(line+"\n"));continue;}
+        const frame=JSON.parse(line.slice(5));
+        firstTick??=performance.now();
+        const delay=firstTick+frame.ms-performance.now();
+        if(delay>0){
+          // A private shared Wasm page allows a worker-only timed sleep.
+          // No cross-origin isolation or UI thread blocking is required.
+          sleeper??=new Int32Array(new WebAssembly.Memory({initial:1,maximum:1,shared:true}).buffer);
+          Atomics.wait(sleeper,0,0,delay);
+        }
+        postMessage({frame});
+      }
+    }
     function transfer(fd, p, len, out, read) {
       if (read ? fd !== 0 : ![1, 2].includes(fd)) return 8;
       let total = 0;
@@ -153,6 +175,7 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }
           total += chunk.length;
         } else {
           if (session && fd === 1) session.chunk(buf);
+          else if(run && fd===2 && !session)progress(buf);
           else streams[fd].push(buf.slice());
           total += buf.length;
         }
@@ -234,6 +257,7 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }
     } catch (e) {
       if (e.code === undefined) throw e;
     }
+    if(pending)streams[2].push(encode(pending));
     const error = await new Blob(streams[2]).text();
     if (session) return session.finish(error);
     postMessage(

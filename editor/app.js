@@ -39,6 +39,7 @@ const items = new Map(
     }),
 );
 const groups = [
+  ["計測", "Acquisition", "#057a89", "acquire", "∿"],
   ["基本", "Basics", "#087f74", "constant display case call", "K ◉ ↳ ƒ"],
   [
     "数値と比較",
@@ -66,6 +67,7 @@ for (const [, , color, keys, icons] of groups)
     );
 const title = (k) =>
   ({
+    acquire: t("模擬収録", "Virtual DAQ"),
     constant: t("定数", "Constant"),
     case: t("ケース", "Case"),
     display: t("表示", "Display"),
@@ -106,7 +108,8 @@ function fail(msg) {
   $("status").textContent = "";
   dashboard();
 }
-function stop() {
+function stop(completed=false) {
+  if (job?.live) finishMonitor(completed);
   if (job) {
     clearTimeout(job.timer);
     job.terminate();
@@ -120,6 +123,9 @@ function execute(run, buffer, fileName, save = false, restored = false) {
   dbg.open = false;
   const input = buffer || new TextEncoder().encode(str(project)).buffer;
   job = new Worker(workerUrl);
+  const activeJob=job;
+  job.live=run && project.graph.nodes.some(n=>op(n)==="acquire");
+  if(job.live) startMonitor();
   $("run").textContent = "■ " + t("停止", "Stop");
   result = null;
   trace = false;
@@ -127,7 +133,9 @@ function execute(run, buffer, fileName, save = false, restored = false) {
   report();
   $("status").textContent = "…";
   job.onmessage = ({ data }) => {
-    stop();
+    if(job!==activeJob)return;
+    if(data.frame){monitorFrame(data.frame);return;}
+    stop(!data.error);
     if (data.error) return fail(data.error);
     if (save) {
       downloadBytes(new TextEncoder().encode(data.document), name + ".onm");
@@ -169,7 +177,7 @@ function execute(run, buffer, fileName, save = false, restored = false) {
   job.timer = setTimeout(() => {
     stop();
     fail(t("時間切れ", "Timeout"));
-  }, 15000);
+  }, job.live ? 90000 : 15000);
   job.postMessage({ lang: t("ja", "en"), run, input, draft: save || !!buffer });
 }
 const workerUrl = URL.createObjectURL(
@@ -282,6 +290,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  $("liveDAQ").hidden=true;
   resetPlugins();
   resetDebug(true);
   flushRecovery();
@@ -396,6 +405,7 @@ function starter(k) {
 }
 function add(k, x, y, definition) {
   if ($("caseFrame") || !items.has(k)) return;
+  if (k === "acquire") return $("daqOpen").click();
   if (k === "param" && !scope)
     return fail(
       t("サブグラフ内で追加してください", "Add a parameter inside a subgraph"),
@@ -466,7 +476,7 @@ function count(n) {
     );
   return Math.max(
     size,
-    ["constant", "param"].includes(k)
+    ["constant", "param", "acquire"].includes(k)
       ? 0
       : [
             "add",
@@ -633,6 +643,10 @@ function brief(value) {
 }
 function describe(n) {
   const k = op(n);
+  if (k === "acquire") {
+    const a=n.op.acquire;
+    return (a?.plan?.channels?.[a.channel]||"?")+" · "+(a?.plan?.hz||"?")+" Hz";
+  }
   if (k === "constant") return brief(n.op.constant);
   if (k === "display" && !scope && result?.outputs)
     return brief(result.outputs[n.id]);
@@ -848,7 +862,7 @@ function extract() {
   const crosses = (n, id) => selected.has(n.id) !== selected.has(id);
   if (
     !inside.length ||
-    inside.some((n) => ["display", "param"].includes(op(n))) ||
+    inside.some((n) => ["display", "param", "acquire"].includes(op(n))) ||
     nodes().some(
       (n) =>
         n.after?.some((x) => crosses(n, x)) ||
@@ -1095,7 +1109,17 @@ function inspect() {
           const a = parse(after.value);
           if (!Array.isArray(a) || a.some((x) => typeof x !== "string"))
             throw Error(t("ID の配列が必要です", "Expected ID array"));
-          n.op = read();
+          const updated=read();
+          if(k==="acquire"){
+            const spec=updated.acquire;
+            if(!Array.isArray(spec.plan?.channels)||!Number.isInteger(spec.channel)||!spec.plan.channels[spec.channel])
+              throw Error(t("端子設定が不正です","Invalid channel"));
+            for(const peer of nodes()){
+              if(peer!==n && peer.op.acquire?.plan?.name===n.op.acquire.plan.name)
+                peer.op.acquire.plan=clone(spec.plan);
+            }
+          }
+          n.op = updated;
           n.label = label.value;
           n.after = a;
         }),

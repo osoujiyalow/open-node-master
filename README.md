@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 9.5 acquisition](docs/phase95.md) · Run synchronized virtual DAQ nodes and export timed CSV samples.
+
 > [Phase 9 virtual DAQ](docs/phase9.md) · Simulate triggered acquisition and insert recorded arrays into Main.
 
 > [Phase 8 SDK](docs/phase8.md) · Package a subgraph, inspect its ports and insert a local copy. Includes Rust and Python examples.

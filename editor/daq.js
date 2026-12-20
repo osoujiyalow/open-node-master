@@ -30,6 +30,7 @@ $("daqOpen").onclick=()=>{
     <canvas id="daqChart" width="1080" height="450"></canvas>
     <output id="daqStatus" role="status"></output><small id="daqHistory"></small>
     <div class="row"><button id="daqSave">${t("収録結果を保存","Save recording")} · JSON</button>
+    <button id="daqLink">${t("収録ノードを配置","Place DAQ nodes")}</button>
     <button id="daqInsert">${t("配列をメインに挿入","Insert arrays into Main")}</button></div>
     </section></div>`;
   const preset=$("daqPreset"),plan=$("daqPlan"),rate=$("daqHz"),ms=$("daqMs"),
@@ -38,7 +39,7 @@ $("daqOpen").onclick=()=>{
   for(const [id,names] of Object.entries(daqPresets)) preset.add(new Option(t(...names),id));
   function clear(){
     revision++;
-    save.disabled=insert.disabled=true;
+    $("daqLink").disabled=save.disabled=insert.disabled=true;
     result=null;
     status.dataset.error="false";
     status.textContent=t("設定を確認して収録してください。","Check settings and run the simulation.");
@@ -73,26 +74,30 @@ $("daqOpen").onclick=()=>{
       $("daqHistory").textContent=data.history.map(s=>t(states[s],s)).join(" → ")+" · "+t("無視した信号 ","Ignored edges ")+data.ignored;
       daqPlot(data);
       result={...data,plan:JSON.parse(input)};
-      save.disabled=false;
+      $("daqLink").disabled=save.disabled=false;
       insert.disabled=!ok||!data.rows.length;
     }catch(e){
       if(request===revision&&session===daqSession){status.dataset.error="true";status.textContent=e.message;}
     }finally{run.disabled=false;}
   };
   save.onclick=()=>downloadBytes(new TextEncoder().encode(JSON.stringify(result)),"mock0-"+result.status+".json");
-  insert.onclick=()=>{
-    if(!result||owner!==project||composing||insert.disabled)return;
+  insert.onclick=()=>place(false);
+  $("daqLink").onclick=()=>place(true);
+  function place(link){
+    if(!result||owner!==project||composing||(!link&&insert.disabled))return;
     if(project.graph.nodes.length+2*result.channels.length>1024){status.textContent=t("ノード数の上限です","Node limit reached");return;}
     change(()=>{
       scope=0; resetFrames();
+      if(link)project.schema_version=2;
       const pos=positions();
       const y=Math.max(0,...[...pos.values()].map(p=>p.y+150));
       selected=new Set();
       result.channels.forEach((channel,i)=>{
         const id=uid("daq"),label=channel+" · "+result.unit+" · "+result.hz+" Hz";
-        nodes().push({id,label,op:{constant:result.rows.map(row=>row[i])},inputs:[]});
+        const source=link?{acquire:{plan:clone(result.plan),channel:i}}:{constant:result.rows.map(row=>row[i])};
+        nodes().push({id,label:link?"":label,op:source,inputs:[]});
         const out=uid("display");
-        nodes().push({id:out,label,op:"display",inputs:[id]});
+        nodes().push({id:out,label:link?"":label,op:"display",inputs:[id]});
         pos.set(id,{x:50,y:y+i*140});pos.set(out,{x:350,y:y+i*140});
         selected.add(id);
       });
@@ -123,4 +128,76 @@ function daqPlot(data){
       if(data.rows.length===1)ctx.fillRect(x-5,y-5,10,10);
     });ctx.stroke();
   });
+}
+
+// Live panel holds only the current run. CSV contains numeric task IDs and
+// fixed channel names, never project-controlled labels or spreadsheet formulas.
+const livePanel=document.createElement("div");
+livePanel.id="liveDAQ";livePanel.hidden=true;
+document.body.appendChild(livePanel);
+let liveSeries,liveCSV,liveDraw;
+function startMonitor(){
+  livePanel.hidden=false;
+  livePanel.innerHTML=`<div class="row"><b>DAQ · mock0</b>
+    <output id="liveStatus" role="status">${t("準備中","Preparing")}</output>
+    <button id="liveSave" disabled>CSV ↓</button><button id="liveClose" disabled>×</button></div>
+    <canvas width="850" height="300" id="livePlot"></canvas><div id="liveLegend"></div>`;
+  liveSeries=new Map();
+  liveCSV=["task,channel,index,time_ms,value,unit\r\n"];
+  $("liveClose").onclick=()=>livePanel.hidden=true;
+  $("liveSave").onclick=()=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob(liveCSV,{type:"text/csv;charset=utf-8"}));
+    a.download="mock0-"+livePanel.dataset.state+".csv";
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  };
+  livePanel.dataset.state="running";
+}
+function monitorFrame(f){
+  const chunk=[];
+  f.channels.forEach((ch,c)=>{
+    if(!liveSeries.has(ch))liveSeries.set(ch,{name:f.name,unit:f.unit,task:f.task,points:[]});
+    const s=liveSeries.get(ch);
+    f.rows.forEach((row,i)=>{
+      const v=row[c],time=f.times_ms[i];
+      s.points.push([time,v]);
+      chunk.push([f.task,ch,f.offset+i,time,v,f.unit].join(",")+"\r\n");
+    });
+  });
+  if(chunk.length){liveCSV.push(chunk.join(""));$("liveSave").disabled=false;}
+  $("liveStatus").textContent=f.ms+" ms";
+  if(!liveDraw)liveDraw=requestAnimationFrame(drawMonitor);
+}
+function drawMonitor(){
+  liveDraw=0;
+  const ctx=$("livePlot").getContext("2d"),legend=$("liveLegend");
+  ctx.clearRect(0,0,850,300);legend.replaceChildren();
+  let end=1;
+  for(const s of liveSeries.values())end=Math.max(end,s.points.at(-1)?.[0]||0);
+  const height=300/liveSeries.size;
+  let i=0;
+  for(const [ch,s] of liveSeries){
+    const color=["#68e5c5","#ffcd79","#8ebcff","#f0a7eb"][i%4];
+    const entry=el(legend,"span",s.task+" · "+s.name+" / "+ch+" · "+s.points.length+" "+t("点","pts")+" · "+s.unit);
+    entry.style.color=color;
+    const values=s.points.map(p=>p[1]);
+    const lo=Math.min(0,...values),hi=Math.max(1,...values);
+    const top=i++*height;
+    ctx.strokeStyle="#38536a";ctx.beginPath();ctx.moveTo(0,top);ctx.lineTo(850,top);ctx.stroke();
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+    let prev;
+    for(const [time,v] of s.points){
+      const x=850*time/end,y=top+5+(height-10)*(hi-v)/(hi-lo);
+      if(prev!==undefined&&s.unit==="bit")ctx.lineTo(x,prev);
+      ctx.lineTo(x,y);prev=y;
+    }
+    ctx.stroke();
+  }
+}
+function finishMonitor(success){
+  if(liveDraw)cancelAnimationFrame(liveDraw);
+  drawMonitor();
+  livePanel.dataset.state=success?"complete":"partial";
+  $("liveStatus").textContent=success?t("完了","Complete"):t("中断・部分記録","Partial recording");
+  $("liveClose").disabled=false;
 }
