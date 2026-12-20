@@ -1,0 +1,452 @@
+//! Measurement exchange. Parsing and conversion never execute a project.
+use onm_core::{Diagnostic, Graph, Node, Op, Project, Value};
+use serde::Serialize;
+use serde_json::{Value as Json, json};
+use std::collections::BTreeMap;
+type Result<T> = std::result::Result<T, Diagnostic>;
+const HEADER: &str = "task,channel,index,time_ms,value,unit";
+const EXTRA: &str = ",dtype,start_utc";
+fn bad(row: usize, key: &str) -> Diagnostic {
+    Diagnostic::new("BRIDGE", &format!("#{row} {key}"))
+}
+fn delimiter(fmt: &str) -> Result<char> {
+    match fmt {
+        "csv" => Ok(','),
+        "tsv" => Ok('\t'),
+        _ => Err(Diagnostic::new("UNSUPPORTED", fmt)),
+    }
+}
+
+// Strict quoted records with escaped quotes and embedded line endings.
+fn records(
+    text: &str,
+    sep: char,
+    mut accept: impl FnMut(usize, &[String]) -> Result<()>,
+) -> Result<()> {
+    let mut chars = text
+        .strip_prefix('\u{feff}')
+        .unwrap_or(text)
+        .chars()
+        .peekable();
+    let mut row = 1;
+    while chars.peek().is_some() {
+        let mut cells = vec![];
+        loop {
+            if cells.len() >= 65 {
+                return Err(bad(row, "columns"));
+            }
+            let mut cell = String::new();
+            if chars.next_if_eq(&'"').is_some() {
+                loop {
+                    match chars.next() {
+                        None => return Err(bad(row, "quote")),
+                        Some('"') if chars.next_if_eq(&'"').is_none() => break,
+                        Some(c) => cell.push(c),
+                    }
+                }
+            } else {
+                while let Some(c) = chars.next_if(|c| *c != sep && *c != '\r' && *c != '\n') {
+                    if c == '"' {
+                        return Err(bad(row, "quote"));
+                    }
+                    cell.push(c)
+                }
+            }
+            cells.push(cell);
+            match chars.next() {
+                Some(c) if c == sep => continue,
+                Some('\r') => {
+                    chars.next_if_eq(&'\n');
+                }
+                None | Some('\n') => {}
+                _ => return Err(bad(row, "quote")),
+            }
+            break;
+        }
+        accept(row, &cells)?;
+        row += 1;
+    }
+    Ok(())
+}
+#[derive(Serialize, serde::Deserialize)]
+struct Series {
+    task: String,
+    channel: String,
+    unit: String,
+    dtype: String,
+    start_utc: String,
+    #[serde(skip)]
+    times: Vec<f64>,
+    #[serde(skip)]
+    values: Vec<f64>,
+}
+impl Series {
+    fn add(&mut self, row: usize, time: f64, v: &str) -> Result<()> {
+        if !time.is_finite() || self.times.last().is_some_and(|last| *last >= time) {
+            return Err(bad(row, "time_ms"));
+        }
+        let v = v.trim();
+        let n = match self.dtype.as_str() {
+            "i16" => v.parse::<i16>().map(f64::from).ok(),
+            "i32" => v.parse::<i32>().map(f64::from).ok(),
+            "u16" => v.parse::<u16>().map(f64::from).ok(),
+            "u32" => v.parse::<u32>().map(f64::from).ok(),
+            "f64" => v.parse::<f64>().ok(),
+            _ => return Err(bad(row, "dtype")),
+        }
+        .filter(|x| x.is_finite())
+        .ok_or_else(|| bad(row, "value"))?;
+        self.times.push(time);
+        self.values.push(n);
+        Ok(())
+    }
+    fn info(&self) -> Json {
+        let mut info = json!(self);
+        let step = self.times.get(1).map(|v| v - self.times[0]).filter(|dt| {
+            dt.is_finite()
+                && self
+                    .times
+                    .windows(2)
+                    .all(|w| ((w[1] - w[0]) - dt).abs() <= dt * 1e-9)
+        });
+        info["count"] = json!(self.values.len());
+        info["first_ms"] = json!(self.times[0]);
+        info["last_ms"] = json!(self.times.last());
+        info["interval_ms"] = json!(step);
+        info
+    }
+}
+fn label(s: &str, row: usize) -> Result<()> {
+    if s.len() > 256
+        || s.chars().any(char::is_control)
+        || s.trim_start().starts_with(['=', '+', '-', '@'])
+    {
+        return Err(bad(row, "label"));
+    }
+    Ok(())
+}
+struct Table(Vec<Series>);
+impl Table {
+    fn read(fmt: &str, bytes: &[u8]) -> Result<Self> {
+        if fmt == "onm" {
+            let p = Project::read(bytes)?;
+            let meta = p
+                .layout
+                .get("bridge")
+                .ok_or_else(|| bad(0, "layout.bridge"))?;
+            let mut data: Vec<Series> =
+                serde_json::from_value(meta["channels"].clone()).map_err(|_| bad(0, "channels"))?;
+            if data.is_empty() || data.len() > 64 {
+                return Err(bad(0, "channels"));
+            }
+            let mut arrays = BTreeMap::new();
+            for n in &p.graph.nodes {
+                if arrays.insert(&n.id, &n.op).is_some() {
+                    return Err(bad(0, "duplicate ID"));
+                }
+            }
+            let values = |id: String| match arrays.get(&id) {
+                Some(Op::Constant(Value::Array(a))) => Ok(a.clone()),
+                _ => Err(bad(0, &id)),
+            };
+            for (i, s) in data.iter_mut().enumerate() {
+                for field in [&s.task, &s.channel, &s.unit, &s.start_utc, &s.dtype] {
+                    label(field, 0)?
+                }
+                if !matches!(s.dtype.as_str(), "i16" | "u16" | "i32" | "u32" | "f64") {
+                    return Err(bad(0, "dtype"));
+                }
+                s.times = values(format!("time{i}"))?;
+                s.values = values(format!("value{i}"))?;
+                if s.times.is_empty() || s.times.len() != s.values.len() {
+                    return Err(bad(0, "length"));
+                }
+            }
+            // Apply identical index, time and type checks to edited graph constants.
+            return Self::read("csv", &Self(data).export("csv")?);
+        }
+        let text = std::str::from_utf8(bytes).map_err(|_| Diagnostic::new("UTF8", "bridge"))?;
+        let mut out: Vec<Series> = vec![];
+        let mut keys = BTreeMap::new();
+        let mut width = 0;
+        let mut long = false;
+        let mut scale = 1.;
+        let mut total = 0;
+        records(text, delimiter(fmt)?, |row, c| {
+            if row == 1 {
+                width = c.len();
+                let h = c.join(",");
+                long =
+                    (width == 6 && h == HEADER) || (width == 8 && h == format!("{HEADER}{EXTRA}"));
+                if long {
+                    return Ok(());
+                }
+                scale = match c[0].as_str() {
+                    "time_ms" => 1.,
+                    "time_s" => 1000.,
+                    _ => return Err(bad(1, "time_ms / time_s")),
+                };
+                if width < 2 {
+                    return Err(bad(1, "columns"));
+                }
+                for field in &c[1..] {
+                    let (ch, u) = field
+                        .strip_suffix(']')
+                        .and_then(|s| s.rsplit_once(" ["))
+                        .unwrap_or((field, ""));
+                    label(ch, row)?;
+                    label(u, row)?;
+                    if ch.trim().is_empty() || out.iter().any(|s| s.channel == ch) {
+                        return Err(bad(row, "channel"));
+                    }
+                    out.push(Series {
+                        task: "0".into(),
+                        channel: ch.into(),
+                        unit: u.into(),
+                        dtype: "f64".into(),
+                        start_utc: String::new(),
+                        times: vec![],
+                        values: vec![],
+                    });
+                }
+                return Ok(());
+            }
+            if c.len() != width {
+                return Err(bad(row, "columns"));
+            }
+            total += if long { 1 } else { width - 1 };
+            if total > 100000 {
+                return Err(Diagnostic::new("LIMIT", "100000"));
+            }
+            let time = |s: &str| s.trim().parse::<f64>().map_err(|_| bad(row, "time"));
+            if long {
+                let (dtype, start) = if width == 8 {
+                    (c[6].as_str(), c[7].as_str())
+                } else {
+                    ("f64", "")
+                };
+                for field in [c[0].as_str(), &c[1], &c[5], start] {
+                    label(field, row)?
+                }
+                if c[0].trim().is_empty() || c[1].trim().is_empty() {
+                    return Err(bad(row, "task/channel"));
+                }
+                let i = *keys
+                    .entry((c[0].clone(), c[1].clone()))
+                    .or_insert(out.len());
+                if i >= 64 {
+                    return Err(bad(row, "channels"));
+                }
+                if i == out.len() {
+                    out.push(Series {
+                        task: c[0].clone(),
+                        channel: c[1].clone(),
+                        unit: c[5].clone(),
+                        dtype: dtype.into(),
+                        start_utc: start.into(),
+                        times: vec![],
+                        values: vec![],
+                    });
+                }
+                let s = &mut out[i];
+                if s.dtype != dtype || s.start_utc != start || s.unit != c[5] {
+                    return Err(bad(row, "metadata"));
+                }
+                if c[2].parse::<usize>().ok() != Some(s.values.len()) {
+                    return Err(bad(row, "index"));
+                }
+                s.add(row, time(&c[3])?, &c[4])?;
+            } else {
+                let t = time(&c[0])? * scale;
+                for (s, v) in out.iter_mut().zip(&c[1..]) {
+                    s.add(row, t, v)?
+                }
+            }
+            Ok(())
+        })?;
+        if total == 0 {
+            return Err(bad(1, "empty"));
+        }
+        Ok(Self(out))
+    }
+    fn report(&self) -> Json {
+        json!({"channels":self.0.iter().map(Series::info).collect::<Vec<_>>()})
+    }
+    fn project(&self) -> Result<Project> {
+        let mut nodes = vec![];
+        for (i, s) in self.0.iter().enumerate() {
+            for (key, unit, values) in [
+                ("time", "ms", &s.times),
+                ("value", s.unit.as_str(), &s.values),
+            ] {
+                let id = format!("{key}{i}");
+                let label = format!("{} · {} [{}]", s.task, s.channel, unit);
+                nodes.push(Node {
+                    id: id.clone(),
+                    label: label.clone(),
+                    op: Op::Constant(Value::Array(values.clone())),
+                    inputs: vec![],
+                    after: vec![],
+                });
+                nodes.push(Node {
+                    id: format!("show_{id}"),
+                    label,
+                    op: Op::Display,
+                    inputs: vec![id],
+                    after: vec![],
+                });
+            }
+        }
+        let mut p = Project {
+            schema_version: 2,
+            graph: Graph { nodes },
+            subgraphs: vec![],
+            layout: Default::default(),
+        };
+        p.layout.insert("bridge".into(), self.report());
+        onm_core::validate_project(&p)?;
+        Ok(p)
+    }
+    fn export(&self, fmt: &str) -> Result<Vec<u8>> {
+        if fmt == "onm" {
+            return crate::encode(&self.project()?);
+        }
+        let sep = delimiter(fmt)?;
+        let quote = |s: &str| {
+            if s.contains([sep, '"']) {
+                format!("\"{}\"", s.replace('"', "\"\""))
+            } else {
+                s.into()
+            }
+        };
+        let extra = self
+            .0
+            .iter()
+            .any(|s| s.dtype != "f64" || !s.start_utc.is_empty());
+        let mut text = format!("{HEADER}{}\r\n", if extra { EXTRA } else { "" })
+            .replace(',', &sep.to_string());
+        for s in &self.0 {
+            let suffix = if extra {
+                format!("{sep}{}{sep}{}", s.dtype, quote(&s.start_utc))
+            } else {
+                String::new()
+            };
+            let (task, ch, u) = (quote(&s.task), quote(&s.channel), quote(&s.unit));
+            for (i, (t, v)) in s.times.iter().zip(&s.values).enumerate() {
+                use std::fmt::Write;
+                write!(
+                    text,
+                    "{task}{sep}{ch}{sep}{i}{sep}{t}{sep}{v}{sep}{u}{suffix}\r\n"
+                )
+                .unwrap();
+                if text.len() > crate::LIMIT {
+                    return Err(Diagnostic::new("LIMIT", "bridge"));
+                }
+            }
+        }
+        Ok(text.into_bytes())
+    }
+}
+pub fn worker(fmt: &str, target: &str) -> Result<()> {
+    let table = Table::read(fmt, &crate::read_limited(std::io::stdin(), "bridge")?)?;
+    let mut report = table.report();
+    if target != "inspect" {
+        report["document"] =
+            Json::String(String::from_utf8(table.export(target)?).map_err(|_| bad(0, "UTF8"))?);
+    }
+    println!("{report}");
+    Ok(())
+}
+#[cfg(not(target_os = "wasi"))]
+pub fn native(args: &[String]) -> Result<()> {
+    let words = args.iter().map(String::as_str).collect::<Vec<_>>();
+    let (fmt, input, output) = match words.as_slice() {
+        ["inspect", fmt, input] => (*fmt, *input, None),
+        ["convert", fmt, input, target, path] => (*fmt, *input, Some((*target, *path))),
+        _ => return Err(Diagnostic::new("ARGUMENT", "bridge")),
+    };
+    let file = std::fs::File::open(input).map_err(|_| Diagnostic::new("IO", input))?;
+    let table = Table::read(fmt, &crate::read_limited(file, input)?)?;
+    if let Some((target, path)) = output {
+        crate::write_new(path, &table.export(target)?)?;
+    }
+    println!("{}", table.report());
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn quoted_records() {
+        let mut rows = vec![];
+        records("a,\"b,c\"\r\n\"h\ni\",\"x\"\"y\"", ',', |_, c| {
+            rows.push(c.to_vec());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(rows, [["a", "b,c"], ["h\ni", "x\"y"]]);
+    }
+    #[test]
+    fn invalid_inputs() {
+        for raw in [
+            "",
+            "time_ms,x\n2,NaN",
+            "time_ms,x\n1,2\n1,3",
+            "time_ms,x\n1",
+            "time_ms,x\n1,\"2",
+            "time_ms,x,x\n1,2,3",
+            "time_s,=CMD\n0,3",
+            "task,channel,index,time_ms,value,unit\n0,x,1,3,4,V",
+        ] {
+            assert!(Table::read("csv", raw.as_bytes()).is_err(), "{raw}");
+        }
+        assert!(Table::read("csv", &[0xff]).is_err());
+    }
+    #[test]
+    fn synchronized() {
+        let t = Table::read(
+            "csv",
+            include_bytes!("../../../examples/bridge/synchronized.csv"),
+        )
+        .unwrap();
+        assert_eq!(t.0[0].times.len(), 400);
+        assert_eq!(t.0[1].times.len(), 200);
+        let p = t.project().unwrap();
+        let r = onm_engine::run_project(&p, 1).unwrap();
+        assert_eq!(
+            r.outputs["show_value0"],
+            Value::Array(t.0[0].values.clone())
+        );
+        for fmt in ["csv", "tsv", "onm"] {
+            let u = Table::read(fmt, &t.export(fmt).unwrap()).unwrap();
+            assert_eq!(t.report(), u.report());
+            for (a, b) in t.0.iter().zip(u.0) {
+                assert_eq!(a.values, b.values);
+                assert_eq!(a.times, b.times);
+            }
+        }
+    }
+    #[test]
+    fn typed_roundtrip() {
+        let bytes = include_bytes!("../../../examples/bridge/typed.csv");
+        let t = Table::read("csv", bytes).unwrap();
+        let u = Table::read("onm", &t.export("onm").unwrap()).unwrap();
+        assert_eq!(t.export("csv").unwrap(), u.export("csv").unwrap());
+        assert!(
+            Table::read(
+                "csv",
+                String::from_utf8_lossy(bytes)
+                    .replace(",1,mV", ",32768,mV")
+                    .as_bytes()
+            )
+            .is_err()
+        );
+    }
+    #[test]
+    fn wide_bom() {
+        let t = Table::read("tsv", "\u{feff}time_s\t電圧 [mV]\n0\t1\n0.5\t2".as_bytes()).unwrap();
+        assert_eq!(t.0[0].times, [0., 500.]);
+        assert_eq!(t.0[0].unit, "mV");
+    }
+}

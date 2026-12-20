@@ -1,0 +1,3 @@
+task,channel,index,time_ms,value,unit,dtype,start_utc
+実験A,電圧 V,0,0,1,mV,i16,2026-01-02T03:04:05.000000Z
+実験A,電圧 V,1,500,2,mV,i16,2026-01-02T03:04:05.000000Z

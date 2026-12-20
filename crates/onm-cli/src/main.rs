@@ -1,5 +1,6 @@
 //! Bilingual command line for inspecting and running pure ONM graphs.
 #![forbid(unsafe_code)]
+mod bridge;
 mod convert;
 use onm_sdk::acquisition::{Batch, materialize};
 mod debug;
@@ -106,7 +107,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 9.5\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] daq capabilities | daq simulate FILE | daq record PROJECT CSV | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 10\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | daq capabilities | daq simulate FILE | daq record PROJECT CSV | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -197,6 +198,9 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                 return Err(Diagnostic::new("LIMIT", "capacity"));
             }
         }
+        (Some("editor-bridge"), Some(fmt), 3) => bridge::worker(fmt, &rest[2])?,
+        #[cfg(not(target_os = "wasi"))]
+        (Some("bridge"), _, _) => bridge::native(&rest[1..])?,
         (Some("editor-plugin"), Some(action), 2) => plugin::worker(action)?,
         #[cfg(not(target_os = "wasi"))]
         (Some("plugin"), _, _) => println!("{}", plugin::execute(&rest[1..])?),

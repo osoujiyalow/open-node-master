@@ -148,6 +148,10 @@ impl Lang {
                 "要求された権限を許可できません。",
                 "Unsupported permission.",
             ),
+            "BRIDGE" => (
+                "計測データのレコードと項目を確認してください。",
+                "Check the measurement record and field.",
+            ),
             "DAQ" => (
                 "模擬計測の設定または状態が不正です。",
                 "Invalid virtual acquisition configuration or state.",
