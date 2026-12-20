@@ -1,0 +1,38 @@
+"""Bundle the locked Rust engine, examples, palette and UI into an offline file."""
+import base64
+import html
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(__file__).resolve().parents[1]
+ui = root / "editor"
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase3.html"
+
+
+def read(p):
+    return p.read_text(encoding="utf-8")
+
+
+def cargo(*args):
+    return subprocess.check_output(["cargo", *args], cwd=root).decode()
+
+
+def data(value):
+    return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
+
+
+cargo("build", "--locked", "--release", "--target", "wasm32-wasip1", "-p", "onm-cli")
+wasm = (root / "target/wasm32-wasip1/release/onm-cli.wasm").read_bytes()
+catalog = cargo("run", "--locked", "-q", "-p", "onm-cli", "--", "search", "")
+examples = {p.stem: json.loads(read(p)) for p in sorted((root / "examples").rglob("*.onm"))}
+licenses = ["LICENSE-MIT", "LICENSE-APACHE", "LICENSE-BRAND", "THIRD-PARTY-LICENSES.txt"]
+page = (read(ui / "index.html")
+        .replace("/*CSS*/", read(ui / "style.css"))
+        .replace("/*WORKER*/", "const WASM='" + base64.b64encode(wasm).decode() + "';\n" + read(ui / "worker.js"))
+        .replace("/*APP*/", read(ui / "app.js"))
+        .replace("/*DATA*/", f"const examples={data(examples)}, catalog={data(catalog)};")
+        .replace("<!--LICENSES-->", html.escape("\n".join(read(root / p) for p in licenses))))
+output.write_text(page, encoding="utf-8")
+print(output)

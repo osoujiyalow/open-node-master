@@ -1,6 +1,6 @@
 # Open Node Master (ONM)
 
-> Early-stage project / 開発初期段階 — Phase 2.5 implements a Rust dataflow engine and bilingual CLI. GUI integration is pending.
+> [Phase 3 offline node editor](docs/phase3.md) · Bilingual editing, subgraphs and Rust execution in a browser. No hardware access.
 
 ONM is an independent, open-source, Rust-first visual programming environment for research, measurement, automation and general-purpose development. It aims to connect node graphs, text-based code and AI-assisted programming.
 

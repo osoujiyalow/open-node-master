@@ -93,13 +93,13 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
                 );
             }
         }
-        (Some(command @ ("editor-check" | "editor-run")), None, 1) => {
+        (Some(command @ ("editor-check" | "editor-run" | "editor-draft")), None, 1) => {
             let mut bytes = Vec::new();
             std::io::stdin()
                 .take(8 * 1024 * 1024 + 1)
                 .read_to_end(&mut bytes)
                 .map_err(|_| Diagnostic::new("IO", ""))?;
-            println!("{}", editor(&bytes, command == "editor-run")?);
+            println!("{}", editor(&bytes, command, *lang)?);
         }
         _ => return Err(arg()),
     }
@@ -117,13 +117,47 @@ fn main() -> ExitCode {
 }
 
 // Browser transport. Validate the original bytes before JavaScript parses any keys.
-fn editor(bytes: &[u8], run: bool) -> Result<serde_json::Value, Diagnostic> {
+fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, Diagnostic> {
     use serde_json::json;
     if bytes.len() > 8 * 1024 * 1024 {
         return Err(Diagnostic::new("LIMIT", ""));
     }
     let project = Project::read(bytes)?;
-    if !run {
+    if command == "editor-draft" {
+        // Incomplete wiring may be saved. Ambiguous identities cannot be edited safely.
+        if project.subgraphs.len() > 256 {
+            return Err(Diagnostic::new("LIMIT", ""));
+        }
+        let mut keys = std::collections::BTreeSet::new();
+        for d in &project.subgraphs {
+            if !keys.insert(d.key()) {
+                return Err(Diagnostic::new("DUPLICATE_GRAPH", &d.id));
+            }
+        }
+        for graph in
+            std::iter::once(&project.graph).chain(project.subgraphs.iter().map(|d| &d.graph))
+        {
+            let links: usize = graph
+                .nodes
+                .iter()
+                .map(|n| n.inputs.len() + n.after.len())
+                .sum();
+            if graph.nodes.len() > 1024 || links > 4096 {
+                return Err(Diagnostic::new("LIMIT", ""));
+            }
+            let mut ids = std::collections::BTreeSet::new();
+            for n in &graph.nodes {
+                if n.id.is_empty() || !ids.insert(&n.id) {
+                    return Err(Diagnostic::new("DUPLICATE_ID", &n.id));
+                }
+            }
+        }
+        let issue = validate_project(&project)
+            .err()
+            .map(|e| format!("[{}] {} {:?}", e.code, lang.message(e.code), e.node));
+        return Ok(json!({"issue":issue}));
+    }
+    if command == "editor-check" {
         validate_project(&project)?;
         return Ok(json!({"valid":true}));
     }
@@ -140,11 +174,30 @@ fn editor(bytes: &[u8], run: bool) -> Result<serde_json::Value, Diagnostic> {
 fn editor_check_has_no_execution_or_trace() {
     let input = include_bytes!("../../../examples/bilingual.onm");
     assert_eq!(
-        editor(input, false).unwrap(),
+        editor(input, "editor-check", Lang::Ja).unwrap(),
         serde_json::json!({"valid":true})
     );
-    let result = editor(input, true).unwrap();
+    let result = editor(input, "editor-run", Lang::Ja).unwrap();
     assert_eq!(result["outputs"]["show_value"], 42.0);
     assert_eq!(result["trace"].as_array().unwrap().len(), 11);
-    assert_eq!(editor(&[255], false).unwrap_err().code, "UTF8");
+    assert_eq!(
+        editor(&[255], "editor-check", Lang::Ja).unwrap_err().code,
+        "UTF8"
+    );
+}
+
+#[test]
+fn editor_draft_keeps_incomplete_wiring_but_refuses_ambiguous_ids() {
+    let draft = br#"{"schema_version":1,"graph":{"nodes":[{"id":"x","op":"add"}]}}"#;
+    let warning = editor(draft, "editor-draft", Lang::En).unwrap();
+    assert!(warning["issue"].is_string());
+    assert!(editor(draft, "editor-run", Lang::En).is_err());
+    let duplicate =
+        br#"{"schema_version":1,"graph":{"nodes":[{"id":"x","op":"add"},{"id":"x","op":"sum"}]}}"#;
+    assert_eq!(
+        editor(duplicate, "editor-draft", Lang::Ja)
+            .unwrap_err()
+            .code,
+        "DUPLICATE_ID"
+    );
 }
