@@ -11,11 +11,12 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
     (
         "NUM-001",
         "constant",
-        "定数（数値定数・真偽値・文字列）",
+        "定数（数値定数・真偽値・文字列・配列）",
         "Constant",
         "∅ → T",
     ),
     ("NUM-002", "add", "加算", "Add", "f64, f64 → f64"),
+    ("NUM-003", "subtract", "減算", "Subtract", "f64, f64 → f64"),
     ("NUM-004", "multiply", "乗算", "Multiply", "f64, f64 → f64"),
     ("NUM-005", "divide", "除算", "Divide", "f64, f64 → f64"),
     (
@@ -46,6 +47,78 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Byte length (UTF-8)",
         "String → f64",
     ),
+    (
+        "ARR-004",
+        "array",
+        "配列構築",
+        "Build array",
+        "f64… → [f64]",
+    ),
+    (
+        "ARR-002",
+        "size",
+        "配列サイズ取得",
+        "Array size",
+        "[f64] → f64",
+    ),
+    (
+        "ARR-003",
+        "index",
+        "配列要素取得（添字）",
+        "Index array",
+        "[f64], f64 → f64",
+    ),
+    (
+        "ARR-007",
+        "append",
+        "配列への挿入（末尾追加）",
+        "Append to array",
+        "[f64], f64 → [f64]",
+    ),
+    (
+        "NUM-002",
+        "sum",
+        "配列の合計（総和）",
+        "Array sum",
+        "[f64] → f64",
+    ),
+    (
+        "SUB-002",
+        "param",
+        "入出力宣言（引数）",
+        "Subgraph parameter",
+        "∅ → T",
+    ),
+    ("SUB-002", "port", "追加出力端子", "Output port", "Call → T"),
+    (
+        "SUB-001",
+        "call",
+        "サブグラフ定義の呼出",
+        "Call subgraph",
+        "T… → U",
+    ),
+    (
+        "CTL-001",
+        "for_loop",
+        "回数指定ループ",
+        "For loop",
+        "f64, S, T… → S",
+    ),
+    (
+        "CTL-002",
+        "while_loop",
+        "条件ループ",
+        "While loop",
+        "S, T… → S",
+    ),
+    ("CTL-005", "sequence", "順次領域", "Sequence", "T → U"),
+    (
+        "CTL-009",
+        "history",
+        "結果自動収集（反復履歴）",
+        "Iteration history",
+        "for_loop<f64> → [f64]",
+    ),
     ("CTL-003", "case", "条件分岐", "Case", "String → T"),
     (
         "DBG-009",
@@ -74,6 +147,47 @@ impl Lang {
             "TYPE" => ("データ型が一致しません。", "Data type mismatch."),
             "NON_FINITE" => ("数値が有限ではありません。", "Non-finite number."),
             "DIV_ZERO" => ("ゼロで除算できません。", "Division by zero."),
+            "INDEX" => (
+                "配列の添字には範囲内の整数を指定してください。",
+                "Use an integer index within the array bounds.",
+            ),
+            "COUNT" => ("反復回数の指定が無効です。", "Invalid iteration count."),
+            "ITERATION_LIMIT" => (
+                "終了条件が成立する前に反復上限に達しました。",
+                "Iteration limit reached before the stop condition was met.",
+            ),
+            "UNKNOWN_GRAPH" => (
+                "指定したIDと版のサブグラフがありません。",
+                "Subgraph ID or version not found.",
+            ),
+            "DUPLICATE_GRAPH" => (
+                "サブグラフのIDと版の組が重複しています。",
+                "Duplicate subgraph ID and version.",
+            ),
+            "RECURSION" => (
+                "サブグラフの再帰呼出には対応していません。",
+                "Recursive subgraph calls are unsupported.",
+            ),
+            "PARAM" => (
+                "サブグラフの引数宣言が無効です。",
+                "Invalid subgraph parameter declaration.",
+            ),
+            "OUTPUT" => (
+                "サブグラフの出力ノードが無効です。",
+                "Invalid subgraph output node.",
+            ),
+            "STOP" => (
+                "終了条件には真偽値を返すノードを指定してください。",
+                "The stop condition requires a Boolean node.",
+            ),
+            "HISTORY" => (
+                "履歴には数値状態の回数指定ループを直接接続してください。",
+                "Connect history directly to a for loop with numeric state.",
+            ),
+            "DEPTH" => (
+                "サブグラフの呼出の深さが上限を超えました。",
+                "Subgraph call depth limit exceeded.",
+            ),
             "LIMIT" => ("処理上限を超えました。", "Processing limit exceeded."),
             "WORKER" => (
                 "実行スレッドでエラーが発生しました。",
@@ -131,6 +245,17 @@ mod tests {
             "TYPE",
             "NON_FINITE",
             "DIV_ZERO",
+            "INDEX",
+            "COUNT",
+            "ITERATION_LIMIT",
+            "UNKNOWN_GRAPH",
+            "DUPLICATE_GRAPH",
+            "RECURSION",
+            "PARAM",
+            "OUTPUT",
+            "STOP",
+            "HISTORY",
+            "DEPTH",
             "LIMIT",
             "WORKER",
             "IO",
@@ -152,7 +277,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 10);
+            assert_eq!(lang.search("").len(), 23);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
@@ -169,6 +294,13 @@ mod tests {
             }
         }
         assert_eq!(Lang::En.search(" 加算 "), Lang::En.search("ADD"));
+        assert_eq!(
+            Lang::En.search("回数指定ループ"),
+            Lang::En.search("For loop")
+        );
+        assert_eq!(Lang::Ja.search("条件ループ"), Lang::Ja.search("WHILE_LOOP"));
+        assert_eq!(Lang::En.search("配列要素取得"), Lang::En.search("index"));
+        assert_eq!(Lang::Ja.search("NUM-002").len(), 2);
         assert_eq!(Lang::Ja.search("str-002").len(), 2);
         assert_eq!(Lang::Ja.search("バイト数"), Lang::Ja.search("BYTE_LENGTH"));
         assert!(Lang::Ja.search("add")[0].contains("加算 / Add"));

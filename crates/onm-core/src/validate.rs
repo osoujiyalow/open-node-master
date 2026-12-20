@@ -1,18 +1,163 @@
-use crate::{Diagnostic, Graph, Node, Op, Plan, Type, Value};
-use std::collections::BTreeMap;
+use crate::{Diagnostic, Graph, GraphRef, Node, Op, Plan, Program, Subgraph, Type, Value};
+use std::collections::{BTreeMap, BTreeSet};
 
-fn output_type(node: &Node, inputs: &[Type]) -> Result<Type, Diagnostic> {
+const MAX_DEPTH: usize = 32;
+
+struct Signature {
+    params: Vec<Type>,
+    required: usize,
+    result: Type,
+    exports: BTreeMap<String, Type>,
+    has_stop: bool,
+    depth: usize,
+}
+
+#[derive(Default)]
+struct Planner<'a> {
+    definitions: BTreeMap<GraphRef, &'a Subgraph>,
+    active: BTreeSet<GraphRef>,
+    signatures: BTreeMap<GraphRef, Signature>,
+    plans: BTreeMap<GraphRef, Plan>,
+}
+
+impl Planner<'_> {
+    // Resolve dependencies before their callers so output types are available
+    // even for a chain of calls whose value types change at every step.
+    fn prepare(&mut self, key: &GraphRef, caller: &str) -> Result<usize, Diagnostic> {
+        if let Some(sig) = self.signatures.get(key) {
+            // A cached callee may have been reached on a much shorter path.
+            if self.active.len() + sig.depth > MAX_DEPTH {
+                return Err(Diagnostic::new("DEPTH", caller));
+            }
+            return Ok(sig.depth);
+        }
+        let &body = self
+            .definitions
+            .get(key)
+            .ok_or_else(|| Diagnostic::new("UNKNOWN_GRAPH", caller))?;
+        if !self.active.insert(key.clone()) {
+            return Err(Diagnostic::new("RECURSION", caller));
+        }
+        if self.active.len() > MAX_DEPTH {
+            return Err(Diagnostic::new("DEPTH", caller));
+        }
+
+        let mut depth = 1;
+        let mut params = BTreeMap::new();
+        let mut required = 0;
+        for node in &body.graph.nodes {
+            let mut visit = |target: &GraphRef| -> Result<(), Diagnostic> {
+                depth = depth.max(1 + self.prepare(target, &node.id)?);
+                Ok(())
+            };
+            match &node.op {
+                Op::Call(target)
+                | Op::ForLoop { body: target }
+                | Op::WhileLoop { body: target, .. } => visit(target)?,
+                Op::Sequence { steps, cleanup } => {
+                    for target in steps.iter().chain(cleanup) {
+                        visit(target)?;
+                    }
+                }
+                Op::Param { index, .. }
+                    if !node.inputs.is_empty() || params.contains_key(index) =>
+                {
+                    return Err(Diagnostic::new("PARAM", &node.id));
+                }
+                Op::Param { index, ty, default } => {
+                    if default.is_none() {
+                        required = required.max(index.saturating_add(1));
+                    }
+                    params.insert(*index, *ty);
+                }
+                _ => {}
+            }
+        }
+        if !params.keys().copied().eq(0..params.len()) {
+            return Err(Diagnostic::new("PARAM", &body.id));
+        }
+        let (plan, outputs) = plan_graph(&body.graph, &self.signatures, false)?;
+        let result = *outputs
+            .get(body.output.as_str())
+            .ok_or_else(|| Diagnostic::new("OUTPUT", &body.id))?;
+        if let Some(stop) = &body.stop {
+            if outputs.get(stop.as_str()) != Some(&Type::Bool) {
+                return Err(Diagnostic::new("STOP", &body.id));
+            }
+        }
+        let mut exports = BTreeMap::new();
+        for id in &body.exports {
+            let ty = outputs
+                .get(id.as_str())
+                .ok_or_else(|| Diagnostic::new("OUTPUT", &body.id))?;
+            if *id == body.output || exports.insert(id.clone(), *ty).is_some() {
+                return Err(Diagnostic::new("OUTPUT", &body.id));
+            }
+        }
+        self.active.remove(key);
+        self.signatures.insert(
+            key.clone(),
+            Signature {
+                params: params.into_values().collect(),
+                required,
+                result,
+                exports,
+                has_stop: body.stop.is_some(),
+                depth,
+            },
+        );
+        self.plans.insert(key.clone(), plan);
+        Ok(depth)
+    }
+}
+
+/// Validate all definitions, including unused ones. The root is outside the
+/// limit of 32 nested subgraph invocations.
+pub fn plan_all(graph: &Graph, subgraphs: &[Subgraph]) -> Result<Program, Diagnostic> {
+    let mut planner = Planner::default();
+    for body in subgraphs {
+        if body.id.trim().is_empty() {
+            return Err(Diagnostic::new("EMPTY_ID", &body.id));
+        }
+        let key = GraphRef {
+            id: body.id.clone(),
+            version: body.version,
+        };
+        if planner.definitions.insert(key, body).is_some() {
+            return Err(Diagnostic::new("DUPLICATE_GRAPH", &body.id));
+        }
+    }
+    let keys: Vec<_> = planner.definitions.keys().cloned().collect();
+    for key in keys {
+        planner.prepare(&key, &key.id)?;
+    }
+    let (main, _) = plan_graph(graph, &planner.signatures, true)?;
+    Ok(Program {
+        main,
+        bodies: planner.plans,
+    })
+}
+
+fn output_type(
+    producer: Option<&Op>,
+    node: &Node,
+    inputs: &[Type],
+    signatures: &BTreeMap<GraphRef, Signature>,
+) -> Result<Type, Diagnostic> {
     use Type::{Bool, Number, Text};
 
     let error = |code| Diagnostic::new(code, &node.id);
     let check_value = |value: &Value| {
-        if matches!(value, Value::Number(n) if !n.is_finite()) {
+        if matches!(value, Value::Number(n) if !n.is_finite())
+            || matches!(value, Value::Array(values) if values.iter().any(|n| !n.is_finite()))
+        {
             Err(error("NON_FINITE"))
         } else {
             Ok(value.ty())
         }
     };
-    let signature = |expected: &[Type], output| {
+    let resolve = |key: &GraphRef| signatures.get(key).ok_or_else(|| error("UNKNOWN_GRAPH"));
+    let check = |inputs: &[Type], expected: &[Type], output| {
         if inputs.len() != expected.len() {
             Err(error("ARITY"))
         } else if inputs != expected {
@@ -22,9 +167,96 @@ fn output_type(node: &Node, inputs: &[Type]) -> Result<Type, Diagnostic> {
         }
     };
 
+    let signature = |expected: &[Type], output| check(inputs, expected, output);
     match &node.op {
+        Op::Param { ty, default, .. } => {
+            if let Some(value) = default {
+                if check_value(value)? != *ty {
+                    return Err(error("TYPE"));
+                }
+            }
+            signature(&[], *ty)
+        }
+        Op::Array if inputs.iter().all(|ty| *ty == Number) => Ok(Type::Array),
+        Op::Array => Err(error("TYPE")),
+        Op::Size | Op::Sum => signature(&[Type::Array], Number),
+        Op::Index => signature(&[Type::Array, Number], Number),
+        Op::Append => signature(&[Type::Array, Number], Type::Array),
+        Op::Port { id } => {
+            if inputs.len() != 1 {
+                return Err(error("ARITY"));
+            }
+            let Some(Op::Call(target)) = producer else {
+                return Err(error("OUTPUT"));
+            };
+            resolve(target)?
+                .exports
+                .get(id)
+                .copied()
+                .ok_or_else(|| error("OUTPUT"))
+        }
+        Op::Call(target) => {
+            let callee = resolve(target)?;
+            if inputs.len() < callee.required || inputs.len() > callee.params.len() {
+                return Err(error("ARITY"));
+            }
+            signature(&callee.params[..inputs.len()], callee.result)
+        }
+        Op::Sequence { steps, cleanup } => {
+            let [original] = inputs else {
+                return Err(error("ARITY"));
+            };
+            if steps.is_empty() {
+                return Err(error("ARITY"));
+            }
+            let mut current = *original;
+            for target in steps {
+                let step = resolve(target)?;
+                current = check(&[current], &step.params, step.result)?;
+            }
+            if let Some(target) = cleanup {
+                let step = resolve(target)?;
+                check(&[*original], &step.params, step.result)?;
+            }
+            Ok(current)
+        }
+        Op::ForLoop { body } | Op::WhileLoop { body, .. } => {
+            let callee = resolve(body)?;
+            let args = if let Op::WhileLoop { max_iterations, .. } = &node.op {
+                if !(1..=100_000).contains(max_iterations) {
+                    return Err(error("COUNT"));
+                }
+                if !callee.has_stop {
+                    return Err(error("STOP"));
+                }
+                inputs
+            } else {
+                let [count, rest @ ..] = inputs else {
+                    return Err(error("ARITY"));
+                };
+                if *count != Number {
+                    return Err(error("TYPE"));
+                }
+                rest
+            };
+            let [state, extra @ ..] = args else {
+                return Err(error("ARITY"));
+            };
+            let [initial, index, params @ ..] = &callee.params[..] else {
+                return Err(error("ARITY"));
+            };
+            if state != initial || *index != Number || *state != callee.result {
+                return Err(error("TYPE"));
+            }
+            check(extra, params, *state)
+        }
+        Op::History => match inputs {
+            [Number] => Ok(Type::Array),
+            [_] => Err(error("HISTORY")),
+            _ => Err(error("ARITY")),
+        },
         Op::Constant(value) => signature(&[], check_value(value)?),
-        Op::Add | Op::Multiply | Op::Divide => signature(&[Number, Number], Number),
+        Op::Add | Op::Subtract | Op::Multiply | Op::Divide => signature(&[Number, Number], Number),
         Op::Greater => signature(&[Number, Number], Bool),
         Op::Concat => signature(&[Text, Text], Text),
         Op::Length | Op::ByteLength => signature(&[Text], Number),
@@ -47,6 +279,14 @@ fn output_type(node: &Node, inputs: &[Type]) -> Result<Type, Diagnostic> {
 /// Check the graph and group its node indices into dependency levels.
 /// Within each level only the stable ID determines the order.
 pub fn validate(graph: &Graph) -> Result<Plan, Diagnostic> {
+    Ok(plan_all(graph, &[])?.main)
+}
+
+fn plan_graph<'a>(
+    graph: &'a Graph,
+    signatures: &BTreeMap<GraphRef, Signature>,
+    main: bool,
+) -> Result<(Plan, BTreeMap<&'a str, Type>), Diagnostic> {
     let nodes = &graph.nodes;
     let mut ids = BTreeMap::new();
     for (i, node) in nodes.iter().enumerate() {
@@ -83,7 +323,18 @@ pub fn validate(graph: &Graph) -> Result<Plan, Diagnostic> {
         for &i in &ready {
             let node = &nodes[i];
             let inputs: Vec<_> = node.inputs.iter().map(|id| outputs[id.as_str()]).collect();
-            outputs.insert(node.id.as_str(), output_type(node, &inputs)?);
+            if main && matches!(node.op, Op::Param { .. }) {
+                return Err(Diagnostic::new("PARAM", &node.id));
+            }
+            let producer = node.inputs.first().map(|id| &nodes[ids[id.as_str()]].op);
+            let ty = output_type(producer, node, &inputs, signatures)?;
+            if matches!(node.op, Op::History) {
+                let source = &nodes[ids[node.inputs[0].as_str()]];
+                if !matches!(source.op, Op::ForLoop { .. }) {
+                    return Err(Diagnostic::new("HISTORY", &node.id));
+                }
+            }
+            outputs.insert(node.id.as_str(), ty);
             for &consumer in &consumers[i] {
                 pending[consumer] -= 1;
                 if pending[consumer] == 0 {
@@ -114,7 +365,7 @@ pub fn validate(graph: &Graph) -> Result<Plan, Diagnostic> {
         }
         return Err(Diagnostic::new("CYCLE", &nodes[i].id));
     }
-    Ok(Plan { levels })
+    Ok((Plan { levels }, outputs))
 }
 
 #[cfg(test)]
@@ -304,5 +555,222 @@ mod tests {
             ],
         })
         .unwrap();
+    }
+    fn key(id: &str) -> GraphRef {
+        GraphRef {
+            id: id.into(),
+            version: 1,
+        }
+    }
+
+    fn body(id: &str, nodes: Vec<Node>) -> Subgraph {
+        Subgraph {
+            id: id.into(),
+            version: 1,
+            graph: Graph { nodes },
+            output: "out".into(),
+            exports: vec![],
+            stop: None,
+        }
+    }
+
+    fn param(id: &str, index: usize, ty: Type) -> Node {
+        node(
+            id,
+            Op::Param {
+                index,
+                ty,
+                default: None,
+            },
+            &[],
+        )
+    }
+
+    fn rejects(nodes: Vec<Node>, subs: &[Subgraph], code: &str) {
+        let error = plan_all(&Graph { nodes }, subs).expect_err("expected diagnostic");
+        assert_eq!(error.code, code);
+    }
+
+    #[test]
+    fn validates_array_operations_and_literals() {
+        let nodes = vec![
+            node("empty", Op::Array, &[]),
+            node("n", Op::Size, &["empty"]),
+            node("a", Op::Append, &["empty", "n"]),
+            node("x", Op::Index, &["a", "n"]),
+            node("sum", Op::Sum, &["a"]),
+            node("diff", Op::Subtract, &["x", "sum"]),
+            node("result", Op::Array, &["diff", "x"]),
+        ];
+        validate(&Graph { nodes }).unwrap();
+        reject(
+            vec![node(
+                "bad",
+                Op::Constant(Value::Array(vec![1.0, f64::NAN])),
+                &[],
+            )],
+            "NON_FINITE",
+            "bad",
+        );
+        reject(
+            vec![node("a", Op::Array, &[]), node("b", Op::Array, &["a"])],
+            "TYPE",
+            "b",
+        );
+        reject(
+            vec![number("n"), node("a", Op::History, &["n"])],
+            "HISTORY",
+            "a",
+        );
+    }
+
+    #[test]
+    fn validates_unused_bodies_and_exact_versions() {
+        let n = body("n", vec![number("out")]);
+        let mut n2 = n.clone();
+        n2.version = 2;
+        let main = Graph {
+            nodes: vec![node("x", Op::Call(key("n")), &[])],
+        };
+        let plan = plan_all(&main, &[n.clone(), n2.clone()]).unwrap();
+        assert_eq!(plan.bodies.len(), 2);
+        rejects(main.nodes, &[n2], "UNKNOWN_GRAPH");
+        rejects(vec![], &[n.clone(), n.clone()], "DUPLICATE_GRAPH");
+        rejects(vec![], &[body("missing", vec![])], "OUTPUT");
+        let mut invalid = n;
+        invalid.stop = Some("out".into());
+        rejects(vec![], &[invalid], "STOP");
+
+        let p = param("out", 0, Type::Number);
+        reject(vec![p.clone()], "PARAM", "out");
+        rejects(
+            vec![],
+            &[body("x", vec![p, param("b", 0, Type::Number)])],
+            "PARAM",
+        );
+        rejects(
+            vec![],
+            &[body("x", vec![param("out", usize::MAX, Type::Number)])],
+            "PARAM",
+        );
+    }
+
+    #[test]
+    fn sequence_changes_types_but_cleanup_consumes_original() {
+        let size = body(
+            "size",
+            vec![param("a", 0, Type::Array), node("out", Op::Size, &["a"])],
+        );
+        let identity = body("id", vec![param("out", 0, Type::Number)]);
+        let subs = [size, identity];
+        let seq = |cleanup| {
+            vec![
+                node("a", Op::Array, &[]),
+                node(
+                    "x",
+                    Op::Sequence {
+                        steps: vec![key("size"), key("id")],
+                        cleanup: Some(cleanup),
+                    },
+                    &["a"],
+                ),
+                node("y", Op::Subtract, &["x", "x"]),
+            ]
+        };
+        plan_all(
+            &Graph {
+                nodes: seq(key("size")),
+            },
+            &subs,
+        )
+        .unwrap();
+        rejects(seq(key("id")), &subs, "TYPE");
+        rejects(seq(key("missing")), &subs, "UNKNOWN_GRAPH");
+    }
+
+    #[test]
+    fn loops_require_typed_state_index_extra_and_stop() {
+        let mut b = body(
+            "step",
+            vec![
+                param("extra", 2, Type::Array),
+                param("out", 0, Type::Number),
+                param("i", 1, Type::Number),
+                node("done", Op::Greater, &["i", "out"]),
+            ],
+        );
+        let main = |max_iterations| {
+            vec![
+                number("n"),
+                node("a", Op::Array, &[]),
+                node("f", Op::ForLoop { body: key("step") }, &["n", "n", "a"]),
+                node("h", Op::History, &["f"]),
+                node(
+                    "w",
+                    Op::WhileLoop {
+                        body: key("step"),
+                        max_iterations,
+                    },
+                    &["f", "h"],
+                ),
+            ]
+        };
+        rejects(main(1), std::slice::from_ref(&b), "STOP");
+        b.stop = Some("done".into());
+        let subs = std::slice::from_ref(&b);
+        plan_all(
+            &Graph {
+                nodes: main(100_000),
+            },
+            subs,
+        )
+        .unwrap();
+        for count in [0, 100_001] {
+            rejects(main(count), subs, "COUNT");
+        }
+        let mut misplaced = main(1);
+        misplaced[2].inputs.swap(1, 2);
+        rejects(misplaced, subs, "TYPE");
+        b.output = "extra".into();
+        rejects(main(1), &[b], "TYPE");
+    }
+
+    #[test]
+    fn recursive_cleanup_and_cached_or_uncached_deep_chains() {
+        let recursive = body(
+            "loop",
+            vec![
+                number("n"),
+                node(
+                    "out",
+                    Op::Sequence {
+                        steps: vec![key("id")],
+                        cleanup: Some(key("loop")),
+                    },
+                    &["n"],
+                ),
+            ],
+        );
+        rejects(
+            vec![],
+            &[recursive, body("id", vec![param("out", 0, Type::Number)])],
+            "RECURSION",
+        );
+        // Leaf-first preparation exercises cached depths, root-first exercises DFS.
+        for reverse in [false, true] {
+            let id = |i: usize| format!("{:02}", if reverse { 32 - i } else { i });
+            let mut defs = vec![body(&id(0), vec![number("out")])];
+            for i in 1..=32 {
+                defs.push(body(
+                    &id(i),
+                    vec![node("out", Op::Call(key(&id(i - 1))), &[])],
+                ));
+            }
+            let main = Graph {
+                nodes: vec![node("x", Op::Call(key(&id(31))), &[])],
+            };
+            plan_all(&main, &defs[..32]).unwrap();
+            rejects(vec![], &defs, "DEPTH");
+        }
     }
 }

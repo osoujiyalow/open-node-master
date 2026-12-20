@@ -26,6 +26,34 @@ pub struct Node {
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Op {
     Constant(Value),
+    Param {
+        index: usize,
+        ty: Type,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        default: Option<Value>,
+    },
+    Call(GraphRef),
+    Port {
+        id: String,
+    },
+    ForLoop {
+        body: GraphRef,
+    },
+    History,
+    WhileLoop {
+        body: GraphRef,
+        max_iterations: u32,
+    },
+    Sequence {
+        steps: Vec<GraphRef>,
+        cleanup: Option<GraphRef>,
+    },
+    Array,
+    Size,
+    Index,
+    Append,
+    Sum,
+    Subtract,
     Add,
     Multiply,
     Divide,
@@ -47,19 +75,23 @@ pub enum Value {
     Number(f64),
     Bool(bool),
     Text(String),
+    Array(Vec<f64>),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Type {
     Number,
     Bool,
     Text,
+    Array,
 }
 impl Value {
     pub fn ty(&self) -> Type {
         match self {
             Self::Number(_) => Type::Number,
             Self::Text(_) => Type::Text,
+            Self::Array(_) => Type::Array,
             Self::Bool(_) => Type::Bool,
         }
     }
@@ -83,4 +115,39 @@ impl Diagnostic {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Plan {
     pub levels: Vec<Vec<usize>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GraphRef {
+    pub id: String,
+    pub version: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Subgraph {
+    pub id: String,
+    pub version: u32,
+    pub graph: Graph,
+    /// Local producer published as this definition's main result.
+    pub output: String,
+    /// Additional public producers. Private nodes cannot be wired by callers.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exports: Vec<String>,
+    /// Optional local boolean producer used for post-test loops.
+    pub stop: Option<String>,
+}
+impl Subgraph {
+    pub fn key(&self) -> GraphRef {
+        GraphRef {
+            id: self.id.clone(),
+            version: self.version,
+        }
+    }
+}
+#[derive(Debug, PartialEq, Eq)]
+pub struct Program {
+    pub main: Plan,
+    pub bodies: BTreeMap<GraphRef, Plan>,
 }

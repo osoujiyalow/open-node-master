@@ -1,16 +1,47 @@
 use onm_core::{Diagnostic, Node, Op, Value};
 
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
+const MAX_ARRAY_LEN: usize = 1_000_000;
 
 /// Evaluate one node from its ordered data inputs, without performing any I/O.
 pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> {
-    use Value::{Bool, Number, Text};
+    use Value::{Array, Bool, Number, Text};
 
     let error = |code| Diagnostic::new(code, &node.id);
     let arity = match &node.op {
         Op::Constant(_) => 0,
-        Op::Length | Op::ByteLength | Op::Case { .. } | Op::Display => 1,
-        Op::Add | Op::Multiply | Op::Divide | Op::Greater | Op::Concat => 2,
+        Op::Length | Op::ByteLength | Op::Case { .. } | Op::Display | Op::Size | Op::Sum => 1,
+        Op::Add
+        | Op::Subtract
+        | Op::Multiply
+        | Op::Divide
+        | Op::Greater
+        | Op::Concat
+        | Op::Index
+        | Op::Append => 2,
+        Op::Array => {
+            if inputs.len() > MAX_ARRAY_LEN {
+                return Err(error("LIMIT"));
+            }
+            let mut values = Vec::with_capacity(inputs.len());
+            for input in inputs {
+                let Number(n) = input else {
+                    return Err(error("TYPE"));
+                };
+                if !n.is_finite() {
+                    return Err(error("NON_FINITE"));
+                }
+                values.push(*n);
+            }
+            return Ok(Array(values));
+        }
+        Op::Param { .. }
+        | Op::Port { .. }
+        | Op::Call(_)
+        | Op::ForLoop { .. }
+        | Op::WhileLoop { .. }
+        | Op::History
+        | Op::Sequence { .. } => return Err(error("TYPE")),
     };
     if inputs.len() != arity {
         return Err(error("ARITY"));
@@ -18,6 +49,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
 
     let check = |value: &Value| match value {
         Number(n) if !n.is_finite() => Err(error("NON_FINITE")),
+        Array(a) if a.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
+        Array(a) if a.iter().any(|n| !n.is_finite()) => Err(error("NON_FINITE")),
         Text(s) if s.len() > MAX_TEXT_BYTES => Err(error("LIMIT")),
         _ => Ok(()),
     };
@@ -31,6 +64,23 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         (Op::Case { arms, default }, [Text(key)]) => arms.get(key).unwrap_or(default),
         (Op::Length, [Text(s)]) => return Ok(Number(s.chars().count() as f64)),
         (Op::ByteLength, [Text(s)]) => return Ok(Number(s.len() as f64)),
+        (Op::Size, [Array(a)]) => return Ok(Number(a.len() as f64)),
+        (Op::Index, [Array(a), Number(i)]) => {
+            if i.fract() != 0.0 || *i < 0.0 || *i >= a.len() as f64 {
+                return Err(error("INDEX"));
+            }
+            return Ok(Number(a[*i as usize]));
+        }
+        (Op::Append, [Array(a), Number(n)]) => {
+            if a.len() == MAX_ARRAY_LEN {
+                return Err(error("LIMIT"));
+            }
+            let mut result = Vec::with_capacity(a.len() + 1);
+            result.extend_from_slice(a);
+            result.push(*n);
+            return Ok(Array(result));
+        }
+        (Op::Sum, [Array(a)]) => &Number(a.iter().fold(0.0, |total, x| total + x)),
         (Op::Concat, [Text(a), Text(b)]) => {
             // Reject oversized results before allocating a combined buffer.
             if a.len() + b.len() > MAX_TEXT_BYTES {
@@ -44,6 +94,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         (Op::Greater, [Number(a), Number(b)]) => return Ok(Bool(a > b)),
         (Op::Divide, [Number(_), Number(b)]) if *b == 0.0 => return Err(error("DIV_ZERO")),
         (Op::Add, [Number(a), Number(b)]) => &Number(a + b),
+        (Op::Subtract, [Number(a), Number(b)]) => &Number(a - b),
         (Op::Multiply, [Number(a), Number(b)]) => &Number(a * b),
         (Op::Divide, [Number(a), Number(b)]) => &Number(a / b),
         _ => return Err(error("TYPE")),
@@ -55,7 +106,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use Value::{Bool, Number, Text};
+    use Value::{Array, Bool, Number, Text};
 
     fn run(op: Op, inputs: &[&Value]) -> Result<Value, Diagnostic> {
         let node = Node {
@@ -76,6 +127,7 @@ mod tests {
     fn arithmetic_uses_ordered_operands() {
         let args = [&Number(7.0), &Number(2.0)];
         assert_eq!(run(Op::Add, &args), Ok(Number(9.0)));
+        assert_eq!(run(Op::Subtract, &args), Ok(Number(5.0)));
         assert_eq!(run(Op::Multiply, &args), Ok(Number(14.0)));
         assert_eq!(run(Op::Divide, &args), Ok(Number(3.5)));
         assert_eq!(run(Op::Greater, &args), Ok(Bool(true)));
@@ -91,6 +143,10 @@ mod tests {
             );
         }
         let max = Number(f64::MAX);
+        assert_eq!(
+            run(Op::Subtract, &[&max, &Number(-f64::MAX)]),
+            failure("NON_FINITE")
+        );
         assert_eq!(run(Op::Add, &[&max, &max]), failure("NON_FINITE"));
         assert_eq!(run(Op::Multiply, &[&max, &max]), failure("NON_FINITE"));
         assert_eq!(
@@ -103,6 +159,58 @@ mod tests {
         );
         assert_eq!(
             run(Op::Constant(Number(f64::INFINITY)), &[]),
+            failure("NON_FINITE")
+        );
+    }
+
+    #[test]
+    fn arrays_preserve_order_and_append_leaves_source_unchanged() {
+        let empty = run(Op::Array, &[]).unwrap();
+        assert_eq!(empty, Array(vec![]));
+        assert_eq!(run(Op::Size, &[&empty]), Ok(Number(0.0)));
+        assert_eq!(run(Op::Sum, &[&empty]), Ok(Number(0.0)));
+        assert_eq!(run(Op::Index, &[&empty, &Number(0.0)]), failure("INDEX"));
+        let source = run(Op::Array, &[&Number(2.5), &Number(-1.0)]).unwrap();
+        let result = run(Op::Append, &[&source, &Number(8.0)]).unwrap();
+        assert_eq!(source, Array(vec![2.5, -1.0]));
+        assert_eq!(result, Array(vec![2.5, -1.0, 8.0]));
+        assert_eq!(run(Op::Size, &[&result]), Ok(Number(3.0)));
+        assert_eq!(run(Op::Index, &[&result, &Number(0.0)]), Ok(Number(2.5)));
+        assert_eq!(run(Op::Index, &[&result, &Number(2.0)]), Ok(Number(8.0)));
+        assert_eq!(run(Op::Sum, &[&result]), Ok(Number(9.5)));
+        for i in [-1.0, 0.5, 3.0, f64::MAX] {
+            assert_eq!(run(Op::Index, &[&result, &Number(i)]), failure("INDEX"));
+        }
+    }
+
+    #[test]
+    fn array_size_limits_apply_before_building_or_extending() {
+        let full = Array(vec![0.0; MAX_ARRAY_LEN]);
+        assert_eq!(run(Op::Size, &[&full]), Ok(Number(MAX_ARRAY_LEN as f64)));
+        assert_eq!(run(Op::Append, &[&full, &Number(0.0)]), failure("LIMIT"));
+        let oversized = Array(vec![0.0; MAX_ARRAY_LEN + 1]);
+        assert_eq!(run(Op::Constant(oversized), &[]), failure("LIMIT"));
+        let zero = Number(0.0);
+        assert_eq!(
+            run(Op::Array, &vec![&zero; MAX_ARRAY_LEN + 1]),
+            failure("LIMIT")
+        );
+    }
+
+    #[test]
+    fn arrays_reject_non_finite_inputs_and_overflow() {
+        assert_eq!(run(Op::Array, &[&Number(f64::NAN)]), failure("NON_FINITE"));
+        let bad = Array(vec![1.0, f64::INFINITY]);
+        assert_eq!(run(Op::Index, &[&bad, &Number(0.0)]), failure("NON_FINITE"));
+        assert_eq!(run(Op::Constant(bad), &[]), failure("NON_FINITE"));
+        let huge = Array(vec![f64::MAX, f64::MAX]);
+        assert_eq!(run(Op::Sum, &[&huge]), failure("NON_FINITE"));
+        assert_eq!(
+            run(Op::Index, &[&huge, &Number(f64::NAN)]),
+            failure("NON_FINITE")
+        );
+        assert_eq!(
+            run(Op::Append, &[&huge, &Number(f64::NEG_INFINITY)]),
             failure("NON_FINITE")
         );
     }
@@ -155,6 +263,15 @@ mod tests {
 
     #[test]
     fn malformed_inputs_have_node_specific_diagnostics() {
+        assert_eq!(run(Op::Array, &[&Bool(true)]), failure("TYPE"));
+        assert_eq!(run(Op::Size, &[&Number(3.0)]), failure("TYPE"));
+        assert_eq!(run(Op::Sum, &[]), failure("ARITY"));
+        assert_eq!(run(Op::Index, &[&Array(vec![])]), failure("ARITY"));
+        assert_eq!(
+            run(Op::Append, &[&Array(vec![]), &Bool(true)]),
+            failure("TYPE")
+        );
+        assert_eq!(run(Op::History, &[]), failure("TYPE"));
         assert_eq!(run(Op::Display, &[]), failure("ARITY"));
         assert_eq!(
             run(Op::Constant(Bool(true)), &[&Bool(false)]),

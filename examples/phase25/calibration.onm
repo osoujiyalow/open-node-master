@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "graph": {
+    "nodes": [
+      {"id": "current", "label": "模擬電流 / Simulated current (mA)", "op": {"constant": 12.5}},
+      {"id": "old", "label": "工場校正 / Factory calibration", "op": {"call": {"id": "pressure", "version": 1}}, "inputs": ["current"]},
+      {"id": "new", "label": "再校正 / Revised calibration", "op": {"call": {"id": "pressure", "version": 2}}, "inputs": ["current"]},
+      {"id": "delta", "label": "補正量 / Adjustment (bar)", "op": "subtract", "inputs": ["new", "old"]},
+      {"id": "factory_bar", "label": "工場校正値 / Factory pressure (bar)", "op": "display", "inputs": ["old"]},
+      {"id": "revised_bar", "label": "補正後 / Revised pressure (bar)", "op": "display", "inputs": ["new"]},
+      {"id": "adjustment_bar", "label": "差分 / Change (bar)", "op": "display", "inputs": ["delta"]}
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "pressure",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {"id": "ma", "label": "電流 / Current (mA)", "op": {"param": {"index": 0, "ty": "number"}}},
+          {"id": "pressure_bar", "label": "標準換算 / Nominal conversion", "op": {"call": {"id": "scale", "version": 1}}, "inputs": ["ma"]}
+        ]
+      },
+      "output": "pressure_bar",
+      "stop": null
+    },
+    {
+      "id": "pressure",
+      "version": 2,
+      "graph": {
+        "nodes": [
+          {"id": "ma", "label": "電流 / Current (mA)", "op": {"param": {"index": 0, "ty": "number"}}},
+          {"id": "bias", "label": "ゼロ点ずれ / Zero bias (mA)", "op": {"constant": 0.5}},
+          {"id": "corrected", "label": "補正電流 / Corrected current (mA)", "op": "subtract", "inputs": ["ma", "bias"]},
+          {"id": "pressure_bar", "label": "標準換算 / Nominal conversion", "op": {"call": {"id": "scale", "version": 1}}, "inputs": ["corrected"]}
+        ]
+      },
+      "output": "pressure_bar",
+      "stop": null
+    },
+    {
+      "id": "scale",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {"id": "ma", "label": "電流 / Current (mA)", "op": {"param": {"index": 0, "ty": "number"}}},
+          {"id": "zero", "label": "ゼロ点 / Live zero (mA)", "op": {"constant": 4}},
+          {"id": "span", "label": "電流幅 / Current span (mA)", "op": {"constant": 16}},
+          {"id": "range_bar", "label": "圧力幅 / Pressure span (bar)", "op": {"constant": 100}},
+          {"id": "signal", "label": "有効電流 / Signal (mA)", "op": "subtract", "inputs": ["ma", "zero"]},
+          {"id": "fraction", "label": "測定範囲に対する比 / Span fraction", "op": "divide", "inputs": ["signal", "span"]},
+          {"id": "bar", "label": "圧力 / Pressure (bar)", "op": "multiply", "inputs": ["fraction", "range_bar"]}
+        ]
+      },
+      "output": "bar",
+      "stop": null
+    }
+  ],
+  "layout": {}
+}

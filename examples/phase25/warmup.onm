@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "graph": {
+    "nodes": [
+      {"id": "ambient", "label": "模擬初期温度 / Simulated starting temperature (°C)", "op": {"constant": 20}},
+      {"id": "run", "label": "加熱、計測、模擬停止 / Heat, measure and simulate shutdown", "op": {"sequence": {"steps": [{"id": "heat", "version": 1}, {"id": "readout", "version": 1}], "cleanup": {"id": "reset", "version": 1}}}, "inputs": ["ambient"]},
+      {"id": "reading_c", "label": "到達温度と残差 / Settled temperature and remaining gap (°C)", "op": "display", "inputs": ["run"]}
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "setpoint",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {"id": "target_c", "label": "共通の目標温度 / Shared setpoint (°C)", "op": {"constant": 28}}
+        ]
+      },
+      "output": "target_c",
+      "stop": null
+    },
+    {
+      "id": "heat",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {"id": "start", "label": "開始温度 / Starting temperature (°C)", "op": {"param": {"index": 0, "ty": "number"}}},
+          {"id": "target", "label": "目標温度 / Target temperature (°C)", "op": {"call": {"id": "setpoint", "version": 1}}},
+          {"id": "tolerance", "label": "許容差 / Tolerance (°C)", "op": {"constant": 0.75}},
+          {"id": "settled", "label": "昇温モデル / Simulated heating", "op": {"while_loop": {"body": {"id": "approach", "version": 1}, "max_iterations": 12}}, "inputs": ["start", "target", "tolerance"]}
+        ]
+      },
+      "output": "settled",
+      "stop": null
+    },
+    {
+      "id": "approach",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {"id": "temperature", "label": "現在温度 / Current temperature (°C)", "op": {"param": {"index": 0, "ty": "number"}}},
+          {"id": "index", "label": "反復番号 / Iteration index", "op": {"param": {"index": 1, "ty": "number"}}},
+          {"id": "target", "label": "目標温度 / Target temperature (°C)", "op": {"param": {"index": 2, "ty": "number"}}},
+          {"id": "tolerance", "label": "許容差 / Tolerance (°C)", "op": {"param": {"index": 3, "ty": "number"}}},
+          {"id": "fraction", "label": "応答係数 / Response fraction", "op": {"constant": 0.5}},
+          {"id": "gap", "label": "温度差 / Temperature gap (°C)", "op": "subtract", "inputs": ["target", "temperature"]},
+          {"id": "rise", "label": "温度上昇 / Temperature rise (°C)", "op": "multiply", "inputs": ["fraction", "gap"]},
+          {"id": "next", "label": "次の温度 / Next temperature (°C)", "op": "add", "inputs": ["temperature", "rise"]},
+          {"id": "remaining", "label": "残差 / Remaining gap (°C)", "op": "subtract", "inputs": ["target", "next"]},
+          {"id": "error_sq", "label": "残差の二乗 / Squared error", "op": "multiply", "inputs": ["remaining", "remaining"]},
+          {"id": "limit_sq", "label": "許容差の二乗 / Squared tolerance", "op": "multiply", "inputs": ["tolerance", "tolerance"]},
+          {"id": "done", "label": "残差の絶対値が許容差未満 / Within tolerance", "op": "greater", "inputs": ["limit_sq", "error_sq"]}
+        ]
+      },
+      "output": "next",
+      "stop": "done"
+    },
+    {
+      "id": "readout",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {"id": "settled", "label": "到達温度 / Settled temperature (°C)", "op": {"param": {"index": 0, "ty": "number"}}},
+          {"id": "target", "label": "目標温度 / Target temperature (°C)", "op": {"call": {"id": "setpoint", "version": 1}}},
+          {"id": "remaining", "label": "残差 / Remaining gap (°C)", "op": "subtract", "inputs": ["target", "settled"]},
+          {"id": "pair", "label": "温度と残差 / Temperature and gap (°C)", "op": "array", "inputs": ["settled", "remaining"]}
+        ]
+      },
+      "output": "pair",
+      "stop": null
+    },
+    {
+      "id": "reset",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {"id": "original", "label": "開始温度 / Original temperature (°C)", "op": {"param": {"index": 0, "ty": "number"}}},
+          {"id": "off", "label": "模擬ヒーター出力 / Simulated heater power (W)", "op": {"constant": 0}},
+          {"id": "standby", "label": "模擬待機値 [°C, W] / Simulated standby values [°C, W]", "op": "array", "inputs": ["original", "off"]}
+        ]
+      },
+      "output": "standby",
+      "stop": null
+    }
+  ],
+  "layout": {}
+}

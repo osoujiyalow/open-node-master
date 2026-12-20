@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "graph": {
+    "nodes": [
+      {"id":"reading","op":{"constant":27.5}},
+      {"id":"threshold","op":{"constant":25}},
+      {"id":"inspect","op":{"call":{"id":"温度判定","version":1}},"inputs":["reading","threshold"]},
+      {"id":"alarm","op":{"port":{"id":"超過"}},"inputs":["inspect"]},
+      {"id":"difference_c","op":"display","inputs":["inspect"]},
+      {"id":"over_limit","op":"display","inputs":["alarm"]}
+    ]
+  },
+  "subgraphs": [
+    {
+      "id":"温度判定","version":1,"output":"差","exports":["超過"],
+      "graph":{"nodes":[
+        {"id":"温度","label":"温度 / Temperature","op":{"param":{"index":0,"ty":"number"}}},
+        {"id":"上限","label":"上限 / Limit","op":{"param":{"index":1,"ty":"number","default":25}}},
+        {"id":"差","op":"subtract","inputs":["温度","上限"]},
+        {"id":"超過","op":"greater","inputs":["温度","上限"]}
+      ]}
+    }
+  ],
+  "layout":{}
+}

@@ -1,4 +1,4 @@
-//! Phase 2 executable subset. Unknown semantic fields are errors.
+//! Phase 2.5 executable subset. Unknown semantic fields are errors.
 use crate::{Diagnostic, Graph};
 use serde::{
     Deserialize, Deserializer, Serialize,
@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 pub struct Project {
     pub schema_version: u32,
     pub graph: Graph,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subgraphs: Vec<crate::Subgraph>,
     #[serde(default, deserialize_with = "unique_map")]
     pub layout: BTreeMap<String, serde_json::Value>,
 }

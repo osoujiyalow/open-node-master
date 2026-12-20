@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "graph": {
+    "nodes": [
+      {"id": "initial_samples", "label": "模擬電力 / Simulated power (W)", "op": {"constant": [10, 12, 14]}},
+      {"id": "last_sample", "label": "最終標本 / Last sample (W)", "op": {"constant": 12}},
+      {"id": "samples", "label": "電力標本 / Power samples (W)", "op": "append", "inputs": ["initial_samples", "last_sample"]},
+      {"id": "interval", "label": "標本間隔 / Sample interval (s)", "op": {"constant": 0.5}},
+      {"id": "initial", "label": "初期積算値 / Initial energy (J)", "op": {"constant": 0}},
+      {"id": "count", "label": "標本数 / Sample count", "op": "size", "inputs": ["samples"]},
+      {"id": "sum_power", "label": "標本の合計 / Sum of readings (W)", "op": "sum", "inputs": ["samples"]},
+      {"id": "mean", "label": "平均電力 / Mean power (W)", "op": "divide", "inputs": ["sum_power", "count"]},
+      {"id": "integral", "label": "電力の矩形積分 / Rectangular integration", "op": {"for_loop": {"body": {"id": "accumulate", "version": 1}}}, "inputs": ["count", "initial", "samples", "interval"]},
+      {"id": "history", "label": "各区間終了時の積算値 / Energy after each interval (J)", "op": "history", "inputs": ["integral"]},
+      {"id": "energy_j", "label": "総エネルギー / Total energy (J)", "op": "display", "inputs": ["integral"]},
+      {"id": "history_j", "label": "積算履歴 / Cumulative energy (J)", "op": "display", "inputs": ["history"]},
+      {"id": "mean_w", "label": "平均電力 / Mean power (W)", "op": "display", "inputs": ["mean"]}
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "accumulate",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {"id": "prior", "label": "前回の積算値 / Previous energy (J)", "op": {"param": {"index": 0, "ty": "number"}}},
+          {"id": "index", "label": "標本番号 / Sample index", "op": {"param": {"index": 1, "ty": "number"}}},
+          {"id": "samples", "label": "電力標本 / Power samples (W)", "op": {"param": {"index": 2, "ty": "array"}}},
+          {"id": "dt", "label": "標本間隔 / Sample interval (s)", "op": {"param": {"index": 3, "ty": "number"}}},
+          {"id": "power", "label": "今回の電力 / Current power (W)", "op": "index", "inputs": ["samples", "index"]},
+          {"id": "increment", "label": "区間エネルギー / Interval energy (J)", "op": "multiply", "inputs": ["power", "dt"]},
+          {"id": "total", "label": "積算値 / Cumulative energy (J)", "op": "add", "inputs": ["prior", "increment"]}
+        ]
+      },
+      "output": "total",
+      "stop": null
+    }
+  ],
+  "layout": {}
+}

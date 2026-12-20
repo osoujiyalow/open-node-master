@@ -2,7 +2,7 @@
 #![forbid(unsafe_code)]
 mod i18n;
 use i18n::Lang;
-use onm_core::{Diagnostic, Project, validate};
+use onm_core::{Diagnostic, Project, validate_project};
 use std::{env, fs::File, io::Read, process::ExitCode};
 
 fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
@@ -45,7 +45,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 2\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | search QUERY",
+                "{} · Phase 2.5\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | search QUERY",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -77,10 +77,10 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
             }
             let p = Project::read(&bytes)?;
             if command == "check" {
-                validate(&p.graph)?;
+                validate_project(&p)?;
                 println!("{}", lang.message("VALID"));
             } else {
-                let r = onm_engine::run(&p.graph, jobs)?;
+                let r = onm_engine::run_project(&p, jobs)?;
                 if trace {
                     for m in r.trace {
                         eprintln!("[{}] {:?} {} ns", m.level, m.id, m.elapsed.as_nanos());

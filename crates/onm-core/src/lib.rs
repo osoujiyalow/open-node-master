@@ -28,6 +28,13 @@ mod tests {
 mod graph;
 pub use graph::*;
 mod validate;
-pub use validate::validate;
+pub use validate::{plan_all, validate};
 mod project;
 pub use project::Project;
+
+pub fn validate_project(project: &Project) -> Result<Program, Diagnostic> {
+    if project.schema_version != 1 {
+        return Err(Diagnostic::new("VERSION", ""));
+    }
+    plan_all(&project.graph, &project.subgraphs)
+}
