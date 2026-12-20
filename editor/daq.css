@@ -1,0 +1,18 @@
+#daqDialog{width:min(960px,95vw);max-height:94vh;padding:24px;border:0;border-radius:14px;color:#163148;box-shadow:0 20px 80px #10283a33}
+#daqDialog::backdrop{background:#14294170}
+#daqDialog h2{margin:0 auto 0 0;font-size:19px}
+#daqDialog .daqGrid{display:grid;grid-template-columns:285px 1fr;gap:24px;margin-top:18px}
+#daqDialog section{display:block;min-width:0}
+#daqDialog label{display:grid;gap:4px;font-weight:600;margin:0 0 12px}
+#daqDialog textarea{width:100%;height:204px;resize:vertical;font:13px/1.45 monospace;white-space:pre;padding:10px;border:1px solid #abc1cd;border-radius:6px}
+#daqDialog select,#daqDialog input{width:100%;min-width:0;padding:6px}
+#daqDialog summary{cursor:pointer;margin:10px 0}
+#daqDialog .daqBadge{background:#daf5ef;color:#075f58;border-radius:16px;padding:5px 12px;font-weight:600}
+#daqDialog canvas{display:block;width:100%;background:#10263a;border-radius:9px;margin:12px 0}
+#daqDialog output{display:block;font-weight:bold;margin:14px 0;white-space:pre-wrap}
+#daqDialog output[data-error=true]{color:#ac321c}
+#daqDialog small{display:block;line-height:1.7;overflow-wrap:anywhere}
+#daqRun{width:100%;background:#087f74;color:white;margin-top:10px}
+#daqDialog .row{flex-wrap:wrap}
+header{overflow-x:auto}
+header button{white-space:nowrap}

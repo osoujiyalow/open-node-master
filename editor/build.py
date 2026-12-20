@@ -8,7 +8,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "editor"
-output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase8.html"
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase9.html"
 
 
 def read(p):
@@ -27,16 +27,17 @@ cargo("build", "--locked", "--release", "--target", "wasm32-wasip1", "-p", "onm-
 wasm = (root / "target/wasm32-wasip1/release/onm-cli.wasm").read_bytes()
 catalog = cargo("run", "--locked", "-q", "-p", "onm-cli", "--", "search", "")
 examples = {p.stem: json.loads(read(p)) for p in sorted((root / "examples").rglob("*.onm"))}
+plans = {p.stem: json.loads(read(p)) for p in sorted((root / "examples/daq").glob("*.json"))}
 sample = read(root / "examples/plugins/gain.onmp")
 licenses = ["LICENSE-MIT", "LICENSE-APACHE", "LICENSE-BRAND", "THIRD-PARTY-LICENSES.txt"]
-components = ["wave", "dashboard", "frames", "menu", "recovery", "tree", "debug", "debugbar", "markers", "watch", "mcp", "convert", "plugins"]
+components = ["wave", "dashboard", "frames", "menu", "recovery", "tree", "debug", "debugbar", "markers", "watch", "mcp", "convert", "plugins", "daq"]
 styles = "\n".join(read(ui / f"{name}.css") for name in ["style", *components])
 scripts = "\n;\n".join(read(ui / f"{name}.js") for name in ["app", "files", "library", *components])
 page = (read(ui / "index.html")
         .replace("/*CSS*/", styles)
         .replace("/*WORKER*/", "const WASM='" + base64.b64encode(wasm).decode() + "';\n" + read(ui / "worker.js"))
         .replace("/*APP*/", scripts)
-        .replace("/*DATA*/", f"const examples={data(examples)}, catalog={data(catalog)}, pluginSample={data(sample)};")
+        .replace("/*DATA*/", f"const daqPlans={data(plans)}, examples={data(examples)}, catalog={data(catalog)}, pluginSample={data(sample)};")
         .replace("<!--LICENSES-->", html.escape("\n".join(read(root / p) for p in licenses))))
 output.write_text(page, encoding="utf-8")
 print(output)

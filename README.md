@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 9 virtual DAQ](docs/phase9.md) · Simulate triggered acquisition and insert recorded arrays into Main.
+
 > [Phase 8 SDK](docs/phase8.md) · Package a subgraph, inspect its ports and insert a local copy. Includes Rust and Python examples.
 
 > [Phase 7.5 conversion examples](docs/phase75.md) · Try 14 Python and Rust examples including accumulator loops, text cases, arrays and multiple return values.

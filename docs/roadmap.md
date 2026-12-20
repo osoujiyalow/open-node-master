@@ -14,7 +14,7 @@
 | 7 | [Converter](phase7.md) | Rust/Pythonの小さなサブセットから相互変換 |
 | 7.5 | [変換の拡張](phase75.md) | 加算ループ、文字列分岐、配列、文字列、複数関数と複数戻り値の限定構文 |
 | 8 | [SDK](phase8.md) | 拡張部品、Python・Rust 連携、版と権限、模擬機器アダプタ |
-| 9 | Hardware | 模擬機器から実機アダプタへ、実機安全検証 |
+| 9 | [Hardware](phase9.md) | 模擬収録・単点アダプタ・通信。機種別ドライバーと実機安全検証は未実施 |
 | 10 | Bridge | LabVIEWとのデータ連携 |
 | 11 | Cross-platform | 各OSでビルド・動作確認 |
 | 12 | Release | 安定版、ドキュメント、配布 |
