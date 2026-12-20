@@ -1,0 +1,2902 @@
+{
+  "version": 1,
+  "target": "2026 Q1",
+  "domains": [
+    {
+      "code": "IDE",
+      "domain": "開発環境",
+      "sources": [
+        "U11",
+        "U12",
+        "U10"
+      ],
+      "priority": "P2",
+      "interface_example": "プロジェクトと環境設定→解決した参照一覧",
+      "acceptance_example": "参照切れを含むフォルダを移動し、欠落IDを示し正常な参照は維持する"
+    },
+    {
+      "code": "UI",
+      "domain": "操作画面",
+      "sources": [
+        "U15",
+        "U22",
+        "P11"
+      ],
+      "priority": "P1",
+      "interface_example": "操作イベントと表示データ→状態と表示",
+      "acceptance_example": "操作画面を閉じて再表示しても計測処理を二重起動しない"
+    },
+    {
+      "code": "ED",
+      "domain": "グラフ編集",
+      "sources": [
+        "U14",
+        "U17"
+      ],
+      "priority": "P0",
+      "interface_example": "編集操作→グラフ差分と座標",
+      "acceptance_example": "接続中のノードを削除して戻し、ID・座標・配線が一致する"
+    },
+    {
+      "code": "TYP",
+      "domain": "型と値",
+      "sources": [
+        "U13",
+        "U21",
+        "P2",
+        "P8"
+      ],
+      "priority": "P0",
+      "interface_example": "型宣言と値→型付き値または診断",
+      "acceptance_example": "整数の範囲外や暗黙に精度を失う変換を端子単位で通知する"
+    },
+    {
+      "code": "CTL",
+      "domain": "制御構造",
+      "sources": [
+        "U18",
+        "P0"
+      ],
+      "priority": "P0",
+      "interface_example": "制御条件と子グラフ→選択領域の出力",
+      "acceptance_example": "非選択分岐に記録ノードを置き、実行履歴に現れないことを確認する"
+    },
+    {
+      "code": "NUM",
+      "domain": "数値演算",
+      "sources": [
+        "P3"
+      ],
+      "priority": "P0",
+      "interface_example": "数値と演算種別→数値",
+      "acceptance_example": "整数のゼロ除算と浮動小数点の非有限値を別々にテストする"
+    },
+    {
+      "code": "ARR",
+      "domain": "配列",
+      "sources": [
+        "P1",
+        "U21"
+      ],
+      "priority": "P0",
+      "interface_example": "配列と軸・添字→要素または配列",
+      "acceptance_example": "空配列、非正方形、境界外添字で次元とエラーが仕様通りになる"
+    },
+    {
+      "code": "STR",
+      "domain": "文字列",
+      "sources": [
+        "P5"
+      ],
+      "priority": "P1",
+      "interface_example": "文字列とパターン→文字列または位置",
+      "acceptance_example": "日本語、空欄、改行を含む入力で文字位置とバイト位置を混同しない"
+    },
+    {
+      "code": "LOG",
+      "domain": "比較と論理",
+      "sources": [
+        "P4",
+        "P6"
+      ],
+      "priority": "P0",
+      "interface_example": "同型の値またはビット列→判定または選択値",
+      "acceptance_example": "等値と端点を含むデータで厳密比較と境界を含む比較を区別する"
+    },
+    {
+      "code": "VAR",
+      "domain": "状態管理",
+      "sources": [
+        "U14",
+        "U18",
+        "P0"
+      ],
+      "priority": "P0",
+      "interface_example": "初期値と更新値→次の状態",
+      "acceptance_example": "独立した二つの呼出元で状態が混ざらず、リセット対象だけ初期化する"
+    },
+    {
+      "code": "TIM",
+      "domain": "時間管理",
+      "sources": [
+        "P10",
+        "P0"
+      ],
+      "priority": "P0",
+      "interface_example": "時計と期限→経過と遅延",
+      "acceptance_example": "模擬時計を巻き戻しても単調時計ベースの待機が延びない"
+    },
+    {
+      "code": "SYN",
+      "domain": "並列処理と同期",
+      "sources": [
+        "P12",
+        "F6"
+      ],
+      "priority": "P0",
+      "interface_example": "依存辺とメッセージ→実行候補と受信値",
+      "acceptance_example": "独立処理を同じ段に置き、合流処理が全入力より先に始まらない"
+    },
+    {
+      "code": "EVT",
+      "domain": "イベント",
+      "sources": [
+        "U18",
+        "P0"
+      ],
+      "priority": "P1",
+      "interface_example": "イベントと購読先→処理対象とデータ",
+      "acceptance_example": "登録を解除したハンドラへ次の通知が渡らない"
+    },
+    {
+      "code": "SUB",
+      "domain": "再利用と関数化",
+      "sources": [
+        "U16",
+        "U20"
+      ],
+      "priority": "P0",
+      "interface_example": "呼出契約と引数→型付き戻り値",
+      "acceptance_example": "必須端子の未接続を実行前に検出し、再入時は作業領域を分離する"
+    },
+    {
+      "code": "IO",
+      "domain": "ファイルと永続化",
+      "sources": [
+        "U23",
+        "P9"
+      ],
+      "priority": "P1",
+      "interface_example": "パスとデータ→内容または書込結果",
+      "acceptance_example": "書込失敗時は旧ファイルを保持し、ハンドルを解放する"
+    },
+    {
+      "code": "MAT",
+      "domain": "数学と統計",
+      "sources": [
+        "F4",
+        "U19"
+      ],
+      "priority": "P2",
+      "interface_example": "数列または行列→統計量または推定結果",
+      "acceptance_example": "欠損値、空列、特異行列の扱いを明示し既知データで許容誤差を比較する"
+    },
+    {
+      "code": "SIG",
+      "domain": "波形と信号",
+      "sources": [
+        "F5",
+        "P7",
+        "U32"
+      ],
+      "priority": "P1",
+      "interface_example": "開始時刻・標本間隔・標本列→処理済み波形",
+      "acceptance_example": "既知の正弦波でピーク周波数と時間軸の保持を確認する"
+    },
+    {
+      "code": "IMG",
+      "domain": "画像取得と処理",
+      "sources": [
+        "VISION",
+        "P13"
+      ],
+      "priority": "P2",
+      "interface_example": "模擬フレームと領域→画像と時刻",
+      "acceptance_example": "連番の欠落を通知し元の画素深度を保持する"
+    },
+    {
+      "code": "NET",
+      "domain": "通信と計測器",
+      "sources": [
+        "F2",
+        "F6",
+        "VISA"
+      ],
+      "priority": "P1",
+      "interface_example": "通信先と要求→受信データと状態",
+      "acceptance_example": "分割受信、無応答、途中切断でも待機が解除される"
+    },
+    {
+      "code": "DAQ",
+      "domain": "計測と機器制御",
+      "sources": [
+        "DAQMX",
+        "F1"
+      ],
+      "priority": "P1",
+      "interface_example": "模擬機器と設定→標本列・実行状態",
+      "acceptance_example": "非対応設定を開始前に拒否し、途中失敗でも模擬資源を一度だけ解放する"
+    },
+    {
+      "code": "EXT",
+      "domain": "外部言語",
+      "sources": [
+        "F7",
+        "U26",
+        "U31"
+      ],
+      "priority": "P1",
+      "interface_example": "署名と型付き引数→戻り値と例外",
+      "acceptance_example": "ライブラリ欠落や型不一致を呼出前に報告し、許可前には起動しない"
+    },
+    {
+      "code": "OBJ",
+      "domain": "オブジェクト指向",
+      "sources": [
+        "U20",
+        "P2"
+      ],
+      "priority": "P2",
+      "interface_example": "型とオブジェクト→解決した操作",
+      "acceptance_example": "基底型経由で派生型の操作を選び、不正な変換を拒否する"
+    },
+    {
+      "code": "ERR",
+      "domain": "エラー処理",
+      "sources": [
+        "A5",
+        "U29"
+      ],
+      "priority": "P0",
+      "interface_example": "診断と実行位置→処理結果と原因列",
+      "acceptance_example": "同時失敗で情報を失わず、後始末失敗でも最初の原因が残る"
+    },
+    {
+      "code": "DBG",
+      "domain": "デバッグ",
+      "sources": [
+        "U29",
+        "Q1"
+      ],
+      "priority": "P1",
+      "interface_example": "実行履歴と停止条件→停止位置と値",
+      "acceptance_example": "停止中にプローブを追加しても実行が進まず、再開時に同じ処理を繰り返さない"
+    },
+    {
+      "code": "PERF",
+      "domain": "性能と品質",
+      "sources": [
+        "U29",
+        "UNIT",
+        "ANALYZER"
+      ],
+      "priority": "P2",
+      "interface_example": "記録イベントと試験条件→集計",
+      "acceptance_example": "既知の模擬記録で呼出回数と入れ子の時間を別集計する"
+    },
+    {
+      "code": "BLD",
+      "domain": "ビルドと配布",
+      "sources": [
+        "U27",
+        "U24",
+        "Q1"
+      ],
+      "priority": "P2",
+      "interface_example": "対象OSと構成→成果物と依存一覧",
+      "acceptance_example": "空の環境で起動検証し、欠落依存を名前付きで報告する"
+    },
+    {
+      "code": "RT",
+      "domain": "リアルタイム",
+      "sources": [
+        "RTM",
+        "U33"
+      ],
+      "priority": "P3",
+      "interface_example": "対象能力と周期要求→期限実績",
+      "acceptance_example": "通常OSで保証のない期限指定には保証不可を返す"
+    },
+    {
+      "code": "FPGA",
+      "domain": "ハードウェア実装",
+      "sources": [
+        "FPGAM"
+      ],
+      "priority": "P3",
+      "interface_example": "回路記述と対象→検証結果",
+      "acceptance_example": "未対応の動的操作は合成前にエラーにする"
+    },
+    {
+      "code": "ADD",
+      "domain": "拡張と専門分野",
+      "sources": [
+        "U28",
+        "F8",
+        "F9",
+        "F10",
+        "SIM",
+        "SV"
+      ],
+      "priority": "P2",
+      "interface_example": "拡張宣言と要求能力→利用可能な機能",
+      "acceptance_example": "非対応拡張を読んでも元の設定を消去せず、実行を止める"
+    },
+    {
+      "code": "DEV",
+      "domain": "開発支援",
+      "sources": [
+        "U6",
+        "U8",
+        "U17",
+        "A3",
+        "Q1"
+      ],
+      "priority": "P2",
+      "interface_example": "選択対象と編集文脈→候補または差分",
+      "acceptance_example": "提案を拒否した場合はファイルに一切変更を加えない"
+    },
+    {
+      "code": "ONM",
+      "domain": "ONM独自要件",
+      "sources": [
+        "OWN"
+      ],
+      "priority": "P0",
+      "interface_example": "グラフと権限→変換結果または拒否理由",
+      "acceptance_example": "配置変更で処理情報が変わらず読取権限だけでは機器を操作できない"
+    }
+  ],
+  "features": [
+    {
+      "id": "IDE-001",
+      "name": "プロジェクト作成",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-002",
+      "name": "再読込",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-003",
+      "name": "対象環境切替",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-004",
+      "name": "依存関係表示",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-005",
+      "name": "相対パス解決",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-006",
+      "name": "フォルダ移動",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-007",
+      "name": "参照先修復",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-008",
+      "name": "検索置換",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-009",
+      "name": "差分表示",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-010",
+      "name": "競合検出",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-011",
+      "name": "設定分離",
+      "status": "未評価"
+    },
+    {
+      "id": "IDE-012",
+      "name": "無画面起動",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-001",
+      "name": "数値入力",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-002",
+      "name": "押しボタン",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-003",
+      "name": "トグル",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-004",
+      "name": "ランプ",
+      "status": "試作あり"
+    },
+    {
+      "id": "UI-005",
+      "name": "文字入力",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-006",
+      "name": "列挙選択",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-007",
+      "name": "スライダー",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-008",
+      "name": "ダイヤル",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-009",
+      "name": "ゲージ",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-010",
+      "name": "表",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-011",
+      "name": "タブ",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-012",
+      "name": "ツリー",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-013",
+      "name": "波形グラフ",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-014",
+      "name": "履歴チャート",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-015",
+      "name": "XYグラフ",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-016",
+      "name": "画像表示",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-017",
+      "name": "表示桁設定",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-018",
+      "name": "単位表示",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-019",
+      "name": "値の上下限",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-020",
+      "name": "有効無効切替",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-021",
+      "name": "サイズ追従",
+      "status": "未評価"
+    },
+    {
+      "id": "UI-022",
+      "name": "操作画面分離",
+      "status": "未評価"
+    },
+    {
+      "id": "ED-001",
+      "name": "ノード追加",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-002",
+      "name": "ノード削除",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-003",
+      "name": "位置変更",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-004",
+      "name": "端子配線",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-005",
+      "name": "配線削除",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-006",
+      "name": "配線分岐",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-007",
+      "name": "型検査",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-008",
+      "name": "循環検出",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-009",
+      "name": "ズーム",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-010",
+      "name": "パン",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-011",
+      "name": "検索",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-012",
+      "name": "取消",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-013",
+      "name": "再適用",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-014",
+      "name": "全体表示",
+      "status": "試作あり"
+    },
+    {
+      "id": "ED-015",
+      "name": "複数選択",
+      "status": "未評価"
+    },
+    {
+      "id": "ED-016",
+      "name": "複製",
+      "status": "未評価"
+    },
+    {
+      "id": "ED-017",
+      "name": "自動整列",
+      "status": "未評価"
+    },
+    {
+      "id": "ED-018",
+      "name": "配線経路変更",
+      "status": "未評価"
+    },
+    {
+      "id": "ED-019",
+      "name": "注釈",
+      "status": "未評価"
+    },
+    {
+      "id": "ED-020",
+      "name": "サブグラフ化",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-001",
+      "name": "符号付き整数",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-002",
+      "name": "符号なし整数",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-003",
+      "name": "単精度実数",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-004",
+      "name": "倍精度実数",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-005",
+      "name": "複素数",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-006",
+      "name": "固定小数点",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-007",
+      "name": "真偽値",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-008",
+      "name": "文字列",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-009",
+      "name": "バイト列",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-010",
+      "name": "パス",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-011",
+      "name": "時刻",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-012",
+      "name": "列挙体",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-013",
+      "name": "ビット集合",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-014",
+      "name": "レコード",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-015",
+      "name": "多次元配列",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-016",
+      "name": "集合",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-017",
+      "name": "辞書",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-018",
+      "name": "波形",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-019",
+      "name": "参照",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-020",
+      "name": "動的値",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-021",
+      "name": "型定義",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-022",
+      "name": "型変換",
+      "status": "未評価"
+    },
+    {
+      "id": "TYP-023",
+      "name": "数値昇格",
+      "status": "未評価"
+    },
+    {
+      "id": "CTL-001",
+      "name": "回数指定ループ",
+      "status": "未評価",
+      "interface": "回数 u64・初期値 S・処理領域→最終 S と出力列",
+      "acceptance": "0回なら初期値を返し副作用を起こさない",
+      "failure": "負数と非整数は拒否"
+    },
+    {
+      "id": "CTL-002",
+      "name": "条件ループ",
+      "status": "未評価",
+      "interface": "初期値 S・終了判定 Bool→最終 S",
+      "failure": "判定未配線は拒否、取消時は後始末へ",
+      "acceptance": "初回の終了判定が真でも本体を一度だけ実行"
+    },
+    {
+      "id": "CTL-003",
+      "name": "条件分岐",
+      "status": "未評価",
+      "interface": "真偽値と二つの領域→同一型 T",
+      "failure": "片側の出力欠落を拒否",
+      "acceptance": "偽側を選び、真側の記録が空である"
+    },
+    {
+      "id": "CTL-004",
+      "name": "列挙分岐",
+      "status": "未評価",
+      "interface": "列挙値・分岐表→T",
+      "failure": "網羅漏れで既定分岐もなければ拒否",
+      "acceptance": "列挙に値を追加した際に不足を報告"
+    },
+    {
+      "id": "CTL-005",
+      "name": "順次領域",
+      "status": "未評価",
+      "interface": "順序付き領域列→完了通知",
+      "failure": "失敗後の通常領域を飛ばし後始末は実行",
+      "acceptance": "最初の領域内の遅い枝も終わってから次を開始"
+    },
+    {
+      "id": "CTL-006",
+      "name": "イベント待機",
+      "status": "未評価",
+      "interface": "購読集合・期限→イベントまたは期限切れ",
+      "failure": "購読解除は閉鎖として返す",
+      "acceptance": "無入力時に期限の処理を一度だけ呼ぶ"
+    },
+    {
+      "id": "CTL-007",
+      "name": "早期終了",
+      "status": "未評価",
+      "interface": "反復内の終了要求 Bool→完了した反復数",
+      "failure": "ループ外での使用を拒否",
+      "acceptance": "終了要求を出した反復の値を含め、それ以後は記録しない"
+    },
+    {
+      "id": "CTL-008",
+      "name": "配列自動展開",
+      "status": "未評価",
+      "interface": "配列列・回数上限→反復ごとの要素組",
+      "failure": "異なる長さは既定で拒否し最短打切りは明示指定",
+      "acceptance": "空配列と上限ゼロで本体を実行しない"
+    },
+    {
+      "id": "CTL-009",
+      "name": "結果自動収集",
+      "status": "未評価",
+      "interface": "反復値 T と採用フラグ→Array<T>",
+      "failure": "混在型を拒否",
+      "acceptance": "全件不採用なら型のある空列を返す"
+    },
+    {
+      "id": "CTL-010",
+      "name": "ループ境界端子",
+      "status": "未評価",
+      "interface": "境界IDと内外の型→領域の出入口",
+      "failure": "出力未定義の経路を報告",
+      "acceptance": "内部ノードを移動しても外部の接続IDが不変"
+    },
+    {
+      "id": "CTL-011",
+      "name": "フィードバック",
+      "status": "未評価",
+      "interface": "初期値と次の値 T→直前の T",
+      "failure": "遅延なしの循環を拒否",
+      "acceptance": "初回は初期値、次回は直前の確定値を返す"
+    },
+    {
+      "id": "CTL-012",
+      "name": "条件付き無効化",
+      "status": "未評価",
+      "interface": "ビルド条件と候補領域→有効な一領域",
+      "failure": "複数有効または不明条件を拒否",
+      "acceptance": "無効側の外部資源を開かない"
+    },
+    {
+      "id": "CTL-013",
+      "name": "タイミング指定領域",
+      "status": "未評価",
+      "interface": "周期・位相・処理領域→実際の開始時刻列",
+      "failure": "未対応の厳密保証は拒否",
+      "acceptance": "処理が遅れた際に超過を記録して次の未来境界へ進む"
+    },
+    {
+      "id": "NUM-001",
+      "name": "数値定数",
+      "status": "試作あり"
+    },
+    {
+      "id": "NUM-002",
+      "name": "加算",
+      "status": "試作あり"
+    },
+    {
+      "id": "NUM-003",
+      "name": "減算",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-004",
+      "name": "乗算",
+      "status": "試作あり"
+    },
+    {
+      "id": "NUM-005",
+      "name": "除算",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-006",
+      "name": "商と余り",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-007",
+      "name": "符号反転",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-008",
+      "name": "絶対値",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-009",
+      "name": "逆数",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-010",
+      "name": "累乗",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-011",
+      "name": "平方根",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-012",
+      "name": "対数",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-013",
+      "name": "指数",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-014",
+      "name": "正弦",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-015",
+      "name": "余弦",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-016",
+      "name": "正接",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-017",
+      "name": "逆三角関数",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-018",
+      "name": "丸め",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-019",
+      "name": "切り上げ",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-020",
+      "name": "切り捨て",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-021",
+      "name": "乱数",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-022",
+      "name": "複素数合成",
+      "status": "未評価"
+    },
+    {
+      "id": "NUM-023",
+      "name": "実虚部分離",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-001",
+      "name": "配列初期化",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-002",
+      "name": "配列サイズ取得",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-003",
+      "name": "配列要素取得",
+      "status": "未評価",
+      "interface": "Array<T,N>と軸ごとの添字→Tまたは部分配列",
+      "acceptance": "先頭は0、空配列参照は既定値で代替しない",
+      "failure": "負数と範囲外は該当軸を報告"
+    },
+    {
+      "id": "ARR-004",
+      "name": "配列構築",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-005",
+      "name": "部分配列取得",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-006",
+      "name": "配列要素置換",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-007",
+      "name": "配列への挿入",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-008",
+      "name": "配列から削除",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-009",
+      "name": "配列の転置",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-010",
+      "name": "配列の次元変更",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-011",
+      "name": "配列の並べ替え",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-012",
+      "name": "配列内検索",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-013",
+      "name": "連結",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-014",
+      "name": "反転",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-015",
+      "name": "回転",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-016",
+      "name": "重複除去",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-017",
+      "name": "行列分離",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-018",
+      "name": "間引き",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-019",
+      "name": "最大最小",
+      "status": "未評価"
+    },
+    {
+      "id": "ARR-020",
+      "name": "抽出条件指定",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-001",
+      "name": "連結",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-002",
+      "name": "長さ取得",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-003",
+      "name": "部分文字列",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-004",
+      "name": "分割",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-005",
+      "name": "検索",
+      "status": "試作あり"
+    },
+    {
+      "id": "STR-006",
+      "name": "置換",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-007",
+      "name": "正規表現",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-008",
+      "name": "大小変換",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-009",
+      "name": "空白除去",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-010",
+      "name": "数値化",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-011",
+      "name": "書式化",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-012",
+      "name": "バイト変換",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-013",
+      "name": "文字コード変換",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-014",
+      "name": "区切り表読込",
+      "status": "未評価"
+    },
+    {
+      "id": "STR-015",
+      "name": "区切り表出力",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-001",
+      "name": "一致",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-002",
+      "name": "不一致",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-003",
+      "name": "より大きい",
+      "status": "試作あり"
+    },
+    {
+      "id": "LOG-004",
+      "name": "より小さい",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-005",
+      "name": "以上",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-006",
+      "name": "以下",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-007",
+      "name": "範囲判定",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-008",
+      "name": "範囲制限",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-009",
+      "name": "条件選択",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-010",
+      "name": "論理積",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-011",
+      "name": "論理和",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-012",
+      "name": "排他的論理和",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-013",
+      "name": "否定",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-014",
+      "name": "ビットシフト",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-015",
+      "name": "ビット回転",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-016",
+      "name": "ビット抽出",
+      "status": "未評価"
+    },
+    {
+      "id": "LOG-017",
+      "name": "全要素判定",
+      "status": "未評価"
+    },
+    {
+      "id": "VAR-001",
+      "name": "ローカル状態",
+      "status": "未評価",
+      "interface": "スコープID・型付きキー・任意の更新値→現在値",
+      "failure": "スコープ外参照は拒否",
+      "acceptance": "同名の別スコープへ変更が伝わらない"
+    },
+    {
+      "id": "VAR-002",
+      "name": "共有状態",
+      "status": "未評価",
+      "interface": "共有キー・値・期待版→新しい版",
+      "failure": "更新競合を通知し上書きしない",
+      "acceptance": "同じ版への競合更新は一方のみ成功"
+    },
+    {
+      "id": "VAR-003",
+      "name": "初期化",
+      "status": "未評価",
+      "interface": "初期値 S・実行ID→状態ハンドル",
+      "failure": "初期値の型不一致は拒否",
+      "acceptance": "新しい実行で前回の値が混入しない"
+    },
+    {
+      "id": "VAR-004",
+      "name": "前回値保持",
+      "status": "未評価",
+      "interface": "前回 S・次回 S→確定済み S",
+      "failure": "反復失敗時は更新を取り消す",
+      "acceptance": "失敗後に直近の正常値が読める"
+    },
+    {
+      "id": "VAR-005",
+      "name": "複数回前の参照",
+      "status": "未評価",
+      "interface": "履歴長と初期列→指定遅延の値",
+      "failure": "履歴不足は欠損を返す",
+      "acceptance": "保持長を超えると古い値から外れる"
+    },
+    {
+      "id": "VAR-006",
+      "name": "状態リセット",
+      "status": "未評価",
+      "interface": "状態ID・既定値→初期化後の値",
+      "failure": "更新中なら確定境界まで待つ",
+      "acceptance": "対象以外の状態が不変"
+    },
+    {
+      "id": "VAR-007",
+      "name": "状態保持サブグラフ",
+      "status": "未評価",
+      "interface": "インスタンスID・操作・引数→結果と次状態",
+      "failure": "不明操作で状態を変えない",
+      "acceptance": "同じ呼出先で設定、読出、初期化、再読出を順に確認"
+    },
+    {
+      "id": "VAR-008",
+      "name": "排他的更新",
+      "status": "未評価",
+      "interface": "キー・更新関数→確定値",
+      "failure": "更新失敗時はロールバック",
+      "acceptance": "同時加算で更新欠落がない"
+    },
+    {
+      "id": "VAR-009",
+      "name": "インスタンス分離",
+      "status": "未評価",
+      "interface": "呼出先とインスタンスID→専用状態",
+      "failure": "終了済みIDを拒否",
+      "acceptance": "並行した二つのサブグラフで履歴が独立"
+    },
+    {
+      "id": "TIM-001",
+      "name": "相対待機",
+      "status": "未評価",
+      "interface": "待機時間 Duration→実経過時間",
+      "failure": "負値は拒否、取消時は即時復帰",
+      "acceptance": "模擬時計で呼出時から指定時間より前に完了しない"
+    },
+    {
+      "id": "TIM-002",
+      "name": "周期境界待機",
+      "status": "未評価",
+      "interface": "周期と基準時刻→次の境界時刻",
+      "failure": "周期ゼロを拒否",
+      "acceptance": "途中から待っても同じ基準の別タスクと期限が揃う"
+    },
+    {
+      "id": "TIM-003",
+      "name": "経過時間",
+      "status": "未評価",
+      "interface": "同じ時計の開始・終了 Instant→Duration",
+      "failure": "逆順や異種時計を拒否",
+      "acceptance": "壁時計の修正が差分に影響しない"
+    },
+    {
+      "id": "TIM-004",
+      "name": "単調時計",
+      "status": "未評価",
+      "interface": "時計ID→Instant",
+      "failure": "再起動前の時刻との比較を拒否",
+      "acceptance": "連続取得で値が逆行しない"
+    },
+    {
+      "id": "TIM-005",
+      "name": "現在時刻",
+      "status": "未評価",
+      "interface": "壁時計→UTC時刻",
+      "failure": "取得不能なら欠損を通知",
+      "acceptance": "同じ瞬間に地域設定を変えてもUTC値は同じ"
+    },
+    {
+      "id": "TIM-006",
+      "name": "日時変換",
+      "status": "未評価",
+      "interface": "UTC時刻・地域・書式→文字列",
+      "failure": "未知の地域と不正書式を拒否",
+      "acceptance": "日付境界をまたぐ地域変換を既知データと照合"
+    },
+    {
+      "id": "TIM-007",
+      "name": "タイムアウト",
+      "status": "未評価",
+      "interface": "待機対象・絶対期限→成功または期限切れ",
+      "failure": "取消と期限切れを区別",
+      "acceptance": "再待機で元の期限を延長しない"
+    },
+    {
+      "id": "TIM-008",
+      "name": "期限超過検出",
+      "status": "未評価",
+      "interface": "予定期限・完了時刻→超過時間",
+      "failure": "時刻基準の混在を拒否",
+      "acceptance": "期限と同時なら超過なし"
+    },
+    {
+      "id": "TIM-009",
+      "name": "実測周期記録",
+      "status": "未評価",
+      "interface": "開始時刻列→隣接する開始間隔列",
+      "failure": "逆順を検出し該当区間を無効化",
+      "acceptance": "最初の時刻だけでは周期を生成しない"
+    },
+    {
+      "id": "TIM-010",
+      "name": "ジッター集計",
+      "status": "未評価",
+      "interface": "予定周期と実測周期列→偏差列・最大絶対偏差",
+      "failure": "有効標本ゼロなら未計測",
+      "acceptance": "一定周期の列では偏差なし、外れ値が最大値に残る"
+    },
+    {
+      "id": "SYN-001",
+      "name": "依存順序判定",
+      "status": "試作あり",
+      "interface": "ノード集合と依存辺→実行段列",
+      "failure": "循環時は該当IDを返す",
+      "acceptance": "節点の配置変更で順序が変わらない"
+    },
+    {
+      "id": "SYN-002",
+      "name": "並列候補の抽出",
+      "status": "試作あり",
+      "interface": "確定入力と使用資源→同時実行候補",
+      "failure": "同一排他資源なら直列化",
+      "acceptance": "独立した入力処理は同じ段、合流点は次の段"
+    },
+    {
+      "id": "SYN-003",
+      "name": "順序制約",
+      "status": "試作あり",
+      "interface": "完了元と開始先→制御辺",
+      "failure": "自己参照と逆向きの循環を拒否",
+      "acceptance": "値の配線なしで先行処理の完了を待つ"
+    },
+    {
+      "id": "SYN-004",
+      "name": "キュー生成",
+      "status": "未評価",
+      "interface": "型 T と容量→Queue<T>",
+      "failure": "容量ゼロを拒否",
+      "acceptance": "新規キューは空で異なる型の値を拒否"
+    },
+    {
+      "id": "SYN-005",
+      "name": "キュー送信",
+      "status": "未評価",
+      "interface": "Queue<T>・値・期限→受付結果",
+      "failure": "満杯時は期限まで待ち失敗時は未挿入",
+      "acceptance": "複数送信で受付順を維持"
+    },
+    {
+      "id": "SYN-006",
+      "name": "キュー受信",
+      "status": "未評価",
+      "interface": "Queue<T>・期限→値または期限切れ",
+      "acceptance": "空のままの期限切れと数値ゼロの受信を区別",
+      "failure": "閉鎖時は待機解除"
+    },
+    {
+      "id": "SYN-007",
+      "name": "キュー破棄",
+      "status": "未評価",
+      "interface": "所有ハンドル→閉鎖確認",
+      "failure": "二重解放は無操作",
+      "acceptance": "待機中の送信者と受信者が閉鎖を検知"
+    },
+    {
+      "id": "SYN-008",
+      "name": "キュー残数",
+      "status": "未評価",
+      "interface": "Queue<T>→残数と容量",
+      "failure": "閉鎖後は無効を返す",
+      "acceptance": "照会を繰り返しても要素が消えない"
+    },
+    {
+      "id": "SYN-009",
+      "name": "最新値通知",
+      "status": "未評価",
+      "interface": "通知先と値 T→版付き最新値",
+      "failure": "切断済み購読者を除外",
+      "acceptance": "遅い購読者は直近の値と版を受け取る"
+    },
+    {
+      "id": "SYN-010",
+      "name": "セマフォ",
+      "status": "未評価",
+      "interface": "許可枠と期限→利用権",
+      "failure": "期限切れでは枠を消費しない",
+      "acceptance": "上限到達後は枠返却まで次を通さない"
+    },
+    {
+      "id": "SYN-011",
+      "name": "バリア",
+      "status": "未評価",
+      "interface": "参加数と世代→合流完了",
+      "failure": "取消で同世代全員を解除",
+      "acceptance": "最後の参加者が来るまで先行者を待機させる"
+    },
+    {
+      "id": "SYN-012",
+      "name": "排他区間",
+      "status": "未評価",
+      "interface": "資源IDと処理→処理結果",
+      "failure": "異常終了でも占有を解除",
+      "acceptance": "同じ資源に対する二処理の実行区間が重ならない"
+    },
+    {
+      "id": "SYN-013",
+      "name": "有界バッファ",
+      "status": "未評価",
+      "interface": "容量・満杯方針→バッファ",
+      "failure": "上限超過は方針に従い待機または拒否",
+      "acceptance": "負荷中も残数は設定容量以内"
+    },
+    {
+      "id": "SYN-014",
+      "name": "過負荷時の破棄",
+      "status": "未評価",
+      "interface": "キュー・新値→破棄した値の有無",
+      "failure": "破棄許可なしでは上書きしない",
+      "acceptance": "満杯のときだけ最古の一件を通知付きで除く"
+    },
+    {
+      "id": "SYN-015",
+      "name": "キャンセル合流",
+      "status": "未評価",
+      "interface": "子タスク集合・取消通知・期限→終了内訳",
+      "failure": "未終了IDを報告",
+      "acceptance": "一つが失敗しても他の後始末を待つ"
+    },
+    {
+      "id": "EVT-001",
+      "name": "イベント生成",
+      "status": "未評価",
+      "interface": "型 T と発行元→Event<T>",
+      "failure": "未定義型を拒否",
+      "acceptance": "同型でも別の発行元のイベントは独立"
+    },
+    {
+      "id": "EVT-002",
+      "name": "登録",
+      "status": "未評価",
+      "interface": "イベントと受信先→購読ID",
+      "failure": "同じ購読の重複を拒否",
+      "acceptance": "登録完了後の発火を一度だけ配送"
+    },
+    {
+      "id": "EVT-003",
+      "name": "登録解除",
+      "status": "未評価",
+      "interface": "購読ID→解除結果",
+      "failure": "解除済みなら無操作",
+      "acceptance": "解除後の新規発火が届かない"
+    },
+    {
+      "id": "EVT-004",
+      "name": "発火",
+      "status": "未評価",
+      "interface": "Event<T> と値→配送先数",
+      "failure": "型不一致は全配送を拒否",
+      "acceptance": "二つの購読先へ同じイベントIDが届く"
+    },
+    {
+      "id": "EVT-005",
+      "name": "値変更通知",
+      "status": "未評価",
+      "interface": "部品ID・旧値・新値→変更イベント",
+      "failure": "通知の再帰を検出",
+      "acceptance": "同値の再設定では発火しない"
+    },
+    {
+      "id": "EVT-006",
+      "name": "キー入力",
+      "status": "未評価",
+      "interface": "キーと修飾キー→入力イベント",
+      "failure": "IME変換中のショートカットを抑止",
+      "acceptance": "文字入力中の削除キーでノードを消さない"
+    },
+    {
+      "id": "EVT-007",
+      "name": "マウス入力",
+      "status": "未評価",
+      "interface": "画面座標とボタン→キャンバス座標",
+      "failure": "範囲外のドロップを取消",
+      "acceptance": "ズーム変更後も同じ端子を選択できる"
+    },
+    {
+      "id": "EVT-008",
+      "name": "終了要求",
+      "status": "未評価",
+      "interface": "終了理由→承認または保留",
+      "failure": "資源解放に失敗したら未解放IDを示す",
+      "acceptance": "終了の連打で後始末が重複しない"
+    },
+    {
+      "id": "EVT-009",
+      "name": "イベント抑止",
+      "status": "未評価",
+      "interface": "対象IDと抑止範囲→通知状態",
+      "failure": "例外時にも元の状態を復元",
+      "acceptance": "一括設定後の通常の編集だけが通知される"
+    },
+    {
+      "id": "EVT-010",
+      "name": "待機解除",
+      "status": "未評価",
+      "interface": "待機IDと取消要求→解除理由",
+      "failure": "解除済みの場合は無操作",
+      "acceptance": "無期限の待機でも終了要求に応答する"
+    },
+    {
+      "id": "SUB-001",
+      "name": "サブグラフ定義",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-002",
+      "name": "入出力宣言",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-003",
+      "name": "必須端子",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-004",
+      "name": "既定値",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-005",
+      "name": "型別実装",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-006",
+      "name": "再入呼出",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-007",
+      "name": "非再入呼出",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-008",
+      "name": "動的呼出",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-009",
+      "name": "再帰",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-010",
+      "name": "制御された終了",
+      "status": "未評価"
+    },
+    {
+      "id": "SUB-011",
+      "name": "ヘルプ生成",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-001",
+      "name": "ファイル作成",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-002",
+      "name": "読込",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-003",
+      "name": "書込",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-004",
+      "name": "追記",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-005",
+      "name": "シーク",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-006",
+      "name": "閉じる",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-007",
+      "name": "フォルダ列挙",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-008",
+      "name": "ファイル選択",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-009",
+      "name": "テキスト入出力",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-010",
+      "name": "CSV",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-011",
+      "name": "バイナリ",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-012",
+      "name": "JSON",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-013",
+      "name": "XML",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-014",
+      "name": "設定ファイル",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-015",
+      "name": "測定データ記録",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-016",
+      "name": "TDMS連携",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-017",
+      "name": "一時ファイル",
+      "status": "未評価"
+    },
+    {
+      "id": "IO-018",
+      "name": "安全な置換",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-001",
+      "name": "平均",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-002",
+      "name": "分散",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-003",
+      "name": "標準偏差",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-004",
+      "name": "中央値",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-005",
+      "name": "分位点",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-006",
+      "name": "ヒストグラム",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-007",
+      "name": "相関",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-008",
+      "name": "共分散",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-009",
+      "name": "乱数分布",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-010",
+      "name": "行列積",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-011",
+      "name": "連立方程式",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-012",
+      "name": "固有値",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-013",
+      "name": "補間",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-014",
+      "name": "外挿",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-015",
+      "name": "最小二乗",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-016",
+      "name": "曲線近似",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-017",
+      "name": "数値積分",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-018",
+      "name": "数値微分",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-019",
+      "name": "最適化",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-020",
+      "name": "微分方程式",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-021",
+      "name": "多項式",
+      "status": "未評価"
+    },
+    {
+      "id": "MAT-022",
+      "name": "幾何演算",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-001",
+      "name": "波形構築",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-002",
+      "name": "時間軸抽出",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-003",
+      "name": "正弦波",
+      "status": "試作あり"
+    },
+    {
+      "id": "SIG-004",
+      "name": "方形波",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-005",
+      "name": "三角波",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-006",
+      "name": "雑音生成",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-007",
+      "name": "リサンプリング",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-008",
+      "name": "波形連結",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-009",
+      "name": "窓関数",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-010",
+      "name": "FFT",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-011",
+      "name": "逆FFT",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-012",
+      "name": "スペクトル",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-013",
+      "name": "位相抽出",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-014",
+      "name": "位相展開",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-015",
+      "name": "畳み込み",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-016",
+      "name": "相互相関",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-017",
+      "name": "FIR",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-018",
+      "name": "IIR",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-019",
+      "name": "ピーク検出",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-020",
+      "name": "移動平均",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-021",
+      "name": "実効値",
+      "status": "未評価"
+    },
+    {
+      "id": "SIG-022",
+      "name": "逐次処理",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-001",
+      "name": "カメラ列挙",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-002",
+      "name": "画像取得",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-003",
+      "name": "露光設定",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-004",
+      "name": "トリガ設定",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-005",
+      "name": "フレーム番号取得",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-006",
+      "name": "欠落検知",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-007",
+      "name": "画素型変換",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-008",
+      "name": "濃淡化",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-009",
+      "name": "切出し",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-010",
+      "name": "二値化",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-011",
+      "name": "輪郭抽出",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-012",
+      "name": "画像表示",
+      "status": "未評価"
+    },
+    {
+      "id": "IMG-013",
+      "name": "画像保存",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-001",
+      "name": "TCP接続",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-002",
+      "name": "TCP待受",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-003",
+      "name": "TCP送受信",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-004",
+      "name": "UDP送受信",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-005",
+      "name": "シリアル設定",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-006",
+      "name": "終端文字指定",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-007",
+      "name": "GPIB",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-008",
+      "name": "VISAセッション",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-009",
+      "name": "資源列挙",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-010",
+      "name": "デバイス照会",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-011",
+      "name": "ネットワークストリーム",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-012",
+      "name": "共有変数",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-013",
+      "name": "HTTP要求",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-014",
+      "name": "Webサービス",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-015",
+      "name": "Modbus候補",
+      "status": "未評価"
+    },
+    {
+      "id": "NET-016",
+      "name": "再接続",
+      "status": "未評価"
+    },
+    {
+      "id": "DAQ-001",
+      "name": "タスク生成",
+      "status": "未評価",
+      "interface": "機器IDとタスク名→Task",
+      "failure": "未接続や予約競合を拒否",
+      "acceptance": "生成だけでは入出力が開始しない"
+    },
+    {
+      "id": "DAQ-002",
+      "name": "チャンネル生成",
+      "status": "未評価",
+      "interface": "Task と端子定義列→構成済みTask",
+      "failure": "物理端子の重複と混在不可の種別を拒否",
+      "acceptance": "複数端子指定で登録順を保持"
+    },
+    {
+      "id": "DAQ-003",
+      "name": "アナログ入力",
+      "status": "未評価",
+      "interface": "Task・入力端子・測定範囲→電圧入力定義",
+      "failure": "上下限の逆転を拒否",
+      "acceptance": "既知の模擬標本を単位付きで受け取る"
+    },
+    {
+      "id": "DAQ-004",
+      "name": "アナログ出力",
+      "status": "未評価",
+      "interface": "Task・出力端子・許容範囲→電圧出力定義",
+      "failure": "範囲外と非有限値を拒否",
+      "acceptance": "不正な値を含む列を一件も送信しない"
+    },
+    {
+      "id": "DAQ-005",
+      "name": "デジタル入力",
+      "status": "未評価",
+      "interface": "Task・ライン一覧→論理入力定義",
+      "failure": "存在しないラインを拒否",
+      "acceptance": "ラインごとに異なる模擬値が指定順で返る"
+    },
+    {
+      "id": "DAQ-006",
+      "name": "デジタル出力",
+      "status": "未評価",
+      "interface": "Task・ライン一覧→論理出力定義",
+      "failure": "ライン数と値の幅の不一致を拒否",
+      "acceptance": "未指定ラインの状態を変更しない"
+    },
+    {
+      "id": "DAQ-007",
+      "name": "カウンタ入力",
+      "status": "未評価",
+      "interface": "Task・信号源・エッジ種別→計数入力定義",
+      "failure": "対応しない信号経路を拒否",
+      "acceptance": "指定した向きの変化だけ数える"
+    },
+    {
+      "id": "DAQ-008",
+      "name": "カウンタ出力",
+      "status": "未評価",
+      "interface": "Task・周波数・デューティ比→パルス定義",
+      "failure": "実現不能な設定を開始前に拒否",
+      "acceptance": "模擬クロックで周期と高レベル時間を照合"
+    },
+    {
+      "id": "DAQ-009",
+      "name": "標本クロック",
+      "status": "未評価",
+      "interface": "Task・クロック源・周波数・エッジ→有効な設定",
+      "failure": "非正の周波数や経路不一致を拒否",
+      "acceptance": "指定値と採用値の差を明示"
+    },
+    {
+      "id": "DAQ-010",
+      "name": "有限収録",
+      "status": "未評価",
+      "interface": "Task・各チャンネルの標本数→有限設定",
+      "failure": "ゼロ件を拒否",
+      "acceptance": "全チャンネルが規定数へ達した時点で完了"
+    },
+    {
+      "id": "DAQ-011",
+      "name": "連続収録",
+      "status": "未評価",
+      "interface": "Task・バッファ容量→連続設定",
+      "failure": "溢れを通知し無断で欠落を隠さない",
+      "acceptance": "容量に到達しても自動完了せず停止を待つ"
+    },
+    {
+      "id": "DAQ-012",
+      "name": "単点入出力",
+      "status": "未評価",
+      "interface": "Task・単点モード→単一標本の操作",
+      "failure": "クロック同期の要否を曖昧にしない",
+      "acceptance": "要求駆動の単点操作で連続収録が始まらない"
+    },
+    {
+      "id": "DAQ-013",
+      "name": "開始トリガ",
+      "status": "未評価",
+      "interface": "Task・トリガ源・条件→待受設定",
+      "failure": "無効な経路を拒否",
+      "acceptance": "対象外のエッジでは開始しない"
+    },
+    {
+      "id": "DAQ-014",
+      "name": "再トリガ",
+      "status": "未評価",
+      "interface": "Task・再待受フラグ→再待受設定",
+      "failure": "機器が未対応または能力不明なら拒否",
+      "acceptance": "対応する模擬機器で完了後の次の信号を受理し実行中の重複を報告"
+    },
+    {
+      "id": "DAQ-015",
+      "name": "バッファ設定",
+      "status": "未評価",
+      "interface": "Task・方向・各チャンネルの容量→実容量",
+      "failure": "開始後の再構成を拒否",
+      "acceptance": "要求容量と実容量が違えば通知する"
+    },
+    {
+      "id": "DAQ-016",
+      "name": "タスク開始",
+      "status": "未評価",
+      "interface": "構成済みTask→待受中または実行中",
+      "failure": "二重開始を拒否",
+      "acceptance": "トリガ指定時は開始呼出直後に収録済みと扱わない"
+    },
+    {
+      "id": "DAQ-017",
+      "name": "読取",
+      "status": "未評価",
+      "interface": "Task・要求件数・期限→標本行列と実件数",
+      "failure": "部分読取は未取得数と理由を返す",
+      "acceptance": "欠損を数値ゼロで埋めない"
+    },
+    {
+      "id": "DAQ-018",
+      "name": "書込",
+      "status": "未評価",
+      "interface": "Task・チャンネル別標本列→受付件数",
+      "failure": "部分受付時は件数を返し全件再送しない",
+      "acceptance": "クロック出力は受付だけで完了にせず、要求駆動では機器が確定した完了を反映"
+    },
+    {
+      "id": "DAQ-019",
+      "name": "完了待機",
+      "status": "未評価",
+      "interface": "有限Taskと期限→完了・期限切れ・失敗",
+      "acceptance": "未完了時は正常な次工程へ進まず、停止と解放へ移る",
+      "failure": "連続モードを拒否、期限切れで自動再開しない"
+    },
+    {
+      "id": "DAQ-020",
+      "name": "停止",
+      "status": "未評価",
+      "interface": "実行または待受中Task→停止済みTask",
+      "failure": "停止失敗を残し解放を試行",
+      "acceptance": "停止後の再開始は可能、設定は維持"
+    },
+    {
+      "id": "DAQ-021",
+      "name": "解放",
+      "status": "未評価",
+      "interface": "所有Task→解放結果",
+      "failure": "解放失敗は未解放として記録",
+      "acceptance": "成功後は再利用を拒否し二重解放を機器へ送らない"
+    },
+    {
+      "id": "DAQ-022",
+      "name": "機器能力照会",
+      "status": "未評価",
+      "interface": "機器IDと機能キー→対応・非対応・不明",
+      "failure": "問合せ失敗を対応済みと扱わない",
+      "acceptance": "未知の機能を選んでも出力を開始しない"
+    },
+    {
+      "id": "EXT-001",
+      "name": "Python環境選択",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-002",
+      "name": "Python呼出",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-003",
+      "name": "共有ライブラリ呼出",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-004",
+      "name": "C型変換",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-005",
+      "name": ".NETオブジェクト生成",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-006",
+      "name": ".NETメソッド呼出",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-007",
+      "name": ".NETプロパティ操作",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-008",
+      "name": ".NETイベント購読",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-009",
+      "name": "参照解放",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-010",
+      "name": "ActiveX連携",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-011",
+      "name": "MATLAB連携",
+      "status": "未評価"
+    },
+    {
+      "id": "EXT-012",
+      "name": "別プロセス実行",
+      "status": "未評価"
+    },
+    {
+      "id": "OBJ-001",
+      "name": "クラス定義",
+      "status": "未評価"
+    },
+    {
+      "id": "OBJ-002",
+      "name": "データ隠蔽",
+      "status": "未評価"
+    },
+    {
+      "id": "OBJ-003",
+      "name": "継承",
+      "status": "未評価"
+    },
+    {
+      "id": "OBJ-004",
+      "name": "インターフェース",
+      "status": "未評価"
+    },
+    {
+      "id": "OBJ-005",
+      "name": "動的ディスパッチ",
+      "status": "未評価"
+    },
+    {
+      "id": "OBJ-006",
+      "name": "上位型変換",
+      "status": "未評価"
+    },
+    {
+      "id": "OBJ-007",
+      "name": "下位型変換",
+      "status": "未評価"
+    },
+    {
+      "id": "OBJ-008",
+      "name": "オーバーライド",
+      "status": "未評価"
+    },
+    {
+      "id": "OBJ-009",
+      "name": "アクセス範囲",
+      "status": "未評価"
+    },
+    {
+      "id": "ERR-001",
+      "name": "エラー生成",
+      "status": "未評価",
+      "interface": "分類・発生元・原因→診断",
+      "failure": "空の分類を拒否",
+      "acceptance": "識別子が表示言語で変わらない"
+    },
+    {
+      "id": "ERR-002",
+      "name": "エラー伝播",
+      "status": "未評価",
+      "interface": "診断と次の処理→伝播結果",
+      "failure": "通常処理を飛ばし後始末は実行",
+      "acceptance": "入力異常時に機器出力が呼ばれない"
+    },
+    {
+      "id": "ERR-003",
+      "name": "警告",
+      "status": "未評価",
+      "interface": "注意事項と値→警告付き結果",
+      "failure": "重大な失敗を警告へ格下げしない",
+      "acceptance": "有効な値は下流へ渡る"
+    },
+    {
+      "id": "ERR-004",
+      "name": "エラー統合",
+      "status": "未評価",
+      "interface": "診断列→主原因と関連原因",
+      "failure": "同一IDの重複を除く",
+      "acceptance": "並列の終了順にかかわらず両方の失敗を保持"
+    },
+    {
+      "id": "ERR-005",
+      "name": "原因追跡",
+      "status": "未評価",
+      "interface": "原因IDと上位エラー→原因列",
+      "failure": "参照循環を打ち切る",
+      "acceptance": "入れ子の最初の機器異常まで追える"
+    },
+    {
+      "id": "ERR-006",
+      "name": "発生位置",
+      "status": "未評価",
+      "interface": "グラフID・ノードID・端子ID→位置",
+      "failure": "削除済みなら元IDを表示",
+      "acceptance": "配置変更後も対象に移動できる"
+    },
+    {
+      "id": "ERR-007",
+      "name": "診断文生成",
+      "status": "未評価",
+      "interface": "診断コード・言語→説明と対策",
+      "failure": "未翻訳ならコードを保持",
+      "acceptance": "秘密情報や生の認証値を含めない"
+    },
+    {
+      "id": "ERR-008",
+      "name": "回復処理",
+      "status": "未評価",
+      "interface": "失敗分類と再試行上限→回復結果",
+      "failure": "結果が不確定な外部出力を自動再送しない",
+      "acceptance": "再試行不可なら最初の失敗で終了"
+    },
+    {
+      "id": "ERR-009",
+      "name": "後始末",
+      "status": "未評価",
+      "interface": "取得済み資源列→解放結果列",
+      "failure": "解放失敗を主原因に追加",
+      "acceptance": "途中失敗時も残りの資源を逆順に解放"
+    },
+    {
+      "id": "ERR-010",
+      "name": "例外境界",
+      "status": "未評価",
+      "interface": "外部呼出結果→成功値または診断",
+      "failure": "プロセス異常終了を呼出失敗に変換",
+      "acceptance": "失敗した子の例外で編集画面が終了しない"
+    },
+    {
+      "id": "DBG-001",
+      "name": "実行停止",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-002",
+      "name": "一時停止",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-003",
+      "name": "再開",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-004",
+      "name": "ブレークポイント",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-005",
+      "name": "条件付き停止",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-006",
+      "name": "ステップ実行",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-007",
+      "name": "ステップイン",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-008",
+      "name": "ステップアウト",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-009",
+      "name": "値の監視",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-010",
+      "name": "実行経路表示",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-011",
+      "name": "呼出履歴",
+      "status": "未評価"
+    },
+    {
+      "id": "DBG-012",
+      "name": "デバッグ設定分離",
+      "status": "未評価"
+    },
+    {
+      "id": "PERF-001",
+      "name": "実行時間計測",
+      "status": "未評価"
+    },
+    {
+      "id": "PERF-002",
+      "name": "呼出回数",
+      "status": "未評価"
+    },
+    {
+      "id": "PERF-003",
+      "name": "メモリ計測",
+      "status": "未評価"
+    },
+    {
+      "id": "PERF-004",
+      "name": "バッファ割当確認",
+      "status": "未評価"
+    },
+    {
+      "id": "PERF-005",
+      "name": "トレース",
+      "status": "未評価"
+    },
+    {
+      "id": "PERF-006",
+      "name": "静的解析",
+      "status": "未評価"
+    },
+    {
+      "id": "PERF-007",
+      "name": "単体テスト",
+      "status": "未評価"
+    },
+    {
+      "id": "PERF-008",
+      "name": "回帰比較",
+      "status": "未評価"
+    },
+    {
+      "id": "PERF-009",
+      "name": "レポート",
+      "status": "未評価"
+    },
+    {
+      "id": "BLD-001",
+      "name": "実行可能形式",
+      "status": "未評価"
+    },
+    {
+      "id": "BLD-002",
+      "name": "共有ライブラリ",
+      "status": "未評価"
+    },
+    {
+      "id": "BLD-003",
+      "name": "配布パッケージ",
+      "status": "未評価"
+    },
+    {
+      "id": "BLD-004",
+      "name": "インストーラー",
+      "status": "未評価"
+    },
+    {
+      "id": "BLD-005",
+      "name": "依存物収集",
+      "status": "未評価"
+    },
+    {
+      "id": "BLD-006",
+      "name": "バージョン指定",
+      "status": "未評価"
+    },
+    {
+      "id": "BLD-007",
+      "name": "CLIビルド",
+      "status": "未評価"
+    },
+    {
+      "id": "BLD-008",
+      "name": "コンテナ実行",
+      "status": "未評価"
+    },
+    {
+      "id": "BLD-009",
+      "name": "ビルドログ",
+      "status": "未評価"
+    },
+    {
+      "id": "RT-001",
+      "name": "ターゲット列挙",
+      "status": "未評価"
+    },
+    {
+      "id": "RT-002",
+      "name": "遠隔配置",
+      "status": "未評価"
+    },
+    {
+      "id": "RT-003",
+      "name": "優先度指定",
+      "status": "未評価"
+    },
+    {
+      "id": "RT-004",
+      "name": "周期タスク",
+      "status": "未評価"
+    },
+    {
+      "id": "RT-005",
+      "name": "期限監視",
+      "status": "未評価"
+    },
+    {
+      "id": "RT-006",
+      "name": "遠隔ログ",
+      "status": "未評価"
+    },
+    {
+      "id": "RT-007",
+      "name": "ウォッチドッグ",
+      "status": "未評価"
+    },
+    {
+      "id": "RT-008",
+      "name": "起動時実行",
+      "status": "未評価"
+    },
+    {
+      "id": "FPGA-001",
+      "name": "ターゲット構成",
+      "status": "未評価"
+    },
+    {
+      "id": "FPGA-002",
+      "name": "クロック領域",
+      "status": "未評価"
+    },
+    {
+      "id": "FPGA-003",
+      "name": "固定小数点演算",
+      "status": "未評価"
+    },
+    {
+      "id": "FPGA-004",
+      "name": "並列回路",
+      "status": "未評価"
+    },
+    {
+      "id": "FPGA-005",
+      "name": "FIFO転送",
+      "status": "未評価"
+    },
+    {
+      "id": "FPGA-006",
+      "name": "ホスト通信",
+      "status": "未評価"
+    },
+    {
+      "id": "FPGA-007",
+      "name": "合成",
+      "status": "未評価"
+    },
+    {
+      "id": "FPGA-008",
+      "name": "資源見積り",
+      "status": "未評価"
+    },
+    {
+      "id": "FPGA-009",
+      "name": "シミュレーション",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-001",
+      "name": "拡張登録",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-002",
+      "name": "互換性判定",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-003",
+      "name": "ユーザーライブラリ",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-004",
+      "name": "設定式ノード",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-005",
+      "name": "PID制御",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-006",
+      "name": "ファジー制御",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-007",
+      "name": "制御系シミュレーション",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-008",
+      "name": "音響分析",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-009",
+      "name": "振動分析",
+      "status": "未評価"
+    },
+    {
+      "id": "ADD-010",
+      "name": "レポート生成",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-001",
+      "name": "テンプレート",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-002",
+      "name": "サンプル検索",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-003",
+      "name": "文脈ヘルプ",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-004",
+      "name": "ショートカット",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-005",
+      "name": "パレット編集",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-006",
+      "name": "お気に入り",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-007",
+      "name": "参照元検索",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-008",
+      "name": "変更比較",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-009",
+      "name": "AI候補表示",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-010",
+      "name": "依存関係説明",
+      "status": "未評価"
+    },
+    {
+      "id": "DEV-011",
+      "name": "機器候補表示",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-001",
+      "name": "永続ID",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-002",
+      "name": "版付きJSON",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-003",
+      "name": "UTF8保存",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-004",
+      "name": "JSONスキーマ",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-005",
+      "name": "配置と処理の分離",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-006",
+      "name": "移行テスト",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-007",
+      "name": "不明項目保持",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-008",
+      "name": "Git差分",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-009",
+      "name": "型付きIR",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-010",
+      "name": "Python出力",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-011",
+      "name": "Python入力",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-012",
+      "name": "Rust出力",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-013",
+      "name": "Rust入力",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-014",
+      "name": "未対応構文保持",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-015",
+      "name": "MCPサーバー",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-016",
+      "name": "MCPクライアント",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-017",
+      "name": "読取権限",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-018",
+      "name": "編集権限",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-019",
+      "name": "実行権限",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-020",
+      "name": "機器権限",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-021",
+      "name": "模擬機器",
+      "status": "未評価"
+    },
+    {
+      "id": "ONM-022",
+      "name": "SDKアダプタ",
+      "status": "未評価"
+    }
+  ]
+}
