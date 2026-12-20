@@ -139,6 +139,21 @@ impl Lang {
 
     pub fn message(self, code: &str) -> &'static str {
         let (ja, en) = match code {
+            "SDK" => (
+                "拡張パッケージの構成が無効です。",
+                "Invalid extension package.",
+            ),
+            "PERMISSION" => (
+                "要求された権限を許可できません。",
+                "Unsupported permission.",
+            ),
+            "ENV_PATH" => ("環境のパスが無効です。", "Invalid environment path."),
+            "ENV_VERSION" => (
+                "Python の版が指定範囲外です。",
+                "Python version outside the requested range.",
+            ),
+            "UNKNOWN_ENV" => ("未登録の環境です。", "Unknown environment."),
+            "TIMEOUT" => ("処理が制限時間を超えました。", "Execution timed out."),
             "SYNTAX" => ("構文を確認してください。", "Check the source syntax."),
             "UNSUPPORTED" => (
                 "この構文または演算は変換できません。",

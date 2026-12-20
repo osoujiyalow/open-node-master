@@ -29,7 +29,7 @@ mod graph;
 pub mod i18n;
 pub use graph::*;
 mod validate;
-pub use validate::{plan_all, validate};
+pub use validate::{plan_all, public_types, validate};
 mod project;
 pub use project::{Project, parse_unique_json};
 

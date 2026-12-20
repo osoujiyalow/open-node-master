@@ -114,6 +114,15 @@ impl Planner<'_> {
 /// Validate all definitions, including unused ones. The root is outside the
 /// limit of 32 nested subgraph invocations.
 pub fn plan_all(graph: &Graph, subgraphs: &[Subgraph]) -> Result<Program, Diagnostic> {
+    let planner = prepare_library(subgraphs)?;
+    let (main, _) = plan_graph(graph, &planner.signatures, true)?;
+    Ok(Program {
+        main,
+        bodies: planner.plans,
+    })
+}
+
+fn prepare_library(subgraphs: &[Subgraph]) -> Result<Planner<'_>, Diagnostic> {
     let mut planner = Planner::default();
     for body in subgraphs {
         if body.id.trim().is_empty() {
@@ -131,11 +140,23 @@ pub fn plan_all(graph: &Graph, subgraphs: &[Subgraph]) -> Result<Program, Diagno
     for key in keys {
         planner.prepare(&key, &key.id)?;
     }
-    let (main, _) = plan_graph(graph, &planner.signatures, true)?;
-    Ok(Program {
-        main,
-        bodies: planner.plans,
-    })
+    Ok(planner)
+}
+
+/// Public output types in the same validated library used by the scheduler.
+/// Only the primary output and declared exports are visible to callers.
+pub fn public_types(
+    defs: &[Subgraph],
+    entry: &GraphRef,
+) -> Result<BTreeMap<String, Type>, Diagnostic> {
+    let planner = prepare_library(defs)?;
+    let signature = planner
+        .signatures
+        .get(entry)
+        .ok_or_else(|| Diagnostic::new("UNKNOWN_GRAPH", &entry.id))?;
+    let mut result = signature.exports.clone();
+    result.insert(planner.definitions[entry].output.clone(), signature.result);
+    Ok(result)
 }
 
 fn output_type(

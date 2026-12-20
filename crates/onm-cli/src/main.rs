@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 mod convert;
 mod debug;
+mod plugin;
 use onm_core::i18n::Lang;
 use onm_core::{Diagnostic, Project, validate_project};
 use std::{env, fs::File, io::Read, process::ExitCode};
@@ -102,7 +103,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 7.5\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 8\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -118,6 +119,27 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
         (Some("--version" | "-V"), None, _) => {
             println!("{} {}", onm_core::DISPLAY_NAME, onm_core::VERSION)
         }
+        (Some("plugin"), Some(flag), 2) if flag == "--help" || flag == "-h" => {
+            println!(
+                "onm-cli plugin inspect FILE.onmp
+onm-cli plugin pack PROJECT.onm ENTRY ENTRY_VERSION ID VERSION JA EN DEST.onmp
+onm-cli plugin build python|rust SOURCE ID VERSION JA EN DEST.onmp
+onm-cli plugin insert FILE.onmp BASE.onm ARGS_JSON DEST.onm --allow-pure
+onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
+            );
+            println!(
+                "{}",
+                match lang {
+                    Lang::Ja =>
+                        "引数は JSON 配列です。挿入と実行には毎回許可が必要です。出力先は新規ファイルを指定してください。",
+                    Lang::En =>
+                        "Pass a JSON array. Grant insert or run per call. Use a new output file.",
+                }
+            );
+        }
+        (Some("editor-plugin"), Some(action), 2) => plugin::worker(action)?,
+        #[cfg(not(target_os = "wasi"))]
+        (Some("plugin"), _, _) => println!("{}", plugin::execute(&rest[1..])?),
         (Some("languages"), None, 1) => println!("{}", onm_convert::languages()),
         (Some("search"), Some(q), 2) => {
             for hit in lang.search(q) {

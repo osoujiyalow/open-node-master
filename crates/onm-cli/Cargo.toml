@@ -11,3 +11,5 @@ onm-core = { path = "../onm-core" }
 onm-engine = { path = "../onm-engine" }
 serde_json = "1"
 onm-convert = { path = "../onm-convert" }
+onm-sdk = { path = "../onm-sdk" }
+serde = "1"

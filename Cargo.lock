@@ -21,6 +21,8 @@ dependencies = [
  "onm-convert",
  "onm-core",
  "onm-engine",
+ "onm-sdk",
+ "serde",
  "serde_json",
 ]
 
@@ -49,6 +51,16 @@ dependencies = [
 
 [[package]]
 name = "onm-mcp"
+version = "0.1.0"
+dependencies = [
+ "onm-core",
+ "onm-engine",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "onm-sdk"
 version = "0.1.0"
 dependencies = [
  "onm-core",
