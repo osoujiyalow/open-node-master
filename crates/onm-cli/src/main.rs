@@ -1,8 +1,7 @@
 //! Bilingual command line for inspecting and running pure ONM graphs.
 #![forbid(unsafe_code)]
 mod debug;
-mod i18n;
-use i18n::Lang;
+use onm_core::i18n::Lang;
 use onm_core::{Diagnostic, Project, validate_project};
 use std::{env, fs::File, io::Read, process::ExitCode};
 

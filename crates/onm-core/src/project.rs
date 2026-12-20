@@ -117,8 +117,7 @@ impl Project {
             }
         })?;
         check_version(header.schema_version)?;
-        let doc: UniqueJson = serde_json::from_str(text).map_err(location)?;
-        Self::decode(doc.0)
+        Self::decode(parse_unique_json(bytes).map_err(location)?)
     }
 
     fn decode(doc: Json) -> Result<Self, Diagnostic> {
@@ -272,6 +271,11 @@ pub(crate) fn unique_map<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
         }
     }
     d.deserialize_map(Unique(std::marker::PhantomData))
+}
+
+/// Reject duplicate object keys, including in nested protocol arguments.
+pub fn parse_unique_json(bytes: &[u8]) -> serde_json::Result<Json> {
+    serde_json::from_slice::<UniqueJson>(bytes).map(|v| v.0)
 }
 
 #[cfg(test)]

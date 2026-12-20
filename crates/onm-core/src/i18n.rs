@@ -139,6 +139,18 @@ impl Lang {
 
     pub fn message(self, code: &str) -> &'static str {
         let (ja, en) = match code {
+            "DENIED" => ("この操作は許可されていません。", "Operation denied."),
+            "EXPIRED" => ("許可の期限が切れました。", "Grant expired."),
+            "CANCELLED" => ("取り消しました。", "Cancelled."),
+            "CONFLICT" => (
+                "版が異なります。再取得してください。",
+                "Revision conflict. Inspect again.",
+            ),
+            "PATCH" => ("変更内容が不正です。", "Invalid change set."),
+            "SAVE" => (
+                "新規ファイルに保存できません。",
+                "Could not save a new file.",
+            ),
             "EMPTY_ID" => ("ノードIDが空です。", "The node ID is empty."),
             "DUPLICATE_ID" => ("ノードIDが重複しています。", "Duplicate node ID."),
             "UNKNOWN_NODE" => ("参照先のノードがありません。", "Referenced node not found."),

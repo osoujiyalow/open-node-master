@@ -26,11 +26,12 @@ mod tests {
 }
 
 mod graph;
+pub mod i18n;
 pub use graph::*;
 mod validate;
 pub use validate::{plan_all, validate};
 mod project;
-pub use project::Project;
+pub use project::{Project, parse_unique_json};
 
 pub fn validate_project(project: &Project) -> Result<Program, Diagnostic> {
     project::check_version(project.schema_version)?;
