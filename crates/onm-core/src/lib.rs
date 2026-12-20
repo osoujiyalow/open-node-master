@@ -24,3 +24,4 @@ mod tests {
         assert!(!DISPLAY_NAME.is_empty());
     }
 }
+pub mod graph;

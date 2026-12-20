@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ONM — 波形の調整</title></head>
+<body>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101319;color:#e5eaf3;font:14px "Segoe UI","Yu Gothic UI",sans-serif;user-select:none;--line:#303640;--mint:#57e2c4;--muted:#a0abbd}
+button,input{font:inherit;color:inherit;border:0;border-radius:7px;background:transparent}button{cursor:pointer;padding:8px 12px}button:hover{background:#303844}button:disabled{opacity:.32;cursor:default}input{background:#10141c;border:1px solid #353e4b;padding:9px;width:100%;outline-color:var(--mint)}
+header,footer,nav,.tools,.row,.head{display:flex;align-items:center;gap:8px}
+header,footer,aside,.tools,.mini,dialog{background:#191e27;border:1px solid var(--line)}
+header{height:60px;padding:0 19px;gap:15px}b{font-size:17px;letter-spacing:1px}header i{height:23px;border-right:1px solid #38404c}em{font-style:normal;font-size:13px;color:var(--muted)}.sp{flex:1}
+nav button{font-size:21px;padding:4px 9px}.primary{background:var(--mint);color:#102b28;font-weight:700}.primary:hover{background:#96ffdf}
+main{height:calc(100dvh - 91px);display:flex}aside{width:218px;flex:none;padding:20px 14px;overflow:auto;border-top:none}h2{font-size:15px;margin:0 0 16px}h3{font-size:12px;font-weight:500;color:var(--muted);margin:24px 6px 8px}
+.item{display:flex;align-items:center;gap:12px;width:100%;padding:8px;text-align:left}.item:after{content:'+';margin-left:auto;color:#8291a7}
+.icon{display:inline-grid;place-items:center;font:600 19px Consolas,monospace;width:29px;height:29px;border-radius:7px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+#view{position:relative;overflow:hidden;flex:1;touch-action:none;background-image:radial-gradient(#303844 1px,transparent 1.3px);cursor:grab}
+#world{position:absolute;transform-origin:0 0;width:0;height:0}#wires{position:absolute;overflow:visible;width:1px;height:1px}
+.node{position:absolute;width:206px;border:1px solid #414b5a;border-radius:12px;background:#1e2530;box-shadow:0 6px 18px #0004;cursor:move}
+.node.selected{outline:2px solid var(--mint);outline-offset:3px}
+.head{height:49px;padding:0 12px;font-weight:600;border-bottom:1px solid #37404d}.head small{margin-left:auto;color:#94a0b4;font:11px Consolas}
+.row{height:38px;position:relative;padding:0 15px;font-size:12px;color:#c4cddd}.row input{width:82px;padding:4px 6px;color:var(--mint);font:15px Consolas}
+.pin{position:absolute;top:8px;width:22px;height:22px;display:grid;place-items:center;padding:0;border-radius:50%;cursor:crosshair}.pin:before{content:'';background:#17202b;border:2px solid var(--p);border-radius:50%;width:10px;height:10px}.pin.used:before,.pin:hover:before,.pin.active:before{background:var(--p);box-shadow:0 0 9px var(--p)}.in{left:-12px}.out{right:-12px}
+.plot{margin:4px 12px 13px;height:75px;background:#111923;border-radius:6px;overflow:hidden;background-image:linear-gradient(#27313e 1px,transparent 1px),linear-gradient(90deg,#27313e 1px,transparent 1px);background-size:23px 18px;display:grid;place-items:center;color:var(--muted);font-size:12px}
+.plot canvas{width:100%;height:100%}.tools,.mini{position:absolute;bottom:20px;border-radius:10px}.tools{left:20px;gap:2px;padding:4px;font-size:13px;cursor:default}.tools span{min-width:45px;text-align:center}.tools button{font-size:17px;padding:5px 10px}.mini{right:20px;cursor:crosshair;width:156px;height:94px}
+footer{height:31px;padding:0 16px;font-size:12px;color:var(--muted);gap:16px}#notice{color:var(--mint)}dialog{border-radius:14px;color:inherit;max-width:420px;padding:24px;line-height:1.9}dialog::backdrop{background:#05071199}kbd{color:var(--mint)}[hidden]{display:none!important}
+@media(max-width:800px){aside{width:164px;padding:14px 8px}.mini,header em,footer em,header i{display:none}header{gap:6px;padding:0 8px}.item{gap:6px}.tools{bottom:10px;left:8px}footer{gap:6px}}
+</style>
+<header><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#57e2c4" stroke-width="2.8"><path d="M6 8V23L24 7V22"/><circle cx="6" cy="6" r="4"/><circle cx="24" cy="24" r="4"/></svg><b>ONM</b><i></i>波形の調整<em>編集プレビュー</em><span class="sp"></span>
+<nav><button id="undo" title="元に戻す Ctrl+Z">↶</button><button id="redo" title="やり直す Ctrl+Y">↷</button></nav><i></i><button id="help">操作方法</button><button id="clear">全消去</button><button class="primary" id="demo">作例を復元</button></header>
+<main><aside><h2>ノードライブラリ</h2><input id="search" type="search" placeholder="ノードを検索   /" aria-label="ノードを検索"><div id="library"></div></aside>
+<section id="view" aria-label="編集キャンバス"><div id="world"><svg id="wires"></svg><div id="nodes"></div></div>
+<div class="tools"><button id="minus" title="縮小">−</button><span id="zoom"></span><button id="plus" title="拡大">＋</button><button id="fit" title="全体を表示 F">⛶</button><button id="remove" title="選択を削除 Delete" style="font-size:13px">削除</button></div><canvas class="mini" width="312" height="188" id="map" title="クリックして移動"></canvas></section></main>
+<footer><span id="notice" role="status"></span><span class="sp"></span><em id="native"></em><em>● 数値　<span style="color:#f8b970">● 真偽値</span></em><span id="count"></span></footer>
+<dialog id="guide"><h2>キャンバスの操作</h2>左の一覧からクリックかドラッグで追加。<br>端子同士をドラッグ、または順にクリックして配線。<br>背景ドラッグで移動、ホイールで拡大縮小。<br>ノードや配線を選び <kbd>Delete</kbd> で削除。<br><kbd>F</kbd> 全体表示　<kbd>Esc</kbd> 配線中止　<kbd>/</kbd> 検索<br><kbd>Ctrl+Z / Y</kbd> 元に戻す・やり直す。<p>波形は組み込み例のプレビューです。編集内容は画面を閉じると消えます。</p><form method="dialog"><button class="primary">閉じる</button></form></dialog>
+<script>
+'use strict';
+const catalog={
+ wave:['正弦波','∿','入力',[],'n','sine wave'],number:['数値定数','#','入力',[],'n','constant'],
+ multiply:['乗算','×','演算',['n','n'],'n','multiply'],add:['加算','+','演算',['n','n'],'n','add'],
+ greater:['より大きい','>','演算',['n','n'],'b','greater'],
+ scope:['波形表示','∿','表示',['n'],null,'scope'],lamp:['ランプ','◉','表示',['b'],null,'lamp']
+};
+function check(g,a,b,p){
+ const src=g.nodes.find(n=>n.id===a),dst=g.nodes.find(n=>n.id===b);
+ if(!src||!dst||!catalog[src.k][4]||!catalog[dst.k][3][p])return '端子を確認してください';
+ if(catalog[src.k][4]!==catalog[dst.k][3][p])return '型が一致しません';
+ if(g.edges.some(e=>e.b===b&&e.p===p))return '接続済みです。先に配線を削除してください';
+ const todo=[b],seen=new Set();
+ while(todo.length){let id=todo.pop();if(id===a)return '循環する配線です';if(seen.has(id))continue;seen.add(id);
+ for(let e of g.edges)if(e.a===id)todo.push(e.b)}
+ return '';
+}
+function sample(){
+ return {nodes:[{id:1,k:'wave',v:2},{id:2,k:'number',v:1.5},{id:3,k:'multiply'},{id:4,k:'scope'}],
+ edges:[{id:5,a:1,b:3,p:0},{id:6,a:2,b:3,p:1},{id:7,a:3,b:4,p:0}],
+ layout:{1:[0,0],2:[0,248],3:[321,107],4:[642,85]}};
+}
+function preview(g){
+ const cache=new Map(),inputs=new Map(g.edges.map(e=>[e.b+'_'+e.p,e.a]));
+ const left=new Map(g.nodes.map(n=>[n.id,catalog[n.k][3].length])),next=new Map();
+ for(const e of g.edges){if(!next.has(e.a))next.set(e.a,[]);next.get(e.a).push(e.b)}
+ const ready=g.nodes.filter(n=>!left.get(n.id)),byId=new Map(g.nodes.map(n=>[n.id,n]));
+ for(const n of ready){
+ const [a,b]=[0,1].map(p=>cache.get(inputs.get(n.id+'_'+p)));
+ if(catalog[n.k][3].length&&(!a||(catalog[n.k][3].length===2&&!b)))continue;
+ const values=Array.from({length:120},(_,i)=>{
+ switch(n.k){
+ case 'wave':return Math.sin(i/119*Math.PI*2*n.v);
+ case 'number':return n.v;
+ case 'multiply':return a[i]*b[i];
+ case 'add':return a[i]+b[i];
+ case 'greater':return a[i]>b[i];
+ default:return a[i];
+ }});
+ if(values.every(x=>typeof x==='boolean'||Number.isFinite(x)))cache.set(n.id,values);
+ for(const id of next.get(n.id)||[]){left.set(id,left.get(id)-1);if(!left.get(id)&&cache.has(n.id))ready.push(byId.get(id))}
+ }
+ return cache;
+}
+
+const $=id=>document.getElementById(id),view=$('view'),world=$('world'),mint='#57e2c4';
+let g=sample(),uid=8,selected=null,drag=null,pending=null,tx=0,ty=0,z=1,mapBox,historyBack=[],forward=[];
+const node=id=>g.nodes.find(n=>n.id===id),color=t=>t==='b'?'#f8b970':mint;
+const accent=k=>({入力:'#70bcff',演算:'#b399ff',表示:mint}[catalog[k][2]]);
+const icon=k=>'<span class="icon" style="--c:'+accent(k)+'">'+catalog[k][1]+'</span>';
+const notice=t=>$('notice').textContent=t;
+function library(){
+ let last='',html='',q=$('search').value.trim().toLowerCase();
+ for(let [k,c] of Object.entries(catalog)){
+ if(![k,c[0],c[2],c[5]].join(' ').includes(q))continue;
+ if(last!==c[2])html+='<h3>'+(last=c[2])+'</h3>';
+ html+='<button class="item" draggable="true" data-kind="'+k+'">'+icon(k)+c[0]+'</button>';
+ }
+ $('library').innerHTML=html||'<h3>該当するノードなし</h3>';
+}
+function point(e){const r=view.getBoundingClientRect();return [(e.clientX-r.left-tx)/z,(e.clientY-r.top-ty)/z]}
+function save(old=structuredClone(g)){historyBack.push(old);if(historyBack.length>80)historyBack.shift();forward=[]}
+function restore(from,to){if(!from.length)return;to.push(g);g=from.pop();selected=pending=drag=null;draw()}
+function add(k,x,y){
+ if(!Object.hasOwn(catalog,k))return;
+ save();const id=uid++;g.nodes.push({id,k,v:1});while(Object.values(g.layout).some(([a,b])=>Math.abs(x-a)<20&&Math.abs(y-b)<20)){x+=26;y+=26}
+ g.layout[id]=[x,y];selected=id;pending=null;draw()
+}
+function remove(){
+ if(!selected)return;save();g.nodes=g.nodes.filter(n=>n.id!==selected);delete g.layout[selected];
+ g.edges=g.edges.filter(e=>![e.a,e.b,e.id].includes(selected));selected=pending=null;draw()
+}
+function bounds(){
+ let x=Infinity,y=Infinity,r=-Infinity,b=-Infinity;
+ for(const n of g.nodes){const [a,c]=g.layout[n.id];x=Math.min(x,a);y=Math.min(y,c);r=Math.max(r,a+206);b=Math.max(b,c+$('n'+n.id).offsetHeight)}
+ return g.nodes.length?[x,y,r-x,b-y]:[0,0,200,100]
+}
+function fit(){
+ const [x,y,w,h]=bounds();z=Math.max(.05,Math.min(1.15,(view.clientWidth-90)/w,(view.clientHeight-122)/h));
+ tx=(view.clientWidth-w*z)/2-x*z;ty=(view.clientHeight-h*z)/2-y*z-15;transform()
+}
+function transform(){
+ world.style.transform='translate('+tx+'px,'+ty+'px) scale('+z+')';view.style.backgroundPosition=(tx-10*z)+'px '+(ty-10*z)+'px';view.style.backgroundSize=20*z+'px '+20*z+'px';
+ $('zoom').textContent=Math.round(z*100)+'%';mini()
+}
+function zoom(f,x=view.clientWidth/2,y=view.clientHeight/2){
+ const nz=Math.max(.05,Math.min(2.5,z*f));tx=x-(x-tx)*nz/z;ty=y-(y-ty)*nz/z;z=nz;transform()
+}
+function mini(){
+ const c=$('map').getContext('2d');c.clearRect(0,0,312,188);
+ const [x,y,w,h]=bounds(),s=Math.min(274/w,146/h),a=(312-w*s)/2-x*s,b=(188-h*s)/2-y*s;
+ mapBox=[a,b,s];c.fillStyle='#7794b1';
+ for(let n of g.nodes){let [u,v]=g.layout[n.id];c.fillRect(a+u*s,b+v*s,206*s,$('n'+n.id).offsetHeight*s)}
+ c.strokeStyle=mint;c.lineWidth=2;c.strokeRect(a-tx*s/z,b-ty*s/z,view.clientWidth*s/z,view.clientHeight*s/z)
+}
+function pin(id,p,t){
+ const used=g.edges.some(e=>p<0?e.a===id:e.b===id&&e.p===p);
+ return '<button title="'+(t==='n'?'数値':'真偽値')+(p<0?' 出力':' 入力')+'" data-id="'+id+'" data-p="'+p+'" style="--p:'+color(t)+'" class="pin '+(p<0?'out':'in')+(used?' used':'')+'"></button>'
+}
+function position(n){let [x,y]=g.layout[n.id];$('n'+n.id).style.transform='translate('+x+'px,'+y+'px)'}
+function draw(){
+ notice('端子をつないで配線');$('undo').disabled=!historyBack.length;$('redo').disabled=!forward.length;
+ $('count').textContent=g.nodes.length+' ノード　'+g.edges.length+' 配線';
+ $('nodes').innerHTML=g.nodes.map(({id,k,v})=>{
+ const [name,,group,ins,out]=catalog[k];
+ let rows='';
+ for(let p=0;p<Math.max(1,ins.length);p++){
+ let label=ins.length===2?['A','B'][p]:'入力';
+ rows+='<div class="row">'+(ins.length?pin(id,p,ins[p])+label:(k==='wave'?'周期数':'値')+' <input aria-label="'+name+'" type="number" step="any" value="'+v+'" data-value="'+id+'">')+'<span class="sp"></span>'+(!p&&out?(ins.length?'結果':'出力')+pin(id,-1,out):'')+'</div>'
+ }
+ return '<div id="n'+id+'" data-node="'+id+'" class="node"><div class="head">'+icon(k)+name+'<small>#'+id+'</small></div>'+rows+(['wave','scope','lamp'].includes(k)?'<div class="plot" id="plot'+id+'"></div>':'')+'</div>'
+ }).join('');
+ for(const n of g.nodes)position(n);plots();select(selected);mini();
+ if(window.validateGraph)window.validateGraph([g.nodes.map(n=>[n.id,n.k]),g.edges.map(e=>[e.id,e.a,e.b,e.p])])
+}
+function plots(){
+ const values=preview(g);
+ for(const n of g.nodes){
+ const box=$('plot'+n.id);if(!box)continue;const arr=values.get(n.id);
+ if(!arr){box.textContent='入力待ち';continue}
+ if(n.k==='lamp'){box.textContent=arr[0]?'● ON':'○ OFF';box.style.color=arr[0]?'#f8b970':'#96a3b7';continue}
+ box.innerHTML='<canvas width="360" height="150"></canvas>';const c=box.firstChild.getContext('2d');
+ c.strokeStyle=accent(n.k);c.lineWidth=3;c.beginPath();arr.forEach((v,i)=>c.lineTo(i*359/119,75-32*Math.max(-3,Math.min(3,v))));c.stroke()
+ }
+}
+function end(id,p){const [x,y]=g.layout[id];return [x+(p<0?206:0),y+69+38*Math.max(0,p)]}
+function wire([x,y],[u,v],t,id){
+ const d=Math.max(52,Math.abs(x-u)*.48),path='M'+x+' '+y+' C'+(x+d)+' '+y+' '+(u-d)+' '+v+' '+u+' '+v;
+ return '<path d="'+path+'" fill="none" stroke="'+(id&&id===selected?'white':color(t))+'" stroke-width="'+(id&&id===selected?4:2.6)+'" pointer-events="none"/>'+(id?'<path d="'+path+'" data-edge="'+id+'" fill="none" stroke="transparent" stroke-width="16" style="cursor:pointer"/>':'')
+}
+function wires(mouse){
+ let html=g.edges.map(e=>wire(end(e.a,-1),end(e.b,e.p),catalog[node(e.a).k][4],e.id)).join('');
+ if(pending&&mouse){const {id,p}=pending,c=catalog[node(id).k];html+=p<0?wire(end(id,p),mouse,c[4]):wire(mouse,end(id,p),c[3][p])}
+ $('wires').innerHTML=html
+}
+function select(id){
+ selected=id;$('remove').disabled=!id;
+ for(const el of document.querySelectorAll('.node'))el.classList.toggle('selected',+el.dataset.node===id);
+ for(const el of document.querySelectorAll('.pin'))el.classList.toggle('active',!!pending&&pending.id===+el.dataset.id&&pending.p===+el.dataset.p);
+ wires()
+}
+function connect(el){
+ const other={id:+el.dataset.id,p:+el.dataset.p};
+ if(!pending){pending=other;select(null);notice('反対側の端子を選択　Esc で中止');return}
+ const [a,b]=pending.p<0?[pending,other]:[other,pending];pending=null;
+ const err=a.p>=0||b.p<0?'入力と出力をつないでください':check(g,a.id,b.id,b.p);
+ if(err){select(null);notice(err);return}
+ save();g.edges.push({id:uid++,a:a.id,b:b.id,p:b.p});draw()
+}
+
+view.onpointerdown=e=>{
+ if(e.button!==0||e.target.closest('.tools,input,#map')||drag)return;
+ const pin=e.target.closest('.pin'),el=e.target.closest('.node'),edge=e.target.closest('[data-edge]');
+ if(pin){let start=!pending;connect(pin);if(start)drag={pin,x:e.clientX,y:e.clientY};return}
+ pending=null;select(el?+el.dataset.node:edge?+edge.dataset.edge:null);
+ if(edge)return;
+ drag={id:selected,x:e.clientX,y:e.clientY,old:selected?structuredClone(g):null,pos:selected?g.layout[selected]:[tx,ty]}
+};
+window.onpointermove=e=>{
+ if(pending){wires(point(e));return}if(!drag||drag.pin)return;
+ let {x,y,id,pos}=drag,dx=e.clientX-x,dy=e.clientY-y;
+ if(id){g.layout[id]=[pos[0]+dx/z,pos[1]+dy/z];position(node(id));wires();mini()}
+ else{tx=pos[0]+dx;ty=pos[1]+dy;transform()}
+};
+window.onpointerup=e=>{
+ const d=drag;drag=null;if(!d)return;
+ if(d.pin){
+ const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pin');
+ if(target&&target!==d.pin)connect(target);
+ else if(Math.hypot(d.x-e.clientX,d.y-e.clientY)>5){pending=null;select(null);notice('配線を中止しました')}
+ }else if(d.id&&g.layout[d.id]!==d.pos){save(d.old);$('undo').disabled=false;$('redo').disabled=true}
+};
+function cancel(){if(drag?.old)g=drag.old;drag=pending=selected=null;draw()}
+window.onpointercancel=cancel;
+view.onwheel=e=>{e.preventDefault();if(drag)return;let r=view.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)};
+$('nodes').oninput=e=>{
+ const n=node(+e.target.dataset.value),v=e.target.valueAsNumber;
+ if(n&&Number.isFinite(v)){save();n.v=v;plots();$('undo').disabled=false;$('redo').disabled=true}
+};
+$('nodes').onfocusout=e=>{const n=node(+e.target.dataset.value);if(n)e.target.value=n.v};
+$('search').oninput=library;
+$('library').onclick=e=>{const k=e.target.closest('button')?.dataset.kind;if(k)add(k,(view.clientWidth/2-tx)/z-103,(view.clientHeight/2-ty)/z-65)};
+$('library').ondragstart=e=>e.dataTransfer.setData('text/onm',e.target.closest('button').dataset.kind);
+view.ondragover=e=>e.preventDefault();
+view.ondrop=e=>{e.preventDefault();let [x,y]=point(e);add(e.dataTransfer.getData('text/onm'),x-103,y-24)};
+$('map').onclick=e=>{const [a,b,s]=mapBox;tx=view.clientWidth/2-(e.offsetX*312/e.target.clientWidth-a)*z/s;ty=view.clientHeight/2-(e.offsetY*188/e.target.clientHeight-b)*z/s;transform()};
+$('plus').onclick=()=>zoom(1.2);$('minus').onclick=()=>zoom(1/1.2);$('fit').onclick=fit;
+$('undo').onclick=()=>restore(historyBack,forward);$('redo').onclick=()=>restore(forward,historyBack);$('remove').onclick=remove;
+$('help').onclick=()=>$('guide').showModal();
+function replace(data){save();g=data;cancel();fit()}
+$('clear').onclick=()=>replace({nodes:[],edges:[],layout:{}});$('demo').onclick=()=>replace(sample());
+window.onkeydown=e=>{
+ if($('guide').open||e.target.tagName==='INPUT')return;
+ if(e.key==='Escape'){cancel();return}if(drag)return;
+ const k=e.key.toLowerCase();
+ if(e.ctrlKey||e.metaKey){if(k==='z'||k==='y'){e.preventDefault();$(k==='y'||e.shiftKey?'redo':'undo').click()}return}
+ if(k==='delete'||k==='backspace'){e.preventDefault();remove()}
+ if(k==='f')fit();if(k==='/'){e.preventDefault();$('search').focus()}
+};
+library();draw();fit();window.onresize=fit;
+</script>
+</body></html>
