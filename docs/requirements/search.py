@@ -27,7 +27,7 @@ summary{cursor:pointer;color:#124842;font-weight:600}details[open]{border-left:3
 details p{margin:8px 0}b{display:inline-block;min-width:7em;color:#13645c}
 a{overflow-wrap:anywhere}button:focus-visible,summary:focus-visible{outline:2px solid #138075}
 </style>
-<h1>ONM　機能調査</h1><select id="mode"><option>実装候補</option><option>NI 公開資料の参照先</option><option>個別仕様あり</option><option>個別仕様未作成</option></select>
+<h1>ONM　機能調査</h1><select id="mode"><option>実装候補</option><option>NI 公開資料の参照先</option><option>個別仕様あり</option><option>個別仕様未作成</option><option>第3回の追加仕様</option></select>
 <input type="search" id="term" placeholder="例　完了待機、ARR、P0、英語のURL語句">
 <div id="count"></div><section></section><button>さらに表示</button>
 <script>
@@ -35,7 +35,8 @@ const [items,urls]=PAYLOAD, mode=document.querySelector('select'),term=document.
 let limit=60;
 function render(){
  const words=term.value.trim().toLowerCase().split(/\\s+/), docs=mode.selectedIndex===1;
- const pool=docs?urls:items.filter(x=>mode.selectedIndex===2?!!x[6]:mode.selectedIndex===3?!x[6]:true);
+ const thirdBatch=x=>x[6] && /^(TYP|NUM|LOG|ARR|STR|SUB)-/.test(x[0]) && x[0]!=='ARR-003';
+ const pool=mode.selectedIndex===4?items.filter(thirdBatch):docs?urls:items.filter(x=>mode.selectedIndex===2?!!x[6]:mode.selectedIndex===3?!x[6]:true);
  const found=pool.filter(x=>words.every(w=>(docs?x:x.slice(0,8).join(' ')).toLowerCase().includes(w)));
  document.querySelector('#count').textContent=found.length+' 件　'+(docs?'版未照合の参照先を含む。URLをクリックすると公式資料を開きます。':'項目を開くと試験条件を確認できます。仕様は独自案で、試験は未実施です。');
  list.replaceChildren();
