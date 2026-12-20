@@ -1,6 +1,6 @@
 # Open Node Master (ONM)
 
-> [Phase 3.5 offline editor](docs/phase35.md) · Bilingual front panel, waveform plots, structure editing and Rust execution. No hardware access.
+> [Phase 4 projects](docs/phase4.md) · Bilingual offline editor, subgraph libraries, autosave and UTF-8 v2 migration. No hardware access.
 
 ONM is an independent, open-source, Rust-first visual programming environment for research, measurement, automation and general-purpose development. It aims to connect node graphs, text-based code and AI-assisted programming.
 
