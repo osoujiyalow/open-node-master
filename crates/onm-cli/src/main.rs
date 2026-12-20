@@ -102,7 +102,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 7\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 7.5\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -118,6 +118,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
         (Some("--version" | "-V"), None, _) => {
             println!("{} {}", onm_core::DISPLAY_NAME, onm_core::VERSION)
         }
+        (Some("languages"), None, 1) => println!("{}", onm_convert::languages()),
         (Some("search"), Some(q), 2) => {
             for hit in lang.search(q) {
                 println!("{hit}")

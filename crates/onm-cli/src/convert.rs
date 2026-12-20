@@ -9,11 +9,7 @@ fn convert(
     bytes: &[u8],
     lang: Lang,
 ) -> Result<(String, String), Diagnostic> {
-    let language = match target {
-        "python" => Language::Python,
-        "rust" => Language::Rust,
-        _ => return Err(Diagnostic::new("ARGUMENT", "")),
-    };
+    let language = onm_convert::resolve(target)?;
     let output = match action {
         "import" => {
             let source = std::str::from_utf8(bytes)
@@ -33,16 +29,16 @@ fn convert(
     };
     let info = match (lang, action) {
         (Lang::Ja, "import") => {
-            "ONM v2 · 外部依存なし。入力例は 0 / false。整数も数値配線では f64 です。元の型の範囲内で使用してください。"
+            "ONM v2 · 外部依存なし。変換後に入力例を確認してください。数値配線は f64 です。"
         }
         (Lang::En, "import") => {
-            "ONM v2 · No external dependencies. Samples start at 0 / false. Numeric wires use f64. Respect original integer domains."
+            "ONM v2 · No external dependencies. Review the sample inputs. Numeric wires use f64."
         }
         (Lang::Ja, _) => {
-            "標準機能のみ · 関数単体。サンプル入力と配置は含みません。有限値と宣言型の範囲で使用してください。"
+            "標準機能のみ · 配置と関数呼出用の入力例は含みません。有限値と宣言型の範囲で使用してください。"
         }
         (Lang::En, _) => {
-            "Standard library only · Function only, without sample inputs or layout. Use finite values within declared types."
+            "Standard library only · Excludes function test inputs and layout. Use finite values within declared types."
         }
     };
     Ok((output, format!("{profile} · {info}")))
