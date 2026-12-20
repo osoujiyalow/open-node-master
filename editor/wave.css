@@ -1,0 +1,87 @@
+.wave {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  background: #fff;
+  color: #1e324a;
+  border: 1px solid #d8e1ee;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font: 12px/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wave figcaption,
+.wave-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 10px;
+  color: #516980;
+}
+.wave figcaption span:first-child {
+  font-weight: 650;
+  font-size: 14px;
+  color: #1e324a;
+}
+.wave-stats {
+  margin-top: 6px;
+}
+.wave-area,
+.wave-empty {
+  height: 120px;
+  margin: 6px 0;
+  border-radius: 4px;
+  background-color: #f3faf9;
+}
+.wave-empty {
+  display: grid;
+  place-items: center;
+  color: #516980;
+}
+.wave-area {
+  position: relative;
+  cursor: crosshair;
+  user-select: none;
+  touch-action: pan-y;
+  background-image:
+    linear-gradient(#d9ebe9 1px, transparent 1px),
+    linear-gradient(90deg, #d9ebe9 1px, transparent 1px);
+  background-size: 12.5% 25%;
+  box-shadow: inset 0 0 0 1px #d9ebe9;
+}
+.wave-area svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.wave-area polyline {
+  fill: none;
+  stroke: #087f74;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.wave-marker {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed #11786fa1;
+  pointer-events: none;
+}
+.wave-marker::after {
+  content: "";
+  position: absolute;
+  top: var(--wave-y);
+  transform: translate(-55%, -50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #087f74;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #087f74;
+}
+.wave-reading {
+  color: #08645f;
+  font: 12px/1.5 ui-monospace, monospace;
+}

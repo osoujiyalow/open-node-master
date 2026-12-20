@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "graph": {
+    "nodes": [
+      {"id": "pulses", "label": "矩形波 / Pulse train", "op": {"constant": [1,1,1,1,0,0,0,0,1,1,1,1,0,0,0,0]}},
+      {"id": "count", "label": "標本数 / Samples", "op": "size", "inputs": ["pulses"]},
+      {"id": "initial", "label": "初期電圧 / Initial (V)", "op": {"constant": 0}},
+      {"id": "amplitude", "label": "振幅 / Amplitude (V)", "op": {"constant": 4}},
+      {"id": "alpha", "label": "応答係数 / Response (0–1)", "op": {"constant": 0.5}},
+      {"id": "filter", "label": "模擬RC回路 / RC model", "op": {"for_loop": {"body": {"id": "rc_step", "version": 1}}}, "inputs": ["count", "initial", "pulses", "amplitude", "alpha"]},
+      {"id": "history", "label": "電圧履歴 / Voltage history", "op": "history", "inputs": ["filter"]},
+      {"id": "waveform_v", "label": "応答波形 / Response (V)", "op": "display", "inputs": ["history"]},
+      {"id": "final_v", "label": "最終電圧 / Final (V)", "op": "display", "inputs": ["filter"]}
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "rc_step",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {"id": "previous", "label": "前回電圧 / Previous (V)", "op": {"param": {"index": 0, "ty": "number"}}},
+          {"id": "index", "label": "標本番号 / Index", "op": {"param": {"index": 1, "ty": "number"}}},
+          {"id": "pattern", "label": "矩形波 / Pulse train", "op": {"param": {"index": 2, "ty": "array"}}},
+          {"id": "scale", "label": "振幅 / Amplitude (V)", "op": {"param": {"index": 3, "ty": "number"}}},
+          {"id": "response", "label": "応答係数 / Response", "op": {"param": {"index": 4, "ty": "number"}}},
+          {"id": "pulse", "label": "入力状態 / Pulse level", "op": "index", "inputs": ["pattern", "index"]},
+          {"id": "drive", "label": "入力電圧 / Input (V)", "op": "multiply", "inputs": ["pulse", "scale"]},
+          {"id": "gap", "label": "電位差 / Difference (V)", "op": "subtract", "inputs": ["drive", "previous"]},
+          {"id": "change", "label": "電圧変化 / Change (V)", "op": "multiply", "inputs": ["gap", "response"]},
+          {"id": "next", "label": "出力電圧 / Output (V)", "op": "add", "inputs": ["previous", "change"]}
+        ]
+      },
+      "output": "next"
+    }
+  ],
+  "layout": {}
+}
