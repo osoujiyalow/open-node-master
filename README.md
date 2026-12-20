@@ -6,6 +6,7 @@ ONM is an independent, open-source, Rust-first visual programming environment fo
 
 ## Goals
 
+- Support Japanese and English from the first release, including UI labels, search and diagnostics. Keep project data in UTF-8 and preserve IDs across language changes.
 - Dataflow execution, parallel scheduling and explicit execution order.
 - Independent GUI, execution engine and common APIs; Windows, macOS, Linux, iOS/iPadOS, Android, with web under consideration.
 - Text-based `.onm` projects: UTF-8 JSON, stable node IDs, versioned JSON Schema, separate graph and layout.

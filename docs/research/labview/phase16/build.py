@@ -11,7 +11,24 @@ features = {x["id"]: x for x in catalog["features"]}
 rows = json.loads((root / "comparison.json").read_text(encoding="utf8"))
 assert len(rows) == len(features) == 454
 assert {r["id"] for r in rows} == set(features)
+review = json.loads((root / "review.json").read_text(encoding="utf8"))
+by_id = {x["id"]: x for x in review}
+assert len(review) == len(by_id) == 104
+assert set(by_id) == {r["id"] for r in rows if r["status"] in {"差異", "未確認"}}
 for r in rows:
+    if r["id"] in by_id:
+        item = by_id[r["id"]]
+        assert item["reason"].strip() and item["test"].strip()
+        if r["status"] == "未確認":
+            assert item["action"] == "再調査" and item["source"]
+            assert item["finding"] in {"未確認", "共通", "差異", "部分"}
+        else:
+            assert item["action"] in {"維持", "拡張", "変更", "保留"}, item
+            assert bool(item["feedback"]) == bool(item["source"]), item
+        for link in [item["source"], item.get("extra")]:
+            if link:
+                assert urlsplit(link).scheme == "https" and urlsplit(link).hostname, item
+        r.update(item)
     assert r["status"] in ("差異", "共通", "部分", "独自", "未確認") and r["note"].strip()
     if r["url"]:
         url = urlsplit(r["url"])

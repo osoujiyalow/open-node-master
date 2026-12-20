@@ -1,0 +1,840 @@
+[
+  {
+    "id": "IDE-001",
+    "action": "維持",
+    "reason": "共同編集で不要な競合を減らすため、意味と配置を分け、環境から再生成できる依存の探索結果は個人キャッシュに置く。",
+    "test": "依存を再探索しただけなら保存差分0件、移動だけなら配置差分1件。",
+    "feedback": "プロジェクトの依存欄がGitのマージ競合を生むとの相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/lvproj-Dependencies-and-Git/td-p/4118381"
+  },
+  {
+    "id": "IDE-008",
+    "action": "拡張",
+    "reason": "日英の表示名と注釈を複数文書から一括検索し、文書別・言語別に置換を選べるようにして訳文の誤更新を防ぐ。",
+    "test": "2文書の日英4件から日本語1件だけ置換し、他3件と全IDが不変。",
+    "feedback": "複数VIにまたがる文字検索に対し、読み込み済みVI全体を探す方法が紹介された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Searching-for-a-text-in-multiple-vi-s/td-p/654280"
+  },
+  {
+    "id": "IDE-010",
+    "action": "拡張",
+    "reason": "版間競合と参照先の取り違えを別に診断し、同じ定義IDが別内容で二重に見つかったときは自動解決を止める。",
+    "test": "元と複製に同一ID・同一版で異なる内容があると参照競合1件、編集競合0件。",
+    "feedback": "複製したプロジェクトが元のVIを参照し続ける問題が報告された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Duplicate-project-dependencies-still-point-to-original-VIs/td-p/1610974"
+  },
+  {
+    "id": "IDE-011",
+    "action": "再調査",
+    "finding": "部分",
+    "reason": "NIは端末固有のプロジェクト設定を.lvlpsに分け、版管理からの除外を勧めるが、実行設定と表示設定を一律に分ける規則は未確認。",
+    "test": "ONMは個人設定の実行項目を無視して診断し、共有周期10 msを個人側の20 msで変えられず倍率150%も共有文書に残らないことを試す。",
+    "source": "https://www.ni.com/docs/en-US/bundle/labview/page/labview-file-extensions.html",
+    "extra": "https://forums.ni.com/t5/LabVIEW/Duplicating-a-project/td-p/4210076"
+  },
+  {
+    "id": "UI-006",
+    "action": "維持",
+    "reason": "日英切替や並べ替えで装置に渡す値が変わらないよう、表示順から独立した項目IDを保つ。",
+    "test": "ID 7の「運転」を選び英語のRunへ切替後に逆順にしても7。",
+    "feedback": "列挙値の連番が並べ替えで変わるため、値を保てる非連番のリングを使う案が示された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/enum-based-case-structure/td-p/3119628"
+  },
+  {
+    "id": "UI-010",
+    "action": "拡張",
+    "reason": "数値の精度を保持したまま列別に表示桁数を指定できるよう、型付き配列に列書式を付ける。",
+    "test": "[1.234,1.234]を小数1桁と3桁で1.2と1.234に表示し、読み戻しは両方1.234。",
+    "feedback": "数値表で列ごとに異なる桁数を表示したいとの質問。",
+    "source": "https://forums.ni.com/t5/LabVIEW/displaying-multiple-numeric-digits-in-one-table/td-p/3164649"
+  },
+  {
+    "id": "UI-016",
+    "action": "拡張",
+    "reason": "透過の扱いを統一するためRGBA8は乗算前の色成分を受け取り、背景と合成する規則を明記する。",
+    "test": "白背景で赤のアルファ0は白、255は赤となり、入力画素は不変。",
+    "feedback": "透過PNGを画像部品で操作しながら背景の透明性を保ちたいとの相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/How-do-I-get-picture-control-to-display-PNG-images-with/m-p/547296"
+  },
+  {
+    "id": "UI-018",
+    "action": "維持",
+    "reason": "文字ラベルと数値換算を分け、表示単位の編集だけで演算結果が変わらないよう日英の説明に換算なしと示す。",
+    "test": "値5でmVをVに編集すると表示は5 V、数値は5のまま、両言語で換算なしの説明が出る。",
+    "feedback": "単位付き定数を演算で扱う際の混乱と単位変換機能が議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Math-constants/td-p/4048509"
+  },
+  {
+    "id": "UI-019",
+    "action": "拡張",
+    "reason": "誤入力を見逃さないよう既定は拒否し、明示選択時だけ上下限へ補正して元値と補正結果を通知する。",
+    "test": "範囲0〜10に−20を入力すると既定は失敗、補正指定時は0と元値−20を通知。",
+    "feedback": "範囲外の入力を最寄りの有効値に補正する設定例が紹介された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Coercion-Function/td-p/302238"
+  },
+  {
+    "id": "TYP-005",
+    "action": "保留",
+    "reason": "拡張精度は実行先ごとの有効桁数と保存形式を定義できるまで採用を保留し、暗黙の縮小を禁止する。",
+    "test": "拡張精度指定の複素数を読み込むと未対応型を報告し、f64に置換しない。",
+    "feedback": "64ビット整数を拡張実数や拡張複素数に変換した場合の精度をどう評価するかが議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Size-of-Extended-Float-Complex/td-p/4296007"
+  },
+  {
+    "id": "TYP-006",
+    "action": "拡張",
+    "reason": "非負の測定値に全ビットを使えるよう、符号付き型を残し、符号なし固定小数点を別型で加える。",
+    "test": "幅8・小数部2で原値255を符号なしなら63.75、符号付きなら範囲外とし、符号なしの−1も拒否する。",
+    "feedback": "FPGAで絶対値を表示するときに符号設定で表現できる正の範囲が変わるとの報告がある。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Fixed-point-number-and-absolute-value/m-p/3992359"
+  },
+  {
+    "id": "TYP-011",
+    "action": "拡張",
+    "reason": "内部のUnix秒を維持し、外部時刻は基準年を明示する変換を設けて二重補正を防ぐ。",
+    "test": "1904年基準の2082844800秒をUnix秒0へ変換し、逆変換でも同じ値に戻す。",
+    "feedback": "Unix時刻の読込で1904年と1970年の基準日の差を補正する方法が説明された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Convert-Unix-timestamp-to-LabVIEW-time/td-p/3064792"
+  },
+  {
+    "id": "TYP-012",
+    "action": "維持",
+    "reason": "機器の飛び番コードをそのまま表現できるよう、項目IDと表示順を分離する。",
+    "test": "停止0・運転2を逆順に表示しても2は運転、未登録1はエラーになる。",
+    "feedback": "非連続の列挙値を指定したい利用者に対してリング制御器の活用が提案された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Resolved-How-to-make-an-enum-use-non-consecutive-values/td-p/2929350"
+  },
+  {
+    "id": "TYP-022",
+    "action": "維持",
+    "reason": "測定番号の下位桁を失わないよう、精度を失う変換には明示した丸め指定を要求する。",
+    "test": "整数16777217のf32化は既定で失敗し、最近接偶数指定では16777216になる。",
+    "feedback": "大きいU64を拡張浮動小数点へ変換して戻した際に元の整数と一致しない例が報告された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/BUG-Large-floating-point-numbers-convert-to-the-wrong-integer/m-p/2340408"
+  },
+  {
+    "id": "TYP-023",
+    "action": "維持",
+    "reason": "負数と正の最大値を両方保持するため、全域を表せる共通型を選び、見つからない場合は診断する。",
+    "test": "i8の−1とu8の255をi16へ昇格して和254を得る一方、i64とu64の暗黙昇格は拒否する。",
+    "feedback": "同じビット幅で符号の異なる整数を混在させるときの型変換の妥当性が問われた。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Coercion-the-two-different-numeric-data-types-U8-and-I8-U16-and/td-p/1535486"
+  },
+  {
+    "id": "CTL-001",
+    "action": "維持",
+    "reason": "計算ミスによる負数と意図した0回を区別し、負数は拒否、0回は初期状態を返す。",
+    "test": "初期値7で0回なら7と空列、−1回なら診断。いずれも本体の書込みは0回。",
+    "feedback": "反復0回で出力端子から有効な参照を引き継げない問題が議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/config-data-refnums-invalidated-by-for-loop/td-p/113108"
+  },
+  {
+    "id": "CTL-012",
+    "action": "拡張",
+    "reason": "重複成立は拒否し、条件の並び替えで意図せず選択が変わらないよう成立した全領域IDを示す。",
+    "test": "AとBが真のとき、並びを逆にしても両IDを報告し資源を一度も開かない。",
+    "feedback": "複数の条件を使って更新前の実装へ戻せるようにする運用例が紹介された。",
+    "source": "https://forums.ni.com/t5/London-LabVIEW-User-Group/Conditional-Disable-Structure-Tips/td-p/3487944"
+  },
+  {
+    "id": "NUM-005",
+    "action": "維持",
+    "reason": "64ビット整数の下位桁を黙って失わないよう倍精度への変換を明示させる。",
+    "test": "i64(9007199254740993)÷1の暗黙変換を拒否し、i32(7)÷2は3.5。",
+    "feedback": "整数除算の結果が倍精度になり整数へ戻すときの丸めが論点。",
+    "source": "https://forums.ni.com/t5/LabVIEW/odd-Behavior-of-I32-data-type/td-p/1090242"
+  },
+  {
+    "id": "NUM-006",
+    "action": "拡張",
+    "reason": "既定はゼロ方向とし、負数の周期処理用に床関数方式を明示選択できるようにする。",
+    "test": "−7÷3で既定は商−2・余り−1、床方式は商−3・余り2。",
+    "feedback": "商が負のときのCとの結果の違いが指摘された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/I-don-t-want-integer-division-to-round-off-Especially-in-formula/td-p/80392/page/2"
+  },
+  {
+    "id": "NUM-008",
+    "action": "維持",
+    "reason": "符号なし入力は恒等写像とし、汎用処理で型別の分岐を不要にする。",
+    "test": "u32(4294967295)の絶対値は同じ型と値。",
+    "feedback": "絶対値関数がU32を受け付けない理由が問われた。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Is-there-any-good-reason-why-the-Absolute-Value-Function-doesn-t/m-p/3236201"
+  },
+  {
+    "id": "NUM-009",
+    "action": "維持",
+    "reason": "計測値の分母がゼロのとき無限大を後段へ渡さず、ゼロ除算を通知する。",
+    "test": "±0で値を出さずエラー、0.25の逆数は4。",
+    "feedback": "容量をゼロにするとリアクタンス計算で無限大が表示されるという相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Problem-with-INF/m-p/3564186"
+  },
+  {
+    "id": "NUM-010",
+    "action": "維持",
+    "reason": "0の0乗は用途で解釈が分かれるため、実数べき乗では明示的な定義域エラーにする。",
+    "test": "0^0は拒否、2^0は1、0^2は0。",
+    "feedback": "",
+    "source": ""
+  },
+  {
+    "id": "NUM-011",
+    "action": "維持",
+    "reason": "実数入力の異常を特定できるよう負値の平方根をエラーとする。",
+    "test": "−1は定義域エラー、−0は正のゼロ。",
+    "feedback": "−1の平方根がNaNになるかは実数と複素数の表現で異なるとの指摘。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Problem-with-NaN-treatment-in-LabView-2016/td-p/4205965"
+  },
+  {
+    "id": "NUM-012",
+    "action": "維持",
+    "reason": "対数変換後の近似処理で原因を追えるよう、非正値を入力段階で拒否する。",
+    "test": "ln(0)とln(−1)はエラー、ln(1)は0。",
+    "feedback": "ゼロの対数が曲線近似の失敗に関係すると指摘された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Natural-logarithm-which-curve-fit-to-use/td-p/1859467"
+  },
+  {
+    "id": "NUM-017",
+    "action": "維持",
+    "reason": "角度の誤算を避けるため逆正弦の定義域を明示し、範囲外の値を丸め込まない。",
+    "test": "asin(1)はπ/2に絶対誤差1e−12以内、asin(1.0001)は拒否。",
+    "feedback": "実数の逆正弦でNaNになる原因として入力範囲が議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/arcsin-function/m-p/4089824"
+  },
+  {
+    "id": "ARR-003",
+    "action": "維持",
+    "reason": "測定値0と取得失敗を混同しないよう、範囲外の添字は該当軸付きで報告する。",
+    "test": "[0]の位置0は値0、空の整数配列の位置0は軸0のエラーとなり値を返さない。",
+    "feedback": "範囲外を参照すると型の既定値を取得できることが既定データ生成の手法として紹介された。",
+    "source": "https://forums.ni.com/t5/LabVIEW-Idea-Exchange/Default-Data-Function/idi-p/1082080"
+  },
+  {
+    "id": "ARR-004",
+    "action": "拡張",
+    "reason": "長さ違いは既定で拒否し、欠測を明示できるよう補完値と有効マスク付きの構築操作を追加する。",
+    "test": "[1,2]と[3]は既定で失敗し、補完値0なら第2行は[3,0]でマスクは[真,偽]になる。",
+    "feedback": "長さの違う行を2次元配列にまとめるときに自動のゼロ埋めを避けたいとの質問があった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Remove-Padding-of-Concatenating-Inputs-in-build-array-function/td-p/704989"
+  },
+  {
+    "id": "ARR-005",
+    "action": "拡張",
+    "reason": "固定長の要求は厳密に検査し、末尾までの取得は長さ省略に頼らず別の指定にする。",
+    "test": "[1,2,3]の位置1から長さ3は失敗し、末尾までを指定すると[2,3]を返す。",
+    "feedback": "2次元配列で長さ端子を配線しない場合に末尾まで取得できるかが議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/array-subset-truncating-end-of-2d-array/td-p/3212964"
+  },
+  {
+    "id": "ARR-007",
+    "action": "維持",
+    "reason": "挿入しなかった事実が後段まで伝わるよう、軸長を超える位置は診断する。",
+    "test": "[1,2]の位置2に[3]なら[1,2,3]、位置3なら軸0のエラーで入力は不変。",
+    "feedback": "配列長を超える添字では挿入されないため処理結果を見落としうるとの注意があった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/array-insert-limitation/td-p/3234894"
+  },
+  {
+    "id": "ARR-010",
+    "action": "維持",
+    "reason": "形状変更では標本数を保存し、補完や切捨ては別の明示操作に限定する。",
+    "test": "[1,2,3,4]の形状[2,2]は成功、[2,3]と[1,3]はともに失敗する。",
+    "feedback": "1次元配列の長さを変更する目的で形状変更の切捨てとゼロ埋めを使う例が示された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Need-help-with-an-array/td-p/4391607"
+  },
+  {
+    "id": "ARR-012",
+    "action": "維持",
+    "reason": "未検出が誤って添字に使われるのを防ぐため、結果をOptionで表す。",
+    "test": "[7,7]で7を位置0と1から探すと順にSome(0)、Some(1)、8を探すとNoneになる。",
+    "feedback": "重複して一致するはずの文字列を検索して−1が返る理由について質問が寄せられた。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Search-1D-Array-when-multiple-results-may-be-in-array/td-p/4180326"
+  },
+  {
+    "id": "ARR-018",
+    "action": "拡張",
+    "reason": "現在の間引きを保ち、複数チャネル分離には余りの標本も保持する別操作を用意する。",
+    "test": "[0,1,2,3,4]の開始0・間隔2は[0,2,4]、2列分離では加えて[1,3]も返し合計5点を保持する。",
+    "feedback": "出力列を同じ長さに揃えると端数のデータが落ちる点が利用上の注意として挙げられた。",
+    "source": "https://forums.ni.com/t5/LabVIEW/VI-of-the-Day-11-3-2009-Decimate-1D-Array/m-p/1015426"
+  },
+  {
+    "id": "STR-002",
+    "action": "拡張",
+    "reason": "スカラー数を維持し、UTF-8バイト数を別ノードにする。通信長と文字位置の取り違えを防ぐ。",
+    "test": "AあB はスカラー3、UTF-8で5バイト。英語表示でも同じ値。",
+    "feedback": "UTF-8対応後も文字数とバイト数を選びたいとの提案がある。",
+    "source": "https://forums.ni.com/t5/LabVIEW-Idea-Exchange/UTF-8-Add-the-Ability-to-Work-in-Character-Counts-Instead-of/idi-p/4486123"
+  },
+  {
+    "id": "STR-003",
+    "action": "拡張",
+    "reason": "文字列はスカラー単位、バイト単位の切出しはBytesからBytesとする。不完全なUTF-8を文字列にしない。",
+    "test": "AあB の位置1から1文字は「あ」。バイト位置1から1バイトは E3 で、単独のUTF-8復号は失敗。",
+    "feedback": "文字単位を指定したい操作として部分文字列も挙げられた。",
+    "source": "https://forums.ni.com/t5/LabVIEW-Idea-Exchange/UTF-8-Add-the-Ability-to-Work-in-Character-Counts-Instead-of/idi-p/4486123"
+  },
+  {
+    "id": "STR-004",
+    "action": "拡張",
+    "reason": "全分割と空欄の保持を既定にし、先頭の区切りで一度だけ分ける操作を追加。通信の残りをそのまま渡せる。",
+    "test": "A$$B を $ で全分割すると A・空・B。初回のみなら A と $B。",
+    "feedback": "シリアル入力を $ ごとに分割してから元の形で再送したい相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Splitting-and-retrieving-a-string/td-p/3871781"
+  },
+  {
+    "id": "STR-005",
+    "action": "維持",
+    "reason": "完全一致検索と正規表現 STR-007 を分ける。利用者が入力した記号を暗黙に解釈しない。",
+    "test": "A.B で . を探すと位置1。正規表現の . は位置0から一致。",
+    "feedback": "文字クラス内外でのピリオドの扱いについて質問がある。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Match-Pattern-Special-Characters-Confusion/td-p/4414316"
+  },
+  {
+    "id": "STR-015",
+    "action": "拡張",
+    "reason": "LFを既定にし、出力先向けにCRLFを選択可能にする。引用符と埋め込み改行を保持しOSによる変化を防ぐ。",
+    "test": "カンマを含む1セルを両行末で往復し、行末以外のバイトとセル数が一致する。",
+    "feedback": "引用符内のカンマを区切りから除外する方法が議論された。行末選択はONM側の提案。",
+    "source": "https://forums.ni.com/t5/LabVIEW/CSV-string-to-spreadsheet-array/td-p/584475"
+  },
+  {
+    "id": "LOG-007",
+    "action": "維持",
+    "reason": "範囲設定の不備は通常の判定結果から区別し、端点のNaNをエラーにする。",
+    "test": "値1と区間[NaN,2]は設定エラー、値NaNと区間[0,2]は偽になる。",
+    "feedback": "範囲外の方向と併せて入力や端点のNaNを別の状態として返す案が投稿された。",
+    "source": "https://forums.ni.com/t5/LabVIEW-Idea-Exchange/High-Low-Terminal-for-In-Range-and-Coerce/idi-p/3261625"
+  },
+  {
+    "id": "LOG-008",
+    "action": "維持",
+    "reason": "異常な値を制御出力として流さないよう、制限対象と両端点のNaNは診断し数値を返さない。",
+    "test": "区間[0,5]で6は5に制限し、値NaNまたは上限NaNでは出力なしのエラーになる。",
+    "feedback": "NaNの配列を負の無限大と5の間に制限する場合の挙動が議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/in-range-and-coerce-oddity/td-p/1335658"
+  },
+  {
+    "id": "LOG-010",
+    "action": "拡張",
+    "reason": "真偽の論理積はbool専用とし、機器の状態フラグ抽出には同じ幅の整数用ビット積を別に用意する。",
+    "test": "u8の0xACと0x0Fを論理積へ渡すと型エラー、ビット積では0x0Cになる。",
+    "feedback": "数値を論理ゲートに渡したときの処理について整数のビット単位の操作だと説明された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Applying-Logic-Gates-on-Numeric-Data-How-it-works/td-p/2410960"
+  },
+  {
+    "id": "LOG-011",
+    "action": "維持",
+    "reason": "警告と失敗の扱いを明示するため、エラー状態をboolとして取り出してから論理和に渡す。",
+    "test": "エラー構造体の直接接続は拒否し、状態が偽の警告と停止要求の偽を明示抽出して結ぶと偽になる。",
+    "feedback": "エラーでループを止める場合に警告はコードがあっても状態が偽になりうると説明された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Passing-array-through-a-For-loop-and-terminating-on-error-or/m-p/4332070"
+  },
+  {
+    "id": "LOG-012",
+    "action": "拡張",
+    "reason": "真偽の排他判定はbool専用とし、マスクで一部のビットを反転する整数用XORを別操作にする。",
+    "test": "u8の0xAAと0x0Fを整数用XORに渡すと0xA5、論理用なら型エラーとなる。",
+    "feedback": "数値を受けるORの議論で、ANDやXORでもビットごとに処理する点が説明された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Numeric-inputs-to-OR-function/m-p/4109911"
+  },
+  {
+    "id": "LOG-013",
+    "action": "拡張",
+    "reason": "真偽の否定を維持し、対象のビット幅が明確な整数用の全ビット反転を追加する。",
+    "test": "u8の1のビット反転は254、u16の1は65534、bool用の否定は両入力を拒否する。",
+    "feedback": "数式ノードで真偽の否定と区別してビット補数を求める方法が質問された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Problem-with-formula-node/td-p/2319224"
+  },
+  {
+    "id": "LOG-014",
+    "action": "維持",
+    "reason": "方向と移動量を分けて逆方向の指定ミスを減らし、幅以上の移動量はエラーにする。",
+    "test": "u8の0x81で左1は0x02、右1は0x40、左8はエラーになる。",
+    "feedback": "同じ1ビットを左右へ移動するために移動量の正負を切り替える方法が説明された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/como-cambiar-la-salida-logica-de-un-boton/m-p/2054644"
+  },
+  {
+    "id": "LOG-015",
+    "action": "維持",
+    "reason": "シフトと共通の方向指定を採用し、端から出たビットを戻す回転では幅の倍数を許す。",
+    "test": "u8の0x01で右1は0x80、右8は0x01、同じ値の右シフト1は0になる。",
+    "feedback": "論理シフトと回転を取り違えた例で、右へ4ビット回転するには回転量−4とする回答があった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Logical-AND-Logical-Shift/m-p/1521302/highlight/true"
+  },
+  {
+    "id": "TIM-001",
+    "action": "維持",
+    "reason": "記録と待機を区別できるよう実経過時間を返し、模擬時計での下限を検証する。実OSに精度保証を広げない。",
+    "test": "模擬時計10 msで3 ms待機を開始し、12 msで未完了、14 msへ進めると経過4 msを返す。",
+    "feedback": "1 ms未満の待機を求める質問に対し、Windowsの制約と別の実行環境の必要性が指摘された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Need-wait-less-than-1-ms/m-p/3264637"
+  },
+  {
+    "id": "TIM-004",
+    "action": "維持",
+    "reason": "長期収録中の逆行を防ぐため、同じ時計では32ビット境界を越えても時刻順を保つ。",
+    "test": "同一模擬時計の起点から4294967295 msと4294967296 msの差は1 msで、後者が大きい。",
+    "feedback": "ミリ秒カウンタが約49.7日で折り返すため長期間の計測には注意が必要と指摘された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/How-to-measure-the-execution-time-of-a-specific-process-in-a-VI/m-p/3339023/highlight/true"
+  },
+  {
+    "id": "TIM-006",
+    "action": "拡張",
+    "reason": "誤記を帳票に残さないため未知の書式を拒否し、該当コードと文字位置を返す。",
+    "test": "未定義コードを%Qとした試験用書式表で「日%Q」は0始まり位置1の%Qを診断し、部分出力なし。",
+    "feedback": "午前・午後の表示指定%pで期待した表示が得られないという相談があった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/GetDate-format-date-time-string/m-p/3231795"
+  },
+  {
+    "id": "TIM-007",
+    "action": "拡張",
+    "reason": "再待機で総時間が延びない絶対期限を維持し、相対時間から最初の1回だけ期限を算出する補助操作を加える。",
+    "test": "0 msで10 msを指定し、7 msで再待機しても空キューなら10 msで期限切れとなる。",
+    "feedback": "キュー受信の待機時間が短い場合にメッセージを取り逃したように見えるという相談があった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/How-long-does-the-dequeue-wait-time-need-to-be-Missing-data-if/td-p/4106051"
+  },
+  {
+    "id": "TIM-009",
+    "action": "再調査",
+    "finding": "部分",
+    "reason": "NIのTimed LoopはActual Start [i]で各反復の実開始時刻を取得できるが、隣接差の自動記録と逆順区間の除外は未確認。",
+    "test": "ONMは同一単調時計の開始列[0,10,9,20] msから[10,無効,11] msを返し、1点だけなら空列になることを試す。",
+    "source": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/timed-loop.html",
+    "extra": "https://forums.ni.com/t5/LabVIEW/Data-Acquisition-in-LabView-Real-Time/m-p/1778312"
+  },
+  {
+    "id": "SYN-007",
+    "action": "拡張",
+    "reason": "待機解除を確実にしつつ意図しない閉鎖を防ぐため、所有者の閉鎖と借用参照の返却を別操作にする。",
+    "test": "空キューで受信待機中に別の借用参照を返しても待機は続き、所有者が閉じると閉鎖を1回通知する。",
+    "feedback": "参照解放と強制破棄のどちらで受信待機が解除されるかが議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Dequeue-question/m-p/494668?profile.language=en"
+  },
+  {
+    "id": "EVT-010",
+    "action": "再調査",
+    "finding": "部分",
+    "reason": "NIは登録済みのユーザーイベントをイベント構造に配信でき、利用者は補助ループの終了に使う例を示すが、待機IDごとの取消は未確認。",
+    "test": "ONMは無期限待機AとBのうちAへ取消を2回送り、Aだけが取消理由付きで1回復帰しBは待機を維持することを試す。",
+    "source": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-custom-events.html",
+    "extra": "https://forums.ni.com/t5/LabVIEW/Understanding-Stop-User-Event-in-Actor-Framework/td-p/4365054"
+  },
+  {
+    "id": "SUB-010",
+    "action": "維持",
+    "reason": "資源の後始末を保証できる範囲を明確にするため協調取消と子の終了待ちを維持し、強制中断に置き換えない。",
+    "test": "子が模擬資源を保持中に取消を2回送り、子の終了まで親は未完了、終了後の解放は1回となる。",
+    "feedback": "非同期に呼び出した処理を停止する方法として、子自身に停止フラグを監視させる案が示された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/How-to-stop-abort-a-subvi-called-by-reference/td-p/4114140"
+  },
+  {
+    "id": "IO-006",
+    "action": "維持",
+    "reason": "書込未完と参照の解放失敗を区別できるようCloseStatusに双方の結果を残す。",
+    "test": "書出しと解放を両方失敗させ、診断2件と再度閉じた後も解放試行1回を確認する。",
+    "feedback": "ファイルの作成や更新はできても、閉じる時点で参照が無効になりエラー1が発生したとの相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/File-I-O-file-is-opened-created-and-modified-without-problem-but/td-p/3928440"
+  },
+  {
+    "id": "IO-007",
+    "action": "維持",
+    "reason": "混在する項目の順序と種別を一緒に保持し、必要なら種別で絞り込む。",
+    "test": "b.txt、a/、c.txtを列挙してa、b.txt、c.txtの順とし、ファイルだけに絞ってもb.txtが先頭になる。",
+    "feedback": "一覧から順序を保ってファイルを1件ずつ処理し、結果を集めたいという相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/List-Folder-gt-For-Loop/m-p/4381071"
+  },
+  {
+    "id": "IO-008",
+    "action": "維持",
+    "reason": "利用者による取消は通常の分岐としてNoneで表し、画面利用不可の診断と区別する。",
+    "test": "保存先の選択を取り消すとNone、画面のない環境では利用不可となり、どちらも作成0件。",
+    "feedback": "ファイル選択の取消後に出るエラーをどう扱うか議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/how-to-handle-error-created-by-cancel-file-dialog/td-p/751061"
+  },
+  {
+    "id": "IO-012",
+    "action": "維持",
+    "reason": "他のJSON処理系でも読めるよう非有限値の数値出力を拒否し、文字列としての値は保持する。",
+    "test": "数値NaNと正負の無限大は出力失敗、文字列\"NaN\"は往復して同じ文字列になる。",
+    "feedback": "JSONツールキットでNaNを数値として読み書きする要望とJSON形式の制限が議論された。",
+    "source": "https://forums.ni.com/t5/JSON-Toolkit-for-LabVIEW/Write-and-read-quot-NaN-quot-in-quot-Numeric-quot-type/td-p/3971212"
+  },
+  {
+    "id": "IO-014",
+    "action": "拡張",
+    "reason": "既存の計測設定を取り込むため、明示した項目対応表でINIを型付き設定に変換する独立の取込機能を設ける。",
+    "test": "INIの計測節rate=20を整数に変換し既定のsave=falseを維持、同じ節でrateが重複したら全変更を拒否する。",
+    "feedback": "計測条件やCOMポートを実行時に読み込む用途でJSONやINIなどの候補が挙がった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/How-to-load-the-configuration-data-at-runtime/m-p/4187446"
+  },
+  {
+    "id": "MAT-002",
+    "action": "拡張",
+    "reason": "補正0の既定を保ち、分母NとN−1を母分散・不偏分散の名称とともに表示して選択ミスを減らす。",
+    "test": "[1,3]は母分散1、不偏分散2、1点の不偏分散はエラー。",
+    "feedback": "標本と母集団のどちらを既定にするべきか議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW-Idea-Exchange/Standard-Deviation-and-Variance-VI-quot-Weighting-quot-input/idi-p/3070243"
+  },
+  {
+    "id": "MAT-005",
+    "action": "拡張",
+    "reason": "確率入力を維持し、明示した百分率だけを100で割る入力方式を追加し、補間式 (N−1)p を表示して単位混同を防ぐ。",
+    "test": "[0,10,20,30]の25%とp=0.25はともに7.5、単位なし25は拒否。",
+    "feedback": "LabVIEWとExcelで同じ分位点の値が異なるという報告。補間方式も表示する案の参考にした。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Calculating-Percentile/td-p/1030798"
+  },
+  {
+    "id": "MAT-006",
+    "action": "維持",
+    "reason": "空の測定区間からも度数を累積できるよう、境界指定時は固定長のゼロ列を返す。",
+    "test": "境界[0,1,2]で空標本の度数[0,0]に標本[1.5]の度数を加えて[0,1]。",
+    "feedback": "ヒストグラム更新時に空配列との配列加算で結果が空になる点が指摘された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Insert-new-value-into-histograms/m-p/3659492"
+  },
+  {
+    "id": "MAT-011",
+    "action": "維持",
+    "reason": "一意解と近似解を区別し、過剰決定系はMAT-015を案内する。",
+    "test": "A=[[1],[1]]、b=[1,3]は正方条件違反、MAT-015では解2、残差二乗和2。",
+    "feedback": "複数直線の近似交点を最小二乗で求める際のVI選択が相談された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Least-Squares-X-Y-point-for-2D-Intersection-of-Lines/m-p/3889831"
+  },
+  {
+    "id": "MAT-013",
+    "action": "維持",
+    "reason": "観測範囲を超えた値が端点の測定値に見えないよう、補間では範囲外を拒否する。",
+    "test": "点(0,1),(2,5)でx=2は5、x=3はエラー。",
+    "feedback": "補間関数によってデータ範囲外の挙動が異なるとの指摘。",
+    "source": "https://forums.ni.com/t5/LabVIEW/wrong-data-after-1D-interpolation/td-p/2284970"
+  },
+  {
+    "id": "MAT-014",
+    "action": "維持",
+    "reason": "範囲外の推定には外挿専用ノードを明示的に使い、端の2点の傾きを適用する。",
+    "test": "点(0,1),(2,5)でx=3は7、x=−1は−1、x=2は拒否。",
+    "feedback": "補間を想定した処理で意図せず外挿されるという相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/wrong-data-after-1D-interpolation/td-p/2284970"
+  },
+  {
+    "id": "MAT-016",
+    "action": "維持",
+    "reason": "多項式は係数に対して線形なので初期値が不要な線形最小二乗を使い、対象モデルを名称に示す。",
+    "test": "x=[−1,0,1]、y=[2,1,6]、次数2で係数[1,2,3]に各絶対誤差1e−10以内。",
+    "feedback": "単純な多項式に非線形近似法を適用する必要性が議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/how-to-use-levenberg-marquardt-vi/m-p/3185027"
+  },
+  {
+    "id": "MAT-019",
+    "action": "維持",
+    "reason": "位置の不確かさを直接管理するため、単峰関数の区間幅を収束条件とする。",
+    "test": "f(x)=(x−2)²、区間[0,4]、許容幅1e−6で上限0回は未収束、50回は位置誤差1e−6以内で収束。",
+    "feedback": "",
+    "source": ""
+  },
+  {
+    "id": "MAT-022",
+    "action": "再調査",
+    "finding": "部分",
+    "reason": "NI Vision追加モジュールのIMAQ Perpendicular Lineは点から基準直線への垂線と距離を求めるが、有限線分の端点への制限は未確認。",
+    "test": "ONMは射影を線分内に制限し、(0,0)から(2,0)の線分に対し(5,4)の最近点が(2,0)、距離が5になることと両端一致時を試す。",
+    "source": "https://www.ni.com/docs/en-US/bundle/ni-vision-labview-api-ref/page/imaqvision/imaq_perpendicular_line.html",
+    "extra": ""
+  },
+  {
+    "id": "SIG-002",
+    "action": "拡張",
+    "reason": "原点と相対秒を既定とし、絶対時刻が必要な記録用に時刻列への変換を選択可能にする。",
+    "test": "開始Unix7秒、間隔0.25秒、3点で相対[0,0.25,0.5]秒、絶対[7,7.25,7.5]秒。",
+    "feedback": "時刻配列の各要素から波形開始時刻を引いて相対時間を得る方法が紹介された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Array-of-Relative-Time-and-Data/td-p/2245856"
+  },
+  {
+    "id": "SIG-003",
+    "action": "維持",
+    "reason": "計測条件と直接照合できるHz入力を基本とし、位相にはradを明示する。",
+    "test": "標本間隔0.001秒、20Hz、初期位相0、振幅1で標本0と50の絶対値は1e−12以下。",
+    "feedback": "標本周波数と希望周波数から正規化周波数を求める方法が説明された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/sine-pattern-and-sine-wave-VI/td-p/153002"
+  },
+  {
+    "id": "SIG-004",
+    "action": "拡張",
+    "reason": "内部値は比率とし、オン時間から算出した百分率にも単位を明示して対応する。",
+    "test": "1Hz、間隔0.25秒、振幅1で25%と比率0.25はいずれも[1,−1,−1,−1]。",
+    "feedback": "異なるオン時間とオフ時間からデューティ比と周波数を求める相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Square-wave-with-different-off-and-on-time/td-p/4212296"
+  },
+  {
+    "id": "SIG-005",
+    "action": "拡張",
+    "reason": "負の振幅端を位相0とし、ゼロからの開始や分割生成に対応する初期位相と次位相を追加する。",
+    "test": "振幅2、1Hz、間隔0.25秒、位相π/2から2点ずつ引き継ぎ[0,2,0,−2]に各絶対誤差1e−12以内。",
+    "feedback": "信号発生器で三角波を0Vから始めたいという相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/FGEN-How-to-start-a-triangle-wave-from-0V/td-p/4294631"
+  },
+  {
+    "id": "SIG-007",
+    "action": "拡張",
+    "reason": "複数波形の同期用に出力開始を指定可能にし、入力範囲外の値を自動補完しない。",
+    "test": "開始0秒、間隔1秒の[0,2,4]を開始0.5秒、間隔1秒で[1,3]に変換し、開始−1秒は拒否。",
+    "feedback": "異なる標本レートを持つ波形の再標本化後に整列すると全点ゼロになるという相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Resampling-aligning-and-storing-data-of-waveforms-with-different/td-p/4231886"
+  },
+  {
+    "id": "SIG-008",
+    "action": "維持",
+    "reason": "測定の中断を隠さないよう後続の開始時刻を検証し、不連続なら別区間として扱う。",
+    "test": "開始0秒、間隔0.5秒、2点の後に開始1秒の波形は連結し、1.5秒なら拒否。",
+    "feedback": "不連続な波形をTDMSに保存する際に各区間の開始時刻を保つ方法が問われた。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Append-waveforms-in-a-single-TDMS-How-to-track-the-time-if/td-p/3307554"
+  },
+  {
+    "id": "SIG-014",
+    "action": "変更",
+    "reason": "位相差がちょうど半周期なら向きを一意に推定できないため、差が±πのときは元の符号を維持する。",
+    "test": "[0,−π,0]は同じ列を返し、[0.9π,−0.9π]は[0.9π,1.1π]に各絶対誤差1e−12以内。",
+    "feedback": "位相展開で隣接点の飛びをπ基準で補正するアルゴリズムが議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Phase-unwrapping-algorithm/td-p/133281"
+  },
+  {
+    "id": "IMG-007",
+    "action": "拡張",
+    "reason": "全階調の正規化を既定とし、センサーの有効ビットを選ぶためGray16の連続8ビット抽出を別モードにする。",
+    "test": "Gray16の255は既定で1、上位8ビット抽出で0、下位8ビット抽出で255となる。",
+    "feedback": "16ビット画像の表示と画素値を巡り、上位8ビットを使うビューアとの違いが話題になった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/IMAQ-Array-to-Image-Bit-Shift/td-p/543544"
+  },
+  {
+    "id": "IMG-008",
+    "action": "拡張",
+    "reason": "加重平均を既定とし、特定波長を見たい場合にR・G・Bの1平面だけを取り出せるようにする。",
+    "test": "赤(255,0,0)は既定で76、R抽出で255、G抽出で0となる。",
+    "feedback": "投稿例ではHSLの明度平面とRGBの赤平面をそれぞれ取り出して濃淡画像を作っている。",
+    "source": "https://forums.ni.com/t5/Example-Code/IMAQ-Color-Image-to-Grayscale/ta-p/3535022"
+  },
+  {
+    "id": "IMG-010",
+    "action": "拡張",
+    "reason": "中間の濃度帯だけを抽出できるよう上限を任意指定とし、省略時は255で従来の論理出力を保つ。",
+    "test": "[99,100,150,151]で範囲100～150なら[偽,真,真,偽]、上限省略なら最後も真となる。",
+    "feedback": "8ビット画像を150で二値化する際に指定する範囲と置換値の意味について質問があった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/how-greyscale-image-can-convert-into-binary-image/td-p/3260801"
+  },
+  {
+    "id": "IMG-011",
+    "action": "維持",
+    "reason": "複数物体の見落としを防ぐため全境界点の列挙を保ち、戻り値が輪郭に沿った経路ではなく行順であると明示する。",
+    "test": "1行の[真,偽,真]に対し(0,0)と(2,0)をこの順に各1回返す。",
+    "feedback": "輪郭抽出で外側だけに限らず画像中のすべてのエッジを検出したいという相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/How-do-you-detect-all-edges-with-IMAQ-extract-contour-IV/m-p/1630542"
+  },
+  {
+    "id": "IMG-012",
+    "action": "維持",
+    "reason": "縮小も拡大も表示寸法と元寸法の正の比で表し、端数倍率を一貫して指定できるようにする。",
+    "test": "4×2画像を0.5倍で2×1、1.5倍で6×3とし、負値では表示を更新しない。",
+    "feedback": "画像と重ね描きの拡縮に関するやり取りで、WindZoom 2などによる小数倍率の利用例が挙がった。",
+    "source": "https://forums.ni.com/t5/Machine-Vision/Resample-image-AND-overlay/m-p/819419/highlight/true"
+  },
+  {
+    "id": "NET-006",
+    "action": "維持",
+    "reason": "分割受信でもCRLF全体で区切り、本文中の単独CRやLFが欠落しないようにする。",
+    "test": "終端CRLFで[A,LF,B,CR]と[LF,C,CR,LF]を受け、初回は[A,LF,B]、次回は[C]を返す。",
+    "feedback": "シリアル読取でCRとLFの組を単一終端文字として設定できるのか、受信後にどう除去するかが話題になった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/VISA-Read-size-problem/td-p/4434757"
+  },
+  {
+    "id": "NET-009",
+    "action": "維持",
+    "reason": "ポート選択画面からの意図しない実機探索を防ぐため、登録と列挙許可の両方がある資源だけを表示する。",
+    "test": "登録済みA・Bと未登録CのうちAだけを許可し、一覧がAだけで実機照会と接続がともに0回と確認する。",
+    "feedback": "画面から利用者が選べるようシステム内のCOMとUSBポートを一覧化したいという相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/how-to-detect-all-COM-amp-USB-ports-present-in-a-system-using/td-p/2220838"
+  },
+  {
+    "id": "NET-016",
+    "action": "拡張",
+    "reason": "複数経路の部分復旧を判別できるよう上限と総期限を維持し、接続ごとに最終結果と試行回数を記録する。",
+    "test": "模擬回線Aが2回目で復旧しBは3回すべて失敗した場合、Aは成功2回目、Bは上限到達3回と記録し再送0回。",
+    "feedback": "ケーブルを抜き差しした後、一部のネットワークストリームだけが再接続できない場合が報告された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/NetWork-Streams-connection-reconnection-trouble/m-p/4185476"
+  },
+  {
+    "id": "DAQ-019",
+    "action": "拡張",
+    "reason": "期限切れと失敗を分けたまま、待機開始からトリガ待ちを含めた総時間を計り、期限切れ時の待機段階を記録する。",
+    "test": "模擬時計で期限100ms、80msにトリガ、出力所要40msとし、100msで出力中の期限切れを返して正常な次工程を起動しない。",
+    "feedback": "有限出力の相談で完了待機のタイムアウトが報告された。段階別記録はONM側の案。",
+    "source": "https://forums.ni.com/t5/LabVIEW/How-to-control-the-number-of-cycles/m-p/2681631"
+  },
+  {
+    "id": "EXT-001",
+    "action": "拡張",
+    "reason": "環境選択時の起動を避けつつ、仮想環境の登録欄を環境ルートと実行ファイルに分けて指定ミスを検出する。",
+    "test": "模擬環境のルート欄に実行ファイルを指定した場合は欄名付きで拒否し、正しい登録の選択時も起動0回。",
+    "feedback": "Python仮想環境のパス欄に実行ファイルを指定して失敗し、必要なパスを尋ねた事例。",
+    "source": "https://forums.ni.com/t5/LabVIEW/No-idea-how-to-use-Venv-Python-in-LabVIEW-2023-Q1/m-p/4294254"
+  },
+  {
+    "id": "EXT-008",
+    "action": "維持",
+    "reason": ".NETのコールバックは隔離側で受け、購読者には有界の通知列と欠落数を渡して処理遅延を可視化する。",
+    "test": "容量1で通知AとBを連続受信し、Aと欠落数1を確認、解除後のCは届かない。",
+    "feedback": ".NETのカレンダー操作をLabVIEWのイベント処理につなぐ際にコールバック登録の使い方が議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/NET-Month-Calendar-control-and-User-Events/td-p/3638932"
+  },
+  {
+    "id": "OBJ-007",
+    "action": "維持",
+    "reason": "型に応じた通常の分岐で不一致を扱えるようNoneを返し、失効した参照のみ別の診断にする。",
+    "test": "有効なB実体を兄弟型Cへ変換してNone、同じ参照を失効後に変換すると失効診断が出る。",
+    "feedback": "親型の配線に載った実体と要求する子型の関係を巡り、不正な型変換エラー1448が相談された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Issue-with-To-More-Specific-Class/td-p/4060082"
+  },
+  {
+    "id": "OBJ-009",
+    "action": "保留",
+    "reason": "友達指定への拡張は依存関係の循環を検査できるまで保留し、当面は公開・保護・非公開の3種に限定する。",
+    "test": "無関係の型から保護操作を呼ぶと拒否し、未対応の友達指定を読み込んでも公開扱いにしない。",
+    "feedback": "相手クラスを友達として指定すると依存関係が循環しないかという懸念が示された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Does-community-scope-cause-circular-dependencies/m-p/4190857"
+  },
+  {
+    "id": "ERR-004",
+    "action": "拡張",
+    "reason": "複数エラーを保持したまま原因を読み取れるよう、入力順で主原因を選び関連原因も個別に表示する。",
+    "test": "入力順A、B、AでBが先に終了しても主原因A、関連原因Bを各1件表示し、同じIDのAは重複しない。",
+    "feedback": "全エラー保持を選んでも簡易表示ではJSONのままで、個別に展開して読む必要があったとの報告がある。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Error-handling-using-Retain-all-errors/m-p/4142758"
+  },
+  {
+    "id": "ERR-005",
+    "action": "再調査",
+    "finding": "未確認",
+    "reason": "NIのエラークラスタのsourceは通常発生箇所を示すが、呼出履歴とは異なる原因IDの連鎖や循環検出は確認できない。",
+    "test": "ONMは原因IDを順に追跡し、A→B→機器異常では根本原因まで到達し、A→B→Aでは重複前に停止して循環を報告することを試す。",
+    "source": "https://www.ni.com/docs/en-US/bundle/labview/page/using-error-clusters.html",
+    "extra": "https://forums.ni.com/t5/LabVIEW/call-chain-from-error-cluster/td-p/3702738"
+  },
+  {
+    "id": "ERR-008",
+    "action": "再調査",
+    "finding": "部分",
+    "reason": "NI公式は入出力の期限切れ時に再試行する独自処理を例示し、利用者投稿には回数制限の実装例があるが、失敗分類別の標準再試行機能は未確認。",
+    "test": "ONMは再試行可能な読取だけ上限2回なら初回込み最大3回とし、成否不明の外部書込は再送0回で終了することを試す。",
+    "source": "https://www.ni.com/docs/en-US/bundle/labview/page/handling-errors.html",
+    "extra": "https://forums.ni.com/t5/LabVIEW/how-to-hit-continue-automatically-when-error-VISA-Hex-0xBFFF0016/td-p/1465168"
+  },
+  {
+    "id": "DBG-001",
+    "action": "維持",
+    "reason": "未解放の接続を残さないよう協調停止を維持し、解放処理が失敗した場合は対象資源と失敗を示す。",
+    "test": "模擬ソケットの解放を失敗させ、停止2回でも解放試行は1回、正常終了と表示しない。",
+    "feedback": "中断後もソケットが開いたままになり後始末を行いたいとの報告。",
+    "source": "https://forums.ni.com/t5/LabVIEW/What-happens-when-you-press-Abort-Execution/m-p/3054547"
+  },
+  {
+    "id": "DBG-010",
+    "action": "拡張",
+    "reason": "計測中の意図的な減速を避けるため集計は維持し、記録済みの経路だけを任意速度で再生できるようにする。",
+    "test": "同じ記録を等速と半速で再生し転送回数は同一、機器の再実行0回。",
+    "feedback": "実行強調で動作が遅くなりモーターとの通信タイミングに影響し得ると指摘された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/PLAYING-LABVIEW-PROGRAM-IN-SLOW-MOTION/td-p/184863"
+  },
+  {
+    "id": "DBG-011",
+    "action": "拡張",
+    "reason": "動的呼出でも元を追えるよう、履歴木に起動元IDを任意記録し、同期的な親子関係とは区別する。",
+    "test": "Aから非同期起動したBはA終了後も起動元Aを表示し、親IDの欠落を推測で埋めない。",
+    "feedback": "動的呼出で呼出元の名前を取得できるかについて異なる経験が共有された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/caller-name/td-p/53897"
+  },
+  {
+    "id": "PERF-002",
+    "action": "拡張",
+    "reason": "性能比較で分母を誤らないよう、発火ID別に開始数、成功数、失敗数、取消数、進行中を併記する。",
+    "test": "開始IDが1,1,2,3で1成功、2失敗、3進行中なら開始3、成功1、失敗1、取消0、進行中1。",
+    "feedback": "実行回数や時間などのプロファイル結果を図上で確認したいとの提案。",
+    "source": "https://forums.ni.com/t5/LabVIEW-Idea-Exchange/Color-Shading-and-Inserting-Text-to-Profile-VIs-Visually/idi-p/1281206"
+  },
+  {
+    "id": "BLD-006",
+    "action": "拡張",
+    "reason": "同じ製品版の再ビルドを追跡できるよう、3項目の版とは別に自動化環境からビルド番号を指定可能にする。",
+    "test": "2.10.3のビルド41と42で製品版は一致し、各成果物と配布表の番号が対応する。",
+    "feedback": "コマンドラインから番号更新とアプリのビルドを自動化したいとの質問。",
+    "source": "https://forums.ni.com/t5/LabVIEW/How-could-I-increment-the-build-number-of-an-application-from/td-p/884044"
+  },
+  {
+    "id": "RT-002",
+    "action": "拡張",
+    "reason": "配置失敗と起動失敗を切り分けるため、模擬対象で転送完了、版切替、起動の各結果を別々に記録する。",
+    "test": "版2の転送中断では版1のまま切替未実施、再転送成功時は版2に切替済みで起動未実施と記録する。",
+    "feedback": "cRIOへの実行ファイル配置手順と配置後に再起動して新版を動かす運用が議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Graceful-deploy-to-cRIO/td-p/4179690"
+  },
+  {
+    "id": "RT-003",
+    "action": "拡張",
+    "reason": "模擬環境の非割込み方式を保ち、低優先度タスクの長期待機を検出できるよう待ち時間を記録する。",
+    "test": "Aが0〜10 msに実行中、優先度の高いBが2 msに準備完了しても開始は10 msで、Bの待ち時間は8 ms。",
+    "feedback": "高優先度処理が時間を使い切ると低優先度処理が進まなくなる問題が指摘された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/while-loop-priority/td-p/544329"
+  },
+  {
+    "id": "RT-007",
+    "action": "拡張",
+    "reason": "監視の見落としを試せるよう、指定した模擬入力の更新がそろった場合のみ生存通知を受理する方式を追加する。",
+    "test": "最終受理0 ms、許容10 msで必須入力Bを停止し、Aだけ5 msごとに更新しても11 msに停止要求を1回出す。",
+    "feedback": "FPGAからのデータ受信成功を監視タイマー更新の条件にする案が提示された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Watchdog-in-cRIO-system/td-p/1429082"
+  },
+  {
+    "id": "FPGA-004",
+    "action": "拡張",
+    "reason": "模擬レジスタの一括更新を維持し、実機の入出力遅延との混同を防ぐため周期ごとの更新前後の値を表示する。",
+    "test": "初期A=1、B=2で相互代入し、周期1の記録は更新前(1,2)、更新後(2,1)。式順を逆にしても一致する。",
+    "feedback": "FPGAの入出力や実行制御に伴う追加レジスタがタイミングに与える影響が議論された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Could-someone-explain-this-FPGA-i-o-timing-issue/m-p/3976665"
+  },
+  {
+    "id": "FPGA-007",
+    "action": "維持",
+    "reason": "模擬合成の出力種別をネットリストに限定し、実機向けの変換や配置配線が済んだと誤認させない。",
+    "test": "AND回路の模擬合成でAND素子1個を確認し、書込み用ビットファイルは生成されず実機配置の入力にも使えない。",
+    "feedback": "コンパイル時間の議論で、VHDLへの変換とその後のベンダー処理が別の工程だと説明された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/FPGA-compilation-time-how-to-accelerate/m-p/4188607"
+  },
+  {
+    "id": "FPGA-008",
+    "action": "拡張",
+    "reason": "見積りを実機実績と区別するため、単価表の版、計算対象外の素子、資源種別ごとの内訳を提示する。",
+    "test": "表v1で2 LUTの素子3個と単価不明の素子Xを与え、既知分6 LUT、対象外X、総量算出不能と示す。",
+    "feedback": "合成ログの一部だけでは実際の消費量を示せず、LUTやFFなど資源別に判断すべきとの指摘があった。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Justification-of-Hardware-in-HDL-Synthesis-Report-in-Xilinx-Log/m-p/3321342"
+  },
+  {
+    "id": "ADD-001",
+    "action": "拡張",
+    "reason": "案件間で拡張の版が干渉しないよう、無効登録を維持し、有効化する版と権限をプロジェクトごとに記録する。",
+    "test": "Aで拡張Xの版1、Bで版2を選んでも新規Cでは双方無効、登録だけの初期化0回。",
+    "feedback": "案件ごとに必要な開発環境を独立させたいという要望。",
+    "source": "https://forums.ni.com/t5/LabVIEW-Idea-Exchange/Support-quot-Development-Environments-quot-quot-Development-Sand/idi-p/4447439"
+  },
+  {
+    "id": "DEV-007",
+    "action": "拡張",
+    "reason": "複雑な図でも目的箇所へ移れるよう、参照元一覧から読み取り可能な呼出ノードを直接選択できるようにする。",
+    "test": "同じ図の2か所から呼ぶ定義で2件目を選択すると該当ノードだけに移動し範囲外は表示しない。",
+    "feedback": "大きな状態機械の中でサブVIが置かれた正確な場所を探したいとの相談。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Locate-a-SubVI-in-messy-State-Machine/td-p/3630945"
+  },
+  {
+    "id": "DEV-010",
+    "action": "拡張",
+    "reason": "依存が生じた理由を追えるよう、実行順・データ依存とは別にファイルの要求元と定義までの経路を示す。",
+    "test": "AがBを呼びBがライブラリLを要求するとLの要求元はB、経路はA→B→Lで、実行順の辺は増えない。",
+    "feedback": "依存一覧に項目が現れる原因を呼出元検索で特定する方法が提案された。",
+    "source": "https://forums.ni.com/t5/LabVIEW/Project-Dependency-Conflicts-Detected/td-p/4452094"
+  }
+]

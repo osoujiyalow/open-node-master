@@ -11,12 +11,12 @@ h2{font-size:17px;margin:0}span{font-size:14px;background:#e5f3f2;color:#00655d;
 [data-s="差異"] span{background:#fff0dd;color:#903b08}p{margin:.6em 0}summary{color:#425969}article{overflow-wrap:anywhere}
 </style>
 <small>OPEN NODE MASTER　 /　 PHASE 1.6</small>
-<h1>NI公開資料とONM仕様案の比較</h1>
-<p>共通は記載した動作、差異は結果や契約が異なる点、部分は範囲の違いや未確認の条件を示します。Windows 2026 Q1 固定版の互換性や実装を保証するものではありません。</p>
+<h1>ONMの採用案とLabVIEW利用者の声</h1>
+<p>初回判定を残し、差異98件に推奨案、未確認6件に再調査結果を追加。利用者の投稿は個別の事例です。Windows 2026 Q1 固定版の互換性や実装を保証するものではありません。</p>
 <details><summary>文字数とバイト数を試す　/　UTF-8</summary>
 <label>試す文字列 <input id="sample" value="AあB"></label><p id="metrics"></p>
 <p>文字列操作はスカラー数、送信長はバイト数を使います。書記素は画面操作向けの参考値です。</p></details>
-<nav><select id="kind" aria-label="判定"></select><select id="field" aria-label="分野"></select><input type="search" placeholder="例　UTF-8、サブグラフ、DAQ-019" aria-label="検索"><button>解除</button></nav>
+<nav><select id="action" aria-label="採用案"></select><select id="kind" aria-label="判定"></select><select id="field" aria-label="分野"></select><input type="search" placeholder="例　UTF-8、サブグラフ、DAQ-019" aria-label="検索"><button>解除</button></nav>
 <output aria-live="polite"></output><main></main>
 <script>
 const rows=/*DATA*/[], q=s=>document.querySelector(s),kind=q('#kind'),field=q('#field'),term=q('nav input'),main=q('main');
@@ -27,8 +27,20 @@ function measure(){
  q('#metrics').textContent='UTF-8 '+bytes.length+' バイト　/　スカラー '+Array.from(s).length+'　/　書記素 '+count+'　/　'+Array.from(bytes.slice(0,32),n=>n.toString(16).toUpperCase().padStart(2,'0')).join(' ')+(bytes.length>32?' …':'')
 }
 sample.oninput=measure;measure();
+const action=q('#action');
+action.add(new Option('全454件',''));
+for(const s of ['差異の採用案','維持','拡張','変更','保留','再調査','投稿あり','投稿なし']){
+ const n=rows.filter(x=>matches(x,s)).length;
+ if(n)action.add(new Option(s+' '+n,s))
+}
+action.value='差異の採用案';
+function matches(x,s){
+ if(s==='差異の採用案')return x.status==='差異';
+ if(s==='投稿あり'||s==='投稿なし')return x.status==='差異'&&!!x.feedback===(s==='投稿あり');
+ return !s||x.action===s
+}
 const group=x=>x.id.split('-')[0];
-kind.add(new Option('全判定',''));
+kind.add(new Option('初回判定すべて',''));
 for(const s of ['差異','部分','共通','未確認','独自'])kind.add(new Option(s+' '+rows.filter(x=>x.status===s).length,s));
 field.add(new Option('全分野',''));
 for(const s of new Set(rows.map(group)))field.add(new Option(s,s));
@@ -37,18 +49,34 @@ function add(parent,tag,value){
 }
 function render(){
  const words=term.value.trim().toLowerCase().split(/\s+/);
- const found=rows.filter(x=>(!kind.value||x.status===kind.value)&&(!field.value||group(x)===field.value)&&words.every(w=>Object.values(x).join(' ').toLowerCase().includes(w)));
+ const found=rows.filter(x=>matches(x,action.value)&&(!kind.value||x.status===kind.value)&&(!field.value||group(x)===field.value)&&words.every(w=>Object.values(x).join(' ').toLowerCase().includes(w)));
  q('output').textContent=found.length+' / '+rows.length+' 件';main.replaceChildren();
  for(const x of found){
  const item=add(main,'article','');item.dataset.s=x.status;
  const h=add(item,'h2','');add(h,'span',x.status);h.append(x.id+'　'+x.name);
  add(item,'p',x.note);
+ function line(label,value){
+ const p=add(item,'p','');add(p,'b',label+'　');p.append(value)
+ }
+ function link(url,label){const a=add(item,'a',label+' ↗　');a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
+ if(x.action){
+ if(x.finding){
+ line('再調査 → '+x.finding,x.reason);line('ONM案と試験',x.test);
+ link(x.source,'追加根拠');if(x.extra)link(x.extra,'関連資料')
+ }else{
+ line('推奨・'+x.action,x.reason);line('判定例',x.test);
+ line('利用者の声',x.feedback||'直接の投稿を確認できず。仕様に基づく提案。');
+ if(x.source)link(x.source,'利用者投稿')
+ }
+ }
  const detail=add(item,'details','');add(detail,'summary','ONMの入出力・境界条件・合格条件');
  for(const [k,t] of [['interface','入出力'],['failure','異常・境界'],['acceptance','合格条件']]){
  const p=add(detail,'p','');add(p,'b',t+'　');p.append(x[k])}
  if(x.url){const a=add(item,'a','NI公式資料を開く ↗');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer'}
  }
 }
-kind.onchange=field.onchange=term.oninput=render;
-q('button').onclick=()=>{kind.value=field.value=term.value='';render()};render();
+field.onchange=term.oninput=render;
+action.onchange=()=>{kind.value="";render()};
+kind.onchange=()=>{action.value="";render()};
+q('button').onclick=()=>{action.value=kind.value=field.value=term.value='';render()};render();
 </script></html>

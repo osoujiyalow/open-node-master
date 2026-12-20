@@ -1,6 +1,21 @@
 # フェーズ1.6　NI公開資料とONMの仕様差
 
-[判定と出典](comparison.json) ・ [日本語と英語の設計案](text.md) ・ [ONMの仕様案](../../../requirements/operation-specs.md)
+[判定と出典](comparison.json) ・ [日英の初期対応方針](text.md) ・ [ONMの仕様案](../../../requirements/operation-specs.md)
+
+## 採用案と利用者の声
+
+[98件の推奨と6件の再調査](review.json) を機能IDで照合する。初期の日英対応は決定済み。以下の機能別判断はレビュー用の提案で、実装済みの機能や試験結果を示さない。
+
+- 維持47件は現行のONM案を基本とする。
+- 拡張48件は既定の動作を保ち、明示オプション、別操作、診断などを追加する。初版ではまず結果の取り違えを防ぐ診断と単位表示を優先する。
+- 変更1件は SIG-014。位相差がちょうど −π の場合に +π に寄せる規則を見直す。半周期だけでは向きが決められないため、元の差の符号を維持する。±π の直前、同値、直後を別々に試験する。
+- 保留2件は TYP-005 の拡張精度と OBJ-009 の友達指定。基礎の複素数型やアクセス制御は維持する。
+
+### 判断の根拠
+
+[Capterraのレビュー](https://www.capterra.com/p/246697/LabVIEW/reviews/)で視覚的なデバッグを評価する例があり、[G2のレビュー](https://www.g2.com/products/labview/reviews)には計測・機器制御での利用例がある。個々の挙動はNIの公式仕様と利用者の具体的な相談を分けて記録した。NI Communityの投稿は個別事例で、投稿者がONM案に賛成したことや問題の発生率を示すものではない。古いバージョンでの報告も含む。
+
+98件中96件に関連する利用者投稿を紐付けた（重複を除き94 URL）。残る NUM-010（0の0乗）と MAT-019（単峰関数の収束判定）は直接の投稿を確認できず、仕様と試験条件から判断した。各項目の推奨理由はONM側の判断である。
 
 ## 判定の読み方
 
@@ -8,14 +23,18 @@
 
 全454件のうち、共通115件、差異98件、部分213件、未確認6件、独自22件。
 
-### 未確認の6件
+### 初回に未確認だった6件
 
-- [IDE-011](https://www.ni.com/docs/en-US/bundle/labview/page/using-configuration-file-vis.html)　NIの資料は設定ファイルの読み書きを説明するが、ONMのような共有実行設定と個人表示設定の分離は未確認。
-- [TIM-009](https://www.ni.com/docs/en-US/bundle/labview/page/controlling-the-timing-on-loops.html)　NI資料はループの実行速度の制御を扱い、ONMのように隣接する開始時刻の差を記録する仕様は確認できない。
-- [EVT-010](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/event-structure.html)　NI資料はイベントとタイムアウトによる待機終了を説明するが、ONMの待機IDによる無期限待機の取消は確認できない。
-- [MAT-022](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/mathematics/coordinate/ancomputationalgeometry-mnu.html)　NIの計算幾何一覧には多角形の内外判定などがあるが、ONMの点から線分への最近点と距離に対応する処理は確認できない。
-- [ERR-005](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/call-chain.html)　NIの呼出連鎖は呼出元VI名をたどる機能で、ONMの原因IDによる診断連鎖と循環打切りは確認できない。
-- [ERR-008](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/utility/error-llb/clear-errors-vi.html)　NIのエラー消去は指定エラーなどの状態を初期化する機能で、ONMの失敗分類別の再試行制御は確認できない。
+初回のリンクと判定は比較データに保存し、再調査の結果を以下に示す。部分一致5件を加えた集計は共通115、部分218、差異98、未確認1、独自22となる。
+
+- [IDE-011](https://www.ni.com/docs/en-US/bundle/labview/page/labview-file-extensions.html)　部分　NIは端末固有のプロジェクト設定を.lvlpsに分け、版管理からの除外を勧めるが、実行設定と表示設定を一律に分ける規則は未確認。
+- [TIM-009](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/timed-loop.html)　部分　NIのTimed LoopはActual Start [i]で各反復の実開始時刻を取得できるが、隣接差の自動記録と逆順区間の除外は未確認。
+- [EVT-010](https://www.ni.com/docs/en-US/bundle/labview/page/creating-custom-events.html)　部分　NIは登録済みのユーザーイベントをイベント構造に配信でき、利用者は補助ループの終了に使う例を示すが、待機IDごとの取消は未確認。
+- [MAT-022](https://www.ni.com/docs/en-US/bundle/ni-vision-labview-api-ref/page/imaqvision/imaq_perpendicular_line.html)　部分　NI Vision追加モジュールのIMAQ Perpendicular Lineは点から基準直線への垂線と距離を求めるが、有限線分の端点への制限は未確認。
+- [ERR-005](https://www.ni.com/docs/en-US/bundle/labview/page/using-error-clusters.html)　未確認　NIのエラークラスタのsourceは通常発生箇所を示すが、呼出履歴とは異なる原因IDの連鎖や循環検出は確認できない。
+- [ERR-008](https://www.ni.com/docs/en-US/bundle/labview/page/handling-errors.html)　部分　NI公式は入出力の期限切れ時に再試行する独自処理を例示し、利用者投稿には回数制限の実装例があるが、失敗分類別の標準再試行機能は未確認。
+
+### 判定の意味
 
 - 共通は記載した処理に限って同じ挙動が期待できるもの。
 - 差異は入力、結果、失敗時の契約などに違いがあり、直接置き換えると意味が変わり得るもの。
