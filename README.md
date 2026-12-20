@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 6 MCP](docs/mcp.md) · Generate a local configuration, inspect wiring, preview edits and run a pinned graph. Includes a [Python client](docs/mcp-client.md).
+
 > [Phase 5 debugger](docs/phase5.md) · Live breakpoints, stepping, probes and execution metrics in a JSPI-capable browser. No hardware access.
 
 ONM is an independent, open-source, Rust-first visual programming environment for research, measurement, automation and general-purpose development. It aims to connect node graphs, text-based code and AI-assisted programming.

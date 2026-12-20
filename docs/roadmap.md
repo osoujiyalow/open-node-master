@@ -10,7 +10,7 @@
 | 3.5 | [GUIの拡張](phase35.md) | 操作パネル、配列の波形表示、制御構造の枠内編集、右クリックメニュー |
 | 4 | [Project](phase4.md) | .onm v2、移行、ツリー、外部ライブラリ、自動保存・復元 |
 | 5 | [Debug](phase5.md) | 条件付き停止、ステップ実行、プローブ、実行経路・時間・メモリ指標 |
-| 6 | MCP | Server/Client、権限管理、AI用共通API |
+| 6 | [MCP](mcp.md) | Server/Client、権限管理、AI用共通API |
 | 7 | Converter | Rust/Pythonの小さなサブセットから相互変換 |
 | 8 | SDK | ノード、外部言語、プラグイン |
 | 9 | Hardware | 模擬機器から実機アダプタへ、実機安全検証 |
