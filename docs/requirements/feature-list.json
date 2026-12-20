@@ -747,68 +747,105 @@
       "id": "CTL-001",
       "name": "回数指定ループ",
       "status": "未評価",
-      "interface": "非負整数、初期状態、処理領域 → 最終状態と収集列",
-      "acceptance": "回数ゼロで副作用なし。空の収集列と初期状態を返す。"
+      "interface": "回数 u64・初期値 S・処理領域→最終 S と出力列",
+      "acceptance": "0回なら初期値を返し副作用を起こさない",
+      "failure": "負数と非整数は拒否"
     },
     {
       "id": "CTL-002",
       "name": "条件ループ",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "初期値 S・終了判定 Bool→最終 S",
+      "failure": "判定未配線は拒否、取消時は後始末へ",
+      "acceptance": "初回の終了判定が真でも本体を一度だけ実行"
     },
     {
       "id": "CTL-003",
       "name": "条件分岐",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "真偽値と二つの領域→同一型 T",
+      "failure": "片側の出力欠落を拒否",
+      "acceptance": "偽側を選び、真側の記録が空である"
     },
     {
       "id": "CTL-004",
       "name": "列挙分岐",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "列挙値・分岐表→T",
+      "failure": "網羅漏れで既定分岐もなければ拒否",
+      "acceptance": "列挙に値を追加した際に不足を報告"
     },
     {
       "id": "CTL-005",
       "name": "順次領域",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "順序付き領域列→完了通知",
+      "failure": "失敗後の通常領域を飛ばし後始末は実行",
+      "acceptance": "最初の領域内の遅い枝も終わってから次を開始"
     },
     {
       "id": "CTL-006",
       "name": "イベント待機",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "購読集合・期限→イベントまたは期限切れ",
+      "failure": "購読解除は閉鎖として返す",
+      "acceptance": "無入力時に期限の処理を一度だけ呼ぶ"
     },
     {
       "id": "CTL-007",
       "name": "早期終了",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "反復内の終了要求 Bool→完了した反復数",
+      "failure": "ループ外での使用を拒否",
+      "acceptance": "終了要求を出した反復の値を含め、それ以後は記録しない"
     },
     {
       "id": "CTL-008",
       "name": "配列自動展開",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "配列列・回数上限→反復ごとの要素組",
+      "failure": "異なる長さは既定で拒否し最短打切りは明示指定",
+      "acceptance": "空配列と上限ゼロで本体を実行しない"
     },
     {
       "id": "CTL-009",
       "name": "結果自動収集",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "反復値 T と採用フラグ→Array<T>",
+      "failure": "混在型を拒否",
+      "acceptance": "全件不採用なら型のある空列を返す"
     },
     {
       "id": "CTL-010",
       "name": "ループ境界端子",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "境界IDと内外の型→領域の出入口",
+      "failure": "出力未定義の経路を報告",
+      "acceptance": "内部ノードを移動しても外部の接続IDが不変"
     },
     {
       "id": "CTL-011",
       "name": "フィードバック",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "初期値と次の値 T→直前の T",
+      "failure": "遅延なしの循環を拒否",
+      "acceptance": "初回は初期値、次回は直前の確定値を返す"
     },
     {
       "id": "CTL-012",
       "name": "条件付き無効化",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "ビルド条件と候補領域→有効な一領域",
+      "failure": "複数有効または不明条件を拒否",
+      "acceptance": "無効側の外部資源を開かない"
     },
     {
       "id": "CTL-013",
       "name": "タイミング指定領域",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "周期・位相・処理領域→実際の開始時刻列",
+      "failure": "未対応の厳密保証は拒否",
+      "acceptance": "処理が遅れた際に超過を記録して次の未来境界へ進む"
     },
     {
       "id": "NUM-001",
@@ -939,8 +976,9 @@
       "id": "ARR-003",
       "name": "配列要素取得",
       "status": "未評価",
-      "interface": "Array<T,N> と軸ごとの位置 → T または部分配列",
-      "acceptance": "先頭を0と定義。範囲外では要素を捏造せず軸と添字を報告。"
+      "interface": "Array<T,N>と軸ごとの添字→Tまたは部分配列",
+      "acceptance": "先頭は0、空配列参照は既定値で代替しない",
+      "failure": "負数と範囲外は該当軸を報告"
     },
     {
       "id": "ARR-004",
@@ -1190,224 +1228,354 @@
     {
       "id": "VAR-001",
       "name": "ローカル状態",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "スコープID・型付きキー・任意の更新値→現在値",
+      "failure": "スコープ外参照は拒否",
+      "acceptance": "同名の別スコープへ変更が伝わらない"
     },
     {
       "id": "VAR-002",
       "name": "共有状態",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "共有キー・値・期待版→新しい版",
+      "failure": "更新競合を通知し上書きしない",
+      "acceptance": "同じ版への競合更新は一方のみ成功"
     },
     {
       "id": "VAR-003",
       "name": "初期化",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "初期値 S・実行ID→状態ハンドル",
+      "failure": "初期値の型不一致は拒否",
+      "acceptance": "新しい実行で前回の値が混入しない"
     },
     {
       "id": "VAR-004",
       "name": "前回値保持",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "前回 S・次回 S→確定済み S",
+      "failure": "反復失敗時は更新を取り消す",
+      "acceptance": "失敗後に直近の正常値が読める"
     },
     {
       "id": "VAR-005",
       "name": "複数回前の参照",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "履歴長と初期列→指定遅延の値",
+      "failure": "履歴不足は欠損を返す",
+      "acceptance": "保持長を超えると古い値から外れる"
     },
     {
       "id": "VAR-006",
       "name": "状態リセット",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "状態ID・既定値→初期化後の値",
+      "failure": "更新中なら確定境界まで待つ",
+      "acceptance": "対象以外の状態が不変"
     },
     {
       "id": "VAR-007",
       "name": "状態保持サブグラフ",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "インスタンスID・操作・引数→結果と次状態",
+      "failure": "不明操作で状態を変えない",
+      "acceptance": "同じ呼出先で設定、読出、初期化、再読出を順に確認"
     },
     {
       "id": "VAR-008",
       "name": "排他的更新",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "キー・更新関数→確定値",
+      "failure": "更新失敗時はロールバック",
+      "acceptance": "同時加算で更新欠落がない"
     },
     {
       "id": "VAR-009",
       "name": "インスタンス分離",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "呼出先とインスタンスID→専用状態",
+      "failure": "終了済みIDを拒否",
+      "acceptance": "並行した二つのサブグラフで履歴が独立"
     },
     {
       "id": "TIM-001",
       "name": "相対待機",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "待機時間 Duration→実経過時間",
+      "failure": "負値は拒否、取消時は即時復帰",
+      "acceptance": "模擬時計で呼出時から指定時間より前に完了しない"
     },
     {
       "id": "TIM-002",
       "name": "周期境界待機",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "周期と基準時刻→次の境界時刻",
+      "failure": "周期ゼロを拒否",
+      "acceptance": "途中から待っても同じ基準の別タスクと期限が揃う"
     },
     {
       "id": "TIM-003",
       "name": "経過時間",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "同じ時計の開始・終了 Instant→Duration",
+      "failure": "逆順や異種時計を拒否",
+      "acceptance": "壁時計の修正が差分に影響しない"
     },
     {
       "id": "TIM-004",
       "name": "単調時計",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "時計ID→Instant",
+      "failure": "再起動前の時刻との比較を拒否",
+      "acceptance": "連続取得で値が逆行しない"
     },
     {
       "id": "TIM-005",
       "name": "現在時刻",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "壁時計→UTC時刻",
+      "failure": "取得不能なら欠損を通知",
+      "acceptance": "同じ瞬間に地域設定を変えてもUTC値は同じ"
     },
     {
       "id": "TIM-006",
       "name": "日時変換",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "UTC時刻・地域・書式→文字列",
+      "failure": "未知の地域と不正書式を拒否",
+      "acceptance": "日付境界をまたぐ地域変換を既知データと照合"
     },
     {
       "id": "TIM-007",
       "name": "タイムアウト",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "待機対象・絶対期限→成功または期限切れ",
+      "failure": "取消と期限切れを区別",
+      "acceptance": "再待機で元の期限を延長しない"
     },
     {
       "id": "TIM-008",
       "name": "期限超過検出",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "予定期限・完了時刻→超過時間",
+      "failure": "時刻基準の混在を拒否",
+      "acceptance": "期限と同時なら超過なし"
     },
     {
       "id": "TIM-009",
       "name": "実測周期記録",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "開始時刻列→隣接する開始間隔列",
+      "failure": "逆順を検出し該当区間を無効化",
+      "acceptance": "最初の時刻だけでは周期を生成しない"
     },
     {
       "id": "TIM-010",
       "name": "ジッター集計",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "予定周期と実測周期列→偏差列・最大絶対偏差",
+      "failure": "有効標本ゼロなら未計測",
+      "acceptance": "一定周期の列では偏差なし、外れ値が最大値に残る"
     },
     {
       "id": "SYN-001",
       "name": "依存順序判定",
-      "status": "試作あり"
+      "status": "試作あり",
+      "interface": "ノード集合と依存辺→実行段列",
+      "failure": "循環時は該当IDを返す",
+      "acceptance": "節点の配置変更で順序が変わらない"
     },
     {
       "id": "SYN-002",
       "name": "並列候補の抽出",
-      "status": "試作あり"
+      "status": "試作あり",
+      "interface": "確定入力と使用資源→同時実行候補",
+      "failure": "同一排他資源なら直列化",
+      "acceptance": "独立した入力処理は同じ段、合流点は次の段"
     },
     {
       "id": "SYN-003",
       "name": "順序制約",
-      "status": "試作あり"
+      "status": "試作あり",
+      "interface": "完了元と開始先→制御辺",
+      "failure": "自己参照と逆向きの循環を拒否",
+      "acceptance": "値の配線なしで先行処理の完了を待つ"
     },
     {
       "id": "SYN-004",
       "name": "キュー生成",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "型 T と容量→Queue<T>",
+      "failure": "容量ゼロを拒否",
+      "acceptance": "新規キューは空で異なる型の値を拒否"
     },
     {
       "id": "SYN-005",
       "name": "キュー送信",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Queue<T>・値・期限→受付結果",
+      "failure": "満杯時は期限まで待ち失敗時は未挿入",
+      "acceptance": "複数送信で受付順を維持"
     },
     {
       "id": "SYN-006",
       "name": "キュー受信",
       "status": "未評価",
-      "interface": "Queue<T> と期限 → 受信値または期限切れ・閉鎖",
-      "acceptance": "空のまま期限に到達した場合と値ゼロの受信を区別する。"
+      "interface": "Queue<T>・期限→値または期限切れ",
+      "acceptance": "空のままの期限切れと数値ゼロの受信を区別",
+      "failure": "閉鎖時は待機解除"
     },
     {
       "id": "SYN-007",
       "name": "キュー破棄",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "所有ハンドル→閉鎖確認",
+      "failure": "二重解放は無操作",
+      "acceptance": "待機中の送信者と受信者が閉鎖を検知"
     },
     {
       "id": "SYN-008",
       "name": "キュー残数",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Queue<T>→残数と容量",
+      "failure": "閉鎖後は無効を返す",
+      "acceptance": "照会を繰り返しても要素が消えない"
     },
     {
       "id": "SYN-009",
       "name": "最新値通知",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "通知先と値 T→版付き最新値",
+      "failure": "切断済み購読者を除外",
+      "acceptance": "遅い購読者は直近の値と版を受け取る"
     },
     {
       "id": "SYN-010",
       "name": "セマフォ",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "許可枠と期限→利用権",
+      "failure": "期限切れでは枠を消費しない",
+      "acceptance": "上限到達後は枠返却まで次を通さない"
     },
     {
       "id": "SYN-011",
       "name": "バリア",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "参加数と世代→合流完了",
+      "failure": "取消で同世代全員を解除",
+      "acceptance": "最後の参加者が来るまで先行者を待機させる"
     },
     {
       "id": "SYN-012",
       "name": "排他区間",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "資源IDと処理→処理結果",
+      "failure": "異常終了でも占有を解除",
+      "acceptance": "同じ資源に対する二処理の実行区間が重ならない"
     },
     {
       "id": "SYN-013",
       "name": "有界バッファ",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "容量・満杯方針→バッファ",
+      "failure": "上限超過は方針に従い待機または拒否",
+      "acceptance": "負荷中も残数は設定容量以内"
     },
     {
       "id": "SYN-014",
       "name": "過負荷時の破棄",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "キュー・新値→破棄した値の有無",
+      "failure": "破棄許可なしでは上書きしない",
+      "acceptance": "満杯のときだけ最古の一件を通知付きで除く"
     },
     {
       "id": "SYN-015",
       "name": "キャンセル合流",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "子タスク集合・取消通知・期限→終了内訳",
+      "failure": "未終了IDを報告",
+      "acceptance": "一つが失敗しても他の後始末を待つ"
     },
     {
       "id": "EVT-001",
       "name": "イベント生成",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "型 T と発行元→Event<T>",
+      "failure": "未定義型を拒否",
+      "acceptance": "同型でも別の発行元のイベントは独立"
     },
     {
       "id": "EVT-002",
       "name": "登録",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "イベントと受信先→購読ID",
+      "failure": "同じ購読の重複を拒否",
+      "acceptance": "登録完了後の発火を一度だけ配送"
     },
     {
       "id": "EVT-003",
       "name": "登録解除",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "購読ID→解除結果",
+      "failure": "解除済みなら無操作",
+      "acceptance": "解除後の新規発火が届かない"
     },
     {
       "id": "EVT-004",
       "name": "発火",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Event<T> と値→配送先数",
+      "failure": "型不一致は全配送を拒否",
+      "acceptance": "二つの購読先へ同じイベントIDが届く"
     },
     {
       "id": "EVT-005",
       "name": "値変更通知",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "部品ID・旧値・新値→変更イベント",
+      "failure": "通知の再帰を検出",
+      "acceptance": "同値の再設定では発火しない"
     },
     {
       "id": "EVT-006",
       "name": "キー入力",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "キーと修飾キー→入力イベント",
+      "failure": "IME変換中のショートカットを抑止",
+      "acceptance": "文字入力中の削除キーでノードを消さない"
     },
     {
       "id": "EVT-007",
       "name": "マウス入力",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "画面座標とボタン→キャンバス座標",
+      "failure": "範囲外のドロップを取消",
+      "acceptance": "ズーム変更後も同じ端子を選択できる"
     },
     {
       "id": "EVT-008",
       "name": "終了要求",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "終了理由→承認または保留",
+      "failure": "資源解放に失敗したら未解放IDを示す",
+      "acceptance": "終了の連打で後始末が重複しない"
     },
     {
       "id": "EVT-009",
       "name": "イベント抑止",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "対象IDと抑止範囲→通知状態",
+      "failure": "例外時にも元の状態を復元",
+      "acceptance": "一括設定後の通常の編集だけが通知される"
     },
     {
       "id": "EVT-010",
       "name": "待機解除",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "待機IDと取消要求→解除理由",
+      "failure": "解除済みの場合は無操作",
+      "acceptance": "無期限の待機でも終了要求に応答する"
     },
     {
       "id": "SUB-001",
@@ -1922,114 +2090,178 @@
     {
       "id": "DAQ-001",
       "name": "タスク生成",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "機器IDとタスク名→Task",
+      "failure": "未接続や予約競合を拒否",
+      "acceptance": "生成だけでは入出力が開始しない"
     },
     {
       "id": "DAQ-002",
       "name": "チャンネル生成",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task と端子定義列→構成済みTask",
+      "failure": "物理端子の重複と混在不可の種別を拒否",
+      "acceptance": "複数端子指定で登録順を保持"
     },
     {
       "id": "DAQ-003",
       "name": "アナログ入力",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・入力端子・測定範囲→電圧入力定義",
+      "failure": "上下限の逆転を拒否",
+      "acceptance": "既知の模擬標本を単位付きで受け取る"
     },
     {
       "id": "DAQ-004",
       "name": "アナログ出力",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・出力端子・許容範囲→電圧出力定義",
+      "failure": "範囲外と非有限値を拒否",
+      "acceptance": "不正な値を含む列を一件も送信しない"
     },
     {
       "id": "DAQ-005",
       "name": "デジタル入力",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・ライン一覧→論理入力定義",
+      "failure": "存在しないラインを拒否",
+      "acceptance": "ラインごとに異なる模擬値が指定順で返る"
     },
     {
       "id": "DAQ-006",
       "name": "デジタル出力",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・ライン一覧→論理出力定義",
+      "failure": "ライン数と値の幅の不一致を拒否",
+      "acceptance": "未指定ラインの状態を変更しない"
     },
     {
       "id": "DAQ-007",
       "name": "カウンタ入力",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・信号源・エッジ種別→計数入力定義",
+      "failure": "対応しない信号経路を拒否",
+      "acceptance": "指定した向きの変化だけ数える"
     },
     {
       "id": "DAQ-008",
       "name": "カウンタ出力",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・周波数・デューティ比→パルス定義",
+      "failure": "実現不能な設定を開始前に拒否",
+      "acceptance": "模擬クロックで周期と高レベル時間を照合"
     },
     {
       "id": "DAQ-009",
       "name": "標本クロック",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・クロック源・周波数・エッジ→有効な設定",
+      "failure": "非正の周波数や経路不一致を拒否",
+      "acceptance": "指定値と採用値の差を明示"
     },
     {
       "id": "DAQ-010",
       "name": "有限収録",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・各チャンネルの標本数→有限設定",
+      "failure": "ゼロ件を拒否",
+      "acceptance": "全チャンネルが規定数へ達した時点で完了"
     },
     {
       "id": "DAQ-011",
       "name": "連続収録",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・バッファ容量→連続設定",
+      "failure": "溢れを通知し無断で欠落を隠さない",
+      "acceptance": "容量に到達しても自動完了せず停止を待つ"
     },
     {
       "id": "DAQ-012",
       "name": "単点入出力",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・単点モード→単一標本の操作",
+      "failure": "クロック同期の要否を曖昧にしない",
+      "acceptance": "要求駆動の単点操作で連続収録が始まらない"
     },
     {
       "id": "DAQ-013",
       "name": "開始トリガ",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・トリガ源・条件→待受設定",
+      "failure": "無効な経路を拒否",
+      "acceptance": "対象外のエッジでは開始しない"
     },
     {
       "id": "DAQ-014",
       "name": "再トリガ",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・再待受フラグ→再待受設定",
+      "failure": "機器が未対応または能力不明なら拒否",
+      "acceptance": "対応する模擬機器で完了後の次の信号を受理し実行中の重複を報告"
     },
     {
       "id": "DAQ-015",
       "name": "バッファ設定",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・方向・各チャンネルの容量→実容量",
+      "failure": "開始後の再構成を拒否",
+      "acceptance": "要求容量と実容量が違えば通知する"
     },
     {
       "id": "DAQ-016",
       "name": "タスク開始",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "構成済みTask→待受中または実行中",
+      "failure": "二重開始を拒否",
+      "acceptance": "トリガ指定時は開始呼出直後に収録済みと扱わない"
     },
     {
       "id": "DAQ-017",
       "name": "読取",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・要求件数・期限→標本行列と実件数",
+      "failure": "部分読取は未取得数と理由を返す",
+      "acceptance": "欠損を数値ゼロで埋めない"
     },
     {
       "id": "DAQ-018",
       "name": "書込",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "Task・チャンネル別標本列→受付件数",
+      "failure": "部分受付時は件数を返し全件再送しない",
+      "acceptance": "クロック出力は受付だけで完了にせず、要求駆動では機器が確定した完了を反映"
     },
     {
       "id": "DAQ-019",
       "name": "完了待機",
       "status": "未評価",
-      "interface": "Task と期限 → 完了・期限切れ・機器エラー",
-      "acceptance": "模擬機器が未完了なら次の正常処理へ進めず、停止と解放に移る。"
+      "interface": "有限Taskと期限→完了・期限切れ・失敗",
+      "acceptance": "未完了時は正常な次工程へ進まず、停止と解放へ移る",
+      "failure": "連続モードを拒否、期限切れで自動再開しない"
     },
     {
       "id": "DAQ-020",
       "name": "停止",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "実行または待受中Task→停止済みTask",
+      "failure": "停止失敗を残し解放を試行",
+      "acceptance": "停止後の再開始は可能、設定は維持"
     },
     {
       "id": "DAQ-021",
       "name": "解放",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "所有Task→解放結果",
+      "failure": "解放失敗は未解放として記録",
+      "acceptance": "成功後は再利用を拒否し二重解放を機器へ送らない"
     },
     {
       "id": "DAQ-022",
       "name": "機器能力照会",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "機器IDと機能キー→対応・非対応・不明",
+      "failure": "問合せ失敗を対応済みと扱わない",
+      "acceptance": "未知の機能を選んでも出力を開始しない"
     },
     {
       "id": "EXT-001",
@@ -2139,52 +2371,82 @@
     {
       "id": "ERR-001",
       "name": "エラー生成",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "分類・発生元・原因→診断",
+      "failure": "空の分類を拒否",
+      "acceptance": "識別子が表示言語で変わらない"
     },
     {
       "id": "ERR-002",
       "name": "エラー伝播",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "診断と次の処理→伝播結果",
+      "failure": "通常処理を飛ばし後始末は実行",
+      "acceptance": "入力異常時に機器出力が呼ばれない"
     },
     {
       "id": "ERR-003",
       "name": "警告",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "注意事項と値→警告付き結果",
+      "failure": "重大な失敗を警告へ格下げしない",
+      "acceptance": "有効な値は下流へ渡る"
     },
     {
       "id": "ERR-004",
       "name": "エラー統合",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "診断列→主原因と関連原因",
+      "failure": "同一IDの重複を除く",
+      "acceptance": "並列の終了順にかかわらず両方の失敗を保持"
     },
     {
       "id": "ERR-005",
       "name": "原因追跡",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "原因IDと上位エラー→原因列",
+      "failure": "参照循環を打ち切る",
+      "acceptance": "入れ子の最初の機器異常まで追える"
     },
     {
       "id": "ERR-006",
       "name": "発生位置",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "グラフID・ノードID・端子ID→位置",
+      "failure": "削除済みなら元IDを表示",
+      "acceptance": "配置変更後も対象に移動できる"
     },
     {
       "id": "ERR-007",
       "name": "診断文生成",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "診断コード・言語→説明と対策",
+      "failure": "未翻訳ならコードを保持",
+      "acceptance": "秘密情報や生の認証値を含めない"
     },
     {
       "id": "ERR-008",
       "name": "回復処理",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "失敗分類と再試行上限→回復結果",
+      "failure": "結果が不確定な外部出力を自動再送しない",
+      "acceptance": "再試行不可なら最初の失敗で終了"
     },
     {
       "id": "ERR-009",
       "name": "後始末",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "取得済み資源列→解放結果列",
+      "failure": "解放失敗を主原因に追加",
+      "acceptance": "途中失敗時も残りの資源を逆順に解放"
     },
     {
       "id": "ERR-010",
       "name": "例外境界",
-      "status": "未評価"
+      "status": "未評価",
+      "interface": "外部呼出結果→成功値または診断",
+      "failure": "プロセス異常終了を呼出失敗に変換",
+      "acceptance": "失敗した子の例外で編集画面が終了しない"
     },
     {
       "id": "DBG-001",

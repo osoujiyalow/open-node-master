@@ -2,6 +2,8 @@
 対象は実装候補。個別の試験条件が未定の項目は分野の代表試験のみ。P0 基盤、P1 計測の基本、P2 応用、P3 専用環境。分類内の番号は永続IDで、実装順を表さない。
 [調査記録・確認範囲](../research/labview/README.md) ・ [機械可読データ](feature-list.json) ・ [優先順位](priorities.md)
 
+[個別仕様と合格条件](operation-specs.md) ・ [計測シナリオ](scenarios.md)
+
 ## IDE　開発環境　P2
 
 代表入出力　プロジェクトと環境設定→解決した参照一覧
