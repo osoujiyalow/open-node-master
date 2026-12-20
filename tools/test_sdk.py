@@ -60,6 +60,13 @@ class SdkTests(unittest.TestCase):
         with self.assertRaisesRegex(SdkError, "timed out"):
             call_python("sqrt", [4], allow_python=True, timeout=1e-8)
 
+    def test_japanese_case_package(self):
+        package = "日本語の操作.onmp"
+        (self.root / package).write_bytes((ROOT / "examples/plugins/command.onmp").read_bytes())
+        for text, expected in [("開始", 1), ("停止", 2), ("あ", 0)]:
+            with self.subTest(text=text):
+                self.assertEqual(self.sdk.run(package, [text], allow_run=True), {"result": expected})
+
     def test_both_converters_and_create_new(self):
         sources = {
             "python": "def gain(x: float) -> float:\n    return x * 2.0 + 2.0\n",
