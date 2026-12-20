@@ -14,3 +14,4 @@ Thumbs.db
 /local/
 /private/
 /secrets/
+__pycache__/
