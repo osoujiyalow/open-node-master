@@ -45,7 +45,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 2.5\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | search QUERY",
+                "{} · Phase 3\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | search QUERY",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -93,6 +93,14 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
                 );
             }
         }
+        (Some(command @ ("editor-check" | "editor-run")), None, 1) => {
+            let mut bytes = Vec::new();
+            std::io::stdin()
+                .take(8 * 1024 * 1024 + 1)
+                .read_to_end(&mut bytes)
+                .map_err(|_| Diagnostic::new("IO", ""))?;
+            println!("{}", editor(&bytes, command == "editor-run")?);
+        }
         _ => return Err(arg()),
     }
     Ok(())
@@ -106,4 +114,37 @@ fn main() -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+// Browser transport. Validate the original bytes before JavaScript parses any keys.
+fn editor(bytes: &[u8], run: bool) -> Result<serde_json::Value, Diagnostic> {
+    use serde_json::json;
+    if bytes.len() > 8 * 1024 * 1024 {
+        return Err(Diagnostic::new("LIMIT", ""));
+    }
+    let project = Project::read(bytes)?;
+    if !run {
+        validate_project(&project)?;
+        return Ok(json!({"valid":true}));
+    }
+    let result = onm_engine::run_project(&project, 1)?;
+    let trace: Vec<_> = result
+        .trace
+        .iter()
+        .map(|m| json!({"id":m.id,"level":m.level,"ns":m.elapsed.as_nanos()}))
+        .collect();
+    Ok(json!({"outputs":result.outputs,"ns":result.elapsed.as_nanos(),"trace":trace}))
+}
+
+#[test]
+fn editor_check_has_no_execution_or_trace() {
+    let input = include_bytes!("../../../examples/bilingual.onm");
+    assert_eq!(
+        editor(input, false).unwrap(),
+        serde_json::json!({"valid":true})
+    );
+    let result = editor(input, true).unwrap();
+    assert_eq!(result["outputs"]["show_value"], 42.0);
+    assert_eq!(result["trace"].as_array().unwrap().len(), 11);
+    assert_eq!(editor(&[255], false).unwrap_err().code, "UTF8");
 }
