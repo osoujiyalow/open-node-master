@@ -1,0 +1,15 @@
+{
+  "ids": [
+    "constant1",
+    "constant2"
+  ],
+  "same": true,
+  "restored": true,
+  "empty": true,
+  "dx": 15,
+  "dy": 17,
+  "unchanged": true,
+  "valid_before": true,
+  "new_param": "number",
+  "after": "[TYPE] データ型が一致しません。 \"count\"\n"
+}

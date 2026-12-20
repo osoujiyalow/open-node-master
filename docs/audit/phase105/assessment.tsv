@@ -1,0 +1,454 @@
+IDE-001	P	editor/app.js:1232;editor/tree.js:30	空文書の作成と命名は可能。保存先と永続プロジェクトIDの管理、依存キャッシュの分離が不足。
+IDE-002	P	editor/app.js:120;editor/files.js:14;editor/test_browser.py:62	未保存確認と解析失敗時の保護あり。参照不整合の下書きは警告付きで開くため、厳格な再読込と分ける必要がある。
+IDE-003	N	-	対象別の対応表からビルド計画を再生成する切替機能がない。
+IDE-004	P	editor/library.js:18;editor/tree.js:48	ライブラリの依存先を再帰収集するが、起点別の直接・推移依存や欠落を図示できない。
+IDE-005	N	tools/onm_sdk.py:36	SDKの作業範囲検査は親要素を拒否する。プロジェクト基準で親階層を正規化する機能がない。
+IDE-006	N	-	フォルダ移動に伴う相対参照更新と失敗時の復旧がない。
+IDE-007	N	-	欠落した参照の候補パスを公開ID・端子仕様で照合して修復できない。
+IDE-008	N	editor/tree.js:103	ツリー検索のみ。複数文書・言語別の置換プレビューと選択適用がない。
+IDE-009	N	-	配置差分と意味差分を安定IDで分離表示する機能がない。
+IDE-010	P	editor/library.js:128;editor/test_projects.py	同一ID・同一版の内容相違は取込時に拒否。三者比較、削除競合、候補併記がない。
+IDE-011	P	editor/app.js:1199;editor/test_debug.py:47	表示言語と倍率はプロジェクト本体から分離。個人設定の永続化と共有実行設定の上書き診断が不足。
+IDE-012	Y	crates/onm-cli/src/main.rs;crates/onm-cli/tests/phase2.rs:129	CLIの検証と実行を分離。点検で正常文書のcheckは終了0、存在しない文書は2、実機接続経路なし。
+UI-001	P	editor/dashboard.js:114;editor/test_workbench.py:45	有限数値の一括検査と旧値維持あり。i8等の型別上下限と確定通知がない。
+UI-002	N	-	押下中だけ真となり取消・フォーカス喪失で解除する入力部品がない。
+UI-003	P	editor/dashboard.js:132;editor/test_workbench.py:91	真偽値の保持切替は可能。キー自動反復と途中取消の抑止は未検証。
+UI-004	P	editor/dashboard.js:211	真偽値を色と文字で区別し、未着は横線。要求された日英の点灯・消灯・未取得表示がない。
+UI-005	P	editor/app.js:1250;editor/frames.js:33;editor/test_browser.py:27;editor/test_frames.py:70	日英の模擬IME・フォーカス移動・保存を検証済み。実IMEでの候補クリック、通知が確定時に1回だけ出ることは未確認。
+UI-006	N	-	安定した数値ID・日英ラベル・削除時の未解決状態を備えた列挙入力部品がない。
+UI-007	N	editor/wave.js:53	波形カーソルは添字表示用。上下限と刻みを持つ数値スライダー入力がない。
+UI-008	N	-	角度の境界を補正して感度付きで数値を更新するダイヤルがない。
+UI-009	N	-	上下限と実値を示し超過を通知するゲージがない。
+UI-010	N	editor/bridge.js	移行情報の表は固定用途。任意の2次元配列を受けて列書式を指定する表部品がない。
+UI-011	N	-	利用者定義のタブページ列と選択IDに応じた状態保持がない。
+UI-012	N	editor/tree.js:48	プロジェクト専用ツリーのみ。任意の親子関係と展開集合から可視行を生成する操作部品がない。
+UI-013	P	editor/wave.js:2;editor/daq.js:156;editor/test_workbench.py	配列と模擬波形を描画。通常配列は添字軸で、非有限標本は全体エラーになり欠落区間の描画に未対応。
+UI-014	P	editor/daq.js:156;editor/test_live.py	受信順の時系列を表示するが、指定容量を超えた最古の標本を捨てる履歴表示がない。
+UI-015	N	editor/wave.js	横軸に任意の配列を与え、Yと長さを照合して順番どおり描く機能がない。
+UI-016	N	-	RGBA8画素配列と背景色の合成・寸法検査を備えた画像部品がない。
+UI-017	N	-	数値ごとの小数桁指定と最近接偶数丸め表示がない。
+UI-018	P	editor/daq.js:96;editor/bridge.js	端子に単位を表示。利用者による単位編集と日英での換算なしの説明がない。
+UI-019	N	editor/dashboard.js:151	有限性の検査のみ。部品ごとの範囲指定、拒否・補正の選択と補正通知がない。
+UI-020	P	editor/dashboard.js:125	実行中は操作を無効化する。部品ID単位の切替や外部更新との両立を指定できない。
+UI-021	P	editor/dashboard.css:134	画面幅に合わせて列数を変更する。各部品へのアンカー、余白、最小寸法の指定がない。
+UI-022	P	editor/app.js:1187;editor/dashboard.js:48;editor/test_workbench.py	メイン端子の操作画面を切り替えられるが、独立セッションへの接続や切断、参照切れ部品の個別無効化が不足。
+ED-001	Y	editor/app.js:406;editor/test_browser.py:79;docs/audit/phase105/editor_probes.py	点検で同じ座標に定数を2件追加し、異なるIDと配置2件を確認。未知種別は変更なし。
+ED-002	P	editor/app.js:948	対象ノードと参照は除去するが保存済み配置の削除と未知ID診断がない。
+ED-003	P	editor/app.js:761	選択ノードの配置をドラッグで更新する。非有限座標を拒否する検査が不足。
+ED-004	P	editor/app.js:745;editor/test_browser.py:82	入力への配線変更と自己接続拒否あり。既存線の上書き、型・循環の事後検査、線IDの欠如が仕様と異なる。
+ED-005	P	editor/app.js:745;editor/test_browser.py:86	入力ごとの切断と後続の検証は可能。線ID・個別経路情報を指定して除去できない。
+ED-006	P	editor/menu.js:167;editor/test_workbench.py:79	同一出力を複数入力へ接続可能。独立した枝IDと同じ端点への重複診断がない。
+ED-007	P	crates/onm-core/src/validate.rs:162;crates/onm-cli/tests/phase2.rs:163	基本型の不一致を検出。整数幅別の正確な昇格判定と両型の診断がない。
+ED-008	P	crates/onm-core/src/validate.rs:375;crates/onm-core/src/validate.rs:470	自己依存と循環を検出するが、返すのは1ノード。循環する全辺のID列は返さない。
+ED-009	P	editor/app.js:566	画面中心を固定して拡縮可能。任意の基点と非有限倍率の拒否に未対応。
+ED-010	Y	editor/app.js:755;editor/test_browser.py;docs/audit/phase105/editor_probes.py	点検で倍率2、原点(10,20)から(5,−3)のパン後に(15,17)を確認。保存文書は不変。
+ED-011	P	editor/tree.js:103;editor/test_projects.py	ID・表示名・演算名を部分検索。ID完全一致限定や単一グラフへの絞り込みがない。
+ED-012	P	editor/app.js:238;editor/app.js:273;editor/test_workbench.py:78;editor/test_daq.py:41	編集前の文書全体を保存し配置・接続をまとめて復元。空履歴なら無変更。配線単独の永続IDはなく、線ID復元の条件は未達。
+ED-013	Y	editor/app.js:262;editor/app.js:273;editor/test_browser.py:55;docs/audit/phase105/editor_probes.py	点検で再適用後のID・配置を含む文書一致と、取消後の別編集による再適用候補破棄を確認。
+ED-014	P	editor/app.js:541	全ノードの外接矩形から倍率を求めるが余白は固定。任意余白の検査と空図面の中心化が不足。
+ED-015	P	editor/app.js:724;editor/test_workbench.py:68	Shiftで複数選択可能。矩形の全包含判定と逆方向ドラッグ選択がない。
+ED-016	P	editor/menu.js:54;editor/test_workbench.py:70	ID再発行と内部線の引き直しは可能。外部入力も維持するため仕様と相違し、移動量も自動設定。
+ED-017	N	-	選択した複数ノードを左端等に整列する操作がない。
+ED-018	N	editor/app.js:574	自動曲線のみ。利用者が指定する中継点の保存と経路の再編集がない。
+ED-019	N	-	ノードから独立して注釈を配置・保存する機能がない。
+ED-020	P	editor/app.js:858;editor/test_browser.py:68;editor/test_browser.py:105;docs/audit/phase105/editor_probes.py;editor/app.js:850	通常の演算は抽出可能。synchronized の count を抽出すると収録配列の入力が number になり、検証が TYPE で失敗。
+TYP-001	P	crates/onm-convert/src/lower.rs:25;crates/onm-cli/src/bridge.rs:90	変換時にi8・i32、Bridgeでi16・i32を範囲検査。実行時はf64で、i64を含む型幅の保持と演算が不足。
+TYP-002	P	crates/onm-cli/src/bridge.rs:92;crates/onm-core/src/graph.rs:78	Bridgeでu16・u32を検査しf64に格納。u8・u64と符号なし整数演算は未対応。
+TYP-003	N	-	binary32の型と、非正規化数・負のゼロを含む丸め試験が必要。
+TYP-004	P	crates/onm-core/src/graph.rs:79;crates/onm-core/src/validate.rs:171	f64を保持するが、NaNと両符号の無限大は一律に非有限値として拒否。
+TYP-005	N	-	実部と虚部を各精度で保持する複素数型がない。
+TYP-006	N	-	原値の幅・符号・分数ビットを保持する固定小数点型がない。
+TYP-007	Y	crates/onm-core/src/graph.rs:80;crates/onm-core/src/validate.rs:181;crates/onm-engine/src/eval.rs:258;crates/onm-convert/src/lower.rs:269	bool値を保持。実行試験でもbool端子で真偽を往復し、1・文字列・nullを拒否。
+TYP-008	P	crates/onm-core/src/project.rs:107;crates/onm-engine/src/eval.rs:220	UTF-8の不正位置と非正規化の文字数を検証。文字位置からスカラーを取得する操作がない。
+TYP-009	N	-	非UTF-8やゼロを含む生バイト列を保持する配線型がない。
+TYP-010	N	-	指定書式で絶対・相対を識別し親要素を保持するPath型がない。
+TYP-011	P	tools/onm_tdms.py:25;tools/onm_tdms.py:36	TDMSで1904年基準とUTC文字列を相互変換。Unix秒・ナノ秒の型と基準指定が不足。
+TYP-012	N	-	表示順から独立した型IDと項目IDを扱うユーザー列挙型がない。
+TYP-013	N	-	指定幅とビット位置から構成するビット集合型がない。
+TYP-014	N	-	スキーマと項目IDで検証する型付きレコードを配線できない。
+TYP-015	N	crates/onm-core/src/graph.rs:82	実行型は一次元の数値列のみ。形状・空軸・総要素数を検査する多次元型がない。
+TYP-016	N	-	等価性に基づく集合型の構築と所属判定がない。
+TYP-017	N	-	キー重複を拒否し未登録をNoneで区別する辞書型がない。
+TYP-018	P	tools/onm_tdms.py:73;crates/onm-cli/src/bridge.rs:103	開始時刻・間隔・値は波形変換で扱う。配線は時刻と値の別配列で、空波形の保持も未対応。
+TYP-019	N	-	資源ID・世代・型を組み合わせて失効を検出する参照型がない。
+TYP-020	N	-	任意の型IDを保持し、要求型に一致した場合だけ値を抽出するDynamic型がない。
+TYP-021	N	-	利用者の型定義をIDと版で登録し再帰や競合を検査する仕組みがない。
+TYP-022	P	crates/onm-cli/src/bridge.rs:89;crates/onm-convert/src/lower.rs:119;docs/audit/phase105/probes.py	整数からf64への限定的な変換と範囲検査がある。目標型・丸め方式を選ぶ明示変換がない。型指定のない計測表で 9007199254740993 が 9007199254740992 になることも確認。
+TYP-023	N	crates/onm-convert/src/lower.rs:106	異種整数の全値域から共通型を決定する規則がない。Rustの異種演算は変換時に拒否。
+CTL-001	P	crates/onm-engine/src/lib.rs:313;crates/onm-engine/tests/loops.rs:30	0回・負数・非整数の試験あり。回数はf64で10万回まで、履歴は数値限定でu64全域と汎用の出力列に未対応。
+CTL-002	P	crates/onm-engine/src/regions.rs:52;crates/onm-engine/tests/loops.rs:91;crates/onm-engine/src/regions.rs:105	後判定と終了配線の検査あり。デバッグ中の中断では後始末を省くため取消時の保証がない。
+CTL-003	P	crates/onm-engine/src/eval.rs:248;editor/test_frames.py:70	文字列完全一致と既定値に対応。真偽値での領域選択と選択した側だけの処理実行がない。
+CTL-004	N	-	永続IDを持つ列挙項目、網羅性検査と列挙分岐がない。
+CTL-005	Y	crates/onm-engine/src/regions.rs:88;crates/onm-engine/src/regions.rs:126;crates/onm-engine/tests/debug.rs:142	領域全体の呼出完了後に次へ進む。途中失敗で通常処理を飛ばし後始末が一度だけ動く試験あり。
+CTL-006	N	-	購読集合の待機、期限切れと購読解除の区別がない。
+CTL-007	P	crates/onm-engine/src/regions.rs:78;crates/onm-engine/tests/loops.rs:91	条件ループは停止反復を含む。回数ループの早期終了と実行済み回数の返却がない。
+CTL-008	N	-	配列の反復展開、異長時の拒否と最短打切り指定がない。
+CTL-009	P	crates/onm-engine/src/regions.rs:72;crates/onm-engine/tests/loops.rs:30	数値の反復履歴は収集できる。採否の指定と数値以外の収集がない。
+CTL-010	P	crates/onm-core/src/validate.rs:261;crates/onm-engine/src/regions.rs:67	ループ引数と状態戻り値の型を検査する。引数は位置順で独立した境界IDを持たない。
+CTL-011	Y	crates/onm-engine/src/regions.rs:65;crates/onm-engine/tests/loops.rs:30;crates/onm-core/src/validate.rs:470	反復の初期値から直前の確定値を渡す。状態の引継ぎと遅延なし循環の拒否を試験。
+CTL-012	N	-	ビルド条件で候補を一意に絞り、成立重複をID付きで示す処理がない。
+CTL-013	N	-	実行領域の周期・位相指定と遅れた場合の未来境界への更新がない。
+NUM-001	P	editor/app.js:1057;crates/onm-convert/src/lower.rs:73	f64定数や一部の整数リテラルを扱う。編集時にu8などの指定型の範囲を検査できない。
+NUM-002	P	crates/onm-engine/src/eval.rs:97;crates/onm-convert/src/lower.rs:125	f64加算と変換時の一部整数式検査あり。異種整数の昇格と実行時の整数桁あふれ検査が不足。
+NUM-003	P	crates/onm-engine/src/eval.rs:98	f64減算に対応。整数の共通型と符号なし減算の下限検査が不足。
+NUM-004	P	crates/onm-engine/src/eval.rs:99	f64乗算に対応。型幅を保持する整数乗算と桁あふれ検査が不足。
+NUM-005	P	crates/onm-engine/src/eval.rs:96;crates/onm-engine/src/eval.rs:139	f64除算で±0と非有限値を拒否。整数型ごとの無損失昇格条件が未実装。
+NUM-006	N	-	商と余りを同時に返す整数除算と丸め方向の指定がない。
+NUM-007	N	-	任意入力の符号反転と最小整数の検査がない。負の定数の記述とは別機能。
+NUM-008	N	-	型と符号幅を保持して絶対値を求める演算がない。
+NUM-009	N	-	逆数の単項演算がない。定数1と除算での組み立ては可能。
+NUM-010	N	-	ゼロや負の底の定義域を検査する実数累乗がない。
+NUM-011	P	tools/onm_sdk.py:104;tools/test_sdk.py:55	許可制のPython呼出で平方根を計算。グラフ演算と負のゼロから正のゼロへの統一が不足。
+NUM-012	N	-	底の省略と定義域検査に対応する対数演算がない。
+NUM-013	N	-	結果の範囲検査を備えた自然指数関数がない。
+NUM-014	N	-	入力角に対する正弦ノードがない。仮想DAQ内の波形生成は対象外。
+NUM-015	N	-	ラジアン入力の余弦演算がない。
+NUM-016	N	-	極付近の有限値を保持する正接演算がない。
+NUM-017	N	-	asin・acos・atanの選択と定義域検査がない。
+NUM-018	N	-	最近接偶数への丸めをf64で出力する演算がない。
+NUM-019	N	-	正の無限大方向への切り上げ演算がない。
+NUM-020	N	-	負の無限大方向への切り捨て演算がない。
+NUM-021	N	-	シードと再開可能な状態を入出力する一様乱数生成器がない。
+NUM-022	N	-	実部・虚部の共通精度を決めて複素数を合成する演算がない。
+NUM-023	N	-	精度とゼロの符号を保つ複素数の実虚部分離がない。
+ARR-001	N	-	形状と初期値から全要素を埋める初期化がない。
+ARR-002	P	crates/onm-engine/src/eval.rs:68	一次元配列の長さをf64で返す。全軸の長さと総要素数をu64で返す処理が不足。
+ARR-003	P	crates/onm-engine/src/eval.rs:69;crates/onm-engine/src/eval.rs:179	一次元の0起点取得と範囲検査あり。軸ごとの省略、部分配列、エラー軸の特定は未対応。
+ARR-004	P	crates/onm-engine/src/eval.rs:23;crates/onm-engine/src/eval.rs:168	数値から一次元配列を構築可能。ゼロ入力を許容し、多次元化・補完・有効マスクは未対応。
+ARR-005	N	-	開始位置と取得個数または末尾指定で部分配列を取り出せない。
+ARR-006	N	-	指定位置だけを置換して元配列を保持する操作がない。
+ARR-007	P	crates/onm-engine/src/eval.rs:75;crates/onm-engine/src/eval.rs:168	末尾への数値1個追加に対応。任意位置への列の挿入と軸位置の診断が不足。
+ARR-008	N	-	削除した列と残った列を返す操作がない。
+ARR-009	N	-	空軸も含めた二次元配列の転置がない。
+ARR-010	N	-	総要素数の一致を検査して形状を変更する操作がない。
+ARR-011	N	-	昇順・降順を指定する安定ソートがない。
+ARR-012	N	-	完全一致と開始位置を指定して添字を返す検索がない。
+ARR-013	N	-	指定軸方向に配列同士を連結できない。末尾への単一数値追加のみ。
+ARR-014	N	-	指定軸だけを反転する操作がない。
+ARR-015	N	-	符号付き移動量を正規化して循環移動する操作がない。
+ARR-016	N	-	初出順と符号付きゼロを保持する重複除去がない。
+ARR-017	N	-	指定行または列と残りの行列に分離できない。
+ARR-018	N	-	開始位置・間隔による間引きと交互配置データのチャンネル分離がない。
+ARR-019	N	-	最大・最小値と最初の該当添字を同時に返せない。
+ARR-020	N	-	真偽マスクで値と元の添字を抽出する操作がない。
+STR-001	P	crates/onm-engine/src/eval.rs:85;crates/onm-engine/src/eval.rs:231	文字列2個の無正規化連結と確保前上限検査あり。可変長の文字列配列と必要バイト数の診断が不足。
+STR-002	P	crates/onm-engine/src/eval.rs:66;crates/onm-engine/src/eval.rs:220;crates/onm-cli/tests/phase2.rs:111;docs/audit/phase105/probes.py	スカラー数とUTF-8バイト数を別々に算出。返却型はf64で仕様のu64と異なる。
+STR-003	N	-	スカラー位置またはバイト位置で切り出す操作がない。
+STR-004	N	-	空要素を保持する全件・先頭のみの文字列分割がない。
+STR-005	N	-	スカラー開始位置を指定するリテラル検索がない。
+STR-006	N	-	非重複の全置換と置換件数の出力がない。
+STR-007	N	-	Unicode正規表現で最初の一致範囲を返す操作がない。
+STR-008	N	-	Unicodeの大小文字変換を配線図で使用できない。
+STR-009	N	-	対象端を選べるUnicode空白除去がない。
+STR-010	P	crates/onm-cli/src/bridge.rs:84	計測列を数値化するが、周辺空白を許容し、i64・u64指定と不正文字位置の報告がない。
+STR-011	N	-	小数桁を指定し最近接偶数で丸める固定書式の演算がない。
+STR-012	P	crates/onm-core/src/project.rs:107;crates/onm-core/src/project.rs:188	文書入出力のUTF-8変換では不正位置を検出。任意の文字列とBytesを相互変換する端子がない。
+STR-013	N	-	UTF-8とUTF-16LE・BEを明示して再符号化する操作がない。
+STR-014	P	crates/onm-cli/src/bridge.rs:21;crates/onm-cli/src/bridge.rs:381	CSV・TSVの引用符とセル内改行を解析。汎用文字列表の返却、任意区切り、行列両方の診断が不足。
+STR-015	P	crates/onm-cli/src/bridge.rs:310	計測表をCSV・TSVで引用出力。汎用文字列表、任意区切りとLF・CRLFの選択は未対応。
+LOG-001	N	-	値同士の等値比較がない。文字列ケースのキー照合は真偽出力を持たない。
+LOG-002	N	-	共通型を判定して不一致を返す比較がない。
+LOG-003	P	crates/onm-engine/src/eval.rs:51;crates/onm-engine/src/eval.rs:95;crates/onm-engine/src/eval.rs:128	有限f64の大小比較に対応。NaNで偽を返さずエラーになり、異種整数の昇格も不足。
+LOG-004	N	-	より小さい比較の独立演算がない。有限f64ではGreaterの入力を交換して代用可能。
+LOG-005	N	-	等値を含む以上の比較がない。
+LOG-006	N	-	等値を含む以下の比較がない。
+LOG-007	N	-	端点の包含指定と境界値検査を備えた範囲判定がない。
+LOG-008	N	-	上下限での範囲制限と逆転時の診断がない。
+LOG-009	N	-	真偽条件と両側の入力を待って選択する演算がない。文字列ケースは固定値を返す。
+LOG-010	N	-	真偽の論理積と整数のビット積がない。
+LOG-011	N	-	両入力を待つ真偽の論理和がない。
+LOG-012	N	-	真偽および同型整数の排他的論理和がない。
+LOG-013	N	-	真偽の否定と整数型幅内のビット反転がない。
+LOG-014	N	-	符号なし整数の移動量を検査する左右シフトがない。
+LOG-015	N	-	型幅で回転量を正規化してビットを循環する操作がない。
+LOG-016	N	-	開始位置と幅を検査して整数の一部ビットを抽出する操作がない。
+LOG-017	N	-	空の真偽配列を含む全要素判定がない。
+VAR-001	N	-	型付きキーで読み書きするスコープ内状態がない。
+VAR-002	N	-	期待版を照合して共有値を更新する操作がない。
+VAR-003	P	crates/onm-engine/src/regions.rs:65;crates/onm-core/src/validate.rs:717	ループ状態は呼出ごとに初期化し型を検査する。実行IDで識別可能な状態ハンドルがない。
+VAR-004	P	crates/onm-engine/src/regions.rs:70;crates/onm-engine/tests/loops.rs:111	反復成功時だけ次状態を採用。失敗後に直近の確定状態を読み出せない。
+VAR-005	N	-	初期列と履歴長を持つ遅延参照はなく、履歴不足を欠損として扱えない。
+VAR-006	N	-	状態IDを選択して確定境界で初期化する操作がない。
+VAR-007	N	-	呼出をまたいで指定インスタンスの状態を保持・操作する仕組みがない。
+VAR-008	N	-	キー単位の排他的更新と更新失敗時の巻戻しがない。
+VAR-009	P	crates/onm-engine/src/lib.rs:219;crates/onm-engine/tests/debug.rs:92	呼出フレームごとに値・履歴を分離。存続するインスタンスIDの管理と終了済みIDの拒否がない。
+TIM-001	N	-	指定時間の相対待機、取消と実経過時間の返却を行う操作がない。
+TIM-002	N	-	任意の基準時刻から次の周期境界まで待つ操作がない。
+TIM-003	P	crates/onm-engine/src/lib.rs:123;crates/onm-engine/src/lib.rs:259	内部で実行時間を計測。開始・終了を指定し逆順や別時計を診断する操作がない。
+TIM-004	P	crates/onm-engine/src/lib.rs:123;crates/onm-sdk/src/daq.rs:268	単調時刻と仮想時刻を内部使用。時計IDや再起動識別、32ビット境界の試験がない。
+TIM-005	N	-	現在のUTC時刻を返し取得不能を通知する操作がない。
+TIM-006	N	-	地域別夏時間の反映と書式エラー位置の報告がない。
+TIM-007	P	crates/onm-sdk/src/daq.rs:267;crates/onm-mcp/src/session.rs:126	DAQの固定期限とMCPの取消・期限検査あり。汎用の待機対象と同じ期限での再待機がない。
+TIM-008	N	-	期限切れ判定から超過時間を算出して返す操作がない。
+TIM-009	N	-	実測開始列から隣接差を計算し、逆順区間だけを無効化する操作がない。
+TIM-010	N	-	実測周期の偏差列と最大絶対偏差の集計がない。
+SYN-001	Y	crates/onm-core/src/validate.rs:307;crates/onm-core/src/validate.rs:470;crates/onm-engine/tests/scheduling.rs:5	依存を段に分けIDで整列。循環に含まれるIDの特定とノード順変更時の再現性を試験。
+SYN-002	P	crates/onm-engine/src/lib.rs:256;crates/onm-engine/tests/scheduling.rs:5;crates/onm-sdk/src/acquisition.rs:52	独立した純粋演算を同じ段で並列化。排他資源の直列化はなく、DAQ端子競合は拒否する。
+SYN-003	Y	crates/onm-core/src/validate.rs:329;crates/onm-core/src/validate.rs:470;crates/onm-engine/tests/scheduling.rs:5	after制御辺も依存順に反映。値なしでの順序指定と循環拒否を試験。
+SYN-004	N	-	利用者が型と容量を指定して生成できるキューがない。
+SYN-005	N	-	期限付きで型付きキューへ値を送る操作がない。
+SYN-006	N	-	キューの期限付き受信と閉鎖通知がない。
+SYN-007	N	-	所有・借用の区別とキュー破棄時の待機者一斉解除がない。
+SYN-008	N	-	要素を消費せずに残数と容量を調べる操作がない。
+SYN-009	N	-	版番号付きの最新値通知と購読者管理がない。
+SYN-010	N	-	許可枠の期限付き取得と返却がない。
+SYN-011	N	-	参加数・世代を持つ取消可能なバリアがない。
+SYN-012	N	-	資源IDを指定して任意の処理を排他実行する機能がない。
+SYN-013	P	crates/onm-sdk/src/daq.rs:246;crates/onm-sdk/tests/daq.rs:50	DAQは容量超過で記録を停止。利用者が満杯時の待機・拒否を選べる汎用バッファはない。
+SYN-014	N	-	キュー満杯時だけ最古値を破棄し、その値を通知する機能がない。
+SYN-015	P	crates/onm-sdk/src/acquisition.rs:123	同期収録でエラー後も全タスクの停止・解放を試みる。子別の取消通知、期限、未終了IDの報告がない。
+EVT-001	N	-	型と発行元を持つ利用者定義イベントがない。
+EVT-002	N	-	イベント購読IDの登録と重複抑止がない。
+EVT-003	N	-	購読IDによる登録解除と解除後の配送抑止がない。
+EVT-004	N	-	型付きイベントの一斉配送と配送先数の返却がない。
+EVT-005	N	-	部品IDと変更前後の値を通知し再帰を検出するイベントがない。
+EVT-006	P	editor/app.js:1252;editor/test_browser.py:37	IME変換中と入力欄のキー操作を除外。変換中のEnter試験はあるが入力欄でのDeleteによる誤削除の直接試験が不足。
+EVT-007	P	editor/app.js:723;editor/frames.js:224;editor/test_frames.py:78	編集中の選択とクリック伝播を抑制。範囲外ドロップや別ケースへの遅延確定を含む一連の試験が不足。
+EVT-008	P	editor/app.js:1232	未保存時の切替確認あり。終了理由の受渡し、解放失敗IDの表示、重複終了要求の制御がない。
+EVT-009	N	-	対象IDと期間による通知抑止、例外発生後の自動復元がない。
+EVT-010	N	-	イベント待機IDを個別に解除し理由を返す操作がない。
+SUB-001	P	crates/onm-core/src/validate.rs:39;crates/onm-core/src/validate.rs:653;editor/library.js:108	固定ID・版の解決と重複拒否あり。自己・相互再帰を含む定義群の登録は拒否される。
+SUB-002	P	crates/onm-core/src/validate.rs:50;crates/onm-engine/tests/ports.rs:6	出力IDと型を検査。入力は位置順で独立した端子IDによる配線照合には未対応。
+SUB-003	P	crates/onm-core/src/validate.rs:208;crates/onm-engine/tests/ports.rs:63	必須入力不足を実行前に拒否。引数個数エラーのみで不足端子IDを列挙しない。
+SUB-004	P	crates/onm-engine/src/lib.rs:292;crates/onm-engine/tests/ports.rs:63	末尾の未接続時だけ既定値を採用し明示の0を保持。i32端子と任意位置の省略が未対応。
+SUB-005	N	-	候補から型一致や無損失昇格で呼出先を決める機能がない。
+SUB-006	P	crates/onm-engine/src/lib.rs:219;crates/onm-engine/tests/debug.rs:92	呼出フレームは独立する。呼出ノードは並列対象外で同時再入時の状態分離が未検証。
+SUB-007	N	-	非再入指定と受付順の直列化、待機中の個別取消がない。
+SUB-008	P	crates/onm-sdk/src/registry.rs:117;crates/onm-sdk/src/registry.rs:234	登録版と権限・入力型を確認して配置可能。実行時の期待出力型を指定した動的呼出はない。
+SUB-009	N	crates/onm-core/src/validate.rs:39;crates/onm-core/src/validate.rs:764	自己・相互再帰を検証時に拒否する。深さ上限を指定して再帰実行する経路がない。
+SUB-010	P	crates/onm-engine/tests/debug.rs:186;crates/onm-engine/src/regions.rs:105	デバッグ中断時は以降の処理を打ち切る。呼出IDごとの協調取消と後始末、失敗診断の併記がない。
+SUB-011	P	crates/onm-sdk/src/package.rs:133;editor/plugins.js:19	拡張部品の入出力型を実行せず確認可能。必須性、既定値、端子説明を含むヘルプ生成がない。
+IO-001	P	crates/onm-cli/src/main.rs:52;tools/onm_sdk.py:36	新規専用出力と SDK の相対パス制限あり。作成権限を照合して空ファイル参照を返す共通 API がない。
+IO-002	P	crates/onm-cli/src/main.rs:21	上限付きバイト列読込あり。現在位置からの要求長、終端フラグ、失敗時の取得済み長が不足。
+IO-003	N	crates/onm-cli/src/main.rs:52	新規出力専用。任意位置で後続データを保持し、部分書込長を返す操作はない。
+IO-004	N	crates/onm-cli/src/main.rs:145	CSV の逐次出力は新規ファイル専用。既存ファイルの末尾決定と追記を直列化する API はない。
+IO-005	N	-	先頭・現在・末尾基準の移動と範囲外での位置保持を扱うシーク操作がない。
+IO-006	N	crates/onm-cli/src/main.rs:62	書込後の同期のみ。書出しと解放の成否を別々に返す明示的な閉鎖処理がない。
+IO-007	N	-	許可されたフォルダ直下をリンク非追跡で列挙し、種別と並び順を指定する機能がない。
+IO-008	P	editor/files.js:15;editor/bridge.js:9	ブラウザーで入力ファイルを選べる。保存先の選択のみを行い、取消・画面なしを区別する API がない。
+IO-009	P	crates/onm-cli/src/bridge.rs:130;crates/onm-core/src/project.rs:102	文書単位の UTF-8 読書きに対応。任意位置のテキスト入出力と不正符号の相対位置報告が不足。
+IO-010	P	crates/onm-cli/src/bridge.rs:21;crates/onm-cli/src/bridge.rs:310;crates/onm-cli/src/bridge.rs:381;docs/audit/phase105/probes.py	CSV の引用、改行、レコード番号付き診断に対応。公開入出力は測定表に限定され、任意文字列表の往復は不可。シナリオ7の見出しなし2行は先頭行で拒否。
+IO-011	N	-	要素幅・バイト順を指定する数値列のバイナリ変換と余り位置の診断がない。
+IO-012	P	crates/onm-core/src/project.rs:289;crates/onm-core/src/project.rs:402	重複キーなどを拒否する JSON 解析あり。任意数値の元の字句を保持して再出力できない。
+IO-013	N	-	外部参照を禁止した XML 木の読書きと行列診断がない。
+IO-014	N	-	宣言型と既定値に基づいて JSON や INI の指定項目のみを適用する設定取込がない。
+IO-015	P	crates/onm-cli/src/main.rs:145;crates/onm-sdk/src/acquisition.rs:75	時刻・単位付き CSV を逐次出力。長さ付き追記ブロック、確定数と不完全末尾の検出・復旧がない。
+IO-016	P	tools/onm_tdms.py:51;tools/onm_tdms.py:133;tools/test_tdms.py:24	任意導入のアダプターで i16・mV・日本語名の往復と未導入時の無書込を試験。許可済みファイル参照による呼出しは未対応。
+IO-017	N	-	作業領域権限に基づく一時ファイルの生成・自動削除・残存パス報告がない。
+IO-018	N	crates/onm-cli/src/main.rs:52	既存ファイルを拒否する新規保存のみ。一時ファイル同期後の原子的置換がない。
+MAT-001	P	examples/phase25/energy.onm:10;crates/onm-engine/src/eval.rs:84;crates/onm-engine/src/eval.rs:96	電力例は合計を要素数で割る。汎用平均の入力端子と単点・空列を含む一連の受入試験がない。
+MAT-002	N	-	偏差平方和と分母 N または N−1 の選択、標本数不足の拒否が必要。
+MAT-003	N	-	補正付き分散から標準偏差を返す処理と定数列の試験が必要。
+MAT-004	N	-	元の標本順を保ったまま奇数・偶数件の中央値を求める処理がない。
+MAT-005	N	-	確率と百分率を区別して位置を求め、隣接順位を線形補間する処理がない。
+MAT-006	N	-	階級別度数と範囲外件数の集計、最終階級だけ右端を含む処理が必要。
+MAT-007	N	-	対標本の Pearson 相関係数と分散ゼロ時の拒否が未実装。
+MAT-008	N	-	対標本の偏差積和を補正後の標本数で割る共分散計算がない。
+MAT-009	N	-	乱数状態を受け渡す一様・正規分布生成と標準偏差ゼロ時の状態保持が必要。
+MAT-010	N	crates/onm-core/src/graph.rs:78	配列型は一次元の数値列。行列積と内側次元の照合は未実装。
+MAT-011	N	-	部分ピボット選択による連立方程式の求解、特異・非正方の診断がない。
+MAT-012	N	-	複素固有値を重複度込みで求め、未収束を検出する処理がない。
+MAT-013	N	-	昇順節点からの線形補間、区間外を拒否する処理がない。
+MAT-014	N	-	区間外に限定して端の2点を延長する明示的な外挿処理がない。
+MAT-015	N	-	列独立性の確認と最小二乗解・残差二乗和の算出が必要。
+MAT-016	N	-	観測点と次数から多項式近似係数を推定する処理がない。
+MAT-017	N	examples/phase25/energy.onm:13	電力例は等間隔の矩形積分。要求された不等間隔の座標対による台形和は未実装。
+MAT-018	N	-	内点の中央差分と両端の片側差分を組み合わせた微分処理がない。
+MAT-019	N	-	目的関数を与えた三等分探索、収束判定と未収束時の候補返却が必要。
+MAT-020	N	-	右辺関数と刻みによる陽的オイラー法で初期点を含む時系列を生成できない。
+MAT-021	N	-	任意長の昇べき係数を逆順に評価し非有限値を検出する処理がない。
+MAT-022	N	-	線分への射影と最近点・距離の算出、両端一致時の処理がない。
+SIG-001	P	tools/onm_tdms.py:127;crates/onm-cli/src/bridge.rs:275;tools/test_tdms.py:36	TDMSで波形属性を扱い、配線図では時刻・値の配列に分ける。開始・間隔を持つ汎用波形型と空波形の構築が必要。
+SIG-002	P	tools/onm_tdms.py:74;crates/onm-sdk/src/acquisition.rs:86;tools/test_tdms.py:36	標本ごとの相対時刻をミリ秒で生成。相対秒と絶対時刻の選択、ナノ秒の最近接偶数丸めが未対応。
+SIG-003	P	crates/onm-sdk/src/daq.rs:220	模擬 ai0 は振幅5・32点周期の正弦波。振幅・周波数・初期位相の指定とナイキスト限界の検査が必要。
+SIG-004	P	crates/onm-sdk/src/daq.rs:225;crates/onm-sdk/tests/daq.rs:113	模擬 co0 は周期・高レベル点数を指定した0と1のパルス。±振幅、比率・百分率指定と両端のデューティ値が未対応。
+SIG-005	N	crates/onm-sdk/src/daq.rs:221	模擬 ai1 は上昇ランプ。三角波生成と次ブロックの位相返却がない。
+SIG-006	N	-	状態付き一様雑音波形を生成し、点数分だけ乱数状態を進める処理がない。
+SIG-007	N	-	開始時刻と新間隔を指定して線形補間し、外挿せず再標本化する処理がない。
+SIG-008	N	-	標本間隔・ナノ秒単位の時刻連続性を検査して波形を連結する処理がない。
+SIG-009	N	-	矩形窓と対称 Hann 窓の適用、空列・単点の境界処理が未実装。
+SIG-010	N	-	入力長を保つ複素数列の順方向フーリエ変換がない。
+SIG-011	N	-	虚部を保ちながら標本数で正規化する逆フーリエ変換がない。
+SIG-012	N	-	標本間隔から周波数を求め、直流と偶数長の最終ビンを区別する片側振幅算出がない。
+SIG-013	N	-	複素数の偏角をラジアンで返し、ゼロ振幅を欠測扱いにする処理がない。
+SIG-014	N	-	欠測で区切られた位相の連続化と±πの境界処理がない。
+SIG-015	N	-	範囲外をゼロとして実数列の線形畳み込みを返す処理がない。
+SIG-016	N	-	正負のラグと未正規化の相互相関列を返す処理がない。
+SIG-017	N	-	任意の係数と過去入力を受け、同長出力と次の履歴を返す FIR 処理がない。
+SIG-018	P	examples/phase35/waveform.onm:10;examples/phase35/waveform.onm:29;editor/test_workbench.py:35	模擬RCの一次再帰応答は実行可能。任意の分子・分母係数と入出力履歴の受け渡し、異常時の履歴保持が必要。
+SIG-019	N	-	しきい値を伴う局所ピーク検出、平坦な頂点で先頭だけ採用する処理がない。
+SIG-020	N	-	窓幅を指定した後方移動平均と先頭の標本不足時の分母調整が未実装。
+SIG-021	N	-	直流成分を含む実効値計算、全点ゼロ・空列の境界処理がない。
+SIG-022	N	crates/onm-sdk/src/acquisition.rs:86	収録はブロックを出力する。FIR・IIR の履歴と時間軸を照合し継続処理する機能がない。
+IMG-001	N	-	許可された模擬カメラの一覧と画素型を撮影せずに返す機能がない。
+IMG-002	N	-	撮影時刻・連番を伴う完全なフレームの取得、期限切れや権限失効の処理がない。
+IMG-003	N	-	露光時間の範囲・刻みの検査、書き込み後の読み戻しが未実装。
+IMG-004	N	-	カメラの連続・ソフトウェア・外部トリガの設定と取得中変更の拒否が必要。
+IMG-005	N	-	撮影時のフレーム連番を取得し、未設定と番号0を区別する機能がない。
+IMG-006	N	-	取得セッション内の連番から欠落・重複・逆順を判定する処理がない。
+IMG-007	N	-	Gray8 と Gray16 の正規化変換、開始ビットを指定した8ビット抽出がない。
+IMG-008	N	-	RGB8 の加重平均と単一色成分による濃淡変換がない。
+IMG-009	N	-	指定矩形の画像切り出し、画像外の軸を示す診断がない。
+IMG-010	N	-	上下限を含むしきい値で Gray8 を真偽画素に変換する処理がない。
+IMG-011	N	-	上下左右の4近傍で輪郭を判定し行順で座標を返す処理がない。
+IMG-012	N	-	撮影フレームの最近傍拡縮と表示完了後の連番応答が未実装。
+IMG-013	N	-	作成権限を確認して Gray8・RGB8 を新規 PNG に可逆保存する機能がない。
+NET-001	N	crates/onm-sdk/tests/daq.rs:163	TCP 接続は試験側が用意。許可先と期限を照合して接続する機能はない。
+NET-002	N	crates/onm-sdk/tests/daq.rs:163	試験用のローカル待受のみ。権限付きリスナーの維持と期限付き接続受付がない。
+NET-003	P	crates/onm-sdk/src/instrument.rs:16;crates/onm-sdk/tests/daq.rs:163	接続済み TCP の行単位送受信に対応。任意バイト数の受信、期限切れ・切断区別と部分長がない。
+NET-004	N	-	個別データグラムの送受信、宛先許可、切詰めと空パケットの区別がない。
+NET-005	N	crates/onm-sdk/src/instrument.rs:10	ホスト設定済みポートが前提。速度、データ幅、パリティ、停止ビットを検証・設定できない。
+NET-006	P	crates/onm-sdk/src/instrument.rs:16;crates/onm-sdk/tests/daq.rs:125	LF 固定で末尾 CR を除去。任意の複数バイト終端、上限設定と未完列の報告がない。
+NET-007	N	-	GPIB バスと宛先の許可照合、制御器自身への送信拒否、模擬応答処理がない。
+NET-008	N	-	VISA アダプター経由の排他セッション管理、解放後の世代更新がない。
+NET-009	N	-	権限とバス種別で登録機器を絞り込み、接続なしで列挙する機能がない。
+NET-010	P	crates/onm-sdk/src/instrument.rs:16;crates/onm-sdk/tests/daq.rs:163	文字列コマンドと応答の交換に対応。登録済み読取専用照会の限定と応答型の検証がない。
+NET-011	N	-	連番付き有界 FIFO の送受信、期限待機と型不一致時の保持がない。
+NET-012	N	-	読書権限と期待版で更新を制御する型付き共有変数がない。
+NET-013	N	-	許可先と期限を指定し、HTTP 応答と通信障害を区別する要求処理がない。
+NET-014	N	-	待受権限・認証・経路表を持つ Web サービスの起動と停止がない。
+NET-015	N	-	模擬 Modbus 保持レジスタの範囲検証と連続読取がない。
+NET-016	N	crates/onm-sdk/src/instrument.rs:23	通信失敗後は再接続を要求するのみ。権限再確認、総期限、接続別の再試行記録がない。
+DAQ-001	P	crates/onm-sdk/src/daq.rs:155;crates/onm-sdk/src/acquisition.rs:30;crates/onm-sdk/tests/acquisition.rs:60	mock0 は生成時に待機し同一バッチの端子競合を拒否。実機の接続確認と別タスク間の予約管理が不足。
+DAQ-002	Y	crates/onm-sdk/src/daq.rs:81;crates/onm-sdk/tests/daq.rs:93;docs/audit/phase105/probes.py	指定順の模擬端子 ai1、ai0 で値 −10、0 を確認。重複・異種混在は開始前に拒否。
+DAQ-003	P	crates/onm-sdk/src/daq.rs:155;crates/onm-sdk/src/daq.rs:212;crates/onm-sdk/tests/daq.rs:62	既知の模擬電圧を V 単位で生成。測定範囲の設定と上下限逆転の拒否が不足。
+DAQ-004	P	crates/onm-sdk/src/daq.rs:124;crates/onm-sdk/tests/daq.rs:79	模擬出力列を開始前に全数検査。許容範囲が±10 V 固定で端子ごとの設定がない。
+DAQ-005	Y	crates/onm-sdk/src/daq.rs:81;crates/onm-sdk/src/daq.rs:212;crates/onm-sdk/tests/daq.rs:41;crates/onm-sdk/tests/daq.rs:93	模擬ラインの存在を検査し、指定順に異なるビット値を返す。論理値は数値の 0 と 1 で表す。
+DAQ-006	P	crates/onm-sdk/src/daq.rs:124;crates/onm-sdk/tests/daq.rs:79	行幅とビット値を検査。独立した模擬タスク間で未指定ラインの状態保持を検証できない。
+DAQ-007	P	crates/onm-sdk/src/daq.rs:212;crates/onm-sdk/tests/daq.rs:113	立上り・立下りを区別するが、信号源は交互に変化する模擬信号に固定。
+DAQ-008	P	crates/onm-sdk/src/daq.rs:115;crates/onm-sdk/tests/daq.rs:113	周期と高レベルの点数で模擬パルスを生成。周波数とデューティ比の直接指定が不足。
+DAQ-009	P	crates/onm-sdk/src/daq.rs:97;crates/onm-sdk/tests/daq.rs:93	内部仮想クロックの周波数を検査。外部経路、標本エッジ選択と採用値との差の報告がない。
+DAQ-010	Y	crates/onm-sdk/src/daq.rs:100;crates/onm-sdk/src/daq.rs:233;crates/onm-sdk/tests/acquisition.rs:44;docs/audit/phase105/probes.py	模擬端子2本で各2点の収録完了と0点指定の拒否を確認。対象は模擬機器。
+DAQ-011	P	crates/onm-sdk/src/daq.rs:233;crates/onm-sdk/src/daq.rs:268;crates/onm-sdk/tests/daq.rs:50	模擬入力の容量超過を通知。指定時間で収録が終わり、明示停止までの継続読出しはできない。
+DAQ-012	Y	crates/onm-sdk/src/daq.rs:340;crates/onm-sdk/src/device.rs:59;crates/onm-sdk/tests/daq.rs:189	単点専用の Point がクロックなしで各要求を処理。模擬値と許可付きアダプターの両方で連続収録を起動しない。
+DAQ-013	P	crates/onm-sdk/src/daq.rs:189;crates/onm-sdk/src/daq.rs:268;crates/onm-sdk/tests/daq.rs:15	指定エッジのみで模擬収録を開始。トリガ源の選択と経路検証がない。
+DAQ-014	P	crates/onm-sdk/src/daq.rs:108;crates/onm-sdk/src/daq.rs:268;crates/onm-sdk/tests/daq.rs:41	模擬機器は有限回の再待受と重複の計数に対応。機器の再トリガ能力を個別に判定する仕組みがない。
+DAQ-015	P	crates/onm-sdk/src/daq.rs:100;crates/onm-sdk/src/daq.rs:155;crates/onm-sdk/tests/daq.rs:50	模擬タスク作成時に共通の行容量を固定。方向別の実機バッファ容量取得と採用差の通知がない。
+DAQ-016	Y	crates/onm-sdk/src/daq.rs:189;crates/onm-sdk/tests/daq.rs:15;crates/onm-sdk/tests/daq.rs:62	構成済み Task はトリガ有無で待受と実行に分岐し、二重開始を拒否。待受中の未取得分は追加しない。
+DAQ-017	P	crates/onm-sdk/src/daq.rs:268;crates/onm-sdk/src/device.rs:175;crates/onm-sdk/tests/daq.rs:15	実取得行だけを返し、期限切れでもゼロ埋めしない。要求ごとの未取得数と理由をまとめた読取結果がない。
+DAQ-018	P	crates/onm-sdk/src/daq.rs:212;crates/onm-sdk/src/daq.rs:233;crates/onm-sdk/src/daq.rs:360	模擬出力の受付と時間経過を区別し単点書込も可能。部分受付件数を返す複数点の書込 API がない。
+DAQ-019	P	crates/onm-sdk/src/daq.rs:264;crates/onm-sdk/src/acquisition.rs:123;crates/onm-sdk/tests/daq.rs:15;docs/audit/phase105/probes.py	80 ms 開始・100 ms 期限で 2 点のみ記録し停止・解放。期限切れ段階の列挙値、待機開始基準と連続モード拒否が不足。同期収録で一方を51 ms期限にすると相手の部分記録が登録順で50 / 75 msに変化。
+DAQ-020	P	crates/onm-sdk/src/daq.rs:313;crates/onm-sdk/src/acquisition.rs:123;crates/onm-sdk/tests/daq.rs:62	停止後の再開始と設定保持に対応。停止失敗を記録しても解放を試みる処理が不足。
+DAQ-021	P	crates/onm-sdk/src/daq.rs:322;crates/onm-sdk/tests/daq.rs:62	解放後の再利用と二重解放を拒否。機器側の解放に失敗した場合の未解放記録がない。
+DAQ-022	P	crates/onm-cli/src/main.rs:175;crates/onm-sdk/src/device.rs:59	mock0 の能力一覧とアダプターの読書可否を取得。機器 ID・機能キー別に不明を含む三値を返せない。
+EXT-001	Y	crates/onm-sdk/src/environment.rs:43;crates/onm-sdk/src/environment.rs:91;crates/onm-sdk/src/environment.rs:114	登録時にルートと実行ファイルの種別を別々に検査。保存済みID・申告版で選択し、未登録・版違いでも起動や代替選択をしない。
+EXT-002	P	tools/onm_sdk.py:115;tools/test_sdk.py:44	固定3関数の型、明示許可、子プロセスの期限を検査。選択済み環境の引き渡しとOSによる機器・通信遮断は未実装。
+EXT-003	N	-	共有ライブラリの登録、ABI署名・バッファ検査、隔離FFI呼出がない。
+EXT-004	N	-	C型の符号・幅・バイト順・整列を指定するABI変換器がない。
+EXT-005	N	-	.NETアセンブリの登録と隔離されたコンストラクタ呼出、参照発行がない。
+EXT-006	N	-	.NET参照に対して署名と権限を照合するメソッド呼出がない。
+EXT-007	N	-	.NETプロパティの型・読取専用属性を検査するアクセサがない。
+EXT-008	N	-	.NETイベントの購読、容量制限、欠落数の記録と購読解除がない。
+EXT-009	N	-	外部参照を所有セッションで管理し、進行中処理の終了を待って一度だけ解放する仕組みがない。
+EXT-010	N	-	ActiveXコンポーネントを登録して操作を制限する隔離ホストがない。
+EXT-011	N	-	MATLABの環境・資格を検査し、二次元行列の形状を保つアダプターがない。
+EXT-012	P	tools/mcp_client.py:120;tools/onm_sdk.py:48;tools/test_mcp_client.py:74	限定用途で引数配列、期限、起動許可を処理。汎用の実行結果型、通信・機器・秘密の隔離と子孫プロセス停止の保証がない。
+OBJ-001	N	-	版付きクラス、型付きフィールド、メソッドの登録機能がない。
+OBJ-002	N	-	定義クラス内だけに内部状態へのアクセスを許すオブジェクトモデルがない。
+OBJ-003	N	-	単一継承の型定義、循環検出と基底からの初期化がない。
+OBJ-004	N	-	利用者定義の操作署名とクラス実装を照合する対応表がない。
+OBJ-005	N	-	実体型から基底型に向けて仮想操作を探索する呼出機構がない。
+OBJ-006	N	-	実体IDを維持して派生参照を上位型へ変換できない。
+OBJ-007	N	-	派生型への変換で型不一致と失効参照を区別する機能がない。
+OBJ-008	N	-	基底の仮想操作に対する署名と可視性の検査、実装の上書きがない。
+OBJ-009	N	-	呼出元の型と継承関係から公開・保護・非公開を判定する機能がない。
+ERR-001	P	crates/onm-core/src/graph.rs:110;crates/onm-core/src/i18n.rs:141	コードと発生ノードを保持し表示を日英化。原因情報と空分類の検査がない。
+ERR-002	P	crates/onm-engine/src/regions.rs:88;crates/onm-engine/tests/debug.rs:142;crates/onm-sdk/tests/daq.rs:79	順次処理は失敗時に後続を飛ばして後始末を実施。入力異常から実機出力の呼出ゼロまでの統合検証が未実施。
+ERR-003	N	-	通常値と警告を組み合わせて下流へ伝える結果型がない。
+ERR-004	P	crates/onm-engine/tests/scheduling.rs:29	並列失敗はID順で先頭の一件だけ報告。入力順の主原因選択と関連原因の重複排除がない。
+ERR-005	N	-	原因IDの連鎖追跡と循環検出がない。
+ERR-006	P	crates/onm-engine/src/lib.rs:260;crates/onm-core/src/graph.rs:110	呼出経路付きノード識別が可能。端子位置の識別と削除済み対象への案内が不足。
+ERR-007	P	crates/onm-core/src/i18n.rs:141;crates/onm-core/src/i18n.rs:288	日英診断と識別コードあり。具体的な対策文と機密情報を含めないための一律検査が不足。
+ERR-008	N	-	再試行可能な読取の分類と指定回数までの再試行がない。
+ERR-009	P	crates/onm-sdk/src/acquisition.rs:123;crates/onm-engine/src/regions.rs:108	停止・解放と後始末はあるが、逆順解放と解放失敗を主原因へ追加する仕組みがない。
+ERR-010	P	tools/onm_sdk.py:132;tools/test_sdk.py:54;editor/app.js:173	子プロセスの異常終了と時間切れを診断。起動失敗や応答不正の統一処理、編集画面での子異常の統合試験が不足。
+DBG-001	P	editor/app.js:111;editor/debug.js:176;editor/test_debug.py:81	ワーカー停止は可能。協調停止と資源ごとの解放完了・失敗通知がない。
+DBG-002	P	editor/worker.js:87;editor/test_debug.py:103	直列デバッグの発火前で停止可能。複数枝の安全地点到達を集約し待機状態を表示する機能がない。
+DBG-003	P	editor/worker.js:51;editor/debug.js:176;editor/test_debug.py:37;editor/test_debug.py:75	停止番号を照合しループの次回発火で再停止する。古い番号を無視するだけで、要求されたエラー通知がない。
+DBG-004	Y	editor/debug.js:35;editor/debug.js:85;editor/worker.js:64;editor/test_debug.py:29;editor/test_debug.py:110	定義ID・版・ノードIDで発火直前に停止。削除された対象を通知して解除する。
+DBG-005	Y	editor/debug.js:231;editor/worker.js:64;editor/test_debug.py:67	入力番号と型付き単一比較だけを受け付け、評価不能時は理由付きで停止。条件付きループ停止を試験。
+DBG-006	P	editor/worker.js:87;editor/test_debug.py:71	ステップオーバーと子の停止点優先は可能。実行枝の指定と不足入力の表示がない。
+DBG-007	P	editor/worker.js:87;editor/test_debug.py:54	子フレームへのステップインは可能。外部呼出での進入可否判定と拒否理由の表示が不足。
+DBG-008	P	editor/worker.js:87;editor/test_debug.py:57	現在の深さから親へ戻れるが、任意の対象フレームIDを指定して抜ける操作がない。
+DBG-009	P	editor/debug.js:115;editor/watch.js:178;editor/test_debug.py:79	再実行なしで直近の確定値と回数を表示。過去の発火番号の指定と履歴失効の区別がない。
+DBG-010	P	editor/debug.js:110;editor/markers.js;editor/test_debug.py:35	通過した入力線を強調するが、辺別通過回数、欠落表示、速度指定再生がない。
+DBG-011	P	crates/onm-cli/src/debug.rs:28;editor/watch.js:184	現在の呼出経路とフレーム番号を表示。親・非同期起動元・終了状態を保持する履歴木はない。
+DBG-012	P	editor/debug.js:3;editor/debug.js:65;editor/test_debug.py:47	停止点と監視を文書から分離し削除時に解除。利用者・文書別の永続保存がない。
+PERF-001	P	crates/onm-engine/src/lib.rs:259;crates/onm-engine/src/lib.rs:336	単調時計で成功時の経過時間を計測。終了欠落や時刻逆転を識別して集計するAPIがない。
+PERF-002	P	editor/worker.js:31;editor/debug.js:115;editor/test_debug.py:79	成功した発火の回数のみ。開始IDの重複排除と失敗・取消・進行中の内訳がない。
+PERF-003	P	editor/watch.js:96;crates/onm-engine/src/lib.rs:201	WASM容量と動的予約累計を表示。確保ID別の解放追跡、現在量・最大量の計測がない。
+PERF-004	N	crates/onm-engine/src/lib.rs:169	予算見積もりのみ。領域IDと世代を追跡するバッファ割当・再利用・複製統計がない。
+PERF-005	P	crates/onm-engine/src/lib.rs:21;editor/app.js:186	ノード別の時間と段階を記録。容量指定の環状トレース、連番と上書き件数がない。
+PERF-006	P	crates/onm-core/src/validate.rs:306;crates/onm-cli/tests/phase2.rs:163	型・配線・循環を実行前に検証。最初の異常で停止し、規則選択や循環全ノードの列挙がない。
+PERF-007	N	-	開発用の自動試験はあるが、利用者がグラフと期待値・模擬環境・権限を指定する試験機能がない。
+PERF-008	N	-	基準値列と実測値列を絶対・相対許容差で比較し差分一覧を返す機能がない。
+PERF-009	N	-	実行ID別の有効標本数、欠測、平均と試験成否を集約するレポートがない。
+BLD-001	N	-	ユーザーのグラフと固定依存表から対象別の実行ファイルを生成できない。
+BLD-002	N	-	公開関数と呼出規約を指定して共有ライブラリと署名表を生成できない。
+BLD-003	N	-	利用者の成果物・依存表・許諾文書を検査して配布書庫と内容一覧を作る機能がない。
+BLD-004	N	-	導入先検査と配置失敗時の復元を備えるインストーラー生成がない。
+BLD-005	P	crates/onm-sdk/src/package.rs:8;editor/library.js:18;crates/onm-sdk/src/package.rs:243	固定版の依存サブグラフを重複なく収集。ビルド用固定版表との照合と競合経路の表示はない。
+BLD-006	N	-	利用者の製品版と任意のビルド番号を別途検証して成果物と配布表へ反映できない。
+BLD-007	P	crates/onm-cli/src/plugin.rs:176;crates/onm-cli/src/main.rs;tools/test_sdk.py	CLIから拡張部品を生成できる。構成ファイルによる一般ビルド、成果物一覧、失敗と引数不正の終了コード分離がない。
+BLD-008	N	-	固定イメージと資源上限を指定し成果物を隔離コンテナで実行する機能がない。
+BLD-009	N	-	ビルドID、工程時間、成果物、最終完了工程を関連付け秘密を伏せる構造化ログがない。
+RT-001	N	-	模擬接続先から安定IDで重複を除き、未応答を区別して対象を列挙する機能がない。
+RT-002	N	-	遠隔対象への転送・版切替・起動を分離し、転送失敗時に旧版を維持する機能がない。
+RT-003	N	-	準備済みタスクを優先度と受付順で選ぶ非割り込み実行と待ち時間記録がない。
+RT-004	N	crates/onm-sdk/src/acquisition.rs:79	収録時計は25 ms刻み。任意周期のタスク起動、予定と実績の記録、過ぎた予定の計数は未実装。
+RT-005	P	crates/onm-sdk/src/daq.rs:272;crates/onm-sdk/src/daq.rs:299;crates/onm-sdk/tests/daq.rs:15	模擬DAQは期限内完了と期限切れを区別。汎用タスクの超過量、未完了時の暫定値、時計同一性の検査が必要。
+RT-006	N	-	起動IDと連番に基づく遠隔ログ再取得、重複除外と欠落区間の通知がない。
+RT-007	N	-	必須入力更新を条件に生存通知を受け、一度だけ停止を要求する監視機能がない。
+RT-008	N	-	起動IDごとに許可された固定版グラフを一度だけ自動実行する機能がない。
+FPGA-001	N	-	模擬デバイスのピン割当に対する方向・幅・競合の検査が未実装。
+FPGA-002	N	-	クロック領域ごとの立上り予定表と未同期の領域間転送の診断がない。
+FPGA-003	N	-	固定小数点の拡幅演算と表現不能な端数・範囲超過の診断がない。
+FPGA-004	N	-	更新前レジスタを一括参照し次周期へ同時確定する回路実行機能がない。
+FPGA-005	N	-	周期ごとの同時読出しと書込みを扱う深さ指定 FIFO が未実装。
+FPGA-006	N	-	要求ID付きのレジスタ読書きと未定義・読取専用番地の保護がない。
+FPGA-007	N	-	論理素子への展開と未対応演算の診断を伴う模擬ネットリスト合成がない。
+FPGA-008	N	-	版付き単価表による資源見積りと未登録素子がある場合の小計表示がない。
+FPGA-009	N	-	模擬回路の各立上りに刺激を反映し周期末の波形を出力する機能がない。
+ADD-001	Y	crates/onm-sdk/src/registry.rs:46;crates/onm-sdk/src/registry.rs:234;crates/onm-sdk/src/package.rs:324;editor/test_plugins.py	純粋グラフ部品の登録権限・版・入出力型を検査。無効登録、重複拒否、プロジェクト別の版選択と権限分離を試験。
+ADD-002	Y	crates/onm-sdk/src/compat.rs:18;crates/onm-sdk/src/compat.rs:42;crates/onm-sdk/src/compat.rs:72	版範囲の下限を含み上限を除外し、不足機能を列挙。欠落や逆転はエラー。SDKの独立した判定API。
+ADD-003	P	editor/library.js:7;crates/onm-sdk/src/registry.rs:182	定義をID・版で索引化し、部品IDによる名前の分離に対応。ユーザー別の名前空間と検索索引がない。
+ADD-004	P	editor/app.js:466;editor/app.js:1073;crates/onm-sdk/src/registry.rs:117	配列の可変入力や部品の型付き引数から端子を構成できる。汎用の設定雛形と接続済み端子の削除防止は不足。
+ADD-005	N	-	PIDの積分・微分状態と異常時の状態保持を扱う機能がない。
+ADD-006	N	-	適合度を検査して重み付き平均を返すファジー制御機能がない。
+ADD-007	N	-	状態微分式と刻みを指定して陽的オイラー法で状態列を生成できない。
+ADD-008	N	-	音圧の実効値と絶対ピークを単位付きで計算する機能がない。
+ADD-009	N	-	直流を除外した片側スペクトルから卓越周波数を求める機能がない。
+ADD-010	N	-	計測表と雛形から単位と欠測表示を保持したHTML帳票を生成できない。
+DEV-001	N	editor/app.js:1236	サンプル読込は既存 ID を保持。設定付き雛形から新規 ID と配線参照を発行する処理がない。
+DEV-002	N	editor/app.js:1236	サンプル一覧から選択できるが、分野・タグ・閲覧権限を使った検索機能がない。
+DEV-003	P	editor/app.js:1051;crates/onm-core/src/i18n.rs:10	選択ノードに日英名と型シグネチャを表示。版・端子別説明と翻訳欠落時の明示が不足。
+DEV-004	P	editor/app.js:1252	文字・IME 入力中を除外した削除などの固定キーあり。対象別の割当表と重複検査がない。
+DEV-005	N	editor/app.js:42	パレットの分類と並びはコードに固定。利用者による移動や表示項目の編集がない。
+DEV-006	N	-	利用者単位でお気に入りを追加順に保存し、未解決 ID を表示する機能がない。
+DEV-007	N	editor/tree.js:103	一般検索から対象ノードに移動できるが、定義 ID・版から呼出元を逆引きできない。
+DEV-008	N	-	二つのプロジェクトを永続 ID で対応付け、処理・配線・配置別に変更を集計できない。
+DEV-009	P	crates/onm-mcp/src/session.rs:172;tools/test_mcp_server.py:110	MCP の変更案を検査し適用前に件数を返す。候補ごとの具体的な差分表示と選択適用が不足。
+DEV-010	P	editor/library.js:18;crates/onm-core/src/validate.rs:306	参照先の収集とデータ・順序依存の検査あり。対象からの種別別経路や未解決要求までの経路を表示できない。
+DEV-011	N	crates/onm-cli/src/main.rs:175	mock0 の固定能力表のみ。必要能力別の登録機器検索、実機・模擬・能力不明の分類がない。
+ONM-001	P	crates/onm-core/src/graph.rs:11;editor/app.js:376;crates/onm-core/src/validate.rs:306	ノードIDを保存し重複を拒否するが、配線は参照元IDと入力位置で表現し、端子と配線の独立した永続IDがない。
+ONM-002	Y	crates/onm-core/src/project.rs:27;crates/onm-core/src/project.rs:385;crates/onm-cli/tests/phase4.rs:132	版番号、処理、配置を分けてv1・v2を扱い、版欠落・不正値・未来版を拒否。移行は新規出力のみ。
+ONM-003	P	crates/onm-core/src/project.rs:109;crates/onm-cli/src/main.rs:52;crates/onm-core/src/project.rs:302;crates/onm-core/src/project.rs:385	UTF-8と不正バイト位置、保存バイト数、新規書込は対応。秘密情報を識別して保存対象から除く仕組みがない。
+ONM-004	P	schemas/onm-v2.schema.json;schemas/test_schema.py;crates/onm-core/src/project.rs:125;crates/onm-core/src/validate.rs:306	版別スキーマと形状・参照検査がある。実行時のスキーマ選択・規則名付きの複数違反収集は未統合。
+ONM-005	P	editor/app.js:496;crates/onm-core/src/project.rs:13;crates/onm-cli/tests/phase4.rs:86	座標はID別の配置情報で、実行処理と分離。表示倍率の保存・復元と孤立配置を含めた専用受入試験が不足。
+ONM-006	P	crates/onm-core/src/project.rs:311;crates/onm-cli/tests/phase4.rs:86	版1から2への出力・配置・再保存の比較あり。複数段の移行経路選択と段階別の意味差分レポートはない。
+ONM-007	N	crates/onm-core/src/graph.rs:10;crates/onm-core/src/project.rs:173;docs/audit/phase105/probes.py	配置内の自由項目は保持するが、ノードの未知フィールドを拒否するため親IDに関連付けて再保存できない。
+ONM-008	Y	crates/onm-core/src/project.rs:189;crates/onm-core/src/project.rs:414;crates/onm-cli/tests/phase4.rs:86	ノード・定義をIDと版で整列し、入力順や配列順を保持。整形、末尾改行、再保存バイト一致を検証。
+ONM-009	P	crates/onm-core/src/validate.rs:117;crates/onm-core/src/graph.rs:87;crates/onm-convert/src/lower.rs:160	実行順・基本型の検査と変換用の型注釈がある。i16からi32への昇格、変換・副作用を明示する統合IRがない。
+ONM-010	Y	crates/onm-convert/src/emit.rs:125;crates/onm-cli/src/convert.rs:6;crates/onm-convert/src/emit.rs:351;tools/test_convert.py	対応する型付き式でPythonソースと制約記録を生成。i8の範囲ガードと表現不能な型変更の拒否を試験。
+ONM-011	P	crates/onm-convert/src/python.rs:417;crates/onm-convert/src/lower.rs:254;crates/onm-convert/src/lib.rs:51	2+3の加算と元位置を保持しimport等を実行せず拒否。型情報は配置欄の注釈、数値配線はf64で、型付きIRへの変換は未完。
+ONM-012	Y	crates/onm-convert/src/emit.rs:125;crates/onm-cli/src/convert.rs:6;crates/onm-convert/src/emit.rs:351;tools/test_convert.py	対応する式をRustソースと制約記録に変換。既知のi32加算にchecked_addと失敗経路を付与し、安全を確認できない変換は拒否。
+ONM-013	P	crates/onm-convert/src/rust.rs:444;crates/onm-convert/src/lower.rs:254;crates/onm-convert/src/lib.rs:51	i32恒等関数は型注釈を保持し、マクロは位置付きで拒否。i32は実行時に数値配線となり未対応マクロ原文を保持しない。
+ONM-014	N	crates/onm-convert/src/lib.rs:51;editor/convert.js:139	未対応構文を診断して中止するが、原文・位置・言語を保持して再読込できる非実行ノードがない。
+ONM-015	P	crates/onm-mcp/src/session.rs:125;crates/onm-mcp/src/protocol.rs:85;tools/test_mcp_server.py:69	ローカルstdioで引数、権限、期限、取消、監査記録に対応。専用プロセスを起動する信頼済みホストを前提とし利用者認証はない。
+ONM-016	Y	tools/mcp_client.py:65;tools/mcp_client.py:120;tools/test_mcp_client.py:74	ローカルstdioで接続許可・候補名・個別呼出許可と入出力型を検査。外部説明を無視し、列挙だけではツールを呼ばない。
+ONM-017	P	crates/onm-mcp/src/session.rs:96;crates/onm-mcp/src/main.rs:20;tools/test_mcp_server.py:69	単一プロジェクトの期限付き閲覧と定数の秘匿に対応。主体別の項目制限やラベル、収録計画内の値の秘匿が不足。
+ONM-018	P	crates/onm-mcp/src/session.rs:175;crates/onm-mcp/src/patch.rs:42;tools/test_mcp_server.py:106	ローカルセッションで版競合と不正配線を拒否し一括適用。主体別の編集対象制限と収録計画の妥当性確認が未統合。
+ONM-019	P	crates/onm-mcp/src/session.rs:134;crates/onm-mcp/src/main.rs:20;tools/test_mcp_server.py:98	実行を初期版と期限内に限定し編集後は拒否。任意の固定版指定、隔離条件の照合と実行参照の発行に未対応。
+ONM-020	P	crates/onm-sdk/src/device.rs:59;crates/onm-sdk/src/device.rs:175;crates/onm-sdk/tests/acquisition.rs:145	主体・機器・操作・期限を検査し収録失敗時に終了処理を呼ぶ。独立した実行許可との二重照合、稼働中失効時の停止回数試験は不足。
+ONM-021	P	crates/onm-sdk/src/daq.rs:233;crates/onm-sdk/src/acquisition.rs:75;crates/onm-sdk/tests/daq.rs	仮想時計・定型波形・トリガ・タイムアウトを模擬。任意の時刻付き標本列と指定障害の再生、操作記録が不足。
+ONM-022	Y	crates/onm-sdk/src/device.rs:48;crates/onm-sdk/src/device.rs:225;crates/onm-sdk/src/device.rs:261;crates/onm-engine/Cargo.toml	SDK版・能力・許可を操作ごとに確認。模擬読取値3と未対応書込0回を試験。エンジンはSDK非依存でFFI呼出はない。

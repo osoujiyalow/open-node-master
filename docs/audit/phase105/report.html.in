@@ -1,0 +1,57 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ONM 10.5 ｜ 要求仕様の点検</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#182e41;font:14px/1.65 system-ui,"Yu Gothic UI",sans-serif}main,header>div{max-width:1240px;margin:auto;padding:24px}header{background:#102a40;color:white}header small{color:#8edfd2;font:600 12px monospace;letter-spacing:2px}h1{font-size:clamp(24px,4vw,34px);margin:9px 0}header p{color:#d2e2ed;margin:6px 0}button,input,select{font:inherit;color:inherit;border:1px solid #cad6df;background:white;padding:9px 12px;border-radius:8px;min-width:0}button,select,summary{cursor:pointer}button:hover,summary:hover{background:#f2f9f8}button:focus-visible,summary:focus-visible,input:focus,select:focus{outline:3px solid #00ac99}#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}#cards button{text-align:left;border-top:4px solid var(--ink);padding:13px 18px}#cards b{display:block;font:650 32px/1.3 system-ui;color:var(--ink)}#cards [aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}.k0{--ink:#1d4565;--bg:#e7eff7}.k1{--ink:#006c5a;--bg:#def4ec}.k2{--ink:#965006;--bg:#fff1d8}.k3{--ink:#5b6175;--bg:#edf0f5}section{margin:18px 0;background:white;border:1px solid #d9e1e6;border-radius:10px;overflow:hidden}summary{padding:13px 16px;font-weight:650}#findings{border-left:5px solid #08796c}#findings p{margin:0 18px 14px}#findings button{font:600 13px monospace;color:#026f60;padding:4px 8px;margin-right:8px}#filters{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 12px}input{flex:1;min-width:190px}#list{margin-top:8px}#list details+details{border-top:1px solid #e3e9ee}#list summary{display:grid;grid-template-columns:90px 42px 155px 1fr 90px 15px;gap:10px;align-items:center;list-style:none}#list summary:after{content:"＋";color:#0a7263}#list details[open] summary:after{content:"−"}details[open]>summary{background:#edf6f6}code{font:600 13px monospace;color:#096b64}em{font-style:normal;color:var(--ink);background:var(--bg);padding:3px 9px;border-radius:6px;text-align:center;font-size:13px}summary span,small{color:#55697c;font-weight:400}article{padding:0 20px 15px;overflow-wrap:anywhere}h3{font-size:13px;color:#536b7d;margin:13px 0 2px}article p{margin:0}article p:first-of-type{font-weight:600}#bars{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;padding:12px}#bars button{display:grid;grid-template-columns:145px 1fr 86px;align-items:center;gap:8px;font-size:13px;border:none;text-align:left}#bars div{display:flex;height:10px;border-radius:4px;overflow:hidden}i{display:block;background:var(--ink)}#bars span{text-align:right;font-variant-numeric:tabular-nums}#count{font-weight:700}footer{font-size:12px;color:#596c7a;padding-bottom:24px}
+@media(max-width:850px){#bars{grid-template-columns:1fr}#list summary{grid-template-columns:72px 24px 1fr 80px 15px}#list summary span{display:none}#cards{grid-template-columns:1fr 1fr}main,header>div{padding:15px}}@media(max-width:480px){#list summary{grid-template-columns:1fr 32px 90px;padding:12px}#list summary b{grid-row:2;grid-column:1/4}#list summary:after{display:none}#bars button{grid-template-columns:120px 1fr 78px;padding:5px}#filters>*{width:100%}}
+</style>
+<header><div><small>ONM　 /　 PHASE 10.5　 /　 AUDIT</small><h1>要求仕様の点検</h1><p>フェーズ10　·　5589e67　／　31分野　／　正式要求 454件</p>
+<p>入出力、異常時の挙動、合格条件を照合。充足確認は実装と試験で裏付けた範囲です。機器の判定には模擬環境を使用しています。</p></div></header>
+<main><div id="cards"></div>
+<section id="findings"><details open><summary>先に確認したい問題</summary>
+<p><button>ED-020</button>収録データの要素数を求める処理をサブグラフにすると、配列端子が数値端子に変わり検証が失敗します。</p>
+<p><button>DAQ-019</button>一方の期限を51 msにした同期収録で、もう一方の最終記録時刻がノード順により50 msと75 msに分かれました。</p>
+<p><button>ED-016</button>選択範囲の複製時に外部入力が残ります。現行のテストもこの動作を期待しており、要求と食い違います。</p>
+<p><button>UI-005</button>日本語入力は日英の模擬IME試験に合格。Windows の実IMEで候補をクリックする試験は未実施です。</p>
+</details></section>
+<section><details><summary>分野別の内訳　<span>充足確認 / 部分実装 / 未実装　·　分野を選んで絞り込み</span></summary><div id="bars"></div></details></section>
+<div id="filters"><input id="q" aria-label="検索" placeholder="ID・機能名・合格条件・根拠を検索"><select id="priority" aria-label="優先度"><option value="">全優先度</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><select id="domain" aria-label="分野"><option value="">全分野</option></select><button id="reset">解除</button></div>
+<div id="count" aria-live="polite"></div><section id="list"></section>
+<footer>判定の対象は個別の要求です。件数は開発工数や製品完成率を表しません。未実装は対象版に中核動作を確認できなかった項目です。根拠はリポジトリ内のファイルと行番号です。</footer>
+</main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id),all=data.features,labels=['全項目','充足確認','部分実装','未実装'],buttons=[];
+function el(p,k,text,cls){const x=document.createElement(k);if(text)x.textContent=text;if(cls)x.className=cls;p.append(x);return x}
+let mode=0;
+function reset(){mode=0;for(const id of ['q','domain','priority'])$(id).value=''}
+const matches=(r,i)=>!i||r.status===labels[i];
+labels.forEach((label,i)=>{const b=el($('cards'),'button',label,'k'+i);el(b,'b',String(all.filter(r=>matches(r,i)).length));b.onclick=()=>{mode=i;render()};buttons.push(b)});
+for(const d of new Set(all.map(r=>r.domain))){
+ const rows=all.filter(r=>r.domain===d),counts=[1,2,3].map(i=>rows.filter(r=>matches(r,i)).length);
+ $('domain').add(new Option(d,d));const b=el($('bars'),'button',d),bar=el(b,'div');
+ counts.forEach((n,i)=>el(bar,'i','','k'+(i+1)).style.width=(100*n/rows.length)+'%');el(b,'span',counts.join(' / '));
+ b.onclick=()=>{reset();$('domain').value=d;render();$('filters').scrollIntoView()}
+}
+function render(){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
+ const words=$('q').value.trim().toLowerCase().split(/\s+/);
+ const filtered=all.filter(r=>matches(r,mode)&&['domain','priority'].every(k=>!$(k).value||r[k]===$(k).value)&&words.every(w=>Object.values(r).join(' ').toLowerCase().includes(w)));
+ $('count').textContent=labels[mode]+'　'+filtered.length+' 件　／　454 件';
+ $('list').replaceChildren();
+ if(!filtered.length)el($('list'),'summary','一致する要求はありません。条件を変更してください。');
+ for(const r of filtered){
+   const det=el($('list'),'details'),s=el(det,'summary');
+   el(s,'code',r.id);el(s,'small',r.priority);el(s,'span',r.domain);el(s,'b',r.name);el(s,'em',r.status,'k'+labels.indexOf(r.status));
+   det.ontoggle=()=>{if(!det.open||det.children.length>1)return;const a=el(det,'article');
+    for(const [key,name] of Object.entries({assessment:'確認結果と不足',interface:'要求する入出力',failure:'異常時・境界条件',acceptance:'合格条件',evidence:'参照先'})){
+     el(a,'h3',name);el(a,'p',r[key]==='-'?'対象版で該当実装を確認できず':r[key].replaceAll(';','　'))
+    }
+   };
+   if(filtered.length===1)det.open=true;
+ }
+}
+for(const b of document.querySelectorAll('#findings button'))b.onclick=()=>{reset();$('q').value=b.textContent;render();$('filters').scrollIntoView()};
+$('reset').onclick=()=>{reset();render()};
+$('q').oninput=$('priority').onchange=$('domain').onchange=render;
+render();
+</script></html>

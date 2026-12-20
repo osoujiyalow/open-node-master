@@ -1,0 +1,92 @@
+{
+  "ordered": {
+    "exit": 0,
+    "diagnostic": [],
+    "stdout": "{\"channels\":[\"ai1\",\"ai0\"],\"unit\":\"V\",\"hz\":1000,\"capacity\":256,\"state\":\"released\",\"status\":\"complete\",\"elapsed_ms\":2,\"starts_ms\":[0],\"ignored\":0,\"rows\":[[-10.0,0.0],[-9.0,0.9754516100806412]],\"history\":[\"ready\",\"running\",\"complete\",\"stopped\",\"released\"]}"
+  },
+  "duplicate": {
+    "exit": 2,
+    "diagnostic": [
+      "[DAQ] Invalid virtual acquisition configuration or state. \"channels\""
+    ],
+    "stdout": ""
+  },
+  "mixed": {
+    "exit": 2,
+    "diagnostic": [
+      "[DAQ] Invalid virtual acquisition configuration or state. \"channels\""
+    ],
+    "stdout": ""
+  },
+  "empty": {
+    "exit": 2,
+    "diagnostic": [
+      "[DAQ] Invalid virtual acquisition configuration or state. \"samples/capacity\""
+    ],
+    "stdout": ""
+  },
+  "voltage_first": {
+    "exit": 2,
+    "diagnostic": [
+      "[TIMEOUT] Execution timed out. \"信号\""
+    ],
+    "stdout": "",
+    "last_sample_ms": {
+      "ai0": 75.0,
+      "di0": 50.0
+    }
+  },
+  "digital_first": {
+    "exit": 2,
+    "diagnostic": [
+      "[TIMEOUT] Execution timed out. \"信号\""
+    ],
+    "stdout": "",
+    "last_sample_ms": {
+      "di0": 50.0,
+      "ai0": 50.0
+    }
+  },
+  "headerless": {
+    "exit": 2,
+    "diagnostic": [
+      "[BRIDGE] Check the measurement record and field. \"#1 time_ms / time_s\""
+    ],
+    "stdout": ""
+  },
+  "with_header": {
+    "exit": 0,
+    "diagnostic": [],
+    "stdout": "{\"channels\":[{\"channel\":\"value\",\"count\":2,\"dtype\":\"f64\",\"first_ms\":0.0,\"interval_ms\":1000.0,\"last_ms\":1000.0,\"start_utc\":\"\",\"task\":\"0\",\"unit\":\"\"}]}",
+    "values": [
+      1.25,
+      2.5
+    ]
+  },
+  "wide_integer": {
+    "exit": 0,
+    "diagnostic": [],
+    "stdout": "{\"channels\":[{\"channel\":\"value\",\"count\":1,\"dtype\":\"f64\",\"first_ms\":0.0,\"interval_ms\":null,\"last_ms\":0.0,\"start_utc\":\"\",\"task\":\"0\",\"unit\":\"\"}]}",
+    "values": [
+      9007199254740992.0
+    ]
+  },
+  "unknown_key": {
+    "exit": 2,
+    "diagnostic": [
+      "[JSON] Cannot decode JSON document. \"/graph/nodes/0\""
+    ],
+    "stdout": ""
+  },
+  "utf8": {
+    "exit": 0,
+    "stdout": "{\"show_bytes\":6.0,\"show_length\":3.0,\"show_value\":2.0}"
+  },
+  "timeout": {
+    "exit": 2,
+    "diagnostic": [
+      "[TIMEOUT] Execution timed out. \"daq\""
+    ],
+    "stdout": "{\"channels\":[\"ao0\"],\"unit\":\"V\",\"hz\":100,\"capacity\":256,\"state\":\"released\",\"status\":\"timeout\",\"elapsed_ms\":100,\"starts_ms\":[80],\"ignored\":0,\"rows\":[[1.0],[2.0]],\"history\":[\"ready\",\"armed\",\"running\",\"stopped\",\"released\"]}"
+  }
+}
