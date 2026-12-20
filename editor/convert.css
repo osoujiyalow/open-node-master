@@ -124,3 +124,30 @@
 @media (max-width: 740px) {
   #convertDialog .convert-columns { grid-template-columns: minmax(0, 1fr); }
 }
+#convertDialog .convert-examples {
+  display: flex;
+  gap: 6px;
+  padding-left: 10px;
+  margin-left: 2px;
+  border-left: 1px solid #c8d7e2;
+}
+#convertSample, #convertExample {
+  white-space: nowrap;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+#convertExample {
+  border-color: #b4d7d0;
+  background: #f7fffd;
+  color: #09665e;
+  font-weight: 600;
+}
+#convertExample:hover:enabled { background: #dcf5ef; }
+@media (max-width: 740px) {
+  #convertDialog .convert-toolbar { flex-wrap: wrap; }
+  #convertDialog .convert-examples {
+    padding-left: 0;
+    margin-left: 0;
+    border-left: 0;
+  }
+}

@@ -2,9 +2,81 @@
 
 const convertMaxBytes = 65536;
 const convertSamples = {
-  python: "def calculate(x: float) -> float:\n    return x * 2.0 + 2.0\n",
-  rust: "fn calculate(x: f64) -> f64 { x * 2.0 + 2.0 }\n",
+  arithmetic: {
+    label: ["四則演算", "Arithmetic"],
+    python: "def calculate(x: float) -> float:\n    return x * 2.0 + 2.0\n",
+    rust: "fn calculate(x: f64) -> f64 { x * 2.0 + 2.0 }\n",
+  },
+  for: {
+    label: ["回数指定ループ", "For loop"],
+    python: "total = 0.0\nfor i in range(5):\n    total += 2.0\nprint(total)\n",
+    rust: "fn main() {\n    let mut total: f64 = 0.0;\n    for i in 0..5 { total += 2.0; }\n    println!(\"{}\", total);\n}\n",
+  },
+  while: {
+    label: ["条件ループ", "While loop"],
+    python: "total = 0.0\nwhile total < 10.0:\n    total += 2.0\nprint(total)\n",
+    rust: "fn main() {\n    let mut total: f64 = 0.0;\n    while total < 10.0 { total += 2.0; }\n    println!(\"{}\", total);\n}\n",
+  },
+  case: {
+    label: ["文字列分岐・数値", "Case · number"],
+    python: "def calculate(key: str) -> float:\n    if key == \"開始\":\n        return 1.0\n    elif key == \"停止\":\n        return 2.0\n    else:\n        return 0.0\n",
+    rust: "fn calculate(key: &str) -> f64 {\n    match key {\n        \"開始\" => 1.0,\n        \"停止\" => 2.0,\n        _ => 0.0,\n    }\n}\n",
+  },
+  bool: {
+    label: ["文字列分岐・真偽", "Case · Boolean"],
+    python: "def running(key: str) -> bool:\n    if key == \"開始\":\n        return True\n    else:\n        return False\n",
+    rust: "fn running(key: &str) -> bool {\n    match key {\n        \"開始\" => true,\n        _ => false,\n    }\n}\n",
+  },
+  caseText: {
+    label: ["文字列分岐・文字列", "Case · text"],
+    python: "def label(key: str) -> str:\n    if key == \"開始\":\n        return \"start\"\n    else:\n        return \"idle\"\n",
+    rust: "fn label(key: &str) -> &str {\n    match key {\n        \"開始\" => \"start\",\n        _ => \"idle\",\n    }\n}\n",
+  },
+  array: {
+    label: ["数値配列", "Numeric array"],
+    python: "def calculate() -> list[float]:\n    return [1.0, 2.0]\n",
+    rust: "fn calculate() -> [f64; 2] { [1.0, 2.0] }\n",
+  },
+  size: {
+    label: ["配列サイズ", "Array size"],
+    python: "def count() -> int:\n    return len([1.0, 2.0])\n",
+    rust: "fn count() -> usize { [1.0, 2.0].len() }\n",
+  },
+  sum: {
+    label: ["配列の合計", "Array sum"],
+    python: "def measure() -> float:\n    return sum([1.0, 2.5, 3.0])\n",
+    rust: "fn measure() -> f64 { [1.0, 2.5, 3.0].iter().sum::<f64>() }\n",
+  },
+  text: {
+    label: ["文字列", "Text"],
+    python: "def label() -> str:\n    return \"測定😀\"\n",
+    rust: "fn label() -> String { String::from(\"測定😀\") }\n",
+  },
+  concat: {
+    label: ["文字列連結", "Concatenate text"],
+    python: "def join() -> str:\n    return \"測\" + \"定\"\n",
+    rust: "fn join() -> String { String::from(\"測\") + \"定\" }\n",
+  },
+  length: {
+    label: ["文字数", "Unicode length"],
+    python: "def chars() -> int:\n    return len(\"測定😀\")\n",
+    rust: "fn chars() -> usize { \"測定😀\".chars().count() }\n",
+  },
+  bytes: {
+    label: ["UTF-8 バイト数", "UTF-8 byte length"],
+    python: "def byte_count() -> int:\n    return len(\"測定😀\".encode(\"utf-8\"))\n",
+    rust: "fn byte_count() -> usize { \"測定😀\".len() }\n",
+  },
+  multi: {
+    label: ["複数関数・複数出力", "Functions & tuples"],
+    python: "def scale(x: float) -> tuple[float, float]:\n    return x * 2.0, x + 1.0\n\ndef measure(x: float) -> float:\n    a, b = scale(x)\n    return a + b\n",
+    rust: "fn scale(x: f64) -> (f64, f64) {\n    (x * 2.0, x + 1.0)\n}\n\nfn measure(x: f64) -> f64 {\n    let (a, b) = scale(x);\n    a + b\n}\n",
+  },
 };
+
+function selectedConvertSample() {
+  return convertSamples[$("convertSample").value][$("convertLanguage").value];
+}
 
 function convertReset() {
   $("convertStatus").textContent = "";
@@ -16,7 +88,7 @@ function convertReset() {
 }
 
 function convertBusy(busy) {
-  for (const key of ["Language", "Source", "Browse", "File", "Example", "Import", "Export"])
+  for (const key of ["Language", "Sample", "Source", "Browse", "File", "Example", "Import", "Export"])
     $("convert" + key).disabled = busy;
   $("convertDialog").setAttribute("aria-busy", String(busy));
 }
@@ -26,7 +98,7 @@ function convertLabels() {
   $("convertProject").textContent = t("対象 · ", "Project · ") + name + ".onm";
   $("convertImport").textContent = language + " → ONM  " + t("取り込み", "Import");
   $("convertExport").textContent = "ONM → " + language + "  " + t("書き出し", "Export");
-  $("convertSource").placeholder = convertSamples[$("convertLanguage").value];
+  $("convertSource").placeholder = selectedConvertSample();
   $("convertDownload").textContent = t("ダウンロード", "Download") +
     ($("convertLanguage").value === "rust" ? " .rs" : " .py");
 }
@@ -124,8 +196,8 @@ function renderConvert() {
   for (const [key, ja, english] of [
     ["Open", "変換", "Convert"],
     ["Title", "コード変換", "Code conversion"],
-    ["Intro", "関数を貼り付けるか UTF-8 ファイルを開いてください（上限 64 KiB）。対応する関数を取り込むと、現在のプロジェクトが置き換わります。書き出しは現在の ONM プロジェクトが対象です。変換時にコードは実行しません。",
-      "Paste code or open a UTF-8 file (64 KiB max). Importing a supported function replaces the current project. Export uses the current ONM project. Conversion never runs the code."],
+    ["Intro", "演算、反復、分岐、配列、文字列、複数関数の対応例を選ぶか、コードを貼り付けてください（UTF-8、上限 64 KiB）。取り込みは現在のプロジェクトを置き換え、書き出しは現在のプロジェクトからコードを生成します。変換時にコードは実行しません。",
+      "Choose a supported example or paste UTF-8 code (64 KiB max). Examples cover arithmetic, loops, cases, arrays, text and multiple functions. Import replaces the project. Export uses the current project. Neither runs the code."],
     ["LanguageLabel", "言語", "Language"],
     ["SourceLabel", "入力コード", "Source input"],
     ["OutputLabel", "生成コード", "Generated source"],
@@ -133,6 +205,14 @@ function renderConvert() {
     ["Browse", "ファイルを開く", "Open file"],
     ["ManifestLabel", "変換記録", "Conversion manifest"],
   ]) $("convert" + key).textContent = t(ja, english);
+  const selector = $("convertSample");
+  const previous = selector.value || "arithmetic";
+  selector.replaceChildren();
+  for (const [id, sample] of Object.entries(convertSamples))
+    selector.add(new Option(t(...sample.label), id));
+  selector.value = previous;
+  selector.setAttribute("aria-label", t("変換例", "Conversion example"));
+  selector.onchange = convertLabels;
   $("convertClose").setAttribute("aria-label", t("閉じる", "Close"));
   $("convertOutput").placeholder = t("書き出したコードがここに表示されます。", "Export to preview the generated source here.");
   $("convertOpen").onclick = () => {
@@ -154,7 +234,7 @@ function renderConvert() {
   $("convertExample").onclick = () => {
     if (composing) return;
     convertReset();
-    $("convertSource").value = convertSamples[$("convertLanguage").value];
+    $("convertSource").value = selectedConvertSample();
   };
   $("convertSource").oninput = convertReset;
   $("convertBrowse").onclick = () => $("convertFile").click();
