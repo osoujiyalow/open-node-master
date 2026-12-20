@@ -1,4 +1,6 @@
 # LabVIEW 公開機能調査｜2026-12-20
+[フェーズ1.6 詳細照合と仕様差](phase16/README.md)
+
 [全454件の一次照合とサブグラフの比較](comparison.md)
 
 [ONM機能台帳](../../requirements/feature-matrix.md) ・ [出典キー](sources.json)

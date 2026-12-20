@@ -1,0 +1,2726 @@
+[
+  {
+    "id": "IDE-001",
+    "status": "差異",
+    "note": "NIはファイル参照やビルド情報を.lvprojに保存し、ONMは新規.onmに意味グラフと配置を分けて記録する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/working-with-projects-and-targets.html"
+  },
+  {
+    "id": "IDE-002",
+    "status": "共通",
+    "note": "NIの保存版への復帰とONMの再読込は、いずれも未保存変更を破棄する前に確認する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/reverting-to-the-last-saved-version-of-a-vi.html"
+  },
+  {
+    "id": "IDE-003",
+    "status": "部分",
+    "note": "NIは対応ドライバ等のある対象をプロジェクトに追加でき、ONMは切替先に未対応のノードを照合する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/adding-targets-to-a-project-windows.html"
+  },
+  {
+    "id": "IDE-004",
+    "status": "部分",
+    "note": "NIは対象ごとに必要なVIやライブラリを自動列挙し、ONMは起点モジュールから直接依存と推移依存を分ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/managing-dependencies-in-labview-projects.html"
+  },
+  {
+    "id": "IDE-005",
+    "status": "部分",
+    "note": "NIは作業ディレクトリとともに参照先が変わる相対パスを説明し、ONMは基準ディレクトリを明示して解決する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/file-paths.html"
+  },
+  {
+    "id": "IDE-006",
+    "status": "共通",
+    "note": "NIのファイル一覧での移動とONMのフォルダ移動は、どちらも移動先に合わせて参照を更新する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/using-folders-in-labview-projects.html"
+  },
+  {
+    "id": "IDE-007",
+    "status": "部分",
+    "note": "NIは同種のプロジェクト項目への置換に対応し、ONMは欠落した参照の修復時に公開IDと端子仕様を照合する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/replacing-project-items.html"
+  },
+  {
+    "id": "IDE-008",
+    "status": "差異",
+    "note": "NIは複数VIのオブジェクトや文字列を置換でき、ONMの案では表示名と注釈に対象を絞る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/finding-and-replacing-vis-objects-and-text.html"
+  },
+  {
+    "id": "IDE-009",
+    "status": "部分",
+    "note": "NIは複数版のVIの図を比較し、ONMは安定IDで意味と配置の差分を分類する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/comparing-vis.html"
+  },
+  {
+    "id": "IDE-010",
+    "status": "差異",
+    "note": "NIのプロジェクト競合は同じ修飾名による参照の混同を指し、ONMは基準版からの同一項目への変更衝突を扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/resolving-project-conflicts.html"
+  },
+  {
+    "id": "IDE-011",
+    "status": "未確認",
+    "note": "NIの資料は設定ファイルの読み書きを説明するが、ONMのような共有実行設定と個人表示設定の分離は未確認。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/using-configuration-file-vis.html"
+  },
+  {
+    "id": "IDE-012",
+    "status": "部分",
+    "note": "NIはコマンドラインでビルドやVI実行を自動化でき、ONM案は画面なしの文書検証と機器操作権限の確認を定める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/predefined-command-line-operations.html"
+  },
+  {
+    "id": "UI-001",
+    "status": "部分",
+    "note": "NIとONMは数値入力を受け付け、ONMは入力確定時に型の範囲を検査する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/numeric-controls-and-indicators.html"
+  },
+  {
+    "id": "UI-002",
+    "status": "共通",
+    "note": "NIの押下中だけ状態を変える方式は、初期値が偽ならONMの押下中のみ真となるボタンに対応する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/mechanical-action-boolean-controls.html"
+  },
+  {
+    "id": "UI-003",
+    "status": "共通",
+    "note": "NIの押下時切替方式とONMのトグルはいずれも操作で値が反転し、離しても状態を保つ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/mechanical-action-boolean-controls.html"
+  },
+  {
+    "id": "UI-004",
+    "status": "部分",
+    "note": "NIはLEDで真偽値を表示でき、ONMは点灯と消灯に加えて未取得を文字でも示す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/boolean-controls-and-indicators.html"
+  },
+  {
+    "id": "UI-005",
+    "status": "部分",
+    "note": "NIは文字列部品にパスワードや16進表示を設定でき、ONMは文字変換確定時の通知を規定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/string-controls-indicators.html"
+  },
+  {
+    "id": "UI-006",
+    "status": "差異",
+    "note": "NIは列挙項目に0始まりの連番を割り当て、ONMは一覧を並べ替えても変わらないIDを用いる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/enumerated-type-controls.html"
+  },
+  {
+    "id": "UI-007",
+    "status": "部分",
+    "note": "NIは縦横のスライダーで数値を扱い、ONMは相対位置から目盛への丸め規則を定める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/numeric-controls-and-indicators.html"
+  },
+  {
+    "id": "UI-008",
+    "status": "部分",
+    "note": "NIとONMは回転操作で数値を入力でき、ONMは角度境界を越えたときに短い側の変化を使う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/numeric-controls-and-indicators.html"
+  },
+  {
+    "id": "UI-009",
+    "status": "部分",
+    "note": "NIのゲージは回転式の数値表示に対応し、ONMは範囲外でも針と別に実値を表示する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/numeric-controls-and-indicators.html"
+  },
+  {
+    "id": "UI-010",
+    "status": "差異",
+    "note": "NIの表は文字列の二次元配列を表示し、ONMは要素型を指定できる二次元配列を受け取る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/about-listbox-tree-table-controls-indicators.html"
+  },
+  {
+    "id": "UI-011",
+    "status": "部分",
+    "note": "NIはページ参照からタブ内の部品を操作でき、ONMはページIDで切り替えて非表示ページの状態を保持する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/configuring-tab-control-pages-programmatically.html"
+  },
+  {
+    "id": "UI-012",
+    "status": "部分",
+    "note": "NIは階層化した項目を選択でき、ONMは親子関係と展開中のIDから可視行を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-a-tree-control.html"
+  },
+  {
+    "id": "UI-013",
+    "status": "共通",
+    "note": "NIの波形グラフとONMは等間隔の標本を描き、ONMは開始時刻と一定の間隔から横軸を計算する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/waveform-graphs.html"
+  },
+  {
+    "id": "UI-014",
+    "status": "共通",
+    "note": "NIもONMも過去の更新値を保持して履歴長を指定でき、NIの既定値は1024点。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/waveform-charts.html"
+  },
+  {
+    "id": "UI-015",
+    "status": "共通",
+    "note": "NIとONMはいずれも等間隔に限らずXY座標の組を描画できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/xy-graphs.html"
+  },
+  {
+    "id": "UI-016",
+    "status": "差異",
+    "note": "NIの2D画像部品は図形や文字の描画命令を扱い、ONM案は幅と高さを指定したRGBA8画素列を受け取る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/using-the-2d-picture-control.html"
+  },
+  {
+    "id": "UI-017",
+    "status": "部分",
+    "note": "NIは指数表記への切替桁数などを設定でき、ONMは小数点以下の表示桁数を指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/changing-format-and-precision-of-numeric-controls-and-indicators.html"
+  },
+  {
+    "id": "UI-018",
+    "status": "差異",
+    "note": "NIの物理単位は浮動小数点データの換算や演算に関わり、ONMの表示単位は数値を変更しない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/units-in-labview.html"
+  },
+  {
+    "id": "UI-019",
+    "status": "差異",
+    "note": "NIでは範囲や刻みに合わない入力を補正する方式を選べるが、ONMの範囲検査は区間外を失敗として返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/changing-data-ranges-of-numeric-controls-and-indicators.html"
+  },
+  {
+    "id": "UI-020",
+    "status": "共通",
+    "note": "NIの操作可否プロパティとONMの有効フラグは、いずれも部品ごとに利用者の操作を制限できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/vi-server/generic/gobject/control/disabledenum.html"
+  },
+  {
+    "id": "UI-021",
+    "status": "共通",
+    "note": "NIのペインとONMの親領域は、いずれもサイズ変更に合わせて内側の部品を自動で伸縮できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/scaling-front-panel-objects.html"
+  },
+  {
+    "id": "UI-022",
+    "status": "部分",
+    "note": "NIはVIの操作画面と処理図を分け、ONMは端子IDで実行中のセッションに画面を結び付ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/building-the-front-panel.html"
+  },
+  {
+    "id": "ED-001",
+    "status": "部分",
+    "note": "NIは配線上の指定位置に部品を挿入でき、ONMは種別と位置から新規IDを作り配置を別に保存する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/inserting-block-diagram-objects.html"
+  },
+  {
+    "id": "ED-002",
+    "status": "部分",
+    "note": "NIは処理図や操作画面の部品を削除でき、ONMではノードIDを指定して関連する配線と配置も削除する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/deleting-objects.html"
+  },
+  {
+    "id": "ED-003",
+    "status": "共通",
+    "note": "NIはドラッグや矢印キーで部品を移動でき、ONMも対象ノードの座標を移動量に応じて更新する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/moving-objects.html"
+  },
+  {
+    "id": "ED-004",
+    "status": "部分",
+    "note": "NIは部品の近接時に接続候補を示して自動配線でき、ONMは指定した端子間の向きや型を検査する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/automatically-wiring-objects.html"
+  },
+  {
+    "id": "ED-005",
+    "status": "部分",
+    "note": "NIは線分、枝、配線全体を選択して削除でき、ONMは線IDに対応する接続と経路を削除する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/deleting-wires.html"
+  },
+  {
+    "id": "ED-006",
+    "status": "共通",
+    "note": "NIとONMはともに1つの出力から複数の入力に同じ値を渡せる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/using-wires-to-link-block-diagram-objects.html"
+  },
+  {
+    "id": "ED-007",
+    "status": "部分",
+    "note": "NIは異なる型の自動変換を点で示す場合があり、ONMは全値を正確に表せる昇格に限定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/using-wires-to-link-block-diagram-objects.html"
+  },
+  {
+    "id": "ED-008",
+    "status": "共通",
+    "note": "NIの通常配線で初期値を与えるフィードバックを介す方法と同様、ONMでも前回値の読出しを同段階の循環から除く。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-cycles-among-nodes.html"
+  },
+  {
+    "id": "ED-009",
+    "status": "部分",
+    "note": "NIは処理図の拡大縮小と等倍復帰に対応し、ONMは拡縮時に指定した基点を固定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/keyboard-shortcuts.html"
+  },
+  {
+    "id": "ED-010",
+    "status": "部分",
+    "note": "NIでは空白上でスクロールツールに切り替えられ、ONMは画面ピクセル単位で表示原点を移動する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/keyboard-shortcuts.html"
+  },
+  {
+    "id": "ED-011",
+    "status": "部分",
+    "note": "NIは複数のVIから部品や文字列を探せる一方、ONMはグラフ内の表示名とノードIDを検索する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/finding-and-replacing-vis-objects-and-text.html"
+  },
+  {
+    "id": "ED-012",
+    "status": "部分",
+    "note": "NIでは取り消せる操作数を設定でき、ONMでは確定した操作単位で意味と配置を一緒に戻す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/setting-undo.html"
+  },
+  {
+    "id": "ED-013",
+    "status": "共通",
+    "note": "NIの直前操作のやり直しとONMの再適用はいずれも取り消した編集を再現する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/keyboard-shortcuts.html"
+  },
+  {
+    "id": "ED-014",
+    "status": "共通",
+    "note": "NIは現在の倍率と処理図全体の表示を切り替えられ、ONMも図全体を表示領域に収められる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/keyboard-shortcuts.html"
+  },
+  {
+    "id": "ED-015",
+    "status": "部分",
+    "note": "NIでは構造を囲む選択と触れるだけの選択を切り替えられ、ONMではノード全体を囲む必要がある。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/selecting-objects.html"
+  },
+  {
+    "id": "ED-016",
+    "status": "部分",
+    "note": "NIはコピーと貼付けや複製操作に対応し、ONMは選択範囲内の接続も新しいIDで複製する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/copying-and-pasting-objects.html"
+  },
+  {
+    "id": "ED-017",
+    "status": "共通",
+    "note": "NIとONMはいずれも複数部品の端を揃えられ、ONMの左揃えは最も左の座標を基準とする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/aligning-objects.html"
+  },
+  {
+    "id": "ED-018",
+    "status": "部分",
+    "note": "NIの自動経路は障害物や曲がりの数を考慮し、ONMは中継点の手動指定と自動経路への復帰を規定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/routing-wires.html"
+  },
+  {
+    "id": "ED-019",
+    "status": "共通",
+    "note": "NIの自由ラベルとONMの注釈は、どちらも処理図上に説明文を配置できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-free-labels.html"
+  },
+  {
+    "id": "ED-020",
+    "status": "共通",
+    "note": "NIは選択部分を呼出ノードに置換し外部配線を接続する。ONMは内部IDの維持も要求。選択が循環を生む場合の拒否を追加検討。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-subvis-from-sections-of-a-vi.html"
+  },
+  {
+    "id": "TYP-001",
+    "status": "共通",
+    "note": "NIもONMも符号付き整数の幅は8・16・32・64ビットで、8ビットの範囲は−128〜127。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/numeric-data-types-table.html"
+  },
+  {
+    "id": "TYP-002",
+    "status": "共通",
+    "note": "NIとONMはともに8・16・32・64ビットの符号なし整数を持ち、8ビットでは0〜255を表す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/numeric-data-types-table.html"
+  },
+  {
+    "id": "TYP-003",
+    "status": "共通",
+    "note": "NIの単精度とONMのf32はいずれも32ビットの浮動小数点数を扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/numeric-data-types-table.html"
+  },
+  {
+    "id": "TYP-004",
+    "status": "共通",
+    "note": "NIの倍精度とONMのf64はいずれも64ビットの浮動小数点数を扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/numeric-data-types-table.html"
+  },
+  {
+    "id": "TYP-005",
+    "status": "差異",
+    "note": "NIは実部と虚部に拡張精度も選べるが、ONMの複素数は単精度と倍精度に限る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/complex-numbers.html"
+  },
+  {
+    "id": "TYP-006",
+    "status": "差異",
+    "note": "NIの固定小数点は符号の有無を選べるが、ONMの原値は符号付き整数で定義する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/fixed-point-numbers.html"
+  },
+  {
+    "id": "TYP-007",
+    "status": "共通",
+    "note": "NIの真偽値コントロールもONMのboolも真と偽の2値を扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/boolean-controls-and-indicators.html"
+  },
+  {
+    "id": "TYP-008",
+    "status": "部分",
+    "note": "NIの文字列定数はテキストを供給し、ONMは文字列をUTF-8で保持して位置をUnicodeスカラー単位で数える。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/constants/string.html"
+  },
+  {
+    "id": "TYP-009",
+    "status": "部分",
+    "note": "NIのバイト配列変換はASCIIやUTF-8として文字列を作り、ONMのBytesは不正なUTF-8もそのまま保持する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/byte-array-to-string.html"
+  },
+  {
+    "id": "TYP-010",
+    "status": "部分",
+    "note": "NIは定数としてパスを指定でき、ONMでは書式を指定して文字列から絶対・相対を判別する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/constants/path.html"
+  },
+  {
+    "id": "TYP-011",
+    "status": "差異",
+    "note": "NIの時刻の零点は1904年1月1日UTC、ONMのUnix秒の零点は1970年1月1日UTC。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/constants/time-stamp.html"
+  },
+  {
+    "id": "TYP-012",
+    "status": "差異",
+    "note": "NIの列挙値は0から連番で割り当てられるが、ONMは0と2のような飛び番の項目IDも許す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/enumerated-type-controls.html"
+  },
+  {
+    "id": "TYP-013",
+    "status": "部分",
+    "note": "NIは真偽値配列の先頭を最下位ビットとして数値化し、ONMは立てる位置の一覧から0を最下位とする集合を作る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/boolean-array-to-number.html"
+  },
+  {
+    "id": "TYP-014",
+    "status": "部分",
+    "note": "NIのクラスタとONMのレコードは異種の値をまとめられ、ONMではスキーマと項目IDで照合する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/constants/cluster.html"
+  },
+  {
+    "id": "TYP-015",
+    "status": "部分",
+    "note": "NIは1軸あたり最大2³¹−1要素と明記し、ONMは各軸の長さをu64で受けて形状積と要素数を検査する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/grouping-data-with-arrays.html"
+  },
+  {
+    "id": "TYP-016",
+    "status": "部分",
+    "note": "NIの集合は同型の一意な要素を整列して保持し、ONMは重複の除去を規定して順序は指定しない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/grouping-data-with-collection-sets.html"
+  },
+  {
+    "id": "TYP-017",
+    "status": "部分",
+    "note": "NIのマップは一意のキーを整列して保持し、ONMは構築時に重複キーを拒否して検索結果をOptionで返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/grouping-data-with-collection-maps.html"
+  },
+  {
+    "id": "TYP-018",
+    "status": "共通",
+    "note": "NIの波形型とONMのWaveformは標本列、開始時刻、標本間隔を組にして保持する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/waveform-data-type.html"
+  },
+  {
+    "id": "TYP-019",
+    "status": "部分",
+    "note": "NIの参照番号は開いている資源を識別し、ONMはさらにID・世代・型を照合して旧参照を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/refnum-controls-and-indicators.html"
+  },
+  {
+    "id": "TYP-020",
+    "status": "共通",
+    "note": "NIのVariantもONMのDynamicも実際の値と元の型を識別する情報を保持する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/variant-data.html"
+  },
+  {
+    "id": "TYP-021",
+    "status": "部分",
+    "note": "NIの型定義は制御器や表示器のインスタンスを定義に結び付け、ONMは型IDと版で定義を一意に参照する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-type-definitions-and-strict-type-definitions.html"
+  },
+  {
+    "id": "TYP-022",
+    "status": "差異",
+    "note": "NIでは整数から浮動小数点への変換で最も近い表現値を使うが、ONMの既定の明示変換は精度損失を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/numeric-conversion.html"
+  },
+  {
+    "id": "TYP-023",
+    "status": "差異",
+    "note": "NIの整数間の強制変換は最大値の大きい型を優先し、ONMは両型の全値が入る型を選ぶためi8とu8はi16になる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/coercion-dots.html"
+  },
+  {
+    "id": "CTL-001",
+    "status": "差異",
+    "note": "NIは負の回数でも本体を実行せず終了するが、ONMは負数を拒否し0回のみ初期値を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/for-loop.html"
+  },
+  {
+    "id": "CTL-002",
+    "status": "共通",
+    "note": "NIもONMも本体を最低1回実行してから終了条件を適用する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/while-loop.html"
+  },
+  {
+    "id": "CTL-003",
+    "status": "共通",
+    "note": "NIの真偽値によるケース選択もONMの二分岐も選択側だけを実行する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/case-structure.html"
+  },
+  {
+    "id": "CTL-004",
+    "status": "部分",
+    "note": "NIは列挙値でケースを選択でき、ONMは既定分岐がない場合に未網羅の列挙値を診断する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/case-structure.html"
+  },
+  {
+    "id": "CTL-005",
+    "status": "共通",
+    "note": "NIはフレームを順次実行し、ONMも先行領域の全処理完了後に次を開始する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/flat-sequence.html"
+  },
+  {
+    "id": "CTL-006",
+    "status": "共通",
+    "note": "NIのイベント待機もONMもイベント到着と待機期限切れを区別して処理する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/event-structure.html"
+  },
+  {
+    "id": "CTL-007",
+    "status": "共通",
+    "note": "NIは条件端子で指定回数より早く終了でき、ONMも反復内の要求で以後の反復を止める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/for-loop.html"
+  },
+  {
+    "id": "CTL-008",
+    "status": "部分",
+    "note": "NIは反復ごとに配列から1要素を取り出し、ONMは複数配列の長さが異なる場合の打切りに明示指定を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/for-loop.html"
+  },
+  {
+    "id": "CTL-009",
+    "status": "共通",
+    "note": "NIの条件付き出力もONMの採用フラグも条件を満たす反復値だけを収集できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/conditionally-writing-values-to-loop-output-tunnels.html"
+  },
+  {
+    "id": "CTL-010",
+    "status": "部分",
+    "note": "NIはトンネルでループ内外の値を渡し、ONMは境界IDで内部配置変更後も外部接続を保つ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/for-loop.html"
+  },
+  {
+    "id": "CTL-011",
+    "status": "共通",
+    "note": "NIのフィードバックノードもONMも直前の反復で保存した値を次の反復へ渡す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/feedback-nodes-storing-data-between-loop-iterations.html"
+  },
+  {
+    "id": "CTL-012",
+    "status": "差異",
+    "note": "複数条件が成立した場合、NIは先頭の該当領域を有効にし、ONMは複数有効として拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/conditional-disable-structure.html"
+  },
+  {
+    "id": "CTL-013",
+    "status": "部分",
+    "note": "NIは周期と遅延時の処理方式を設定でき、ONMは遅れを記録して次の未来の周期境界へ進む。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/timed-loop.html"
+  },
+  {
+    "id": "NUM-001",
+    "status": "部分",
+    "note": "NIのDBL定数は倍精度値を渡し、ONMは十進文字列から整数型や浮動小数点型を指定して定数化する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/dlg-ctls-llb/dbl-numeric-constant.html"
+  },
+  {
+    "id": "NUM-002",
+    "status": "部分",
+    "note": "NIは配列やクラスタも加算でき、ONMは整数・実数の共通型を決めてスカラーの和を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/add.html"
+  },
+  {
+    "id": "NUM-003",
+    "status": "部分",
+    "note": "NIの減算は波形同士にも対応し、ONMは整数・実数のスカラー差を扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/subtract.html"
+  },
+  {
+    "id": "NUM-004",
+    "status": "部分",
+    "note": "NIは波形同士の乗算にも対応し、ONMは数値スカラーを共通型に昇格して積を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/multiply.html"
+  },
+  {
+    "id": "NUM-005",
+    "status": "差異",
+    "note": "NIは整数同士の商を倍精度で返し、ONMはi64に明示変換を要求してから倍精度で除算する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/divide.html"
+  },
+  {
+    "id": "NUM-006",
+    "status": "差異",
+    "note": "NIは商を負の無限大方向に丸めるため−7÷3は商−3・余り2となり、ONMはゼロ方向で商−2・余り−1となる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/quotient-remainder.html"
+  },
+  {
+    "id": "NUM-007",
+    "status": "共通",
+    "note": "NIもONMも符号付き数の正負を反転し、符号なし整数を受け付けない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/negate.html"
+  },
+  {
+    "id": "NUM-008",
+    "status": "差異",
+    "note": "NIは符号なし整数を入力できず、ONMは符号なし整数にも同じ型の絶対値を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/absolute-value.html"
+  },
+  {
+    "id": "NUM-009",
+    "status": "差異",
+    "note": "NIは入力0の逆数に無限大を返し、ONMはゼロ除算エラーを返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/reciprocal.html"
+  },
+  {
+    "id": "NUM-010",
+    "status": "差異",
+    "note": "NIは0の0乗を1とし、ONMは定義域エラーとする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/power-of-x.html"
+  },
+  {
+    "id": "NUM-011",
+    "status": "差異",
+    "note": "NIは負の実数の平方根にNaNを返し、ONMは定義域エラーとする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/square-root.html"
+  },
+  {
+    "id": "NUM-012",
+    "status": "差異",
+    "note": "NIの自然対数は0に負の無限大を返し、ONMは底を省略した自然対数でも0を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/natural-logarithm.html"
+  },
+  {
+    "id": "NUM-013",
+    "status": "共通",
+    "note": "NIもONMも実数 x に対する自然指数関数 e^x を計算する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/exponential.html"
+  },
+  {
+    "id": "NUM-014",
+    "status": "共通",
+    "note": "NIもONMも角度をラジアンで受け取り正弦を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/sine.html"
+  },
+  {
+    "id": "NUM-015",
+    "status": "共通",
+    "note": "NIもONMも角度をラジアンで受け取り余弦を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/cosine.html"
+  },
+  {
+    "id": "NUM-016",
+    "status": "共通",
+    "note": "NIもONMも角度をラジアンで受け取り正接を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/tangent.html"
+  },
+  {
+    "id": "NUM-017",
+    "status": "差異",
+    "note": "NIの逆正弦は絶対値が1を超える実数にNaNを返し、ONMのasinは入力を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/inverse-sine.html"
+  },
+  {
+    "id": "NUM-018",
+    "status": "共通",
+    "note": "NIもONMも最も近い整数に丸め、中間値の2.5は偶数の2にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/round-to-nearest.html"
+  },
+  {
+    "id": "NUM-019",
+    "status": "共通",
+    "note": "NIもONMも正の無限大方向へ丸め、3.1を4にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/round-toward-infinity-2.html"
+  },
+  {
+    "id": "NUM-020",
+    "status": "共通",
+    "note": "NIもONMも負の無限大方向へ丸め、3.8を3にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/round-toward-infinity.html"
+  },
+  {
+    "id": "NUM-021",
+    "status": "共通",
+    "note": "NIもONMも倍精度の一様乱数を0以上1未満の範囲で生成する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/random-number-0-1.html"
+  },
+  {
+    "id": "NUM-022",
+    "status": "部分",
+    "note": "NIの実虚合成は行列にも対応し、ONMは浮動小数点の実部と虚部から複素スカラーを作る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/re-im-to-complex.html"
+  },
+  {
+    "id": "NUM-023",
+    "status": "共通",
+    "note": "NIもONMも複素数を直交形式の実部と虚部に分ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/complex-to-re-im.html"
+  },
+  {
+    "id": "ARR-001",
+    "status": "共通",
+    "note": "NIとONMは指定した値で全要素を埋め、長さ0の軸があれば空配列にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/initialize-array.html"
+  },
+  {
+    "id": "ARR-002",
+    "status": "部分",
+    "note": "NIもONMも軸ごとの長さを返し、ONMは同時に総要素数も返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/array-size.html"
+  },
+  {
+    "id": "ARR-003",
+    "status": "差異",
+    "note": "NIは空配列の参照で型の既定値を返すが、ONMは該当軸の範囲外として報告する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/index-array.html"
+  },
+  {
+    "id": "ARR-004",
+    "status": "差異",
+    "note": "NIの配列構築は短い入力を最長の入力に合わせて補えるが、ONMは積む配列の形状不一致を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/build-array.html"
+  },
+  {
+    "id": "ARR-005",
+    "status": "差異",
+    "note": "NIは指定長が末尾を超えると残りだけを返すが、ONMは該当軸を示して拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/array-subset.html"
+  },
+  {
+    "id": "ARR-006",
+    "status": "部分",
+    "note": "NIは要素と部分配列を置換でき、ONMは全軸の添字で指定した1要素だけを置き換える。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/replace-array-subset.html"
+  },
+  {
+    "id": "ARR-007",
+    "status": "差異",
+    "note": "NIは配列長を超える位置なら挿入せず、ONMは軸0の範囲外エラーを返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/insert-into-array.html"
+  },
+  {
+    "id": "ARR-008",
+    "status": "部分",
+    "note": "NIは多次元配列からも削除部分と残りを返せるが、ONMの削除操作は1次元に限定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/delete-from-array.html"
+  },
+  {
+    "id": "ARR-009",
+    "status": "共通",
+    "note": "NIとONMは2次元配列の行と列を交換し、位置[i,j]の値を[j,i]へ移す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/transpose-2d-array.html"
+  },
+  {
+    "id": "ARR-010",
+    "status": "差異",
+    "note": "NIは変更後の要素数が多い場合に型の既定値で補い、ONMは要素数の変更を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/reshape-array.html"
+  },
+  {
+    "id": "ARR-011",
+    "status": "部分",
+    "note": "NIの1次元ソートは昇順で、ONMは昇順と降順の安定ソートを選べる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/sort-1d-array.html"
+  },
+  {
+    "id": "ARR-012",
+    "status": "差異",
+    "note": "NIは未検出時に−1を返し、ONMは添字と区別できるNoneを返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/search-1d-array.html"
+  },
+  {
+    "id": "ARR-013",
+    "status": "部分",
+    "note": "NIは連結モードで入力順に次元数を保って結合し、ONMは指定した軸以外の長さの一致を要求する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/build-array.html"
+  },
+  {
+    "id": "ARR-014",
+    "status": "部分",
+    "note": "NIの反転関数は1次元列の順序を逆にし、ONMは多次元配列でも指定軸だけ反転できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/reverse-1d-array.html"
+  },
+  {
+    "id": "ARR-015",
+    "status": "共通",
+    "note": "NIとONMは1次元配列で移動量が正なら右、負なら左へ循環移動する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/rotate-1d-array.html"
+  },
+  {
+    "id": "ARR-016",
+    "status": "共通",
+    "note": "NIとONMは1次元列の重複を除き、残る要素の元の順序を維持する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/array/remove-duplicates-from-1d-array-vim.html"
+  },
+  {
+    "id": "ARR-017",
+    "status": "部分",
+    "note": "NIの配列削除は行や列を分離して残りも返せるが、ONMは2次元配列から行か列を1本ずつ分ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/delete-from-array.html"
+  },
+  {
+    "id": "ARR-018",
+    "status": "差異",
+    "note": "NIは複数出力へ順に振り分けて長さの揃わない端数を落とし、ONMは開始位置と間隔で選んだ1列を末尾まで返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/decimate-1d-array.html"
+  },
+  {
+    "id": "ARR-019",
+    "status": "共通",
+    "note": "NIとONMは1次元列の最大値と最小値に加えて、それぞれが最初に現れる位置を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/array-max-min.html"
+  },
+  {
+    "id": "ARR-020",
+    "status": "部分",
+    "note": "NIはループ出力を条件で絞り込み、ONMは真偽マスクに従って値と元の添字を同時に返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/conditionally-writing-values-to-loop-output-tunnels.html"
+  },
+  {
+    "id": "STR-001",
+    "status": "共通",
+    "note": "NIもONMも1次元の文字列列を順に連結できる。ONMは暗黙の正規化を行わない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/concatenate-strings.html"
+  },
+  {
+    "id": "STR-002",
+    "status": "差異",
+    "note": "NIはバイト数、ONMはUnicodeスカラー数。UTF-8の「あ」なら3と1。通信長には符号化後のバイト数を使う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/string-length.html"
+  },
+  {
+    "id": "STR-003",
+    "status": "差異",
+    "note": "NIの位置と長さはバイト単位、ONMはスカラー単位。UTF-8の「あB」のBは位置3と1。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/string-subset.html"
+  },
+  {
+    "id": "STR-004",
+    "status": "差異",
+    "note": "NIのSearch/Splitは二つに分割する。ONMは区切りの全出現を処理して配列を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/search-split-string.html"
+  },
+  {
+    "id": "STR-005",
+    "status": "差異",
+    "note": "NIのMatch Patternは正規表現で文字列を分解する。ONMはリテラル検索で位置を返す。「.」の意味が異なる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/match-pattern.html"
+  },
+  {
+    "id": "STR-006",
+    "status": "部分",
+    "note": "NIは単一置換または全置換を選べる。ONMの当該操作は重ならない全置換に限定。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/search-and-replace-string.html"
+  },
+  {
+    "id": "STR-007",
+    "status": "部分",
+    "note": "両者とも正規表現を使う。ONMの未対応構文とスカラー半開区間への変換は別に試験する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/special-characters-for-match-regular-expression-and-search-and-replace-string.html"
+  },
+  {
+    "id": "STR-008",
+    "status": "部分",
+    "note": "NIの大文字化は配列・クラスタにも対応。ONMは単一文字列に対しUnicodeの大文字・小文字を選択する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/to-upper-case.html"
+  },
+  {
+    "id": "STR-009",
+    "status": "部分",
+    "note": "両者とも先頭・末尾・両端を選べる。NIのシステム文字列用はASCII空白、ONMはUnicode空白を対象とする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/utility/error-llb/trim-whitespace-vi.html"
+  },
+  {
+    "id": "STR-010",
+    "status": "部分",
+    "note": "NIの十進整数変換は開始位置と既定値を指定可能。ONMは実数も受け、末尾の余分な文字を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/decimal-string-to-number.html"
+  },
+  {
+    "id": "STR-011",
+    "status": "部分",
+    "note": "NIはパスや時刻など複数型を整形できる。ONMのこの操作はf64を指定桁数の固定小数点にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/format-into-string.html"
+  },
+  {
+    "id": "STR-012",
+    "status": "共通",
+    "note": "NIのUTF-8入力からのバイト列化とONMのUTF-8符号化は同じバイトを期待する。逆方向の不正列処理は別途検証。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/string-to-byte-array.html"
+  },
+  {
+    "id": "STR-013",
+    "status": "部分",
+    "note": "NIのシステム符号化からUTF-8への変換は2026 Q3導入。ONMはUTF-8とUTF-16LE・BEを明示指定し、OS既定値に依存しない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/system-string-to-utf-8-string.html"
+  },
+  {
+    "id": "STR-014",
+    "status": "部分",
+    "note": "NIは指定した配列型へ数値も直接取り込む。ONMは2次元文字列表を作り数値化は別工程。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/spreadsheet-string-to-array.html"
+  },
+  {
+    "id": "STR-015",
+    "status": "差異",
+    "note": "NIは環境依存の行末で多次元配列も書き出す。ONMは2次元文字列表をLFで出力する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/array-to-spreadsheet-string.html"
+  },
+  {
+    "id": "LOG-001",
+    "status": "共通",
+    "note": "NIとONMは少なくとも一方がNaNなら、NaN同士でも一致判定を偽にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/equal.html"
+  },
+  {
+    "id": "LOG-002",
+    "status": "共通",
+    "note": "NIとONMは一方でもNaNなら不一致判定を真にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/not-equal.html"
+  },
+  {
+    "id": "LOG-003",
+    "status": "部分",
+    "note": "NIの大なり比較は配列を要素ごとにも比較でき、ONMは整数または実数の組から真偽値1個を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/greater.html"
+  },
+  {
+    "id": "LOG-004",
+    "status": "部分",
+    "note": "NIの小なり比較は配列とスカラーの比較にも対応し、ONMは整数または実数のスカラー同士を比較する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/less.html"
+  },
+  {
+    "id": "LOG-005",
+    "status": "部分",
+    "note": "NIの以上判定には配列全体の比較と要素別の比較があり、ONMは数値のスカラー比較に限る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/greater-or-equal.html"
+  },
+  {
+    "id": "LOG-006",
+    "status": "部分",
+    "note": "NIの以下判定はクラスタとスカラーから真偽値のクラスタも作れるが、ONMは数値同士からboolを返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/less-or-equal.html"
+  },
+  {
+    "id": "LOG-007",
+    "status": "差異",
+    "note": "NIは上限か下限がNaNでも範囲判定を偽にするが、ONMは端点のNaNをエラーとする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/in-range-and-coerce.html"
+  },
+  {
+    "id": "LOG-008",
+    "status": "差異",
+    "note": "NIは値か端点にNaNがあると制限後の値もNaNになり、ONMはエラーを返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/in-range-and-coerce.html"
+  },
+  {
+    "id": "LOG-009",
+    "status": "部分",
+    "note": "NIは選択条件にエラークラスタを使えるが、ONMはboolの真偽で出力する側を選ぶ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/select.html"
+  },
+  {
+    "id": "LOG-010",
+    "status": "差異",
+    "note": "NIの論理積は数値の入力も受け付けるが、ONMは両方の入力をboolに限定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/and.html"
+  },
+  {
+    "id": "LOG-011",
+    "status": "差異",
+    "note": "NIの論理和はエラークラスタの状態も扱えるが、ONMはbool同士だけを受け付ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/or.html"
+  },
+  {
+    "id": "LOG-012",
+    "status": "差異",
+    "note": "NIの排他的論理和は数値も受け付けるが、ONMでは整数を渡すと型エラーになる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/exclusive-or.html"
+  },
+  {
+    "id": "LOG-013",
+    "status": "差異",
+    "note": "NIは数値を入力するとビットごとに反転し、ONMの否定はboolだけを反転する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/not.html"
+  },
+  {
+    "id": "LOG-014",
+    "status": "差異",
+    "note": "NIの論理シフトは正の量で左、負で右に移動し、ONMは方向と符号なし移動量を別々に指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/logical-shift.html"
+  },
+  {
+    "id": "LOG-015",
+    "status": "差異",
+    "note": "NIは回転量の符号でビットの回転方向を決め、ONMは方向と符号なし回転量を個別に指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/rotate.html"
+  },
+  {
+    "id": "LOG-016",
+    "status": "部分",
+    "note": "NIの数値変換は全ビットを真偽値配列に展開し、ONMは指定範囲のビットを右詰めした整数で返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/number-to-boolean-array.html"
+  },
+  {
+    "id": "LOG-017",
+    "status": "共通",
+    "note": "NIとONMはいずれも全要素が真の配列と空の真偽値配列に対して真を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/and-array-elements.html"
+  },
+  {
+    "id": "VAR-001",
+    "status": "部分",
+    "note": "NIのローカル変数は単一VI内のパネル部品に対応し、ONMはスコープIDと型付きキーで状態を識別する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/local-variables.html"
+  },
+  {
+    "id": "VAR-002",
+    "status": "部分",
+    "note": "NIは複数VI間でグローバル変数を共有し、ONMは共有キー更新時に期待版を照合して競合を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/global-variables.html"
+  },
+  {
+    "id": "VAR-003",
+    "status": "共通",
+    "note": "NIの初期化済みシフトレジスタもONMの実行別状態も新たな実行で初期値から始める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/resetting-the-initial-value-of-shift-registers.html"
+  },
+  {
+    "id": "VAR-004",
+    "status": "部分",
+    "note": "NIはシフトレジスタで前回値を渡し、ONMは反復失敗時に更新を取り消して直近の正常値を保つ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/shift-registers-passing-values-between-loop-iterations.html"
+  },
+  {
+    "id": "VAR-005",
+    "status": "共通",
+    "note": "NIは積み重ねたシフトレジスタで複数回前の値を保持し、ONMも履歴長と遅延を指定して過去の値を参照する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/passing-multiple-values-to-the-next-loop-iteration.html"
+  },
+  {
+    "id": "VAR-006",
+    "status": "部分",
+    "note": "NIは実行開始時にシフトレジスタを再初期化でき、ONMは指定状態を更新確定境界でリセットする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/resetting-the-initial-value-of-shift-registers.html"
+  },
+  {
+    "id": "VAR-007",
+    "status": "部分",
+    "note": "NIの非再入VIは呼出箇所間で単一の状態を共有し、ONMはインスタンスIDで操作対象の状態を選ぶ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/reentrancy-allowing-simultaneous-calls-to-the-same-subvi.html"
+  },
+  {
+    "id": "VAR-008",
+    "status": "部分",
+    "note": "NIはデータ値参照の更新中に他の同時アクセスを遮断し、ONMはキー別に排他更新して失敗時は元に戻す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/data-value-reference-read-write-element.html"
+  },
+  {
+    "id": "VAR-009",
+    "status": "共通",
+    "note": "NIの事前割当クローンは使用箇所ごとに状態を分離し、ONMもインスタンスIDごとに独立した履歴を持つ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/reentrancy-allowing-simultaneous-calls-to-the-same-subvi.html"
+  },
+  {
+    "id": "TIM-001",
+    "status": "差異",
+    "note": "NIのミリ秒待機はタイマ値を返しWindowsでは最大1 ms早く戻り得るが、ONMは実経過時間を返し模擬時計では早期完了を認めない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/wait-ms.html"
+  },
+  {
+    "id": "TIM-002",
+    "status": "部分",
+    "note": "NIはミリ秒タイマが指定値の倍数になるまで待ち、ONMは指定基準時刻からの周期境界に合わせる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/wait-until-next-ms-multiple.html"
+  },
+  {
+    "id": "TIM-003",
+    "status": "部分",
+    "note": "NIは暦時刻に換算できないタイマ値を返し、ONMは同一時計の開始・終了値から経過時間を算出する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/tick-count-ms.html"
+  },
+  {
+    "id": "TIM-004",
+    "status": "差異",
+    "note": "NIのミリ秒タイマ値は32ビット上限で折り返すが、ONMは同じ時計の連続取得値が逆行しないことを求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/tick-count-ms.html"
+  },
+  {
+    "id": "TIM-005",
+    "status": "共通",
+    "note": "NIは1904年初頭の世界時を基準に現在時刻を返し、ONMも地域表示から独立したUTC時刻を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/get-date-time-in-seconds.html"
+  },
+  {
+    "id": "TIM-006",
+    "status": "差異",
+    "note": "NIは未知の書式コードの文字をそのまま返すが、ONMは不正な書式を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/format-date-time-string.html"
+  },
+  {
+    "id": "TIM-007",
+    "status": "差異",
+    "note": "NIのキュー受信は呼出ごとに待ち時間をミリ秒で指定するが、ONMは再待機しても絶対期限を維持する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/dequeue-element.html"
+  },
+  {
+    "id": "TIM-008",
+    "status": "部分",
+    "note": "NIは直前の反復が期限に遅れたかを真偽値で示し、ONMは期限と完了時刻から超過時間を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/timed-loop.html"
+  },
+  {
+    "id": "TIM-009",
+    "status": "未確認",
+    "note": "NI資料はループの実行速度の制御を扱い、ONMのように隣接する開始時刻の差を記録する仕様は確認できない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/controlling-the-timing-on-loops.html"
+  },
+  {
+    "id": "TIM-010",
+    "status": "部分",
+    "note": "NIは実行時刻の期待からのずれとその低減策を示し、ONMは予定周期との差と最大絶対偏差を集計する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-real-time-module/page/avoid-jitter-real-time-module.html"
+  },
+  {
+    "id": "SYN-001",
+    "status": "共通",
+    "note": "NIは必須入力がそろうとノードを実行し、ONMも入力依存関係に基づき実行順を決める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/block-diagram-data-flow.html"
+  },
+  {
+    "id": "SYN-002",
+    "status": "部分",
+    "note": "NIはデータ依存のない処理を並行実行でき、ONMはさらに排他資源の競合を調べて候補を絞る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/block-diagram-data-flow.html"
+  },
+  {
+    "id": "SYN-003",
+    "status": "部分",
+    "note": "NIは順次フレームで処理順を固定し、ONMは先行完了と後続開始を制御辺で結ぶ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/flat-sequence.html"
+  },
+  {
+    "id": "SYN-004",
+    "status": "共通",
+    "note": "NIもONMも要素型と最大容量を指定してキューを作成できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/obtain-queue.html"
+  },
+  {
+    "id": "SYN-005",
+    "status": "共通",
+    "note": "NIもONMもキュー末尾へ追加し、満杯なら指定時間内に空きが生じるのを待てる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/enqueue-element.html"
+  },
+  {
+    "id": "SYN-006",
+    "status": "共通",
+    "note": "NIは先頭要素の取得とタイムアウトを区別し、ONMも値の受信と期限切れを区別する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/dequeue-element.html"
+  },
+  {
+    "id": "SYN-007",
+    "status": "差異",
+    "note": "NIの既定の解放は他の参照が残ればキューを維持するが、ONMの所有ハンドル破棄は待機者に閉鎖を通知する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/release-queue.html"
+  },
+  {
+    "id": "SYN-008",
+    "status": "共通",
+    "note": "NIもONMも要素を取り出さずにキューの残数と容量を照会できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/get-queue-status.html"
+  },
+  {
+    "id": "SYN-009",
+    "status": "部分",
+    "note": "NIは通知時に待機中の全受信者を起こし、ONMは遅い購読者に版付きの最新値を渡す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/send-notification.html"
+  },
+  {
+    "id": "SYN-010",
+    "status": "共通",
+    "note": "NIもONMもセマフォの利用権を期限付きで待機し、取得と期限切れを区別する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/utility/semaphor-llb/acquire-semaphore-vi.html"
+  },
+  {
+    "id": "SYN-011",
+    "status": "共通",
+    "note": "NIのランデブーもONMのバリアも必要数の参加者が到着するまで先着者を待たせる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/utility/rendezvs-llb/wait-at-rendezvous-vi.html"
+  },
+  {
+    "id": "SYN-012",
+    "status": "部分",
+    "note": "NIはセマフォの同時取得数を1に設定でき、ONMは資源ID単位で排他化し異常終了時も占有を解く。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/utility/semaphor-llb/obtain-semaphore-reference-vi.html"
+  },
+  {
+    "id": "SYN-013",
+    "status": "部分",
+    "note": "NIはキューの最大要素数を設定でき、ONMは容量に加え満杯時の待機または拒否を指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/obtain-queue.html"
+  },
+  {
+    "id": "SYN-014",
+    "status": "共通",
+    "note": "NIの損失許容キュー送信もONMの破棄許可時の送信も、満杯なら先頭要素を除いて新値を入れる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/lossy-enqueue-element.html"
+  },
+  {
+    "id": "SYN-015",
+    "status": "部分",
+    "note": "NIは非同期呼出の完了を待ち出力を回収し、ONMは取消対象の子タスク群を期限まで待ち未終了IDも報告する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/dlg-ctls-llb/wait-on-asynchronous-call.html"
+  },
+  {
+    "id": "EVT-001",
+    "status": "共通",
+    "note": "NIは配線したデータ型からイベント参照を作成し、ONMもデータ型を指定してイベントを生成する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/create-user-event.html"
+  },
+  {
+    "id": "EVT-002",
+    "status": "共通",
+    "note": "NIはイベントを動的登録して登録参照を返し、ONMも受信先を登録して購読IDを返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/register-for-events.html"
+  },
+  {
+    "id": "EVT-003",
+    "status": "共通",
+    "note": "NIもONMも登録の解除後は対象の購読に新たなイベントを配送しない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/unregister-for-events.html"
+  },
+  {
+    "id": "EVT-004",
+    "status": "共通",
+    "note": "NIは登録済みの各処理先へイベントと値を配信し、ONMも複数購読先へ同じイベントを届ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/generate-user-event.html"
+  },
+  {
+    "id": "EVT-005",
+    "status": "部分",
+    "note": "NIは値変更をイベントとして選択でき、ONMは旧値と新値を扱い同値の再設定を通知しない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/configuring-events-handled-by-the-event-structure.html"
+  },
+  {
+    "id": "EVT-006",
+    "status": "部分",
+    "note": "NIはフォーカス中の部品でメニューショートカットに一致するキー入力を通知せず、ONMはIME変換中のショートカットを抑止する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/vi-server/generic/gobject/control/notify/keydown.html"
+  },
+  {
+    "id": "EVT-007",
+    "status": "部分",
+    "note": "NIのマウス押下イベントは座標とボタンを含み、ONMは拡大率を反映してキャンバス座標に変換する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/vi-server/generic/gobject/control/notify/mousedown.html"
+  },
+  {
+    "id": "EVT-008",
+    "status": "部分",
+    "note": "NIは利用者がパネルを閉じようとしたときにイベントを生成し、ONMは終了要求の承認・保留と後始末の重複防止を扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/vi-server/vi/filter/panelclose.html"
+  },
+  {
+    "id": "EVT-009",
+    "status": "部分",
+    "note": "NIはフィルタイベントで部品処理前にデータを検査・変更でき、ONMは指定範囲の通知を抑止して例外時も復元する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/one-case-handling-multiple-filter-events.html"
+  },
+  {
+    "id": "EVT-010",
+    "status": "未確認",
+    "note": "NI資料はイベントとタイムアウトによる待機終了を説明するが、ONMの待機IDによる無期限待機の取消は確認できない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/event-structure.html"
+  },
+  {
+    "id": "SUB-001",
+    "status": "共通",
+    "note": "NIは頻用処理をVIとして再利用可能。ONMでは定義IDと版を固定し、再帰群は一括登録。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-vis-and-subvis.html"
+  },
+  {
+    "id": "SUB-002",
+    "status": "共通",
+    "note": "NIはコネクタペーンで接続を定義。ONMは表示名から独立した端子IDを使う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/building-the-connector-pane.html"
+  },
+  {
+    "id": "SUB-003",
+    "status": "共通",
+    "note": "NIも必須入力の未配線で実行不可。ONMでは拒否した端子IDを列挙する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/setting-required-recommended-and-optional-inputs-and-outputs.html"
+  },
+  {
+    "id": "SUB-004",
+    "status": "部分",
+    "note": "NIは推奨・任意端子の未配線を許す。既定値の選び方はこの資料だけでは未確認。ONMは未配線時だけ既定値を使う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/setting-required-recommended-and-optional-inputs-and-outputs.html"
+  },
+  {
+    "id": "SUB-005",
+    "status": "部分",
+    "note": "NIは同じ端子パターンの複数実装を型に応じて使う。ONMは完全一致を優先し、無損失昇格を次候補にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/polymorphic-vis.html"
+  },
+  {
+    "id": "SUB-006",
+    "status": "部分",
+    "note": "NIは複数のデータ領域を使い並行呼出可能。ONMは呼出ごとにローカル状態を独立させる。複製方式の同等性は未確認。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/reentrancy-allowing-simultaneous-calls-to-the-same-subvi.html"
+  },
+  {
+    "id": "SUB-007",
+    "status": "部分",
+    "note": "NIの非再入実行は同時に1件。ONMの受付順保証は別途検証が必要。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/reentrancy-allowing-simultaneous-calls-to-the-same-subvi.html"
+  },
+  {
+    "id": "SUB-008",
+    "status": "部分",
+    "note": "NIは実行時ロード・呼出をサポート。ONMは登録済み固定版の署名と実行権限を照合する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/dynamically-loading-and-calling-vis.html"
+  },
+  {
+    "id": "SUB-009",
+    "status": "共通",
+    "note": "NIは自分自身を直接または他のVI経由で呼べる。ONMは深さ上限を指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-a-recursive-vi.html"
+  },
+  {
+    "id": "SUB-010",
+    "status": "差異",
+    "note": "NIのAbort VIは最上位向けで、サブVIに対してはエラー1000。ONMの取消と後始末に直接置換できない。協調停止の別方式は未照合。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/vi-server/vi/abort.html"
+  },
+  {
+    "id": "SUB-011",
+    "status": "部分",
+    "note": "NIはVIやオブジェクトの文書化・表示・出力に対応。ONMの署名からの自動生成と同一とは確認できない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/documenting-vis.html"
+  },
+  {
+    "id": "IO-001",
+    "status": "部分",
+    "note": "NIは既存ファイルのオープン・作成・置換を選べるが、ONMの作成は許可領域で新規ファイルだけを扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/open-create-replace-file.html"
+  },
+  {
+    "id": "IO-002",
+    "status": "部分",
+    "note": "NIのバイナリ読込は指定型に従って現在位置から解釈し、ONMは要求バイト数に応じてBytesと終端検知を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/read-from-binary-file.html"
+  },
+  {
+    "id": "IO-003",
+    "status": "部分",
+    "note": "NIのバイナリ書込は配列や文字列のサイズを前置でき、ONMは与えたバイト列を現在位置から直接書き込む。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/write-to-binary-file.html"
+  },
+  {
+    "id": "IO-004",
+    "status": "部分",
+    "note": "NIのバイナリ書込は既存ファイルへの追記にも対応し、ONMは追記開始位置と実書込長を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/write-to-binary-file.html"
+  },
+  {
+    "id": "IO-005",
+    "status": "共通",
+    "note": "NIとONMは先頭・末尾・現在位置のいずれかを基準にバイト単位でファイル位置を移動する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/set-file-position.html"
+  },
+  {
+    "id": "IO-006",
+    "status": "差異",
+    "note": "NIはファイルを閉じると対応するパスを返し、ONMは書き出しと解放の結果をCloseStatusとして返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/close-file.html"
+  },
+  {
+    "id": "IO-007",
+    "status": "差異",
+    "note": "NIはファイル名とフォルダ名を別の配列で返し、ONMは名前と種別をまとめた単一の一覧を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/list-folder.html"
+  },
+  {
+    "id": "IO-008",
+    "status": "差異",
+    "note": "NIは選択取消時に無効パスと取消フラグを返し、ONMはNoneを返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/express/express-input/filedialogblock-llb/file-dialog-source-vi.html"
+  },
+  {
+    "id": "IO-009",
+    "status": "部分",
+    "note": "NIのテキスト読込は文字数や行数で範囲を指定でき、ONMは現在位置から末尾までUTF-8で読む。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/read-from-text-file.html"
+  },
+  {
+    "id": "IO-010",
+    "status": "部分",
+    "note": "NIの区切り表読込は数値テキストの行数を指定して2次元化でき、ONMは引用符を処理しながら文字列の表にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/utility/file-llb/read-delimited-spreadsheet-vi.html"
+  },
+  {
+    "id": "IO-011",
+    "status": "部分",
+    "note": "NIのバイナリ読込はバイト順を指定してファイルを解釈し、ONMはバイト列と固定幅数値列の間で同じ指定を使う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/read-from-binary-file.html"
+  },
+  {
+    "id": "IO-012",
+    "status": "差異",
+    "note": "NIはJSON拡張を有効にするとNaNや無限大を扱えるが、ONMのJSONは非有限数を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/flatten-to-json.html"
+  },
+  {
+    "id": "IO-013",
+    "status": "部分",
+    "note": "NIは専用スキーマで値をXML化し、ONMは要素や属性を扱う木構造とXML文字列を相互変換する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/flatten-to-xml.html"
+  },
+  {
+    "id": "IO-014",
+    "status": "差異",
+    "note": "NIの設定オープンはINI形式のファイルから参照を取得し、ONMはJSONを既定値に適用して型付きレコードを返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/utility/config-llb/open-config-data-vi.html"
+  },
+  {
+    "id": "IO-015",
+    "status": "部分",
+    "note": "NIはグループとチャネルを選んでTDMSへ波形を書き込み、ONMは時刻と標本間隔を含むブロックを追記する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/tdms-write.html"
+  },
+  {
+    "id": "IO-016",
+    "status": "部分",
+    "note": "NIのTDMSオープンは読書き用のファイルを開き、ONMは変換アダプタを通じてチャネル名・単位・数値型を対応付ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/tdms-open.html"
+  },
+  {
+    "id": "IO-017",
+    "status": "部分",
+    "note": "NIの一時ディレクトリ関数は保存先のパスを返し、ONMは一時ファイルの作成から利用後の削除までを扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/temporary-directory.html"
+  },
+  {
+    "id": "IO-018",
+    "status": "部分",
+    "note": "NIの対象資料で既存ファイルの置換は確認できるが、ONMが要求する同期後の原子的な切替保証は未確認。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/open-create-replace-file.html"
+  },
+  {
+    "id": "MAT-001",
+    "status": "共通",
+    "note": "NIもONMも実数の標本列から算術平均を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/baseanly-llb/mean-vi.html"
+  },
+  {
+    "id": "MAT-002",
+    "status": "差異",
+    "note": "NIの分散は既定で標本分散を選び、ONMは補正0を既定に分母を標本数とする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/baseanly-llb/std-deviation-and-variance-vi.html"
+  },
+  {
+    "id": "MAT-003",
+    "status": "部分",
+    "note": "NIのPtByPt版は逐次入力を指定点数で処理し、ONMは一括入力した標本列の分散から標準偏差を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/ptbypt/probability-statistics-llb/standard-deviation-ptbypt-vi.html"
+  },
+  {
+    "id": "MAT-004",
+    "status": "共通",
+    "note": "NIもONMも標本を並べ替え、偶数件なら中央2値の平均を中央値とする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/baseanly-llb/median-vi.html"
+  },
+  {
+    "id": "MAT-005",
+    "status": "差異",
+    "note": "NIのpは百分率で指定し、ONMは0から1までの確率で指定するため第25百分位はそれぞれ25と0.25になる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/gmath/statdist-llb/st-percentiles-scalar-vi.html"
+  },
+  {
+    "id": "MAT-006",
+    "status": "差異",
+    "note": "NIは空標本をエラーとして空配列を返し、ONMは有効な階級境界があれば全階級の度数を0にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/baseanly-llb/histogram-vi.html"
+  },
+  {
+    "id": "MAT-007",
+    "status": "部分",
+    "note": "NIはPearson相関係数とその二乗を返し、ONMは係数のみを返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/gmath/statdist-llb/correlation-coefficient-vi.html"
+  },
+  {
+    "id": "MAT-008",
+    "status": "部分",
+    "note": "NIは変数ごとの列から共分散行列を返し、ONMは2列の対標本から共分散を1値で返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/gmath/statdist-llb/covariance-matrix-vi.html"
+  },
+  {
+    "id": "MAT-009",
+    "status": "部分",
+    "note": "NIのガウス白色雑音は平均0で標準偏差を指定し、ONMの正規乱数では平均と標準偏差を双方指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/1siggen-llb/gaussian-white-noise-vi.html"
+  },
+  {
+    "id": "MAT-010",
+    "status": "部分",
+    "note": "NIの倍精度行列積は転置の有無を選べ、ONMは受け取った2行列をそのまま掛ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/blas-llb/dgemm-general-matrix-matrix-product-dbl-vi.html"
+  },
+  {
+    "id": "MAT-011",
+    "status": "差異",
+    "note": "NIは過剰決定系で最小二乗解を求め、ONMの連立方程式は正方行列に限定し最小二乗をMAT-015に分ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/7linalg-llb/solve-linear-equations-vi.html"
+  },
+  {
+    "id": "MAT-012",
+    "status": "部分",
+    "note": "NIは正方行列の固有値と右固有ベクトルを求められ、ONMは固有値列のみを扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/7linalg-llb/eigenvalues-and-vectors-vi.html"
+  },
+  {
+    "id": "MAT-013",
+    "status": "差異",
+    "note": "NIのInterpolate 1D Arrayは範囲外で最寄りの端点値を返し、ONMの補間は範囲外を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/interpolate-1d-array.html"
+  },
+  {
+    "id": "MAT-014",
+    "status": "差異",
+    "note": "NIのInterpolate 1D Arrayは範囲外で端点値を維持し、ONMの外挿は端の2点を通る直線を延長する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/interpolate-1d-array.html"
+  },
+  {
+    "id": "MAT-015",
+    "status": "部分",
+    "note": "NIのLinear Fitはデータ対に最小二乗などで直線を当てはめ、ONMは設計行列と観測列から最小二乗係数を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/6fits-llb/linear-fit-vi.html"
+  },
+  {
+    "id": "MAT-016",
+    "status": "差異",
+    "note": "NIの非線形曲線近似はLevenberg–Marquardt法を使い、ONMは次数を指定した多項式を線形最小二乗で当てはめる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/gmath/numericaloptimization/nonlinear-curve-fit-vi.html"
+  },
+  {
+    "id": "MAT-017",
+    "status": "部分",
+    "note": "NIは台形則やSimpson則を選べ、ONMは隣接点ごとの幅を使った台形則で積分する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/2dsp-llb/integral-x-t-vi.html"
+  },
+  {
+    "id": "MAT-018",
+    "status": "部分",
+    "note": "NIは中央差分や後退差分を選べ、ONMは内部を中央差分、両端を片側差分で計算する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/2dsp-llb/derivative-x-t-vi.html"
+  },
+  {
+    "id": "MAT-019",
+    "status": "差異",
+    "note": "NIのGolden Section 1Dは黄金分割で連続する近似の差を評価し、ONMは三等分点を比較して区間幅で収束を判定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/gmath/opti-llb/golden-section-1d-vi.html"
+  },
+  {
+    "id": "MAT-020",
+    "status": "部分",
+    "note": "NIは固定刻みの陽的オイラー法を含む複数の解法を選べ、ONMは陽的オイラー法を採用する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/ode-solvers-in-labview.html"
+  },
+  {
+    "id": "MAT-021",
+    "status": "共通",
+    "note": "NIもONMも定数項から次数の昇順に並べた実係数を受け取り、指定点で多項式を評価する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/polynomials-llb/scalar-polynomial-evaluation-dbl-vi.html"
+  },
+  {
+    "id": "MAT-022",
+    "status": "未確認",
+    "note": "NIの計算幾何一覧には多角形の内外判定などがあるが、ONMの点から線分への最近点と距離に対応する処理は確認できない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/mathematics/coordinate/ancomputationalgeometry-mnu.html"
+  },
+  {
+    "id": "SIG-001",
+    "status": "部分",
+    "note": "NIはアナログ波形の新規作成と既存波形の変更を扱い、ONMは開始時刻・標本間隔・値列から波形を新規作成する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/build-waveform.html"
+  },
+  {
+    "id": "SIG-002",
+    "status": "差異",
+    "note": "NIは各標本のタイムスタンプ列を返し、ONMは開始時刻と相対秒の列を分けて返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/waveform/wdtops-llb/get-waveform-time-array-vi.html"
+  },
+  {
+    "id": "SIG-003",
+    "status": "差異",
+    "note": "NIは正弦波の周波数を1標本あたりの周期数、初期位相を度で受け取り、ONMはHzとラジアンで受け取る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/1siggen-llb/sine-wave-vi.html"
+  },
+  {
+    "id": "SIG-004",
+    "status": "差異",
+    "note": "NIは方形波のデューティ比を百分率で指定し、ONMは0から1の比率で指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/1siggen-llb/square-wave-vi.html"
+  },
+  {
+    "id": "SIG-005",
+    "status": "差異",
+    "note": "NIは三角波の初期位相を度で指定したり前回から引き継いだりでき、ONMは毎回負の振幅端から開始する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/1siggen-llb/triangle-wave-vi.html"
+  },
+  {
+    "id": "SIG-006",
+    "status": "部分",
+    "note": "NIとONMはともに一様雑音を生成し、NIの記載範囲は−aから+aで、ONMは正振幅Aに対して上端+Aを含めない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/1siggen-llb/uniform-white-noise-vi.html"
+  },
+  {
+    "id": "SIG-007",
+    "status": "差異",
+    "note": "NIの連続リサンプリングは開始時刻と標本間隔を指定でき、ONMは元の開始時刻を維持して新しい間隔で線形補間する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/measure/maresamp-llb/resample-waveform-continuous-vi.html"
+  },
+  {
+    "id": "SIG-008",
+    "status": "差異",
+    "note": "NIは後続波形のトリガ時刻を無視して連結し、ONMは両波形の間隔と時刻の連続性を検査する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/waveform/wdtops-llb/append-waveforms-vi.html"
+  },
+  {
+    "id": "SIG-009",
+    "status": "共通",
+    "note": "NIもONMも入力列に余弦を用いるHann窓を適用できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/4window-llb/hanning-window-vi.html"
+  },
+  {
+    "id": "SIG-010",
+    "status": "共通",
+    "note": "NIもONMも一次元の標本列から離散フーリエ変換の周波数ビンを求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/2dsp-llb/fft-vi.html"
+  },
+  {
+    "id": "SIG-011",
+    "status": "部分",
+    "note": "NIは実数用・複素数用の逆FFTを選択でき、ONMは虚部を保持する複素逆変換を行う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/2dsp-llb/inverse-fft-vi.html"
+  },
+  {
+    "id": "SIG-012",
+    "status": "部分",
+    "note": "NIは実信号の片側振幅と位相を返し、ONMは周波数と片側振幅を返して位相抽出をSIG-013に分ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/0measdsp-llb/amplitude-and-phase-spectrum-vi.html"
+  },
+  {
+    "id": "SIG-013",
+    "status": "部分",
+    "note": "NIは複素数から大きさとラジアンの偏角を求め、ONMは偏角のみを取り出しゼロの位相をNoneとする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/complex-to-polar.html"
+  },
+  {
+    "id": "SIG-014",
+    "status": "差異",
+    "note": "NIはラジアンで差の絶対値がπを超えると補正し、ONMは差がちょうど−πのときも+πへ補正する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/2dsp-llb/unwrap-phase-vi.html"
+  },
+  {
+    "id": "SIG-015",
+    "status": "共通",
+    "note": "NIもONMも一次元の2つの標本列から線形畳み込みを計算する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/2dsp-llb/convolution-vi.html"
+  },
+  {
+    "id": "SIG-016",
+    "status": "部分",
+    "note": "NIのCDB版は複素列間の相互相関を求め、ONMは実列のラグごとの非正規化相関を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/2dsp-llb/1d-cross-correlation-cdb-vi.html"
+  },
+  {
+    "id": "SIG-017",
+    "status": "共通",
+    "note": "NIもONMも指定されたFIR係数を標本列に直接適用してフィルタ処理する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/3filter-llb/fir-filter-vi.html"
+  },
+  {
+    "id": "SIG-018",
+    "status": "共通",
+    "note": "NIの初回呼出しとONMの履歴省略時はともに過去値をゼロとし、入力と同じ点数の出力を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/iir-filter-characteristics-in-labview.html"
+  },
+  {
+    "id": "SIG-019",
+    "status": "部分",
+    "note": "NIはピークや谷の位置・振幅・二階微分を求め、ONMはしきい値以上のピークの位置と値を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/8numeric-llb/peak-detector-vi.html"
+  },
+  {
+    "id": "SIG-020",
+    "status": "共通",
+    "note": "NIの逐次平均もONMの後方移動平均も、窓幅に満たない先頭部分は実際に得られた点数で割る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/ptbypt/probability-statistics-llb/mean-ptbypt-vi.html"
+  },
+  {
+    "id": "SIG-021",
+    "status": "共通",
+    "note": "NIもONMも標本列の二乗平均の平方根を実効値として求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/5stat-llb/rms-vi.html"
+  },
+  {
+    "id": "SIG-022",
+    "status": "部分",
+    "note": "NIの逐次FIRは内部状態を初期化でき、ONMは波形ブロックごとにフィルタ状態を受け渡し時刻の連続性を検査する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/ptbypt/filters-llb/fir-filter-ptbypt-vi.html"
+  },
+  {
+    "id": "IMG-001",
+    "status": "部分",
+    "note": "NIのIMAQdxはホストのカメラを接続状態で絞り込め、ONMは模擬を既定に許可済みIDと画素型を列挙する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-imaqdx-vi-ref/page/ni-imaqdx_vi_reference/imaqdx_enumerate_cameras.html"
+  },
+  {
+    "id": "IMG-002",
+    "status": "部分",
+    "note": "NIのGet Image2はNext指定で次の取得バッファを期限付きで待ち、ONMは完全画像に撮影時刻と連番を添える。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-imaqdx-vi-ref/page/ni-imaqdx_vi_reference/imaqdx_get_image2.html"
+  },
+  {
+    "id": "IMG-003",
+    "status": "部分",
+    "note": "NIは動体のぶれ軽減に露光時間の短縮を案内し、ONMはµs単位の設定値を読み戻して検証する。",
+    "url": "https://knowledge.ni.com/KnowledgeArticleDetails?id=kA03q000000YRDACA4&l=en-US"
+  },
+  {
+    "id": "IMG-004",
+    "status": "共通",
+    "note": "NIの外部トリガ構成例とONMはともにトリガ源と立上り・立下りのエッジを指定する。",
+    "url": "https://knowledge.ni.com/KnowledgeArticleDetails?id=kA00Z000000kIf4SAE&l=en-US"
+  },
+  {
+    "id": "IMG-005",
+    "status": "部分",
+    "note": "NIのGet Image2が返す取得バッファ番号とONMの元撮影連番が常に一致するかは未確認。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-imaqdx-vi-ref/page/ni-imaqdx_vi_reference/imaqdx_get_image2.html"
+  },
+  {
+    "id": "IMG-006",
+    "status": "部分",
+    "note": "NIのLast Newは同じバッファの再返却を防ぎ、ONMは撮影連番の差で重複・順序異常・欠落数を判定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-imaqdx-vi-ref/page/ni-imaqdx_vi_reference/imaqdx_get_image2.html"
+  },
+  {
+    "id": "IMG-007",
+    "status": "差異",
+    "note": "NIの16→8ビット変換は指定量の右シフト後に切り捨て、ONMは257で割り最近接整数に丸める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-vision-labview-api-ref/page/imaqvision/imaq_cast_image.html"
+  },
+  {
+    "id": "IMG-008",
+    "status": "差異",
+    "note": "NIのVision Assistantの例は色画像から1平面を抽出し、ONMはRGBを299対587対114で加重平均する。",
+    "url": "https://knowledge.ni.com/KnowledgeArticleDetails?id=kA03q000000YI65CAG&l=en-US"
+  },
+  {
+    "id": "IMG-009",
+    "status": "部分",
+    "note": "NIのExtractは右端と下端を含まない矩形と解像度を指定でき、ONMは左上と幅・高さで等倍切出しを行う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-vision-labview-api-ref/page/imaqvision/imaq_extract.html"
+  },
+  {
+    "id": "IMG-010",
+    "status": "差異",
+    "note": "NIは上下限内の画素値を保持または置換し、ONMは単一しきい値以上を真とする論理画像を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-vision-labview-api-ref/page/imaqvision/imaq_threshold.html"
+  },
+  {
+    "id": "IMG-011",
+    "status": "差異",
+    "note": "NIのExtract Contourは最適な輪郭を1つ抽出し、ONMは全前景の4近傍境界点を行順に列挙する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-vision-labview-api-ref/page/imaqvision/imaq_extract_contour.html"
+  },
+  {
+    "id": "IMG-012",
+    "status": "差異",
+    "note": "NIのWindZoomは負の倍率で縮小し、ONMは0より大きく1未満の倍率で縮小して負値を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-vision-labview-api-ref/page/imaqvision/imaq_windzoom.html"
+  },
+  {
+    "id": "IMG-013",
+    "status": "共通",
+    "note": "NIのWrite PNG FileとONMはともにPNG保存を行い、ONM案の対象はGray8とRGB8の新規保存に限る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/picture/png-llb/write-png-file-vi.html"
+  },
+  {
+    "id": "NET-001",
+    "status": "部分",
+    "note": "NIはアドレスとポートまたはサービス名でTCP接続を開き、ONMは名前解決後の宛先にも接続許可を照合する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/tcp-open-connection.html"
+  },
+  {
+    "id": "NET-002",
+    "status": "部分",
+    "note": "NIのTCP Listenはリスナーを作り接続を待ち、ONMは既存リスナーも受け付け期限切れ時に保持する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/utility/tcp-llb/tcp-listen-vi.html"
+  },
+  {
+    "id": "NET-003",
+    "status": "部分",
+    "note": "NIのTCP Read標準モードとONMは期限切れ時も受信済み分を返すが、送信側はこの資料の対象外。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/tcp-read.html"
+  },
+  {
+    "id": "NET-004",
+    "status": "部分",
+    "note": "NIのUDP ReadとONMは受信上限を設けて1データグラムを読み、ONMは上限超過を切詰めエラーとして扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/udp-read.html"
+  },
+  {
+    "id": "NET-005",
+    "status": "共通",
+    "note": "NIのVISAシリアル設定とONMはともに対象ポートに通信速度、データ幅、パリティ、停止ビットを設定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/instr/visa-llb/visa-configure-serial-port-serial-instr-vi.html"
+  },
+  {
+    "id": "NET-006",
+    "status": "差異",
+    "note": "NIのVISAシリアル設定は既定LFの終端文字を指定し、ONMは複数バイトの終端列も受け付ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/instr/visa-llb/visa-configure-serial-port-serial-instr-vi.html"
+  },
+  {
+    "id": "NET-007",
+    "status": "部分",
+    "note": "NIのGPIB Readは指定アドレスから指定バイト数を読み、ONMは送信と応答取得を1操作にまとめる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/gpib-read.html"
+  },
+  {
+    "id": "NET-008",
+    "status": "共通",
+    "note": "NIのVISA OpenとONMはともに資源を指定して開き、後続操作に使うセッション参照を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/visa-open.html"
+  },
+  {
+    "id": "NET-009",
+    "status": "差異",
+    "note": "NIのVISA Find Resourceは条件式でシステムの機器を検索し、ONMは登録済みの許可資源だけを列挙する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/visa-find-resource.html"
+  },
+  {
+    "id": "NET-010",
+    "status": "部分",
+    "note": "NIのVISA Writeが扱うのはバッファの送信で、ONMの登録済み照会と型付き応答の検査までの対応は未確認。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/visa-write.html"
+  },
+  {
+    "id": "NET-011",
+    "status": "部分",
+    "note": "NIのネットワークストリームは書込端と読取端でデータを交換し、ONMは有界FIFOと送信連番を規定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/network-stream-endpoints.html"
+  },
+  {
+    "id": "NET-012",
+    "status": "部分",
+    "note": "NIは共有変数に結び付けたノードで値を読み書きし、ONMは期待版の一致を更新条件にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/shared-variable.html"
+  },
+  {
+    "id": "NET-013",
+    "status": "部分",
+    "note": "NIのGETはヘッダと本文を取得し要求データは送らず、ONMはメソッドと要求本文を指定可能にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/httpclient/get-vi.html"
+  },
+  {
+    "id": "NET-014",
+    "status": "共通",
+    "note": "NIはHTTP要求を該当メソッドVIに振り分け、ONMも経路表で要求を処理先に振り分ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/components-of-a-web-service-real-time-windows.html"
+  },
+  {
+    "id": "NET-015",
+    "status": "部分",
+    "note": "NIは連続する保持レジスタを最大125個読み、ONMは模擬レジスタの連続読取を定めるが同じ上限は未規定。",
+    "url": "https://www.ni.com/docs/en-US/bundle/lvdsc-api-ref/page/vi-lib/modbus/master/functions/read-holding-registers-vi.html"
+  },
+  {
+    "id": "NET-016",
+    "status": "差異",
+    "note": "NIのネットワークストリームは回復か端点破棄まで再接続を試み、ONMの汎用再接続は回数と総期限でも打ち切る。",
+    "url": "https://www.ni.com/en/shop/labview/lossless-communication-with-network-streams--components--archite.html"
+  },
+  {
+    "id": "DAQ-001",
+    "status": "部分",
+    "note": "NIは作成時に仮想チャンネルの追加や既存設定の複製もでき、ONMは機器IDと名前からタスクを作る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/create/task-llb/daqmx-create-task-vi.html"
+  },
+  {
+    "id": "DAQ-002",
+    "status": "共通",
+    "note": "NIとONMはともに1つのタスクへ複数のチャンネル定義を追加できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/create/channels-llb/daqmx-create-virtual-channel-vi.html"
+  },
+  {
+    "id": "DAQ-003",
+    "status": "共通",
+    "note": "NIのAI電圧測定とONMはともに入力端子と測定範囲を設定して電圧入力を定義する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/create/channels-llb/daqmx-create-channel-ai-voltage-basic-vi.html"
+  },
+  {
+    "id": "DAQ-004",
+    "status": "共通",
+    "note": "NIのAO電圧生成とONMはともに出力端子と電圧範囲を指定して出力を定義する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/create/channels-llb/daqmx-create-channel-ao-voltage-basic-vi.html"
+  },
+  {
+    "id": "DAQ-005",
+    "status": "部分",
+    "note": "NIは入力ラインを単一または複数のチャンネルにまとめられ、ONMはライン一覧からの論理入力定義を規定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/create/channels-llb/daqmx-create-channel-di-digital-input-vi.html"
+  },
+  {
+    "id": "DAQ-006",
+    "status": "部分",
+    "note": "NIは出力ラインをチャンネル別にまとめられ、ONMはライン数と値の幅の一致を要求する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/create/channels-llb/daqmx-create-channel-do-digital-output-vi.html"
+  },
+  {
+    "id": "DAQ-007",
+    "status": "共通",
+    "note": "NIのエッジ計数とONMはともに計数する信号のエッジ種別を設定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/create/channels-llb/daqmx-create-channel-ci-count-edges-vi.html"
+  },
+  {
+    "id": "DAQ-008",
+    "status": "共通",
+    "note": "NIとONMはともに周波数とデューティ比でカウンタの出力パルスを定義する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/create/channels-llb/daqmx-create-channel-co-pulse-generation-frequency-vi.html"
+  },
+  {
+    "id": "DAQ-009",
+    "status": "共通",
+    "note": "NIとONMはともに標本クロックの供給源、周波数、有効エッジを指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/timing-llb/daqmx-timing-sample-clock-vi.html"
+  },
+  {
+    "id": "DAQ-010",
+    "status": "共通",
+    "note": "NIの有限モードとONMはともに各チャンネルの標本数で収録量を決める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/timing-llb/daqmx-timing-sample-clock-vi.html"
+  },
+  {
+    "id": "DAQ-011",
+    "status": "部分",
+    "note": "NIの連続モードはチャンネル別標本数をバッファ容量の決定に使い、ONMは容量を直接指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/timing-llb/daqmx-timing-sample-clock-vi.html"
+  },
+  {
+    "id": "DAQ-012",
+    "status": "部分",
+    "note": "NIのハードウェア同期単点モードはバッファなしで連続動作し、ONMは単一標本操作ごとに同期要否を明示する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/timing-llb/daqmx-timing-sample-clock-vi.html"
+  },
+  {
+    "id": "DAQ-013",
+    "status": "共通",
+    "note": "NIの開始トリガはデジタルエッジやアナログのレベル通過を条件にでき、ONMも開始源と条件を設定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/trigger-llb/daqmx-trigger-vi.html"
+  },
+  {
+    "id": "DAQ-014",
+    "status": "共通",
+    "note": "NIの対応機器は有限処理後に次の開始トリガを待つ設定があり、ONMも機器対応を確認して再待受を指定する。",
+    "url": "https://www.ni.com/en/support/documentation/supplemental/21/retriggerable-tasks-in-ni-daqmx.html"
+  },
+  {
+    "id": "DAQ-015",
+    "status": "部分",
+    "note": "NIの入力バッファ設定は自動割当を上書きし、ONMは方向別に容量を指定して実容量を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/buffer-llb/daqmx-configure-input-buffer-vi.html"
+  },
+  {
+    "id": "DAQ-016",
+    "status": "部分",
+    "note": "NIは明示開始のほか読取による自動開始もあり、ONMの開始操作は待受中と実行中を区別する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/task-llb/daqmx-start-task-vi.html"
+  },
+  {
+    "id": "DAQ-017",
+    "status": "部分",
+    "note": "NIの読取は単点・複数点や出力形式を選べ、ONMは標本行列と実件数を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/read-llb/daqmx-read-vi.html"
+  },
+  {
+    "id": "DAQ-018",
+    "status": "部分",
+    "note": "NIの書込は単一・複数チャンネルや標本形式を選べ、ONMはチャンネル別標本列を受けて受付件数を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/write-llb/daqmx-write-vi.html"
+  },
+  {
+    "id": "DAQ-019",
+    "status": "差異",
+    "note": "NIは完了待機の期限切れをエラーで返し、ONMは期限切れを他の失敗と別の結果にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/task-llb/daqmx-wait-until-done-vi.html"
+  },
+  {
+    "id": "DAQ-020",
+    "status": "部分",
+    "note": "NIは停止時にタスクを開始前の状態へ戻し、ONMは停止済みを明示して停止失敗時も解放を試みる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/task-llb/daqmx-stop-task-vi.html"
+  },
+  {
+    "id": "DAQ-021",
+    "status": "共通",
+    "note": "NIのClear TaskとONMの解放はともにタスクが占有した資源を解放する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/task-llb/daqmx-clear-task-vi.html"
+  },
+  {
+    "id": "DAQ-022",
+    "status": "部分",
+    "note": "NIは設置機器が対応するプロパティに表示を絞り込め、ONMは機能別に対応・非対応・不明を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/system-llb/daqmx-device-property-node-vi.html"
+  },
+  {
+    "id": "EXT-001",
+    "status": "差異",
+    "note": "NIのOpen Python Sessionは指定版のセッションを開き、ONMの環境選択は処理系を起動せず登録情報を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/open-python-session.html"
+  },
+  {
+    "id": "EXT-002",
+    "status": "部分",
+    "note": "NIはセッション、モジュールパス、関数名でPython関数を呼び、ONMは実行許可を確認して隔離ワーカーで呼ぶ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/python-node.html"
+  },
+  {
+    "id": "EXT-003",
+    "status": "部分",
+    "note": "NIの呼出ノードはDLLや共有ライブラリの関数を直接呼び、ONMは登録済み関数を隔離プロセスのFFI経由で呼ぶ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/call-library-function-node.html"
+  },
+  {
+    "id": "EXT-004",
+    "status": "部分",
+    "note": "NIは整数幅や符号をライブラリ呼出の型設定で選び、ONMはABIに合わせたバイト列への変換を明示する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/configuring-the-call-library-function-node.html"
+  },
+  {
+    "id": "EXT-005",
+    "status": "共通",
+    "note": "NIのConstructor NodeとONMはともに選択したコンストラクタで.NETオブジェクトを生成する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/constructor-node.html"
+  },
+  {
+    "id": "EXT-006",
+    "status": "部分",
+    "note": "NIのInvoke Nodeは参照に対するメソッド呼出を行い、ONMは隔離先で完全一致する公開署名だけを呼ぶ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/invoke-node.html"
+  },
+  {
+    "id": "EXT-007",
+    "status": "部分",
+    "note": "NIのProperty Nodeは参照先のプロパティを読み書きし、ONMは読取時も実行許可を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/property-node.html"
+  },
+  {
+    "id": "EXT-008",
+    "status": "差異",
+    "note": "NIは.NETイベント時に呼ぶVIを登録し、ONMは購読参照と容量制限付きのイベント列を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/register-event-callback.html"
+  },
+  {
+    "id": "EXT-009",
+    "status": "部分",
+    "note": "NIのClose Referenceは.NETやActiveXなどの参照を閉じ、ONMは所有セッションの照合後に購読も解除する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/close-reference.html"
+  },
+  {
+    "id": "EXT-010",
+    "status": "部分",
+    "note": "NIのAutomation OpenはActiveXオブジェクトへの参照を返し、ONMは登録済み操作を隔離ホストで実行する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/automation-open.html"
+  },
+  {
+    "id": "EXT-011",
+    "status": "部分",
+    "note": "NIはソースファイルの最上位MATLAB関数を呼び、ONMは登録済み関数と実数の二次元行列を対象にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/call-matlab-function.html"
+  },
+  {
+    "id": "EXT-012",
+    "status": "部分",
+    "note": "NIのSystem Execはシステムコマンドやスクリプトを起動でき、ONMは許可済みプログラムを引数列で隔離起動する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/platform/system-llb/system-exec-vi.html"
+  },
+  {
+    "id": "OBJ-001",
+    "status": "部分",
+    "note": "NIはプロジェクト内にクラスを新規作成し、ONMはクラスIDと版を固定してフィールドとメソッドを登録する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-a-labview-class-or-interface.html"
+  },
+  {
+    "id": "OBJ-002",
+    "status": "部分",
+    "note": "NIはクラスの非公開データをクラスタで定義し、ONMは定義クラス内に限って内部状態への直接アクセスを認める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/defining-the-private-data-of-a-labview-class.html"
+  },
+  {
+    "id": "OBJ-003",
+    "status": "部分",
+    "note": "NIのクラスは既定でLabVIEW Objectを継承し、ONMは直接の基底を1つ指定し基底から初期化する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/changing-the-inheritance-of-a-labview-class-or-interface.html"
+  },
+  {
+    "id": "OBJ-004",
+    "status": "部分",
+    "note": "NIは非公開データのないインターフェースからメソッドを継承でき、ONMは必須署名と公開実装の対応を検査する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/labview-interfaces.html"
+  },
+  {
+    "id": "OBJ-005",
+    "status": "部分",
+    "note": "NIは動的ディスパッチ用の必須入力端子を1つ指定し、ONMは実体型から最も近い実装を探索する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-dynamic-dispatch-terminals.html"
+  },
+  {
+    "id": "OBJ-006",
+    "status": "共通",
+    "note": "NIとONMはともに継承関係にある派生型の参照を上位型の参照として扱える。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/to-more-generic-class.html"
+  },
+  {
+    "id": "OBJ-007",
+    "status": "差異",
+    "note": "NIは互換性のない下位型への参照変換で実行時エラーと無効参照を返し、ONMは型不一致をNoneで返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/to-more-specific-class.html"
+  },
+  {
+    "id": "OBJ-008",
+    "status": "共通",
+    "note": "NIは祖先の動的ディスパッチVIを選んで上書きし、ONMも基底の仮想操作を派生型で上書きする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/dialog-boxes/new-override-dialog-box.html"
+  },
+  {
+    "id": "OBJ-009",
+    "status": "差異",
+    "note": "NIには友達関係を指定したVIなどが呼べるCommunity範囲があり、ONM案は公開・保護・非公開の3種とする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/setting-the-access-scope-of-member-vis.html"
+  },
+  {
+    "id": "ERR-001",
+    "status": "部分",
+    "note": "NIはエラークラスタの発生元欄で多くの場合に発生箇所を示し、ONMは発生元・分類・原因を診断に含める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/using-error-clusters.html"
+  },
+  {
+    "id": "ERR-002",
+    "status": "共通",
+    "note": "NIの標準的なエラー配線もONMも入力エラーを次へ伝え通常処理を省く。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/using-error-clusters.html"
+  },
+  {
+    "id": "ERR-003",
+    "status": "部分",
+    "note": "NIのエラー一覧の警告はVIの実行を妨げず、ONMの実行時警告は有効な値を下流へ渡す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/displaying-warnings.html"
+  },
+  {
+    "id": "ERR-004",
+    "status": "差異",
+    "note": "NIは既定で入力順の最初のエラーを返すが、ONMは主原因と関連原因を保持して重複IDを除く。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/merge-errors.html"
+  },
+  {
+    "id": "ERR-005",
+    "status": "未確認",
+    "note": "NIの呼出連鎖は呼出元VI名をたどる機能で、ONMの原因IDによる診断連鎖と循環打切りは確認できない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/call-chain.html"
+  },
+  {
+    "id": "ERR-006",
+    "status": "部分",
+    "note": "NIはエラー一覧から該当箇所を強調表示し、ONMはグラフ・ノード・端子のIDで位置を追跡する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/dialog-boxes/error-list-window.html"
+  },
+  {
+    "id": "ERR-007",
+    "status": "部分",
+    "note": "NIは独自のエラーコードに説明を対応付け、ONMは言語別の説明と対策を返し未翻訳時もコードを保つ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/defining-custom-error-codes-using-the-general-error-handler-vi.html"
+  },
+  {
+    "id": "ERR-008",
+    "status": "未確認",
+    "note": "NIのエラー消去は指定エラーなどの状態を初期化する機能で、ONMの失敗分類別の再試行制御は確認できない。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/utility/error-llb/clear-errors-vi.html"
+  },
+  {
+    "id": "ERR-009",
+    "status": "部分",
+    "note": "NIはDAQタスクを必要に応じて中断して予約資源を解放し、ONMは取得資源を逆順に解放して各結果を残す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/vi-lib/daqmx/configure/task-llb/daqmx-clear-task-vi.html"
+  },
+  {
+    "id": "ERR-010",
+    "status": "部分",
+    "note": "NIは外部コードの例外をエラー1097として報告し、ONMは子プロセスの異常終了を診断に変えて編集画面を維持する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/call-library-function-node.html"
+  },
+  {
+    "id": "DBG-001",
+    "status": "差異",
+    "note": "NIのAbort VIは最上位VIを中断しサブVIではエラーとなるが、ONMは実行ID単位で協調停止し後始末を待つ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/vi-server/vi/abort.html"
+  },
+  {
+    "id": "DBG-002",
+    "status": "部分",
+    "note": "NIはVIの一時停止を操作でき、ONMは全実行枝が安全地点に到達してから停止する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/vi-server/vi/pauseinstrument.html"
+  },
+  {
+    "id": "DBG-003",
+    "status": "部分",
+    "note": "NIは一時停止したVIを再開でき、ONMは停止IDで復帰し同一発火での再停止を防ぐ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/vi-server/vi/pauseinstrument.html"
+  },
+  {
+    "id": "DBG-004",
+    "status": "部分",
+    "note": "NIはVI・ノード・配線に停止点を置け、ONMはノードの発火直前を指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/managing-breakpoints.html"
+  },
+  {
+    "id": "DBG-005",
+    "status": "部分",
+    "note": "NIは真偽値や配列のプローブに停止条件を設定でき、ONMは発火時の入力に副作用のない条件式を適用する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/using-supplied-probes.html"
+  },
+  {
+    "id": "DBG-006",
+    "status": "共通",
+    "note": "NIのStep OverとONMはともにノードを一つ実行し次の処理前で止める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/single-stepping-through-a-vi.html"
+  },
+  {
+    "id": "DBG-007",
+    "status": "共通",
+    "note": "NIのStep IntoとONMはともに呼出先に入り最初の処理前で止める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/single-stepping-through-a-vi.html"
+  },
+  {
+    "id": "DBG-008",
+    "status": "共通",
+    "note": "NIのStep OutとONMはともに現在の呼出を終えて停止し、ONMは対象フレームをIDで指定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/single-stepping-through-a-vi.html"
+  },
+  {
+    "id": "DBG-009",
+    "status": "部分",
+    "note": "NIは配線上を通った値の履歴を表示し、ONMは端子IDと発火番号で確定値を参照する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/history-probes.html"
+  },
+  {
+    "id": "DBG-010",
+    "status": "差異",
+    "note": "NIは実行中のデータ移動をアニメーションで示し、ONMは記録済みの辺ごとの転送回数を示す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/execution-highlighting.html"
+  },
+  {
+    "id": "DBG-011",
+    "status": "差異",
+    "note": "NIのCall Chainは現在のVIから上位への呼出元列を返し、ONMは過去の呼出を終了状態付きの木にする。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/functions/call-chain.html"
+  },
+  {
+    "id": "DBG-012",
+    "status": "共通",
+    "note": "NIの2026 Q1はプロジェクトの停止点をVI外に保存でき、ONMも利用者別に停止点と監視対象を文書外に置く。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/upgrading-to-labview-2026-q1.html"
+  },
+  {
+    "id": "PERF-001",
+    "status": "部分",
+    "note": "NIはVIごとの平均・最短・最長時間を集計し、ONMは発火ごとに待機を含む経過時間を単調時計で測る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/dialog-boxes/profile-performance-and-memory-window.html"
+  },
+  {
+    "id": "PERF-002",
+    "status": "差異",
+    "note": "NIの実行回数は完了したVIを数え、ONMは開始した発火IDを重複なく数える。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/dialog-boxes/profile-performance-and-memory-window.html"
+  },
+  {
+    "id": "PERF-003",
+    "status": "部分",
+    "note": "NIはVIのメモリ使用統計を取得し、ONMは確保ID単位の増減から現在量と最大量を求める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/dialog-boxes/profile-performance-and-memory-window.html"
+  },
+  {
+    "id": "PERF-004",
+    "status": "部分",
+    "note": "NIはバッファの割当箇所や大きな領域を調べ、ONMはノード別に新規確保・再利用・複製量を集計する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/identifying-buffer-allocations-in-labview-applications.html"
+  },
+  {
+    "id": "PERF-005",
+    "status": "部分",
+    "note": "NIは発信元と任意メッセージをトレースに加えられ、ONMは時刻と連番付きのイベントを環状記録する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/resource/afdebug/generate-custom-trace-vi.html"
+  },
+  {
+    "id": "PERF-006",
+    "status": "部分",
+    "note": "NIはVI Analyzerで検査項目を選択でき、ONMは型・未配線・遅延のない循環を実行前に検査する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/project/vi-analyzer/analyzerui-llb/select-test-analyzer-ui.html"
+  },
+  {
+    "id": "PERF-007",
+    "status": "共通",
+    "note": "NIとONMはともに試験ごとに入力を与え実際の出力を期待値と比較する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-unit-test-framework-toolkit/page/comparison-types.html"
+  },
+  {
+    "id": "PERF-008",
+    "status": "部分",
+    "note": "NIは対称・非対称の許容幅などを選択でき、ONMは絶対許容差と基準値に対する相対許容差を加算する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-unit-test-framework-toolkit/page/comparison-types.html"
+  },
+  {
+    "id": "PERF-009",
+    "status": "部分",
+    "note": "NIは試験結果をHTML・ATML・ASCIIで報告でき、ONMは成否と計測統計を実行ID別にまとめる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-unit-test-framework-toolkit/page/generating-test-reports.html"
+  },
+  {
+    "id": "BLD-001",
+    "status": "共通",
+    "note": "NIとONMはともに利用者向け実行ファイルを生成し、NIの単体アプリにはLabVIEWランタイムが必要となる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-stand-alone-applications.html"
+  },
+  {
+    "id": "BLD-002",
+    "status": "共通",
+    "note": "NIとONMはともに他の呼出元から再利用できる共有ライブラリを作り、ONMは署名表も出力する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-shared-libraries.html"
+  },
+  {
+    "id": "BLD-003",
+    "status": "部分",
+    "note": "NIはWebサービスをNIパッケージとして配布でき、ONMは成果物・依存表・ライセンス文書をまとめる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/publishing-a-web-service-through-a-package-windows.html"
+  },
+  {
+    "id": "BLD-004",
+    "status": "部分",
+    "note": "NIはWindowsインストーラーでWebサービスを配備でき、ONMは対象別に復元手順を含む導入物を作る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/publishing-a-web-service-through-an-installer-windows.html"
+  },
+  {
+    "id": "BLD-005",
+    "status": "部分",
+    "note": "NIは対象ごとに必要なVIや共有ライブラリを識別し、ONMは固定版表から推移依存を重複なく収集する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/managing-dependencies-in-labview-projects.html"
+  },
+  {
+    "id": "BLD-006",
+    "status": "差異",
+    "note": "NIは主版・副版・修正版・ビルド番号の4項目を設定し、ONMはビルド番号を除く3項目を扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/appbuilder/ab-api-simple/set-build-specification-version-vi.html"
+  },
+  {
+    "id": "BLD-007",
+    "status": "共通",
+    "note": "NIのExecuteBuildSpecとONMはともにCLIから指定構成をビルドし生成物の一覧を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/predefined-command-line-operations.html"
+  },
+  {
+    "id": "BLD-008",
+    "status": "部分",
+    "note": "NIは2026 Q1でコンテナ内の無画面実行に対応し、ONMは固定イメージと資源上限を指定して隔離実行する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/headless-mode.html"
+  },
+  {
+    "id": "BLD-009",
+    "status": "共通",
+    "note": "NIはビルドの開始・終了時刻やエラーと収録ファイルを記録し、ONMも所要時間・診断・成果物を関連付ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/resource/framework/providers/builds/appbuilder/ab-ui-page-advanced.html"
+  },
+  {
+    "id": "RT-001",
+    "status": "部分",
+    "note": "NIは選択した対象に応じて利用可能な機器を一覧化し、ONMは模擬接続先の応答をIDで集約する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/resource/framework/providers/lvdesktop-llb/pc-new.html"
+  },
+  {
+    "id": "RT-002",
+    "status": "差異",
+    "note": "NIはVIと依存ファイルをRT対象へ転送し、ONMは模擬対象に全転送後に版を切り替える。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-real-time-module/page/deploying-and-running-vis-on-an-rt-target-real-time-module.html"
+  },
+  {
+    "id": "RT-003",
+    "status": "差異",
+    "note": "NIは優先度による割込み実行に対応し、ONMは準備済み模擬タスクの選択時だけ優先度を使う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/setting-the-priority-of-a-timed-structure-real-time-windows.html"
+  },
+  {
+    "id": "RT-004",
+    "status": "部分",
+    "note": "NIのTimed Loopは指定周期で反復し、ONMは仮想時計上で実行中に過ぎた周期を数えて飛ばす。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/timed-loop.html"
+  },
+  {
+    "id": "RT-005",
+    "status": "部分",
+    "note": "NIのTimed Loopは期限を指定でき既定値は周期で、ONMは予定時刻と相対期限から超過量を算出する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/structures/timed-loop.html"
+  },
+  {
+    "id": "RT-006",
+    "status": "部分",
+    "note": "NIはRTトレースに利用者イベントを記録して検索できるが、ONMが定める起動ID別の遠隔再取得は同資料では未確認。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-real-time-module/page/logging-user-events-real-time.html"
+  },
+  {
+    "id": "RT-007",
+    "status": "差異",
+    "note": "NIはハードウェアタイマーで応答停止を検出して復旧を開始し、ONMは仮想時計で停止要求を一度だけ出す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-real-time-module/page/using-watchdog-hardware-to-recover-from-embedded-software-failures-real-time-module.html"
+  },
+  {
+    "id": "RT-008",
+    "status": "部分",
+    "note": "NIはRT対象への電源投入時に起動VIを実行し、ONMは模擬対象の起動IDごとに許可済みの版を一度だけ実行する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-real-time-module/page/building-and-deploying-a-stand-alone-real-time-application-real-time-module.html"
+  },
+  {
+    "id": "FPGA-001",
+    "status": "部分",
+    "note": "NIは遠隔FPGA対象をプロジェクトに登録し、ONMは模擬対象の端子方向・幅・割当競合を検査する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-fpga-module/page/specify-remote-fpga-target-properties.html"
+  },
+  {
+    "id": "FPGA-002",
+    "status": "部分",
+    "note": "NIは単一周期ループごとにクロック領域を指定でき、ONMは模擬領域の更新表を作り未同期転送を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-fpga-module/page/implementing-multiple-clock-domains-fpga-module.html"
+  },
+  {
+    "id": "FPGA-003",
+    "status": "部分",
+    "note": "NIは固定小数点の幅を1〜64ビットで指定でき、ONMは規定の整数幅で和・差・積を検査する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/fixed-point-numbers.html"
+  },
+  {
+    "id": "FPGA-004",
+    "status": "差異",
+    "note": "NIは専用ハードウェア領域で並列動作し、ONMは更新前のレジスタ値から次状態を一括確定して模擬する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-fpga-module/page/using-parallel-operations-fpga-module.html"
+  },
+  {
+    "id": "FPGA-005",
+    "status": "部分",
+    "note": "NIはFIFOに期限付きまたはハンドシェイク式の入出力を選べ、ONMは周期内に読出しを先に処理して受入可否を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-fpga-module/page/choosing-between-the-fifo-interface-options-fpga-module.html"
+  },
+  {
+    "id": "FPGA-006",
+    "status": "部分",
+    "note": "NIはホストVIからFPGAを制御・監視でき、ONMは模擬レジスタの読書きに要求ID付きで応答する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-fpga-module/page/communicating-with-fpga-targets-from-a-host-computer-fpga-module.html"
+  },
+  {
+    "id": "FPGA-007",
+    "status": "差異",
+    "note": "NIはFPGA上で実行するためにビットファイルを生成し、ONMは模擬ネットリストまでを生成する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-fpga-module/page/compiling-downloading-and-running-fpga-vis-fpga-module.html"
+  },
+  {
+    "id": "FPGA-008",
+    "status": "差異",
+    "note": "NIは一部対象でXilinxのツールによりコンパイル前に資源を見積もり、ONMは模擬合成後に素子数と単価表から計算する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-fpga-module/page/estimating-fpga-resource-usage-without-compiling-fpga-module.html"
+  },
+  {
+    "id": "FPGA-009",
+    "status": "共通",
+    "note": "NIは模擬入出力でコンパイル前に論理を検査でき、ONMも刺激列から実機不要で周期末の波形を検査できる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-fpga-module/page/debugging-fpga-vis-using-simulation-mode-fpga-module.html"
+  },
+  {
+    "id": "ADD-001",
+    "status": "差異",
+    "note": "NIは版に依存しない共通のインストール先を提供し、ONMは記述ファイルと権限を検査し無効状態で登録する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/version-independent-add-ons.html"
+  },
+  {
+    "id": "ADD-002",
+    "status": "部分",
+    "note": "NIは版ごとに既存VIの動作に影響する変更を案内し、ONMは拡張の対応版範囲と必須機能を機械判定する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/compatibility.html"
+  },
+  {
+    "id": "ADD-003",
+    "status": "部分",
+    "note": "NIは利用者ライブラリからVIを関数パレットに追加でき、ONMは利用者別の索引で名前空間・ID・版を解決する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/user-lib/dir-mnu.html"
+  },
+  {
+    "id": "ADD-004",
+    "status": "共通",
+    "note": "NIのExpress VIとONMはいずれも設定を変えて処理を構成でき、ONMは既存配線が失われる変更を拒否する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/express-vis.html"
+  },
+  {
+    "id": "ADD-005",
+    "status": "部分",
+    "note": "NIはPIDに加え自動調整などを提供し、ONMは偏差と刻みから基本PIDの模擬出力を計算する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/pid-control.html"
+  },
+  {
+    "id": "ADD-006",
+    "status": "部分",
+    "note": "NIは部分的な所属度と規則を使うファジー系を設計でき、ONMは与えた規則適合度で定数出力を加重平均する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/fuzzy-logic.html"
+  },
+  {
+    "id": "ADD-007",
+    "status": "部分",
+    "note": "NIは動的システムやその構成要素を模擬でき、ONMは状態微分式を陽的オイラー法で進める。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-control-design-and-simulation-module/page/lvsimconcepts/sim_c_intro.html"
+  },
+  {
+    "id": "ADD-008",
+    "status": "部分",
+    "note": "NIのRMS VIは入力列の実効値を返し、ONMは模擬音圧列から実効値と絶対ピークをPa単位で返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/analysis/5stat-llb/rms-vi.html"
+  },
+  {
+    "id": "ADD-009",
+    "status": "部分",
+    "note": "NIは最大振幅の単音の周波数・振幅・位相を求め、ONMは模擬加速度から直流を除く最大振幅の周波数を選ぶ。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/vi-lib/measure/matone-llb/extract-single-tone-information-1-chan-vi.html"
+  },
+  {
+    "id": "ADD-010",
+    "status": "部分",
+    "note": "NIは数値または文字列の二次元配列を帳票の表に整形し、ONMは単位と欠測を含むHTML帳票を作る。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/formatting-data-for-report-generation.html"
+  },
+  {
+    "id": "DEV-001",
+    "status": "部分",
+    "note": "NIは状態機械などの雛形からプロジェクトを作成でき、ONMは雛形の内部IDと配線参照を更新する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/creating-vis-from-templates-and-sample-projects.html"
+  },
+  {
+    "id": "DEV-002",
+    "status": "部分",
+    "note": "NIのサンプル索引は分類パスやキーワードを記録し、ONMは分野を絞って題名とタグを検索する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/preparing-example-vis-to-appear-in-the-ni-example-finder.html"
+  },
+  {
+    "id": "DEV-003",
+    "status": "部分",
+    "note": "NIの文脈ヘルプはVIや部品の説明文を表示し、ONMは選択対象の版と言語に合わせて説明と型を示す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/formatting-text-in-the-context-help-window.html"
+  },
+  {
+    "id": "DEV-004",
+    "status": "共通",
+    "note": "NIとONMはいずれも選択や編集など操作の文脈に応じてショートカットを扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/keyboard-shortcuts.html"
+  },
+  {
+    "id": "DEV-005",
+    "status": "部分",
+    "note": "NIでは操作部品と関数のパレットに分類を追加でき、ONMは項目の所属と表示順を編集する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/customizing-labview-palettes.html"
+  },
+  {
+    "id": "DEV-006",
+    "status": "共通",
+    "note": "NIの関数パレットとONMでは、よく使う項目をお気に入りにまとめられる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/adding-palette-items-to-the-favorites-category.html"
+  },
+  {
+    "id": "DEV-007",
+    "status": "差異",
+    "note": "NIの呼出元プロパティは読み込み済みVIの名前を返し、ONMは読取可能範囲で定義IDと版から参照位置を返す。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/activex/vi/callers.html"
+  },
+  {
+    "id": "DEV-008",
+    "status": "部分",
+    "note": "NIはVIの異なる版を図で比較し、ONMはプロジェクト間の処理、配線、配置の差をIDで分類する。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/comparing-vis.html"
+  },
+  {
+    "id": "DEV-009",
+    "status": "共通",
+    "note": "NIのNigelとONMはどちらもAIが提案した変更を適用前にプレビューできる。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/nigel-code-completion.html"
+  },
+  {
+    "id": "DEV-010",
+    "status": "差異",
+    "note": "NIの対象別依存一覧は必要なVIやファイルを扱い、ONMはノード間のデータ依存と実行順序の経路を扱う。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/properties-and-methods/activex/project-item/target-item/dependencies.html"
+  },
+  {
+    "id": "DEV-011",
+    "status": "部分",
+    "note": "NIでは対応する機器や対象を選んで追加でき、ONMでは必要能力で絞った候補を実機と模擬機器に分ける。",
+    "url": "https://www.ni.com/docs/en-US/bundle/labview/page/adding-targets-to-a-project-windows.html"
+  },
+  {
+    "id": "ONM-001",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-002",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-003",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-004",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-005",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-006",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-007",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-008",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-009",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-010",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-011",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-012",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-013",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-014",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-015",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-016",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-017",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-018",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-019",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-020",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-021",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  },
+  {
+    "id": "ONM-022",
+    "status": "独自",
+    "note": "ONM固有の設計要件として管理。NI製品に類似機能がないという判定は行わない。",
+    "url": ""
+  }
+]

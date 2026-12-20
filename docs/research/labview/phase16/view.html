@@ -1,0 +1,54 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ONM 1.6 · NI公開資料との比較</title>
+<style>
+*{box-sizing:border-box}body{max-width:1040px;margin:auto;padding:4vw 3vw;background:#f3f6f8;color:#162f42;font:16px/1.7 system-ui}
+h1{font-size:clamp(21px,4vw,32px);margin:.2em 0}small,a,b{color:#006962}small{letter-spacing:.12em;font-weight:bold}
+nav{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;background:#f3f6f8;padding:12px 0}
+input,select,button{font:inherit;border:1px solid #a3b5bf;background:white;border-radius:6px;padding:7px}
+input{flex:1;min-width:155px}button,summary{cursor:pointer}article{background:white;margin:10px 0;padding:14px 18px;border-radius:8px}
+h2{font-size:17px;margin:0}span{font-size:14px;background:#e5f3f2;color:#00655d;padding:3px 9px;border-radius:4px;margin-right:10px}
+[data-s="差異"] span{background:#fff0dd;color:#903b08}p{margin:.6em 0}summary{color:#425969}article{overflow-wrap:anywhere}
+</style>
+<small>OPEN NODE MASTER　 /　 PHASE 1.6</small>
+<h1>NI公開資料とONM仕様案の比較</h1>
+<p>共通は記載した動作、差異は結果や契約が異なる点、部分は範囲の違いや未確認の条件を示します。Windows 2026 Q1 固定版の互換性や実装を保証するものではありません。</p>
+<details><summary>文字数とバイト数を試す　/　UTF-8</summary>
+<label>試す文字列 <input id="sample" value="AあB"></label><p id="metrics"></p>
+<p>文字列操作はスカラー数、送信長はバイト数を使います。書記素は画面操作向けの参考値です。</p></details>
+<nav><select id="kind" aria-label="判定"></select><select id="field" aria-label="分野"></select><input type="search" placeholder="例　UTF-8、サブグラフ、DAQ-019" aria-label="検索"><button>解除</button></nav>
+<output aria-live="polite"></output><main></main>
+<script>
+const rows=/*DATA*/[], q=s=>document.querySelector(s),kind=q('#kind'),field=q('#field'),term=q('nav input'),main=q('main');
+const sample=q('#sample');
+function measure(){
+ const s=sample.value, bytes=new TextEncoder().encode(s);
+ const count=typeof Intl.Segmenter==='function' ? Array.from(new Intl.Segmenter('ja',{granularity:'grapheme'}).segment(s)).length : '非対応';
+ q('#metrics').textContent='UTF-8 '+bytes.length+' バイト　/　スカラー '+Array.from(s).length+'　/　書記素 '+count+'　/　'+Array.from(bytes.slice(0,32),n=>n.toString(16).toUpperCase().padStart(2,'0')).join(' ')+(bytes.length>32?' …':'')
+}
+sample.oninput=measure;measure();
+const group=x=>x.id.split('-')[0];
+kind.add(new Option('全判定',''));
+for(const s of ['差異','部分','共通','未確認','独自'])kind.add(new Option(s+' '+rows.filter(x=>x.status===s).length,s));
+field.add(new Option('全分野',''));
+for(const s of new Set(rows.map(group)))field.add(new Option(s,s));
+function add(parent,tag,value){
+ const el=document.createElement(tag);el.textContent=value;parent.append(el);return el
+}
+function render(){
+ const words=term.value.trim().toLowerCase().split(/\s+/);
+ const found=rows.filter(x=>(!kind.value||x.status===kind.value)&&(!field.value||group(x)===field.value)&&words.every(w=>Object.values(x).join(' ').toLowerCase().includes(w)));
+ q('output').textContent=found.length+' / '+rows.length+' 件';main.replaceChildren();
+ for(const x of found){
+ const item=add(main,'article','');item.dataset.s=x.status;
+ const h=add(item,'h2','');add(h,'span',x.status);h.append(x.id+'　'+x.name);
+ add(item,'p',x.note);
+ const detail=add(item,'details','');add(detail,'summary','ONMの入出力・境界条件・合格条件');
+ for(const [k,t] of [['interface','入出力'],['failure','異常・境界'],['acceptance','合格条件']]){
+ const p=add(detail,'p','');add(p,'b',t+'　');p.append(x[k])}
+ if(x.url){const a=add(item,'a','NI公式資料を開く ↗');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer'}
+ }
+}
+kind.onchange=field.onchange=term.oninput=render;
+q('button').onclick=()=>{kind.value=field.value=term.value='';render()};render();
+</script></html>
