@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 7 conversion](docs/phase7.md) · Import scalar Python and Rust functions as subgraphs. Export supported diagrams from the offline editor or CLI.
+
 > [Phase 6 MCP](docs/mcp.md) · Generate a local configuration, inspect wiring, preview edits and run a pinned graph. Includes a [Python client](docs/mcp-client.md).
 
 > [Phase 5 debugger](docs/phase5.md) · Live breakpoints, stepping, probes and execution metrics in a JSPI-capable browser. No hardware access.
