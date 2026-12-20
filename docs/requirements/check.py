@@ -43,5 +43,5 @@ for item in data["features"]:
         assert "ONM独自案" in section, key
 assert set(refs) <= covered
 assert details.count("## ") == len(covered)
-assert all(key in covered for key in ids if key.split("-")[0] in {"CTL","TIM","ERR","SYN","EVT","VAR","DAQ","TYP","NUM","LOG","ARR","STR","SUB"})
+assert covered == ids, sorted(ids - covered)
 print("specs", len(covered), "linked", len(refs), "remaining", len(ids - covered))
