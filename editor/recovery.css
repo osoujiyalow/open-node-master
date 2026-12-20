@@ -1,0 +1,47 @@
+#recoveryStatus {
+  display: block;
+  margin-bottom: 8px;
+  line-height: 1.55;
+}
+#recoveryList {
+  display: grid;
+  gap: 8px;
+}
+#recovery .recoveryItem {
+  min-width: 0;
+  padding: 9px 10px;
+  background: #f5f8fb;
+  border: 1px solid #dde6ef;
+  border-radius: 9px;
+}
+#recovery .recoveryItem b {
+  display: block;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#recovery .recoveryActions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+#recovery button {
+  font-size: 12px;
+  padding: 5px 10px;
+  margin: 0;
+  width: auto;
+}
+#recovery .recoveryRestore {
+  color: #056f60;
+  font-weight: 650;
+  border-color: #abd8ce;
+}
+#recovery .recoveryDelete {
+  color: #aa3044;
+  background: transparent;
+  border-color: transparent;
+}
+#recovery .recoveryDelete:hover {
+  background: #ffe8ec;
+}

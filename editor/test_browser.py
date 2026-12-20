@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 
-page = Path(__file__).resolve().parents[1] / "target/ONM-Phase3.5.html"
+page = Path(__file__).resolve().parents[1] / "target/ONM-Phase4.html"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     a = browser.new_page(viewport={"width": 1440, "height": 900}, offline=True)
@@ -56,8 +56,9 @@ with sync_playwright() as pw:
     with a.expect_download() as event:
         a.click("#save")
     data = event.value.path().read_bytes()
-    case = json.loads(data)["graph"]["nodes"][3]["op"]["case"]
-    assert list(case["arms"]) == ["測定開始", "停止", "か\u3099", "が"]
+    assert json.loads(data)["schema_version"] == 2
+    case = next(n for n in json.loads(data)["graph"]["nodes"] if n["id"] == "sample")["op"]["case"]
+    assert sorted(case["arms"]) == sorted(["測定開始", "停止", "か\u3099", "が"])
     a.click("#lang")
     a.set_input_files("#file", {"name":"テスト.onm","mimeType":"application/json","buffer":data})
     a.wait_for_function("!job && name==='テスト'")

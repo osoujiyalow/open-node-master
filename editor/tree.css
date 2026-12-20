@@ -1,0 +1,113 @@
+#projectTree {
+  border-bottom: 1px solid #dce4ed;
+  padding: 8px 0;
+}
+#projectTree .tree-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+#projectTree .tree-line button,
+#projectTree .tree-node {
+  border: none;
+  border-radius: 5px;
+  padding: 4px;
+  min-height: 26px;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#projectTree #treeToggle,
+#projectTree #treeRename,
+#projectTree .tree-open {
+  flex: 1;
+  text-align: left;
+}
+#projectTree #treeToggle {
+  font-size: 14px;
+  font-weight: 700;
+}
+#projectTree #treeRename {
+  color: #365778;
+}
+#treeRename::before {
+  content: "✎ ";
+  color: #677e95;
+}
+#projectTree #treeImport,
+#projectTree .tree-call,
+#projectTree .tree-export {
+  flex: 0 0 24px;
+  color: #086d68;
+  font-weight: bold;
+  font-size: 15px;
+}
+#projectTree #treeImport {
+  background: #e5f6f2;
+}
+#treeSearch {
+  margin: 5px 0;
+  font-size: 12px;
+  padding: 6px 8px;
+}
+#treeList {
+  max-height: clamp(88px, 19vh, 210px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#projectTree .tree-expand {
+  flex: 0 0 20px;
+  color: #557089;
+}
+#projectTree .tree-node {
+  width: calc(100% - 12px);
+  display: block;
+  margin-left: 12px;
+  padding-left: 12px;
+  text-align: left;
+  color: #3e556d;
+  border-left: 1px solid #dbe5ef;
+  border-radius: 0 5px 5px 0;
+  font-size: 12px;
+}
+.tree-node::before {
+  display: inline-block;
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--tree-color);
+  margin-right: 6px;
+}
+#treeList [aria-current="true"] {
+  background: #e4f6f2;
+  color: #086d68;
+  font-weight: 650;
+}
+#treeRecovery:not(:empty) {
+  margin-top: 5px;
+}
+#projectTree #treeRecoveryToggle {
+  color: #365778;
+  background: #edf3f8;
+  padding-inline: 7px;
+  font-weight: 600;
+}
+#projectTree #treeRecoveryToggle:hover,
+#projectTree #treeRecoveryToggle[aria-expanded="true"] {
+  background: #def4ed;
+  color: #086d68;
+}
+#treeRecovery {
+  max-height: 25vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#treeRecovery #recovery {
+  margin-top: 0;
+  border: none;
+}
+#treeRecovery #recovery h4 {
+  margin: 6px 0;
+}

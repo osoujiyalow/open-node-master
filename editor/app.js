@@ -110,7 +110,7 @@ function stop() {
   }
   $("run").textContent = "▶  " + t("実行", "Run");
 }
-function execute(run, buffer, fileName, save = false) {
+function execute(run, buffer, fileName, save = false, restored = false) {
   stop();
   const input = buffer || new TextEncoder().encode(str(project)).buffer;
   job = new Worker(workerUrl);
@@ -124,14 +124,31 @@ function execute(run, buffer, fileName, save = false) {
     stop();
     if (data.error) return fail(data.error);
     if (save) {
-      download();
+      downloadBytes(new TextEncoder().encode(data.document), name + ".onm");
+      dirty = false;
       report();
+      notifyProject(
+        t("形式 2 · ダウンロードを開始しました", "v2 · Download requested"),
+      );
       if (data.issue) fail(data.issue);
       return;
     }
     if (buffer) {
-      const incoming = JSON.parse(new TextDecoder().decode(buffer));
-      load(incoming, fileName);
+      load(JSON.parse(data.document), fileName);
+      dirty = restored;
+      notifyProject(
+        restored
+          ? t(
+              "復元しました。ファイルに保存してください。",
+              "Recovered. Save to a file.",
+            )
+          : data.sourceVersion === 1
+            ? t(
+                "形式 1 → 2 · 原本は変更していません",
+                "v1 → v2 · Original unchanged",
+              )
+            : t("形式 2 を開きました", "Opened v2"),
+      );
       if (data.issue) fail(data.issue);
     } else {
       result = data;
@@ -204,7 +221,7 @@ function report() {
   }
 }
 function snapshot() {
-  return { project: clone(project), scope, trail: clone(frameTrail()) };
+  return { project: clone(project), name, scope, trail: clone(frameTrail()) };
 }
 function record(stack, s) {
   stack.push(s);
@@ -219,6 +236,7 @@ function change(fn) {
   } catch (e) {
     if (str(project) !== str(old.project)) {
       project = old.project;
+      name = old.name;
       scope = old.scope;
       renderFrame.trail = old.trail;
       selected = before;
@@ -230,6 +248,7 @@ function change(fn) {
   record(undo, old);
   redo = [];
   dirty = true;
+  scheduleRecovery();
   stop();
   result = null;
   wire = null;
@@ -239,8 +258,9 @@ function travel(from, to) {
   if (!from.length || composing) return;
   record(to, snapshot());
   renderFrame.trail = clone(from.at(-1).trail || []);
-  ({ project, scope } = from.pop());
+  ({ project, name, scope } = from.pop());
   dirty = true;
+  scheduleRecovery();
   stop();
   result = null;
   go(scope);
@@ -253,9 +273,11 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  flushRecovery();
   resetFrames();
   name = n;
   project = clone(p);
+  project.schema_version = 2;
   project.subgraphs ??= [];
   project.layout ??= {};
   undo = [];
@@ -264,6 +286,7 @@ function load(p, n) {
   result = null;
   stop();
   go(0);
+  recoveryLoaded();
 }
 function palette() {
   const a = $("palette");
@@ -320,8 +343,9 @@ function render() {
     ],
     scope,
   );
-  palette();
   renderFrame();
+  renderTree();
+  palette();
   draw();
   inspect();
   report();
@@ -356,7 +380,7 @@ function starter(k) {
   defs().push(d);
   return ref(d);
 }
-function add(k, x, y) {
+function add(k, x, y, definition) {
   if ($("caseFrame") || !items.has(k)) return;
   if (k === "param" && !scope)
     return fail(
@@ -377,7 +401,13 @@ function add(k, x, y) {
       };
     if (k === "port") value = { port: { id: "" } };
     if (k === "call")
-      value = { call: defs().length ? ref(defs()[0]) : starter(k) };
+      value = {
+        call: definition
+          ? ref(definition)
+          : defs().length
+            ? ref(defs()[0])
+            : starter(k),
+      };
     if (k.endsWith("_loop"))
       value = {
         [k]: {
@@ -1154,28 +1184,15 @@ $("example").onchange = (e) => {
   e.target.selectedIndex = 0;
   if (!i || !replaceOK()) return;
   const key = Object.keys(examples)[i - 2];
-  if (i === 1) load({ schema_version: 1, graph: { nodes: [] } }, "untitled");
+  if (i === 1)
+    load(
+      { schema_version: 2, graph: { nodes: [] }, subgraphs: [], layout: {} },
+      "untitled",
+    );
   else load(examples[key], key);
 };
 $("open").onclick = () => $("file").click();
-$("file").onchange = async (e) => {
-  const f = e.target.files[0];
-  e.target.value = "";
-  if (!f || !replaceOK()) return;
-  if (f.size > 8388608) return fail("> 8 MiB");
-  execute(false, await f.arrayBuffer(), f.name.replace(/\.onm$/i, ""));
-};
 $("save").onclick = () => commitPanel() && execute(false, null, null, true);
-function download() {
-  const a = document.createElement("a");
-  a.download = name + ".onm";
-  a.href = URL.createObjectURL(
-    new Blob([str(project)], { type: "application/json" }),
-  );
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  dirty = false;
-}
 document.addEventListener("compositionstart", () => (composing = true));
 document.addEventListener("compositionend", () => (composing = false));
 document.onkeydown = (e) => {

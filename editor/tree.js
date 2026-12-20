@@ -1,0 +1,193 @@
+"use strict";
+
+// Keep navigation state out of .onm data and the graph's undo history.
+let treeProject,
+  treeCollapsed = false,
+  treeQuery = "";
+const treeExpanded = new Set();
+
+function treeOpen(index, target) {
+  if (composing) return;
+  resetFrames();
+  go(index);
+  if (!target) return;
+  selected = new Set([target.id]);
+  const canvas = $("canvas"),
+    point = positions().get(target.id);
+  // A full-graph fit may make an individual node too small to inspect.
+  scale = Math.max(0.85, scale);
+  dx = canvas.clientWidth / 2 - scale * (point.x + 87);
+  dy =
+    20 +
+    Math.max(0, (canvas.clientHeight - 78 - height(target) * scale) / 2) -
+    scale * point.y;
+  transform();
+  draw();
+  inspect();
+  renderTree();
+}
+
+function treeRenameProject() {
+  if (composing) return;
+  const input = prompt(t("プロジェクト名", "Project name"), name);
+  if (input === null) return;
+  const next = input
+    .trim()
+    .replace(/\.onm$/i, "")
+    .trim();
+  if (!next || /[\\/:*?"<>|\x00-\x1f]|\.$/.test(next))
+    return fail(
+      t("有効なファイル名を入力してください。", "Enter a valid file name."),
+    );
+  if (next !== name)
+    change(() => {
+      name = next;
+    });
+}
+
+function renderTree() {
+  const tree = $("projectTree");
+  if (treeProject !== project) {
+    treeProject = project;
+    treeExpanded.clear();
+    treeQuery = "";
+  }
+  const recoveryOpen = $("treeRecovery")?.hidden === false;
+  const previousScroll = $("treeList")?.scrollTop || 0;
+  tree.replaceChildren();
+  const top = el(tree, "div", undefined, "tree-line");
+  const toggle = button(
+    top,
+    (treeCollapsed ? "▸ " : "▾ ") + t("プロジェクト", "Project"),
+    () => {
+      treeCollapsed = !treeCollapsed;
+      renderTree();
+      $("treeToggle").focus();
+    },
+  );
+  toggle.id = "treeToggle";
+  toggle.setAttribute("aria-expanded", String(!treeCollapsed));
+  const recovery = el(tree, "div");
+  recovery.id = "treeRecovery";
+  recovery.hidden = !recoveryOpen;
+  const history = button(top, "↶ ", () => {
+    recovery.hidden = !recovery.hidden;
+    history.setAttribute("aria-expanded", String(!recovery.hidden));
+  });
+  history.id = "treeRecoveryToggle";
+  history.title = t("自動保存と復元", "Autosave & recovery");
+  history.setAttribute("aria-label", history.title);
+  history.setAttribute("aria-controls", recovery.id);
+  history.setAttribute("aria-expanded", String(recoveryOpen));
+  el(history, "span").id = "recoveryCount";
+  renderRecovery(recovery);
+  if (treeCollapsed) return;
+  const tools = el(tree, "div", undefined, "tree-line");
+  const rename = button(tools, name, treeRenameProject);
+  rename.id = "treeRename";
+  rename.title = t("名前を変更", "Rename") + " · " + name;
+  const importer = button(tools, "＋", () => $("libraryFile").click());
+  importer.id = "treeImport";
+  importer.title = t("ライブラリを読み込む", "Import library");
+  importer.setAttribute("aria-label", importer.title);
+  const search = el(tree, "input");
+  search.type = "search";
+  search.id = "treeSearch";
+  search.placeholder = t("グラフ・ノード検索", "Find graph or node");
+  search.setAttribute("aria-label", search.placeholder);
+  search.value = treeQuery;
+  const list = el(tree, "div");
+  list.id = "treeList";
+
+  function showRows() {
+    list.replaceChildren();
+    const query = treeQuery.trim().toLowerCase();
+    for (const [index, graph] of [project, ...defs()].entries()) {
+      const text = index
+        ? graph.id + " @" + graph.version
+        : t("メイン", "Main");
+      const key = index ? str(ref(graph)) : "main";
+      const graphMatch = (index ? text : "メイン Main")
+        .toLowerCase()
+        .includes(query);
+      const matches = graphMatch
+        ? graph.graph.nodes
+        : graph.graph.nodes.filter((n) =>
+            [n.id, n.label, op(n), items.get(op(n))?.line].some((value) =>
+              value?.toLowerCase().includes(query),
+            ),
+          );
+      if (!graphMatch && !matches.length) continue;
+      const branch = el(list, "div");
+      branch.dataset.treeScope = index;
+      const row = el(branch, "div", undefined, "tree-line");
+      const expanded = !!query || treeExpanded.has(key);
+      const arrow = button(
+        row,
+        expanded ? "▾" : "▸",
+        () => {
+          const scroll = list.scrollTop;
+          if (expanded) treeExpanded.delete(key);
+          else treeExpanded.add(key);
+          showRows();
+          list.scrollTop = scroll;
+          list
+            .querySelector('[data-tree-scope="' + index + '"] .tree-expand')
+            ?.focus();
+        },
+        "tree-expand",
+      );
+      arrow.setAttribute("aria-expanded", String(expanded));
+      arrow.setAttribute("aria-label", t("ノード一覧", "Nodes") + " · " + text);
+      arrow.disabled = !!query || !matches.length;
+      const open = button(row, text, () => treeOpen(index), "tree-open");
+      open.title =
+        text + " · " + graph.graph.nodes.length + t(" ノード", " nodes");
+      if (index === scope) open.setAttribute("aria-current", "true");
+      if (index) {
+        const call = button(
+          row,
+          "＋",
+          () => add("call", undefined, undefined, graph),
+          "tree-call",
+        );
+        call.disabled = index === scope || !!$("caseFrame");
+        call.title = t("呼出ノードを追加", "Add call") + " · " + text;
+        call.setAttribute("aria-label", call.title);
+        const save = button(
+          row,
+          "⇩",
+          () => exportLibrary(graph),
+          "tree-export",
+        );
+        save.title = t("ライブラリを書き出す", "Export library") + " · " + text;
+        save.setAttribute("aria-label", save.title);
+      }
+      if (!expanded) continue;
+      for (const n of matches) {
+        const labels = n.label?.split(" / ");
+        const caption = labels?.length === 2 ? t(...labels) : n.label || n.id;
+        const child = button(
+          branch,
+          caption,
+          () => treeOpen(index, n),
+          "tree-node",
+        );
+        child.dataset.treeNode = n.id;
+        child.title =
+          n.id + " · " + title(op(n)) + (n.label ? " · " + n.label : "");
+        child.style.setProperty("--tree-color", items.get(op(n)).color);
+        if (index === scope && selected.has(n.id))
+          child.setAttribute("aria-current", "true");
+      }
+    }
+    if (!list.children.length) el(list, "small", t("一致なし", "No matches"));
+  }
+  search.oninput = () => {
+    treeQuery = search.value;
+    showRows();
+    list.scrollTop = 0;
+  };
+  showRows();
+  list.scrollTop = previousScroll;
+}
