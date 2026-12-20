@@ -1,4 +1,4 @@
-//! ONM Phase 0: shared project metadata, not an execution engine.
+//! Shared typed graph model, validation and project metadata.
 #![forbid(unsafe_code)]
 
 /// Working display name. File formats and IDs must not depend on this text.
@@ -24,3 +24,10 @@ mod tests {
         assert!(!DISPLAY_NAME.is_empty());
     }
 }
+
+mod graph;
+pub use graph::*;
+mod validate;
+pub use validate::validate;
+mod project;
+pub use project::Project;

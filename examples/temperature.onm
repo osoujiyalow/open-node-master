@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "graph": {
+    "nodes": [
+      { "id": "voltage", "label": "模擬センサー電圧 (mV)", "op": { "constant": 275 } },
+      { "id": "sensitivity", "label": "感度 (mV/°C、0 °Cで0 mV)", "op": { "constant": 10 } },
+      { "id": "limit", "label": "判定しきい値 (°C)", "op": { "constant": 25 } },
+      { "id": "temperature", "label": "電圧から温度に換算", "op": "divide", "inputs": ["voltage", "sensitivity"] },
+      { "id": "above_limit", "label": "しきい値と比較", "op": "greater", "inputs": ["temperature", "limit"] },
+      { "id": "show_temperature", "label": "温度 (°C)", "op": "display", "inputs": ["temperature"] },
+      { "id": "show_status", "label": "しきい値超過", "op": "display", "inputs": ["above_limit"], "after": ["show_temperature"] }
+    ]
+  },
+  "layout": {}
+}

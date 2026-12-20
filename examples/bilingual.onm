@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "graph": {
+    "nodes": [
+      { "id": "command", "label": "操作 / Command", "op": { "constant": "測定開始" } },
+      { "id": "gain", "label": "倍率 / Gain", "op": { "constant": 2 } },
+      { "id": "offset", "label": "補正値 / Offset", "op": { "constant": 2 } },
+      {
+        "id": "sample",
+        "label": "模擬測定値 / Simulated reading",
+        "op": { "case": { "arms": { "測定開始": 20, "Start": 20, "校正": 10, "Calibrate": 10 }, "default": 0 } },
+        "inputs": ["command"]
+      },
+      { "id": "characters", "label": "文字数 / Unicode scalars", "op": "length", "inputs": ["command"] },
+      { "id": "bytes", "label": "バイト数 / UTF-8 bytes", "op": "byte_length", "inputs": ["command"] },
+      { "id": "scaled", "op": "multiply", "inputs": ["sample", "gain"] },
+      { "id": "corrected", "op": "add", "inputs": ["scaled", "offset"] },
+      { "id": "show_value", "label": "補正後 / Corrected", "op": "display", "inputs": ["corrected"] },
+      { "id": "show_length", "label": "文字数 / Length", "op": "display", "inputs": ["characters"], "after": ["show_value"] },
+      { "id": "show_bytes", "label": "バイト数 / Bytes", "op": "display", "inputs": ["bytes"], "after": ["show_length"] }
+    ]
+  },
+  "layout": {}
+}

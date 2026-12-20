@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/onm-core", "crates/onm-cli"]
+members = ["crates/onm-core", "crates/onm-cli", "crates/onm-engine"]
 resolver = "3"
 
 [workspace.package]

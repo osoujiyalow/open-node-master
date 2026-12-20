@@ -8,3 +8,5 @@ publish.workspace = true
 
 [dependencies]
 onm-core = { path = "../onm-core" }
+onm-engine = { path = "../onm-engine" }
+serde_json = "1"
