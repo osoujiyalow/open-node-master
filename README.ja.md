@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[フェーズ10 計測データの移行](docs/phase10.md)**　Bridge で CSV・TSV を配線図に変換し、移行候補を確認できます。
+
 **[フェーズ9.5の同期収録](docs/phase95.md)**　synchronized を実行すると、模擬波形を確認して CSV を保存できます。
 
 **[フェーズ9の模擬計測](docs/phase9.md)**　DAQ 画面でトリガや期限を試し、収録結果を配線図に挿入できます。
