@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 7.5 conversion examples](docs/phase75.md) · Try 14 Python and Rust examples including accumulator loops, text cases, arrays and multiple return values.
+
 > [Phase 7 conversion](docs/phase7.md) · Import scalar Python and Rust functions as subgraphs. Export supported diagrams from the offline editor or CLI.
 
 > [Phase 6 MCP](docs/mcp.md) · Generate a local configuration, inspect wiring, preview edits and run a pinned graph. Includes a [Python client](docs/mcp-client.md).
