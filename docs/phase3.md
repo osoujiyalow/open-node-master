@@ -1,8 +1,8 @@
 # Phase 3　ノードエディター / Graph editor
 
-配布用の `ONM-Phase3.html` をデスクトップブラウザーで開く。外部サーバー、追加の実行環境、ネット接続は不要。ソース側の `editor/index.html` は組み立て用のテンプレート。
+[Phase 3.5 の追加機能](phase35.md) も参照。配布用の `ONM-Phase3.5.html` をデスクトップブラウザーで開く。外部サーバー、追加の実行環境、ネット接続は不要。ソース側の `editor/index.html` は組み立て用のテンプレート。
 
-Open the built `ONM-Phase3.html` in a desktop browser. Choose EN, drag nodes from the palette, click an output and then an input, and press Run. Use Apply before leaving the inspector. Shift-select nodes and right-click to extract a subgraph. Double-click a call to edit it. Save downloads a UTF-8 project. Files never run on import.
+Open the built `ONM-Phase3.5.html` in a desktop browser. Choose EN, drag nodes from the palette, click an output and then an input, and press Run. Use Apply before leaving the inspector. Shift-select nodes and right-click to extract a subgraph. Double-click a call to edit it. Save downloads a UTF-8 project. Files never run on import.
 
 ## 最初に試す操作
 
@@ -10,7 +10,7 @@ Open the built `ONM-Phase3.html` in a desktop browser. Choose EN, drag nodes fro
 2. 左端の「操作」をクリックし、値を「校正」に変更して「適用」後に実行すると 22 になる。「模擬測定値」のケース名はそのまま入力し、対応する値は JSON で指定する。文字列の値は二重引用符で囲む。重複キーは適用できない。ラベル・キーには自動正規化をかけない。
 3. 乗算・加算を Shift で複数選択し、右クリックで「サブグラフ化」。名前を付けると外部入力から型付き引数を生成し、外部へ出る値の ID を保持する。複数出力は追加端子に変換する。表示と引数は外に残す。順序線、反復履歴や追加端子との直接接続を境界で切る操作は拒否する。
 4. 呼出をダブルクリックすると定義を編集できる。同じ ID・版を呼ぶ全箇所に反映される。上部のグラフ一覧でメインへ戻る。新しい呼出は一覧から定義を選んで適用する。定義がない場合は加算の例を生成する。
-5. 新規グラフは上部の例一覧から作成する。クリックまたはドラッグでノードを追加する。右端の端子から左端の入力へ順にクリックして配線し、入力を右クリックして解除する。先行 ID は JSON 配列で設定する。背景をドラッグして移動、ホイールで拡大縮小、F で全体表示。Delete で削除、Ctrl+Z / Ctrl+Y で取消・やり直し。
+5. 新規グラフは上部の例一覧から作成する。クリックまたはドラッグでノードを追加する。右端の端子から左端の入力へ順にクリックして配線し、入力を右クリックし、配線解除を選ぶ。先行 ID は JSON 配列で設定する。背景をドラッグして移動、ホイールで拡大縮小、F で全体表示。Delete で削除、Ctrl+Z / Ctrl+Y で取消・やり直し。
 6. 「検証」は実行しない。設定は「適用」で確定する。別のノードへの移動や言語切替で未適用の入力は破棄される。保存すると UTF-8 の .onm がダウンロードされる。未配線の下書きは診断付きで保存・再読込できる。不明な演算や重複 ID など、解釈が曖昧なデータは拒否する。
 
 ## 制御構造
@@ -29,7 +29,7 @@ python3 editor/build.py
 python3 editor/test_browser.py
 ```
 
-生成先は `target/ONM-Phase3.html`。任意の出力先を第1引数に指定できる。CLI から操作一覧を取得し、Rust エンジン、例、ライセンスを単一 HTML に含める。Rust の依存は追加していない。
+生成先は `target/ONM-Phase3.5.html`。任意の出力先を第1引数に指定できる。CLI から操作一覧を取得し、Rust エンジン、例、ライセンスを単一 HTML に含める。Rust の依存は追加していない。
 
 Phase 1 の Dioxus 試作は旧グラフを別途変換していた。今回は同じ .onm とエンジンをブラウザーで直接検証できるよう、DOM・SVG で画面を作り、WASI 版 CLI を専用 Worker に分離した。Dioxus のデスクトップ実測と採否は保留。Phase 1 の波形表示など旧試作専用の演算は対象外。
 
