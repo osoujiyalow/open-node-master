@@ -322,6 +322,7 @@ function palette() {
   }
 }
 function render() {
+  renderMcp();
   document.documentElement.lang = t("ja", "en");
   for (const [id, ja, english] of [
     ["open", "開く", "Open"],
