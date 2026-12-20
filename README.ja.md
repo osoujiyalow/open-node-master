@@ -1,6 +1,6 @@
 # Open Node Master（ONM・仮称）
 
-**開発初期のPhase 0です。現時点ではノード編集や機器制御が可能な完成ソフトではありません。**
+**フェーズ2のRust実行基盤と日英CLIを試せます。GUIとの接続・機器制御は未実装です。**
 
 LabVIEWユーザーが移行しやすく、ノード・テキストコード・AIを相互に利用できる独立した開発環境を目指す。研究・計測・機器制御にも一般的な開発にも利用できるよう、Rustを中心に設計する。
 
@@ -23,9 +23,9 @@ LabVIEWユーザーが移行しやすく、ノード・テキストコード・A
 
 ```sh
 cargo test --workspace --locked
-cargo run -p onm-cli -- --version
+cargo run --locked -p onm-cli -- --jobs 4 --trace run examples/bilingual.onm
 ```
 
-現時点のCLIはプロジェクトのバージョン表示とヘルプのみで、ノードの実行機能は未実装。
+[実行例とファイル仕様](docs/phase2.md)
 
 [Architecture](docs/architecture.md) / [保存形式](docs/file-format.md) / [言語変換](docs/conversion.md) / [MCP](docs/mcp.md) / [ロードマップ](docs/roadmap.md) / [開発環境](docs/development.md)

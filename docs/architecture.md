@@ -1,6 +1,6 @@
-# 基本設計（Phase 0）
+# 基本設計
 
-状態: 設計方針。実装済みの機能ではない。
+実装範囲は [Phase 2](phase2.md) を参照。以下は将来の構成も含む。
 
 ## 層構造
 
@@ -38,4 +38,4 @@ Phase 1で型・ポート・制御領域・効果（副作用）・エラー・�
 
 `onm-core`, `onm-ir`, `onm-engine`, `onm-editor`, `onm-project`, `onm-cli`, `onm-importer`, `onm-exporter`, `onm-mcp-server`, `onm-mcp-client`, `onm-sdk`, `onm-labview-bridge`.
 
-Phase 0はcoreとCLIのみ。未実装機能を空crateとして量産しない。
+Phase 2はcore、engine、CLIの3つ。未実装機能を空crateとして量産しない。

@@ -1,6 +1,6 @@
 # Open Node Master (ONM)
 
-> Early-stage project / 開発初期段階 — Phase 0 foundation. This is not yet a usable visual programming environment.
+> Early-stage project / 開発初期段階 — Phase 2 implements a Rust dataflow engine and bilingual CLI. GUI integration is pending.
 
 ONM is an independent, open-source, Rust-first visual programming environment for research, measurement, automation and general-purpose development. It aims to connect node graphs, text-based code and AI-assisted programming.
 
@@ -16,14 +16,14 @@ ONM is an independent, open-source, Rust-first visual programming environment fo
 
 UI framework: Dioxus is the first candidate; confirm it through a node-editor prototype and consider wgpu if needed. Direct VI import is not promised.
 
-## Build the foundation
+## Run the [Phase 2 examples](docs/phase2.md)
 
 Prerequisite: Rust via rustup. The toolchain file selects stable Rust with rustfmt and Clippy.
 
 ```sh
 cargo test --workspace --locked
 cargo run -p onm-cli -- --version
-cargo run -p onm-cli -- --help
+cargo run --locked -p onm-cli -- --lang en --jobs 4 run examples/bilingual.onm
 ```
 
 To develop in the cloud, open this repository in GitHub Codespaces. The included dev container installs the configured Rust toolchain. Codex and other coding agents should use `AGENTS.md`.
