@@ -1,0 +1,32 @@
+[
+  {
+    "id": "STR-015",
+    "url": "https://forums.ni.com/t5/LabVIEW/Writing-to-a-file-in-RT/td-p/3844248",
+    "note": "テキスト書込時のOS依存の改行変換が議論された。セル内部のLFと行末CRLFを区別し、書込段階で二重変換しないことをバイト列で検査する。"
+  },
+  {
+    "id": "ARR-012",
+    "url": "https://forums.ni.com/t5/LabVIEW/Problem-with-Search-1D-Array-Function/m-p/3981403",
+    "note": "表示上は一致する浮動小数点値を検索できないとの相談を受け、格納値の完全一致であり許容差がないことを端子ヘルプに明示し、表示桁だけが一致する試験を追加した。"
+  },
+  {
+    "id": "TIM-006",
+    "url": "https://forums.ni.com/t5/LabVIEW/Format-Date-Time-String-Seconds-to-Date-Time-and-Format-to/td-p/2605139",
+    "note": "英国の夏時間切替時に実時間対象で日時表示が一致しないという相談を受け、指定時点の地域規則を適用し、同じ現地時刻が2度現れる場合もUTCオフセットを表示して区別できるようにする。"
+  },
+  {
+    "id": "IDE-008",
+    "url": "https://forums.ni.com/t5/LabVIEW/Search-and-replace-only-whole-strings/td-p/3870513",
+    "note": "文字列置換で $STEP1 の指定が $STEP10 にまで及んだとの相談を踏まえ、表示名や注釈の検索置換でも空白区切りの項目全体を一致条件に選べるようにする。"
+  },
+  {
+    "id": "SIG-002",
+    "url": "https://forums.ni.com/t5/LabVIEW/Get-Date-Time-In-Seconds-Function-Accuracy/m-p/1635590",
+    "note": "タイムスタンプを倍精度に変換すると精度が失われ得るとの指摘を踏まえ、開始時刻を整数秒・ナノ秒のまま保持し、各標本の相対時間だけをナノ秒に丸めて加える。大きなUnix秒でも1 ns差が残ることを試す。"
+  },
+  {
+    "id": "IO-007",
+    "url": "https://forums.ni.com/t5/LabVIEW/list-files-from-a-folder/td-p/4396045",
+    "note": "計測ファイル名の10が2より先になる相談を踏まえ、既定のUTF-8順を維持し、列挙後に連番を数値順に並べ替える手順と試験を追加した。"
+  }
+]

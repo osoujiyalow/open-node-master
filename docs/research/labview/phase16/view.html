@@ -11,12 +11,12 @@ h2{font-size:17px;margin:0}span{font-size:14px;background:#e5f3f2;color:#00655d;
 [data-s="差異"] span{background:#fff0dd;color:#903b08}p{margin:.6em 0}summary{color:#425969}article{overflow-wrap:anywhere}
 </style>
 <small>OPEN NODE MASTER　 /　 PHASE 1.6</small>
-<h1>ONMの採用案とLabVIEW利用者の声</h1>
-<p>初回判定を残し、差異98件に推奨案、未確認6件に再調査結果を追加。利用者の投稿は個別の事例です。Windows 2026 Q1 固定版の互換性や実装を保証するものではありません。</p>
+<h1>ONMの採用決定とLabVIEW利用者の声</h1>
+<p>初回判定を残し、差異98件の判断と再調査6件を正式要求に反映しました。初回比較は改訂前の記録です。日本語ケース編集は「全454件」に切り替えて「測定開始」で検索できます。利用者の投稿は個別の事例です。Windows 2026 Q1 固定版の互換性や実装を保証するものではありません。</p>
 <details><summary>文字数とバイト数を試す　/　UTF-8</summary>
 <label>試す文字列 <input id="sample" value="AあB"></label><p id="metrics"></p>
 <p>文字列操作はスカラー数、送信長はバイト数を使います。書記素は画面操作向けの参考値です。</p></details>
-<nav><select id="action" aria-label="採用案"></select><select id="kind" aria-label="判定"></select><select id="field" aria-label="分野"></select><input type="search" placeholder="例　UTF-8、サブグラフ、DAQ-019" aria-label="検索"><button>解除</button></nav>
+<nav><select id="action" aria-label="採用決定"></select><select id="kind" aria-label="判定"></select><select id="field" aria-label="分野"></select><input type="search" placeholder="例　UTF-8、サブグラフ、DAQ-019" aria-label="検索"><button>解除</button></nav>
 <output aria-live="polite"></output><main></main>
 <script>
 const rows=/*DATA*/[], q=s=>document.querySelector(s),kind=q('#kind'),field=q('#field'),term=q('nav input'),main=q('main');
@@ -29,13 +29,14 @@ function measure(){
 sample.oninput=measure;measure();
 const action=q('#action');
 action.add(new Option('全454件',''));
-for(const s of ['差異の採用案','維持','拡張','変更','保留','再調査','投稿あり','投稿なし']){
+for(const s of ['差異の採用決定','追加改善','維持','拡張','変更','保留','再調査','投稿あり','投稿なし']){
  const n=rows.filter(x=>matches(x,s)).length;
  if(n)action.add(new Option(s+' '+n,s))
 }
-action.value='差異の採用案';
+action.value='差異の採用決定';
 function matches(x,s){
- if(s==='差異の採用案')return x.status==='差異';
+ if(s==='追加改善')return !!x.addition;
+ if(s==='差異の採用決定')return x.status==='差異';
  if(s==='投稿あり'||s==='投稿なし')return x.status==='差異'&&!!x.feedback===(s==='投稿あり');
  return !s||x.action===s
 }
@@ -49,27 +50,28 @@ function add(parent,tag,value){
 }
 function render(){
  const words=term.value.trim().toLowerCase().split(/\s+/);
- const found=rows.filter(x=>matches(x,action.value)&&(!kind.value||x.status===kind.value)&&(!field.value||group(x)===field.value)&&words.every(w=>Object.values(x).join(' ').toLowerCase().includes(w)));
+ const found=rows.filter(x=>matches(x,action.value)&&(!kind.value||x.status===kind.value)&&(!field.value||group(x)===field.value)&&words.every(w=>[...Object.values(x),x.addition?.note].join(' ').toLowerCase().includes(w)));
  q('output').textContent=found.length+' / '+rows.length+' 件';main.replaceChildren();
  for(const x of found){
  const item=add(main,'article','');item.dataset.s=x.status;
  const h=add(item,'h2','');add(h,'span',x.status);h.append(x.id+'　'+x.name);
- add(item,'p',x.note);
+ line('改訂前の比較',x.note);
  function line(label,value){
  const p=add(item,'p','');add(p,'b',label+'　');p.append(value)
  }
  function link(url,label){const a=add(item,'a',label+' ↗　');a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
  if(x.action){
  if(x.finding){
- line('再調査 → '+x.finding,x.reason);line('ONM案と試験',x.test);
+ line('再調査 → '+x.finding,x.reason);line('再調査時の試験案',x.test);
  link(x.source,'追加根拠');if(x.extra)link(x.extra,'関連資料')
  }else{
- line('推奨・'+x.action,x.reason);line('判定例',x.test);
- line('利用者の声',x.feedback||'直接の投稿を確認できず。仕様に基づく提案。');
+ line('決定・'+x.action,x.reason);line('判定例',x.test);
+ line('利用者の声',x.feedback||'直接の投稿を確認できず。仕様に基づく判断。');
  if(x.source)link(x.source,'利用者投稿')
  }
  }
- const detail=add(item,'details','');add(detail,'summary','ONMの入出力・境界条件・合格条件');
+ if(x.addition){ line('追加採用',x.addition.note);link(x.addition.url,'追加の利用者投稿') }
+ const detail=add(item,'details','');add(detail,'summary','正式要求・入出力・境界条件・合格条件');
  for(const [k,t] of [['interface','入出力'],['failure','異常・境界'],['acceptance','合格条件']]){
  const p=add(detail,'p','');add(p,'b',t+'　');p.append(x[k])}
  if(x.url){const a=add(item,'a','NI公式資料を開く ↗');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer'}

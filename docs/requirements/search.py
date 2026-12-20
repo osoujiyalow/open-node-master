@@ -41,7 +41,7 @@ function render(){
  const filter=filters[mode.selectedIndex];
  const pool=docs?urls:filter?items.filter(filter):items;
  const found=pool.filter(x=>words.every(w=>(docs?x:x.slice(0,8).join(' ')).toLowerCase().includes(w)));
- document.querySelector('#count').textContent=found.length+' 件　'+(docs?'版未照合の参照先を含む。URLをクリックすると公式資料を開きます。':'項目を開くと試験条件を確認できます。仕様は独自案で、試験は未実施です。');
+ document.querySelector('#count').textContent=found.length+' 件　'+(docs?'版未照合の参照先を含む。URLをクリックすると公式資料を開きます。':'項目を開くと試験条件を確認できます。要求仕様の実装試験は未実施です。');
  list.replaceChildren();
  for(const x of found.slice(0,limit)){
  const el=document.createElement(docs?'article':'details');
@@ -58,7 +58,7 @@ function render(){
    append('summary','',x.slice(0,5).join('　')+(x[6]?'　｜ 個別仕様':''));
    if(x[6]){
      append('p','入出力',x[6]);append('p','異常・境界',x[7]);append('p','合格条件',x[5]);
-     if(x[8])link(x[8],'NI 関連資料を開く');else append('small','','ONM独自案・個別参照なし')
+     if(x[8])link(x[8],'NI 関連資料を開く');else append('small','','ONM独自仕様・比較資料はフェーズ1.6を参照')
    }else append('p','',x[5]);
  }
  list.append(el)}

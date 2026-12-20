@@ -15,7 +15,17 @@ review = json.loads((root / "review.json").read_text(encoding="utf8"))
 by_id = {x["id"]: x for x in review}
 assert len(review) == len(by_id) == 104
 assert set(by_id) == {r["id"] for r in rows if r["status"] in {"差異", "未確認"}}
+additional = json.loads((root.parents[2] / "requirements/additional-reviews.json").read_text(encoding="utf8"))
+updates = {entry["id"]: entry for entry in additional}
+assert len(additional) == len(updates) and set(updates) <= set(by_id)
+prior = {x["source"] for x in review}
+for entry in additional:
+    url = urlsplit(entry["url"])
+    assert url.scheme == "https" and url.hostname == "forums.ni.com"
+    assert entry["note"].strip() and entry["url"] not in prior
 for r in rows:
+    if r["id"] in updates:
+        r["addition"] = updates[r["id"]]
     if r["id"] in by_id:
         item = by_id[r["id"]]
         assert item["reason"].strip() and item["test"].strip()

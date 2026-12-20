@@ -1,5 +1,5 @@
-# ONM 機能台帳｜フェーズ1.5
-対象は実装候補。全454件に個別の合格条件を定義。実装状況は別途評価する。P0 基盤、P1 計測の基本、P2 応用、P3 専用環境。分類内の番号は永続IDで、実装順を表さない。
+# ONM 機能台帳｜フェーズ1.6
+対象は正式要求。全454件に個別の合格条件を定義。実装状況は別途評価する。P0 基盤、P1 計測の基本、P2 応用、P3 専用環境。分類内の番号は永続IDで、実装順を表さない。
 [調査記録・確認範囲](../research/labview/README.md) ・ [機械可読データ](feature-list.json) ・ [優先順位](priorities.md)
 
 [個別仕様と合格条件](operation-specs.md) ・ [計測シナリオ](scenarios.md)
@@ -12,7 +12,7 @@
 
 調査の起点　[U11](https://www.ni.com/docs/en-US/bundle/labview/page/working-with-projects-and-targets.html) [U12](https://www.ni.com/docs/en-US/bundle/labview/page/using-source-control-in-labview.html) [U10](https://www.ni.com/docs/en-US/bundle/labview/page/headless-mode.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 IDE-001 | プロジェクト作成 | 未評価
 IDE-002 | 再読込 | 未評価
@@ -35,7 +35,7 @@ IDE-012 | 無画面起動 | 未評価
 
 調査の起点　[U15](https://www.ni.com/docs/en-US/bundle/labview/page/building-the-front-panel.html) [U22](https://www.ni.com/docs/en-US/bundle/labview/page/graphs-and-charts.html) [P11](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/timedlg-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 UI-001 | 数値入力 | 未評価
 UI-002 | 押しボタン | 未評価
@@ -68,7 +68,7 @@ UI-022 | 操作画面分離 | 未評価
 
 調査の起点　[U14](https://www.ni.com/docs/en-US/bundle/labview/page/building-the-block-diagram.html) [U17](https://www.ni.com/docs/en-US/bundle/labview/page/customizing-labview-palettes.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 ED-001 | ノード追加 | 試作あり
 ED-002 | ノード削除 | 試作あり
@@ -99,7 +99,7 @@ ED-020 | サブグラフ化 | 未評価
 
 調査の起点　[U13](https://www.ni.com/docs/en-US/bundle/labview/page/data-types-in-labview.html) [U21](https://www.ni.com/docs/en-US/bundle/labview/page/grouping-data-using-strings-clusters-arrays-and-collections.html) [P2](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/cluster-mnu.html) [P8](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/collections-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 TYP-001 | 符号付き整数 | 未評価
 TYP-002 | 符号なし整数 | 未評価
@@ -133,7 +133,7 @@ TYP-023 | 数値昇格 | 未評価
 
 調査の起点　[U18](https://www.ni.com/docs/en-US/bundle/labview/page/loops-and-other-structures.html) [P0](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/default/plat/structs-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 CTL-001 | 回数指定ループ | 未評価
 CTL-002 | 条件ループ | 未評価
@@ -157,7 +157,7 @@ CTL-013 | タイミング指定領域 | 未評価
 
 調査の起点　[P3](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/mathematics/annumeric-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 NUM-001 | 数値定数 | 試作あり
 NUM-002 | 加算 | 試作あり
@@ -191,7 +191,7 @@ NUM-023 | 実虚部分離 | 未評価
 
 調査の起点　[P1](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/array-mnu.html) [U21](https://www.ni.com/docs/en-US/bundle/labview/page/grouping-data-using-strings-clusters-arrays-and-collections.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 ARR-001 | 配列初期化 | 未評価
 ARR-002 | 配列サイズ取得 | 未評価
@@ -222,7 +222,7 @@ ARR-020 | 抽出条件指定 | 未評価
 
 調査の起点　[P5](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/string-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 STR-001 | 連結 | 未評価
 STR-002 | 長さ取得 | 未評価
@@ -248,7 +248,7 @@ STR-015 | 区切り表出力 | 未評価
 
 調査の起点　[P4](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/boolfunc-mnu.html) [P6](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/compare-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 LOG-001 | 一致 | 未評価
 LOG-002 | 不一致 | 未評価
@@ -276,7 +276,7 @@ LOG-017 | 全要素判定 | 未評価
 
 調査の起点　[U14](https://www.ni.com/docs/en-US/bundle/labview/page/building-the-block-diagram.html) [U18](https://www.ni.com/docs/en-US/bundle/labview/page/loops-and-other-structures.html) [P0](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/default/plat/structs-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 VAR-001 | ローカル状態 | 未評価
 VAR-002 | 共有状態 | 未評価
@@ -296,7 +296,7 @@ VAR-009 | インスタンス分離 | 未評価
 
 調査の起点　[P10](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/timing-mnu.html) [P0](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/default/plat/structs-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 TIM-001 | 相対待機 | 未評価
 TIM-002 | 周期境界待機 | 未評価
@@ -317,7 +317,7 @@ TIM-010 | ジッター集計 | 未評価
 
 調査の起点　[P12](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/synch-mnu.html) [F6](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/data-communication/dir-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 SYN-001 | 依存順序判定 | 試作あり
 SYN-002 | 並列候補の抽出 | 試作あり
@@ -343,7 +343,7 @@ SYN-015 | キャンセル合流 | 未評価
 
 調査の起点　[U18](https://www.ni.com/docs/en-US/bundle/labview/page/loops-and-other-structures.html) [P0](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/default/plat/structs-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 EVT-001 | イベント生成 | 未評価
 EVT-002 | 登録 | 未評価
@@ -364,7 +364,7 @@ EVT-010 | 待機解除 | 未評価
 
 調査の起点　[U16](https://www.ni.com/docs/en-US/bundle/labview/page/creating-vis-and-subvis.html) [U20](https://www.ni.com/docs/en-US/bundle/labview/page/labview-object-oriented-programming.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 SUB-001 | サブグラフ定義 | 未評価
 SUB-002 | 入出力宣言 | 未評価
@@ -386,7 +386,7 @@ SUB-011 | ヘルプ生成 | 未評価
 
 調査の起点　[U23](https://www.ni.com/docs/en-US/bundle/labview/page/file-io.html) [P9](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/file-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 IO-001 | ファイル作成 | 未評価
 IO-002 | 読込 | 未評価
@@ -415,7 +415,7 @@ IO-018 | 安全な置換 | 未評価
 
 調査の起点　[F4](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/mathematics/dir-mnu.html) [U19](https://www.ni.com/docs/en-US/bundle/labview/page/formulas-and-equations.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 MAT-001 | 平均 | 未評価
 MAT-002 | 分散 | 未評価
@@ -448,7 +448,7 @@ MAT-022 | 幾何演算 | 未評価
 
 調査の起点　[F5](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/signal-processing/dir-mnu.html) [P7](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/waveforms-mnu.html) [U32](https://www.ni.com/docs/en-US/bundle/labview/page/signal-processing-and-analysis.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 SIG-001 | 波形構築 | 未評価
 SIG-002 | 時間軸抽出 | 未評価
@@ -481,7 +481,7 @@ SIG-022 | 逐次処理 | 未評価
 
 調査の起点　[VISION](https://knowledge.ni.com/KnowledgeArticleDetails?id=kA00Z000000P6OASA0&l=en-US) [P13](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/plat-graphics-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 IMG-001 | カメラ列挙 | 未評価
 IMG-002 | 画像取得 | 未評価
@@ -505,7 +505,7 @@ IMG-013 | 画像保存 | 未評価
 
 調査の起点　[F2](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/instrument/dir-mnu.html) [F6](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/data-communication/dir-mnu.html) [VISA](https://www.ni.com/docs/en-US/bundle/ni-visa-api-ref/page/ni-visa-api-ref/ni-visa-api-ref.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 NET-001 | TCP接続 | 未評価
 NET-002 | TCP待受 | 未評価
@@ -532,7 +532,7 @@ NET-016 | 再接続 | 未評価
 
 調査の起点　[DAQMX](https://www.ni.com/docs/en-US/bundle/ni-daqmx-labview-api-ref/page/api-reference.html) [F1](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/measurement/dir-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 DAQ-001 | タスク生成 | 未評価
 DAQ-002 | チャンネル生成 | 未評価
@@ -565,7 +565,7 @@ DAQ-022 | 機器能力照会 | 未評価
 
 調査の起点　[F7](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/computer/dir-mnu.html) [U26](https://www.ni.com/docs/en-US/bundle/labview/page/windows-connectivity.html) [U31](https://www.ni.com/docs/en-US/bundle/labview/page/lv-sl-overview.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 EXT-001 | Python環境選択 | 未評価
 EXT-002 | Python呼出 | 未評価
@@ -588,7 +588,7 @@ EXT-012 | 別プロセス実行 | 未評価
 
 調査の起点　[U20](https://www.ni.com/docs/en-US/bundle/labview/page/labview-object-oriented-programming.html) [P2](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/programming/cluster-mnu.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 OBJ-001 | クラス定義 | 未評価
 OBJ-002 | データ隠蔽 | 未評価
@@ -608,7 +608,7 @@ OBJ-009 | アクセス範囲 | 未評価
 
 調査の起点　[A5](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/errors/error-codes-and-messages.html) [U29](https://www.ni.com/docs/en-US/bundle/labview/page/debugging-optimization.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 ERR-001 | エラー生成 | 未評価
 ERR-002 | エラー伝播 | 未評価
@@ -629,7 +629,7 @@ ERR-010 | 例外境界 | 未評価
 
 調査の起点　[U29](https://www.ni.com/docs/en-US/bundle/labview/page/debugging-optimization.html) [Q1](https://forums.ni.com/t5/LabVIEW/Announcing-LabVIEW-2026-Q1/td-p/4468102)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 DBG-001 | 実行停止 | 未評価
 DBG-002 | 一時停止 | 未評価
@@ -652,7 +652,7 @@ DBG-012 | デバッグ設定分離 | 未評価
 
 調査の起点　[U29](https://www.ni.com/docs/en-US/bundle/labview/page/debugging-optimization.html) [UNIT](https://www.ni.com/docs/en-US/bundle/labview-unit-test-framework-toolkit/page/user-manual-welcome.html) [ANALYZER](https://www.ni.com/docs/en-US/bundle/labview-vi-analyzer-toolkit/page/373631d.pdf)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 PERF-001 | 実行時間計測 | 未評価
 PERF-002 | 呼出回数 | 未評価
@@ -672,7 +672,7 @@ PERF-009 | レポート | 未評価
 
 調査の起点　[U27](https://www.ni.com/docs/en-US/bundle/labview/page/building-and-distributing-applications.html) [U24](https://www.ni.com/docs/en-US/bundle/labview/page/running-operations-using-the-command-line-interface-for-labview.html) [Q1](https://forums.ni.com/t5/LabVIEW/Announcing-LabVIEW-2026-Q1/td-p/4468102)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 BLD-001 | 実行可能形式 | 未評価
 BLD-002 | 共有ライブラリ | 未評価
@@ -692,7 +692,7 @@ BLD-009 | ビルドログ | 未評価
 
 調査の起点　[RTM](https://www.ni.com/docs/en-US/bundle/labview-real-time-module/page/user-manual-welcome.html) [U33](https://www.ni.com/docs/en-US/bundle/labview/page/lv-io-scan-overview.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 RT-001 | ターゲット列挙 | 未評価
 RT-002 | 遠隔配置 | 未評価
@@ -711,7 +711,7 @@ RT-008 | 起動時実行 | 未評価
 
 調査の起点　[FPGAM](https://www.ni.com/docs/en-US/bundle/labview-fpga-module/page/user-manual-welcome.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 FPGA-001 | ターゲット構成 | 未評価
 FPGA-002 | クロック領域 | 未評価
@@ -731,7 +731,7 @@ FPGA-009 | シミュレーション | 未評価
 
 調査の起点　[U28](https://www.ni.com/docs/en-US/bundle/labview/page/version-independent-add-ons.html) [F8](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/design-simulation/dir-mnu.html) [F9](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/express/dir-mnu.html) [F10](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/menus/categories/addons/dir-mnu.html) [SIM](https://www.ni.com/docs/en-US/bundle/labview-control-design-and-simulation-module/page/lvsimconcepts/sim_c_intro.html) [SV](https://www.ni.com/docs/en-US/bundle/labview-sound-and-vibration-toolkit/page/user-manual-welcome.html)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 ADD-001 | 拡張登録 | 未評価
 ADD-002 | 互換性判定 | 未評価
@@ -752,7 +752,7 @@ ADD-010 | レポート生成 | 未評価
 
 調査の起点　[U6](https://www.ni.com/docs/en-US/bundle/labview/page/finding-your-way-in-labview.html) [U8](https://www.ni.com/docs/en-US/bundle/labview/page/examples-vi-templates-project-templates-and-sample-projects.html) [U17](https://www.ni.com/docs/en-US/bundle/labview/page/customizing-labview-palettes.html) [A3](https://www.ni.com/docs/en-US/bundle/labview-api-ref/page/environment/intro.html) [Q1](https://forums.ni.com/t5/LabVIEW/Announcing-LabVIEW-2026-Q1/td-p/4468102)
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 DEV-001 | テンプレート | 未評価
 DEV-002 | サンプル検索 | 未評価
@@ -774,7 +774,7 @@ DEV-011 | 機器候補表示 | 未評価
 
 調査の起点　ONM構想
 
-ID | 要求候補 | ONM状態
+ID | 機能名 | ONM状態
 ---|---|---
 ONM-001 | 永続ID | 未評価
 ONM-002 | 版付きJSON | 未評価

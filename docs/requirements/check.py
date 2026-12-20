@@ -40,7 +40,7 @@ for item in data["features"]:
     if key in refs:
         assert refs[key].startswith("https://www.ni.com/") and refs[key] in section, key
     else:
-        assert "ONM独自案" in section, key
+        assert "ONM独自仕様" in section, key
 assert set(refs) <= covered
 assert details.count("## ") == len(covered)
 assert covered == ids, sorted(ids - covered)
