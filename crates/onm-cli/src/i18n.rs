@@ -193,6 +193,11 @@ impl Lang {
                 "実行スレッドでエラーが発生しました。",
                 "Worker thread failed.",
             ),
+            "EXISTS" => (
+                "移行先には新しいファイル名を指定してください。",
+                "Destination already exists. Choose a new name.",
+            ),
+            "MIGRATED" => ("形式 2 で新規保存しました。", "Saved a new v2 document."),
             "IO" => ("入出力に失敗しました。", "I/O error."),
             "UTF8" => ("入力が正しいUTF-8ではありません。", "Invalid UTF-8 input."),
             "JSON" => (
@@ -258,6 +263,8 @@ mod tests {
             "DEPTH",
             "LIMIT",
             "WORKER",
+            "EXISTS",
+            "MIGRATED",
             "IO",
             "UTF8",
             "JSON",

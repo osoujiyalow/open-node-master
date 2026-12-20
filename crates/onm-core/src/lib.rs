@@ -33,8 +33,6 @@ mod project;
 pub use project::Project;
 
 pub fn validate_project(project: &Project) -> Result<Program, Diagnostic> {
-    if project.schema_version != 1 {
-        return Err(Diagnostic::new("VERSION", ""));
-    }
+    project::check_version(project.schema_version)?;
     plan_all(&project.graph, &project.subgraphs)
 }

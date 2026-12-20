@@ -1,30 +1,253 @@
-//! Phase 2.5 executable subset. Unknown semantic fields are errors.
-use crate::{Diagnostic, Graph};
+//! Versioned project documents. Reading and migration do not execute or require
+//! complete wiring, so an unfinished editor document can also be migrated.
+use crate::{Diagnostic, Graph, Node, Subgraph};
 use serde::{
-    Deserialize, Deserializer, Serialize,
-    de::{self, MapAccess, Visitor},
+    Deserialize, Deserializer, Serialize, Serializer,
+    de::{self, MapAccess, SeqAccess, Visitor},
+    ser::SerializeStruct,
 };
+use serde_json::Value as Json;
 use std::collections::BTreeMap;
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Project {
     pub schema_version: u32,
     pub graph: Graph,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub subgraphs: Vec<crate::Subgraph>,
-    #[serde(default, deserialize_with = "unique_map")]
-    pub layout: BTreeMap<String, serde_json::Value>,
+    pub subgraphs: Vec<Subgraph>,
+    pub layout: BTreeMap<String, Json>,
+}
+
+pub(crate) fn check_version(version: u32) -> Result<(), Diagnostic> {
+    match version {
+        1 | 2 => Ok(()),
+        _ => Err(Diagnostic::new("VERSION", "/schema_version")),
+    }
+}
+
+impl Serialize for Project {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let include = self.schema_version != 1 || !self.subgraphs.is_empty();
+        let mut doc = serializer.serialize_struct("Project", if include { 4 } else { 3 })?;
+        doc.serialize_field("schema_version", &self.schema_version)?;
+        doc.serialize_field("graph", &self.graph)?;
+        if include {
+            doc.serialize_field("subgraphs", &self.subgraphs)?;
+        }
+        doc.serialize_field("layout", &self.layout)?;
+        doc.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for Project {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let doc = UniqueJson::deserialize(d)?;
+        Self::decode(doc.0).map_err(|e| de::Error::custom(format!("{} {}", e.code, e.node)))
+    }
+}
+
+fn json_error(path: &str) -> Diagnostic {
+    Diagnostic::new("JSON", path)
+}
+
+fn location(e: serde_json::Error) -> Diagnostic {
+    json_error(&format!("line {} column {}", e.line(), e.column()))
+}
+
+// Serde also accepts positional structs and {"add":null} for unit variants.
+// These encodings are ambiguous in an editor and outside both published schemas.
+fn operation_shape(op: &Json) -> bool {
+    let Some(fields) = op.as_object() else {
+        return op.is_string();
+    };
+    fields.iter().all(|(tag, arg)| match tag.as_str() {
+        "constant" => true,
+        "param" => arg.is_object() && arg["ty"].is_string(),
+        "call" | "port" | "case" => arg.is_object(),
+        "for_loop" | "while_loop" => arg["body"].is_object(),
+        "sequence" => {
+            arg["steps"]
+                .as_array()
+                .is_some_and(|steps| steps.iter().all(Json::is_object))
+                && (arg["cleanup"].is_null() || arg["cleanup"].is_object())
+        }
+        _ => false,
+    })
+}
+
+fn check_graph_shape(graph: &Json, path: &str) -> Result<(), Diagnostic> {
+    if !graph.is_object() {
+        return Err(json_error(path));
+    }
+    let Some(nodes) = graph["nodes"].as_array() else {
+        return Err(json_error(&format!("{path}/nodes")));
+    };
+    if let Some(i) = nodes
+        .iter()
+        .position(|n| !n.is_object() || !operation_shape(&n["op"]))
+    {
+        return Err(json_error(&format!("{path}/nodes/{i}")));
+    }
+    Ok(())
+}
+
+// Locate a bad node only on failure. Keep JSON values out of diagnostics.
+fn graph_error(graph: &Json, path: &str) -> Diagnostic {
+    if let Some(nodes) = graph["nodes"].as_array() {
+        if let Some(i) = nodes.iter().position(|n| Node::deserialize(n).is_err()) {
+            return json_error(&format!("{path}/nodes/{i}"));
+        }
+    }
+    json_error(path)
 }
 
 impl Project {
     pub fn read(bytes: &[u8]) -> Result<Self, Diagnostic> {
-        let text = std::str::from_utf8(bytes).map_err(|_| Diagnostic::new("UTF8", ""))?;
-        let p: Self = serde_json::from_str(text).map_err(|_| Diagnostic::new("JSON", ""))?;
-        if p.schema_version != 1 {
-            return Err(Diagnostic::new("VERSION", ""));
+        let text = std::str::from_utf8(bytes)
+            .map_err(|e| Diagnostic::new("UTF8", &format!("byte {}", e.valid_up_to())))?;
+        // Skip future schema fields rather than interpreting them as today's graph.
+        #[derive(Deserialize)]
+        struct Header {
+            schema_version: u32,
         }
-        Ok(p)
+        let header: Header = serde_json::from_str(text).map_err(|e| {
+            if e.is_data() {
+                json_error("/schema_version")
+            } else {
+                location(e)
+            }
+        })?;
+        check_version(header.schema_version)?;
+        let doc: UniqueJson = serde_json::from_str(text).map_err(location)?;
+        Self::decode(doc.0)
+    }
+
+    fn decode(doc: Json) -> Result<Self, Diagnostic> {
+        let Json::Object(mut fields) = doc else {
+            return Err(json_error("/"));
+        };
+        let schema_version = u32::deserialize(fields.remove("schema_version").unwrap_or_default())
+            .map_err(|_| json_error("/schema_version"))?;
+        check_version(schema_version)?;
+        let raw = fields.remove("graph").ok_or_else(|| json_error("/graph"))?;
+        check_graph_shape(&raw, "/graph")?;
+        let graph = Graph::deserialize(&raw).map_err(|_| graph_error(&raw, "/graph"))?;
+        drop(raw);
+        let subgraphs = match fields.remove("subgraphs") {
+            Some(Json::Array(items)) => items
+                .into_iter()
+                .enumerate()
+                .map(|(i, item)| {
+                    let path = format!("/subgraphs/{i}");
+                    if !item.is_object() {
+                        return Err(json_error(&path));
+                    }
+                    check_graph_shape(&item["graph"], &format!("{path}/graph"))?;
+                    Subgraph::deserialize(&item).map_err(|_| {
+                        if Graph::deserialize(&item["graph"]).is_err() {
+                            graph_error(&item["graph"], &format!("{path}/graph"))
+                        } else {
+                            json_error(&path)
+                        }
+                    })
+                })
+                .collect::<Result<_, _>>()?,
+            None if schema_version == 1 => vec![],
+            _ => return Err(json_error("/subgraphs")),
+        };
+        let layout = match fields.remove("layout") {
+            Some(Json::Object(map)) => map.into_iter().collect(),
+            None if schema_version == 1 => BTreeMap::new(),
+            _ => return Err(json_error("/layout")),
+        };
+        if let Some(key) = fields.keys().next() {
+            return Err(json_error(&format!(
+                "/{}",
+                key.replace('~', "~0").replace('/', "~1")
+            )));
+        }
+        Ok(Self {
+            schema_version,
+            graph,
+            subgraphs,
+            layout,
+        })
+    }
+
+    /// Write deterministic UTF-8 JSON with a final LF. Only definition lists
+    /// are reordered. Inputs, exports, sequence steps and layout arrays keep order.
+    pub fn to_v2_bytes(&self) -> Result<Vec<u8>, Diagnostic> {
+        check_version(self.schema_version)?;
+        let mut doc = self.clone();
+        doc.schema_version = 2;
+        doc.subgraphs
+            .sort_by(|a, b| (&a.id, a.version).cmp(&(&b.id, b.version)));
+        for graph in
+            std::iter::once(&mut doc.graph).chain(doc.subgraphs.iter_mut().map(|d| &mut d.graph))
+        {
+            graph.nodes.sort_by(|a, b| a.id.cmp(&b.id));
+        }
+        let mut bytes = serde_json::to_vec_pretty(&doc).map_err(|_| json_error("/"))?;
+        bytes.push(b'\n');
+        // serde_json maps non-finite floats to null, including optional defaults.
+        // Never publish bytes that change or discard the original values.
+        if Self::read(&bytes).as_ref() != Ok(&doc) {
+            return Err(Diagnostic::new("NON_FINITE", "/"));
+        }
+        Ok(bytes)
+    }
+}
+
+// serde_json::Value normally discards earlier object entries with the same key.
+// Check keys after escape decoding, including inside arbitrary layout arrays.
+struct UniqueJson(Json);
+
+impl<'de> Deserialize<'de> for UniqueJson {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Checked;
+        impl<'de> Visitor<'de> for Checked {
+            type Value = Json;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("JSON with unique object keys")
+            }
+            fn visit_unit<E>(self) -> Result<Json, E> {
+                Ok(Json::Null)
+            }
+            fn visit_bool<E>(self, v: bool) -> Result<Json, E> {
+                Ok(v.into())
+            }
+            fn visit_str<E>(self, v: &str) -> Result<Json, E> {
+                Ok(v.into())
+            }
+            fn visit_f64<E>(self, v: f64) -> Result<Json, E> {
+                Ok(v.into())
+            }
+            fn visit_i64<E>(self, v: i64) -> Result<Json, E> {
+                Ok(v.into())
+            }
+            fn visit_u64<E>(self, v: u64) -> Result<Json, E> {
+                Ok(v.into())
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Json, A::Error> {
+                let mut items = vec![];
+                while let Some(UniqueJson(value)) = seq.next_element()? {
+                    items.push(value);
+                }
+                Ok(Json::Array(items))
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Json, A::Error> {
+                let mut fields = serde_json::Map::new();
+                while let Some(key) = map.next_key::<String>()? {
+                    if fields.contains_key(&key) {
+                        return Err(de::Error::custom("duplicate key"));
+                    }
+                    let UniqueJson(value) = map.next_value()?;
+                    fields.insert(key, value);
+                }
+                Ok(Json::Object(fields))
+            }
+        }
+        d.deserialize_any(Checked).map(UniqueJson)
     }
 }
 
@@ -66,5 +289,160 @@ mod tests {
         let bytes = serde_json::to_vec(&p).unwrap();
         assert!(std::str::from_utf8(&bytes).unwrap().contains("か\u{3099}"));
         assert_eq!(Project::read(&bytes).unwrap(), p);
+    }
+
+    #[test]
+    fn minimal_v1_migrates_without_mutating_source() {
+        let p = Project::read(br#"{"schema_version":1,"graph":{"nodes":[]}}"#).unwrap();
+        assert_eq!(p.schema_version, 1);
+        assert!(p.layout.is_empty() && p.subgraphs.is_empty());
+        crate::validate_project(&p).unwrap();
+        let bytes = p.to_v2_bytes().unwrap();
+        assert_eq!(bytes, b"{\n  \"schema_version\": 2,\n  \"graph\": {\n    \"nodes\": []\n  },\n  \"subgraphs\": [],\n  \"layout\": {}\n}\n");
+        let q = Project::read(&bytes).unwrap();
+        crate::validate_project(&q).unwrap();
+        assert_eq!(q.schema_version, 2);
+        assert_eq!(p.schema_version, 1);
+        assert_eq!(q.to_v2_bytes().unwrap(), bytes);
+        let serialized = serde_json::to_vec(&q).unwrap();
+        assert_eq!(serde_json::from_slice::<Project>(&serialized).unwrap(), q);
+    }
+
+    #[test]
+    fn strict_v2_and_structural_locations() {
+        for (text, path) in [
+            (
+                r#"{"schema_version":2,"graph":{"nodes":[]},"layout":{}}"#,
+                "/subgraphs",
+            ),
+            (
+                r#"{"schema_version":2,"graph":{"nodes":[]},"subgraphs":[]}"#,
+                "/layout",
+            ),
+            (
+                r#"{"schema_version":2,"graph":{"nodes":[]},"subgraphs":[],"layout":null}"#,
+                "/layout",
+            ),
+            (
+                r#"{"schema_version":1,"graph":{"nodes":1}}"#,
+                "/graph/nodes",
+            ),
+            (
+                r#"{"schema_version":1,"graph":{"nodes":[{"id":"A","op":"unknown"}]}}"#,
+                "/graph/nodes/0",
+            ),
+            (
+                r#"{"schema_version":1,"graph":{"nodes":[]},"subgraphs":[{"graph":{}}]}"#,
+                "/subgraphs/0/graph/nodes",
+            ),
+            (
+                r#"{"schema_version":1,"graph":{"nodes":[]},"x/y~":false}"#,
+                "/x~1y~0",
+            ),
+        ] {
+            assert_eq!(
+                Project::read(text.as_bytes()).unwrap_err(),
+                json_error(path)
+            );
+            assert!(serde_json::from_str::<Project>(text).is_err());
+        }
+    }
+
+    #[test]
+    fn reject_non_schema_serde_encodings() {
+        for op in [
+            serde_json::json!({"add":null}),
+            serde_json::json!({"call":["x",1]}),
+            serde_json::json!({"sequence":{"steps":[["x",1]]}}),
+            serde_json::json!({"while_loop":{"body":["a",1],"max_iterations":3}}),
+            serde_json::json!({"param":{"ty":{"number":null},"index":0}}),
+        ] {
+            let doc = serde_json::json!({"schema_version":2,"graph":{"nodes":[{"id":"x","op":op}]},"subgraphs":[],"layout":{}});
+            assert_eq!(
+                Project::read(doc.to_string().as_bytes()).unwrap_err(),
+                json_error("/graph/nodes/0")
+            );
+        }
+    }
+
+    #[test]
+    fn byte_syntax_and_version_errors() {
+        let mut bytes = "日本".as_bytes().to_vec();
+        bytes.push(255);
+        assert_eq!(
+            Project::read(&bytes).unwrap_err(),
+            Diagnostic::new("UTF8", "byte 6")
+        );
+        assert_eq!(
+            Project::read(br#"{"graph":null,"schema_version":7}"#).unwrap_err(),
+            Diagnostic::new("VERSION", "/schema_version")
+        );
+        let e = Project::read(b"{\n ?").unwrap_err();
+        assert_eq!(e.code, "JSON");
+        assert!(e.node.starts_with("line 2 column "));
+    }
+
+    #[test]
+    fn duplicate_keys_are_rejected_at_all_depths() {
+        for text in [
+            r#"{"schema_version":1,"graph":{"nodes":[]},"layout":{"x":[{"a":1,"\u0061":2}]}}"#,
+            r#"{"schema_version":1,"graph":{"nodes":[]},"graph":{"nodes":[]}}"#,
+            r#"{"schema_version":1,"graph":{"nodes":[]},"schema_version":2}"#,
+        ] {
+            assert_eq!(Project::read(text.as_bytes()).unwrap_err().code, "JSON");
+            assert!(serde_json::from_str::<Project>(text).is_err());
+        }
+    }
+
+    #[test]
+    fn canonicalizes_definitions_only_and_preserves_floats_and_drafts() {
+        let p = Project::read(br#"{
+          "schema_version":1,
+          "graph":{"nodes":[
+            {"id":"z","op":"subtract","inputs":["z","a"],"after":["q","b"]},
+            {"id":"a","op":{"constant":[0.8455124082255701,-0.0,5e-324,1.2345678901234567]}},
+            {"id":"b","op":{"sequence":{"steps":[{"id":"beta","version":1},{"id":"alpha","version":2}]}}}
+          ]},
+          "layout":{"z":{"y":2,"x":[3,2,1]}},
+          "subgraphs":[
+            {"id":"beta","version":1,"output":"z","exports":["z","a"],"graph":{"nodes":[{"id":"z","op":"display"},{"id":"a","op":"display"}]}},
+            {"id":"alpha","version":2,"output":"x","graph":{"nodes":[]}},
+            {"id":"alpha","version":1,"output":"y","graph":{"nodes":[]}}
+          ]
+        }"#).unwrap();
+        assert!(crate::validate_project(&p).is_err());
+        let bytes = p.to_v2_bytes().unwrap();
+        let q = Project::read(&bytes).unwrap();
+        assert_eq!(q.graph.nodes[2], p.graph.nodes[0]);
+        assert_eq!(q.graph.nodes[1], p.graph.nodes[2]);
+        assert_eq!(q.layout, p.layout);
+        assert_eq!(q.subgraphs[0], p.subgraphs[2]);
+        assert_eq!(q.subgraphs[1], p.subgraphs[1]);
+        assert_eq!(q.subgraphs[2].exports, ["z", "a"]);
+        assert_eq!(q.subgraphs[2].graph.nodes[0].id, "a");
+        let crate::Op::Constant(crate::Value::Array(numbers)) = &q.graph.nodes[0].op else {
+            panic!("expected array")
+        };
+        for (n, expected) in
+            numbers
+                .iter()
+                .zip([0.8455124082255701_f64, -0.0, 5e-324, 1.2345678901234567])
+        {
+            assert_eq!(n.to_bits(), expected.to_bits());
+        }
+        assert_eq!(q.to_v2_bytes().unwrap(), bytes);
+    }
+
+    #[test]
+    fn non_finite_defaults_do_not_disappear_during_migration() {
+        let mut p =
+            Project::read(br#"{"schema_version":1,"graph":{"nodes":[{"id":"p","op":"display"}]}}"#)
+                .unwrap();
+        p.graph.nodes[0].op = crate::Op::Param {
+            index: 0,
+            ty: crate::Type::Number,
+            default: Some(crate::Value::Number(f64::NAN)),
+        };
+        assert_eq!(p.to_v2_bytes().unwrap_err().code, "NON_FINITE");
     }
 }

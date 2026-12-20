@@ -5,6 +5,55 @@ use i18n::Lang;
 use onm_core::{Diagnostic, Project, validate_project};
 use std::{env, fs::File, io::Read, process::ExitCode};
 
+const LIMIT: usize = 8 * 1024 * 1024;
+
+fn read_project(path: &str) -> Result<Project, Diagnostic> {
+    let mut bytes = Vec::new();
+    File::open(path)
+        .and_then(|file| file.take((LIMIT + 1) as u64).read_to_end(&mut bytes))
+        .map_err(|_| Diagnostic::new("IO", path))?;
+    if bytes.len() > LIMIT {
+        return Err(Diagnostic::new("LIMIT", path));
+    }
+    Project::read(&bytes)
+}
+
+fn encode(project: &Project) -> Result<Vec<u8>, Diagnostic> {
+    let bytes = project.to_v2_bytes()?;
+    if bytes.len() > LIMIT {
+        return Err(Diagnostic::new("LIMIT", ""));
+    }
+    Ok(bytes)
+}
+
+// Publish only as a new file. Refuse even a symlink to an existing destination.
+#[cfg(not(target_os = "wasi"))]
+fn migrate(source: &str, destination: &str) -> Result<usize, Diagnostic> {
+    use std::io::Write;
+    let project = read_project(source)?;
+    validate_project(&project)?;
+    let bytes = encode(&project)?;
+    validate_project(&Project::read(&bytes)?)?;
+    let mut file = File::create_new(destination).map_err(|e| {
+        let code = if e.kind() == std::io::ErrorKind::AlreadyExists {
+            "EXISTS"
+        } else {
+            "IO"
+        };
+        Diagnostic::new(code, destination)
+    })?;
+    if file
+        .write_all(&bytes)
+        .and_then(|_| file.sync_all())
+        .is_err()
+    {
+        drop(file);
+        let _ = std::fs::remove_file(destination);
+        return Err(Diagnostic::new("IO", destination));
+    }
+    Ok(bytes.len())
+}
+
 fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     let arg = || Diagnostic::new("ARGUMENT", "");
     let mut args = env::args_os()
@@ -45,16 +94,16 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 3\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | search QUERY",
+                "{} · Phase 4\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY",
                 onm_core::DISPLAY_NAME
             );
             println!(
                 "{}",
                 match lang {
                     Lang::Ja =>
-                        "check 検証のみ / run 実行 / search ノード検索 / --trace 各ノードの実測時間",
+                        "check 検証のみ / run 実行 / migrate 新規ファイルへ移行 / search ノード検索 / --trace 各ノードの実測時間",
                     Lang::En =>
-                        "check validates only / run executes / search finds nodes / --trace prints node timings",
+                        "check validates only / run executes / migrate writes a new v2 file / search finds nodes / --trace prints node timings",
                 }
             );
         }
@@ -66,16 +115,13 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
                 println!("{hit}")
             }
         }
+        #[cfg(not(target_os = "wasi"))]
+        (Some("migrate"), Some(source), 3) => {
+            let count = migrate(source, &rest[2])?;
+            println!("{} {count} B", lang.message("MIGRATED"));
+        }
         (Some(command @ ("run" | "check")), Some(path), 2) => {
-            const LIMIT: u64 = 8 * 1024 * 1024;
-            let mut bytes = Vec::new();
-            File::open(path)
-                .and_then(|file| file.take(LIMIT + 1).read_to_end(&mut bytes))
-                .map_err(|_| Diagnostic::new("IO", ""))?;
-            if bytes.len() as u64 > LIMIT {
-                return Err(Diagnostic::new("LIMIT", ""));
-            }
-            let p = Project::read(&bytes)?;
+            let p = read_project(path)?;
             if command == "check" {
                 validate_project(&p)?;
                 println!("{}", lang.message("VALID"));
@@ -96,7 +142,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
         (Some(command @ ("editor-check" | "editor-run" | "editor-draft")), None, 1) => {
             let mut bytes = Vec::new();
             std::io::stdin()
-                .take(8 * 1024 * 1024 + 1)
+                .take((LIMIT + 1) as u64)
                 .read_to_end(&mut bytes)
                 .map_err(|_| Diagnostic::new("IO", ""))?;
             println!("{}", editor(&bytes, command, *lang)?);
@@ -119,7 +165,7 @@ fn main() -> ExitCode {
 // Browser transport. Validate the original bytes before JavaScript parses any keys.
 fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, Diagnostic> {
     use serde_json::json;
-    if bytes.len() > 8 * 1024 * 1024 {
+    if bytes.len() > LIMIT {
         return Err(Diagnostic::new("LIMIT", ""));
     }
     let project = Project::read(bytes)?;
@@ -155,7 +201,11 @@ fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, 
         let issue = validate_project(&project)
             .err()
             .map(|e| format!("[{}] {} {:?}", e.code, lang.message(e.code), e.node));
-        return Ok(json!({"issue":issue}));
+        let document =
+            String::from_utf8(encode(&project)?).map_err(|_| Diagnostic::new("UTF8", ""))?;
+        return Ok(
+            json!({"issue":issue, "document":document, "sourceVersion":project.schema_version}),
+        );
     }
     if command == "editor-check" {
         validate_project(&project)?;

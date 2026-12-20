@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Open Node Master project v1",
+  "description": "Canonical .onm JSON structure. The reader checks encoding, duplicate fields and integer token syntax. Graph validation checks references, arity, types and execution limits.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "graph"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "graph": {
+      "$ref": "#/$defs/graph"
+    },
+    "subgraphs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/subgraph"
+      }
+    },
+    "layout": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodes"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "op"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "op": {
+          "$ref": "#/$defs/op"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "subgraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "graph",
+        "output"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/u32"
+        },
+        "graph": {
+          "$ref": "#/$defs/graph"
+        },
+        "output": {
+          "type": "string"
+        },
+        "exports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "graphRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/u32"
+        }
+      }
+    },
+    "u32": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "number": {
+      "type": "number",
+      "minimum": -1.7976931348623157e+308,
+      "maximum": 1.7976931348623157e+308
+    },
+    "value": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/number"
+        },
+        {
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/number"
+          }
+        }
+      ]
+    },
+    "op": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "history",
+            "array",
+            "size",
+            "index",
+            "append",
+            "sum",
+            "subtract",
+            "add",
+            "multiply",
+            "divide",
+            "greater",
+            "concat",
+            "length",
+            "byte_length",
+            "display"
+          ]
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "constant": {
+              "$ref": "#/$defs/value"
+            },
+            "param": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "index",
+                "ty"
+              ],
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 18446744073709551615,
+                  "$comment": "usize. A 32-bit reader additionally checks the target width."
+                },
+                "ty": {
+                  "enum": [
+                    "number",
+                    "bool",
+                    "text",
+                    "array"
+                  ]
+                },
+                "default": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/value"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "call": {
+              "$ref": "#/$defs/graphRef"
+            },
+            "port": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              }
+            },
+            "for_loop": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "body"
+              ],
+              "properties": {
+                "body": {
+                  "$ref": "#/$defs/graphRef"
+                }
+              }
+            },
+            "while_loop": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "body",
+                "max_iterations"
+              ],
+              "properties": {
+                "body": {
+                  "$ref": "#/$defs/graphRef"
+                },
+                "max_iterations": {
+                  "$ref": "#/$defs/u32"
+                }
+              }
+            },
+            "sequence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "steps"
+              ],
+              "properties": {
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/graphRef"
+                  }
+                },
+                "cleanup": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/graphRef"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "case": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "arms",
+                "default"
+              ],
+              "properties": {
+                "arms": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/$defs/value"
+                  }
+                },
+                "default": {
+                  "$ref": "#/$defs/value"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
