@@ -1,4 +1,6 @@
 # LabVIEW 公開機能調査｜2026-12-20
+[全454件の一次照合とサブグラフの比較](comparison.md)
+
 [ONM機能台帳](../../requirements/feature-matrix.md) ・ [出典キー](sources.json)
 
 ## 調査範囲
