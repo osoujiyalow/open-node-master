@@ -282,6 +282,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  resetPlugins();
   resetDebug(true);
   flushRecovery();
   resetFrames();
@@ -322,6 +323,7 @@ function palette() {
   }
 }
 function render() {
+  renderPlugins();
   renderConvert();
   renderMcp();
   document.documentElement.lang = t("ja", "en");

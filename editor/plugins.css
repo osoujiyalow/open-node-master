@@ -1,0 +1,130 @@
+#pluginsOpen { white-space: nowrap; }
+@media (max-width: 1180px) {
+  header:has(#pluginsOpen) #example { width: 130px; }
+  header:has(#pluginsOpen) > button { padding-inline: 8px; }
+  header:has(#pluginsOpen) #views button { padding-inline: 7px; }
+}
+#pluginsDialog {
+  width: min(880px, 94vw);
+  max-width: 94vw;
+  max-height: 92vh;
+  overflow: auto;
+  border: 1px solid #dde4ec;
+  border-radius: 14px;
+  padding: 20px 24px;
+  background: white;
+  color: #20354d;
+  box-shadow: 0 24px 90px #071b3440;
+}
+#pluginsDialog::backdrop { background: #0c203a80; }
+#pluginsDialog .plugin-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#pluginsTitle { flex: 1; margin: 0; font-size: 20px; }
+#pluginsDialog button { font-size: 13px; font-weight: 600; }
+#pluginsDialog #pluginsClose {
+  padding: 1px 9px;
+  font-size: 21px;
+  font-weight: 400;
+  border: 0;
+  color: #526881;
+}
+#pluginsIntro { margin: 5px 0 16px; color: #425974; }
+#pluginsDialog h3 {
+  height: auto;
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+#pluginsDialog .plugin-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+#pluginsDialog .plugin-columns > div:last-child {
+  padding: 15px;
+  background: #eef4f9;
+  border-radius: 10px;
+}
+#pluginBuilder {
+  margin: 12px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid #dbe5ed;
+  border-radius: 8px;
+  font-size: 13px;
+}
+#pluginBuildTitle { cursor: pointer; font-weight: 650; }
+#pluginBuilder label { margin: 6px 0 2px; }
+#pluginBuilder select { width: 100%; }
+#pluginBuilder :is(input, select) { font-size: 13px; padding: 6px 9px; }
+#pluginCreate { margin-top: 10px; }
+#pluginPreview, .plugin-card {
+  border: 1px solid #dce6ee;
+  background: white;
+  border-radius: 9px;
+  padding: 12px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+#pluginPreview {
+  max-height: 210px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.55;
+}
+#pluginCatalog {
+  max-height: 45vh;
+  overflow: auto;
+  padding: 2px;
+}
+#pluginScope { display: block; margin-top: 10px; }
+#pluginsDialog :is(#pluginRegister, .plugin-insert) {
+  background: #07796e;
+  color: white;
+  border-color: transparent;
+}
+#pluginsDialog :is(#pluginRegister, .plugin-insert):enabled:hover { background: #056157; }
+#pluginsDialog .plugin-remove { color: #a52f43; border: 0; margin-left: auto; }
+#pluginsDialog .plugin-remove:hover { background: #fff0f0; }
+#pluginStatus:not(:empty), #pluginError:not(:empty) {
+  margin-top: 14px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+#pluginStatus { background: #e3f6f0; color: #076657; }
+#pluginError { background: #fff1ee; color: #ac273b; }
+@media (max-width: 750px) {
+  #pluginsDialog .plugin-columns { grid-template-columns: minmax(0, 1fr); }
+}
+#pluginFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(90px, 1fr);
+  gap: 0 8px;
+}
+#pluginFields input { display: block; }
+#pluginsDialog .plugin-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+#pluginsDialog .plugin-heading small { flex: none; }
+#pluginsDialog .plugin-enabled { color: #067163; font-weight: 650; }
+#pluginsDialog .plugin-signature {
+  margin-top: 7px;
+  color: #275d7c;
+  font: 13px/1.5 monospace;
+}
+#pluginsDialog .plugin-args {
+  margin: 3px 0 7px;
+  font: 13px monospace;
+}
+#pluginsDialog .plugin-card button { padding: 6px 9px; }
+#pluginCatalog > p { margin-top: 2px; }
+#pluginsDialog #pluginCreate { width: 100%; }

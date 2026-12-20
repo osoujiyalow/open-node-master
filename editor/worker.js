@@ -124,7 +124,7 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }
       "onm",
       "--lang",
       lang,
-      ...(conversion ? ["editor-convert", conversion.action, conversion.language] : [debug
+      ...(conversion?.plugin ? ["editor-plugin", conversion.plugin] : conversion ? ["editor-convert", conversion.action, conversion.language] : [debug
         ? "editor-debug"
         : run
           ? "editor-run"

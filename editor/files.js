@@ -78,3 +78,7 @@ function convertCode(action, language, input) {
   const bytes = new TextEncoder().encode(action === "import" ? input : str(input));
   return requestDocument(bytes.buffer, { action, language });
 }
+
+function pluginRequest(action, payload) {
+  return requestDocument(new TextEncoder().encode(str(payload)).buffer, { plugin: action });
+}

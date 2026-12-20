@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ONM 7.5 · Open Node Master</title><style>/*CSS*/</style>
+<title>ONM 8 · Open Node Master</title><style>/*CSS*/</style>
 <body>
-<header><strong><svg viewBox="0 0 32 32"><path stroke="currentColor" stroke-width="3" fill="none" d="M6 7H15L25 25M6 25H15L25 7"/><circle cx="6" cy="7" r="5"/><circle cx="6" cy="25" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="25" cy="25" r="5"/></svg> ONM</strong><select id="example"></select><button id="open"></button><input type="file" accept=".onm,.json" id="file" hidden><button id="save"></button><span class="gap"></span><div id="views"><button id="diagram" aria-pressed="true"></button><button id="front" aria-pressed="false"></button></div><span class="gap"></span><button id="convertOpen" aria-haspopup="dialog" aria-controls="convertDialog"></button><button id="mcpOpen" aria-haspopup="dialog" aria-controls="mcpDialog">MCP</button><button id="lang"></button><button id="check"></button><button id="run"></button></header>
+<header><strong><svg viewBox="0 0 32 32"><path stroke="currentColor" stroke-width="3" fill="none" d="M6 7H15L25 25M6 25H15L25 7"/><circle cx="6" cy="7" r="5"/><circle cx="6" cy="25" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="25" cy="25" r="5"/></svg> ONM</strong><select id="example"></select><button id="open"></button><input type="file" accept=".onm,.json" id="file" hidden><button id="save"></button><span class="gap"></span><div id="views"><button id="diagram" aria-pressed="true"></button><button id="front" aria-pressed="false"></button></div><span class="gap"></span><button id="pluginsOpen" aria-haspopup="dialog" aria-controls="pluginsDialog"></button><button id="convertOpen" aria-haspopup="dialog" aria-controls="convertDialog"></button><button id="mcpOpen" aria-haspopup="dialog" aria-controls="mcpDialog">MCP</button><button id="lang"></button><button id="check"></button><button id="run"></button></header>
 <main>
 <aside><input hidden id="libraryFile" type="file" accept=".onm,.json"><div id="projectTree"></div><h3 id="paletteTitle"></h3><input id="search" type="search"><div id="palette"></div></aside>
 <section><nav><select id="where"></select><span class="gap"></span><button id="debugToggle"></button><button id="undo">↶</button><button id="redo">↷</button><button id="out">−</button><small id="zoom"></small><button id="in">＋</button><button id="fit"></button></nav>
@@ -11,6 +11,47 @@
 <aside><h3 id="properties"></h3><div id="panel"></div></aside><div id="dashboard" hidden></div></main>
 <div id="menu" role="menu" hidden></div>
 <dialog id="licenses"><form method="dialog"><button>×</button></form><pre><!--LICENSES--></pre></dialog>
+<dialog id="pluginsDialog" aria-labelledby="pluginsTitle" aria-describedby="pluginsIntro">
+  <div class="plugin-row">
+    <h2 id="pluginsTitle"></h2>
+    <button id="pluginsClose">×</button>
+  </div>
+  <p id="pluginsIntro"></p>
+  <div class="plugin-columns">
+    <div>
+      <div class="plugin-row">
+        <button id="pluginBrowse"></button>
+        <input type="file" id="pluginFile" accept=".onmp" hidden>
+        <button id="pluginSample"></button>
+      </div>
+      <details id="pluginBuilder" open>
+        <summary id="pluginBuildTitle"></summary>
+        <label for="pluginDefinition" id="pluginDefinitionLabel"></label>
+        <select id="pluginDefinition"></select>
+        <div id="pluginFields">
+          <label><span id="pluginIdLabel"></span><input id="pluginId" maxlength="64" spellcheck="false"></label>
+          <label><span id="pluginVersionLabel"></span><input id="pluginVersion" type="number" min="1" max="4294967295" value="1"></label>
+          <label><span id="pluginJaLabel"></span><input id="pluginJa"></label>
+          <label><span id="pluginEnLabel"></span><input id="pluginEn"></label>
+        </div>
+        <button id="pluginCreate"></button>
+      </details>
+      <h3 id="pluginPreviewTitle"></h3>
+      <div id="pluginPreview"></div>
+      <div class="plugin-row">
+        <button id="pluginDownload" disabled></button>
+        <button id="pluginRegister" disabled></button>
+      </div>
+    </div>
+    <div>
+      <h3 id="pluginCatalogTitle"></h3>
+      <div id="pluginCatalog"></div>
+      <small id="pluginScope"></small>
+    </div>
+  </div>
+  <div id="pluginStatus" role="status"></div>
+  <div id="pluginError" role="alert"></div>
+</dialog>
 <dialog id="convertDialog" aria-labelledby="convertTitle" aria-describedby="convertIntro">
   <div class="convert-row">
     <h2 id="convertTitle"></h2>
