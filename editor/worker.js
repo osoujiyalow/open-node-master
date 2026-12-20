@@ -117,20 +117,20 @@ function debugTransport(config, memorySize) {
   };
 }
 // Minimal WASI preview 1 host. No directories, environment variables or sockets.
-self.onmessage = async ({ data: { input, lang, run, draft, debug } }) => {
+self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }) => {
   try {
     const encode = (s) => new TextEncoder().encode(s);
     const args = [
       "onm",
       "--lang",
       lang,
-      debug
+      ...(conversion ? ["editor-convert", conversion.action, conversion.language] : [debug
         ? "editor-debug"
         : run
           ? "editor-run"
           : draft
             ? "editor-draft"
-            : "editor-check",
+            : "editor-check"]),
     ].map((s) => encode(s + "\0"));
     let bytes = new Uint8Array(input),
       streams = [[], [], []];

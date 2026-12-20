@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ONM 6 · Open Node Master</title><style>/*CSS*/</style>
+<title>ONM 7 · Open Node Master</title><style>/*CSS*/</style>
 <body>
-<header><strong><svg viewBox="0 0 32 32"><path stroke="currentColor" stroke-width="3" fill="none" d="M6 7H15L25 25M6 25H15L25 7"/><circle cx="6" cy="7" r="5"/><circle cx="6" cy="25" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="25" cy="25" r="5"/></svg> ONM</strong><select id="example"></select><button id="open"></button><input type="file" accept=".onm,.json" id="file" hidden><button id="save"></button><span class="gap"></span><div id="views"><button id="diagram" aria-pressed="true"></button><button id="front" aria-pressed="false"></button></div><span class="gap"></span><button id="mcpOpen" aria-haspopup="dialog" aria-controls="mcpDialog">MCP</button><button id="lang"></button><button id="check"></button><button id="run"></button></header>
+<header><strong><svg viewBox="0 0 32 32"><path stroke="currentColor" stroke-width="3" fill="none" d="M6 7H15L25 25M6 25H15L25 7"/><circle cx="6" cy="7" r="5"/><circle cx="6" cy="25" r="5"/><circle cx="25" cy="7" r="5"/><circle cx="25" cy="25" r="5"/></svg> ONM</strong><select id="example"></select><button id="open"></button><input type="file" accept=".onm,.json" id="file" hidden><button id="save"></button><span class="gap"></span><div id="views"><button id="diagram" aria-pressed="true"></button><button id="front" aria-pressed="false"></button></div><span class="gap"></span><button id="convertOpen" aria-haspopup="dialog" aria-controls="convertDialog"></button><button id="mcpOpen" aria-haspopup="dialog" aria-controls="mcpDialog">MCP</button><button id="lang"></button><button id="check"></button><button id="run"></button></header>
 <main>
 <aside><input hidden id="libraryFile" type="file" accept=".onm,.json"><div id="projectTree"></div><h3 id="paletteTitle"></h3><input id="search" type="search"><div id="palette"></div></aside>
 <section><nav><select id="where"></select><span class="gap"></span><button id="debugToggle"></button><button id="undo">↶</button><button id="redo">↷</button><button id="out">−</button><small id="zoom"></small><button id="in">＋</button><button id="fit"></button></nav>
@@ -11,6 +11,47 @@
 <aside><h3 id="properties"></h3><div id="panel"></div></aside><div id="dashboard" hidden></div></main>
 <div id="menu" role="menu" hidden></div>
 <dialog id="licenses"><form method="dialog"><button>×</button></form><pre><!--LICENSES--></pre></dialog>
+<dialog id="convertDialog" aria-labelledby="convertTitle" aria-describedby="convertIntro">
+  <div class="convert-row">
+    <h2 id="convertTitle"></h2>
+    <button type="button" id="convertClose">×</button>
+  </div>
+  <p id="convertIntro"></p>
+  <div class="convert-row convert-toolbar">
+    <label for="convertLanguage" id="convertLanguageLabel"></label>
+    <select id="convertLanguage">
+      <option value="python">Python</option>
+      <option value="rust">Rust</option>
+    </select>
+    <span id="convertProject"></span>
+  </div>
+  <div class="convert-columns">
+    <div class="convert-pane">
+      <div class="convert-row">
+        <label for="convertSource" id="convertSourceLabel"></label>
+        <button id="convertExample"></button>
+        <button id="convertBrowse"></button>
+        <input type="file" id="convertFile" accept=".py,.rs" hidden>
+      </div>
+      <textarea id="convertSource" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <button id="convertImport"></button>
+    </div>
+    <div class="convert-pane">
+      <div class="convert-row">
+        <label for="convertOutput" id="convertOutputLabel"></label>
+        <button id="convertDownload" disabled></button>
+      </div>
+      <textarea id="convertOutput" readonly spellcheck="false" wrap="off"></textarea>
+      <button id="convertExport"></button>
+    </div>
+  </div>
+  <div id="convertStatus" role="status"></div>
+  <div id="convertError" role="alert"></div>
+  <div id="convertReport" hidden>
+    <h3 id="convertManifestLabel"></h3>
+    <pre id="convertManifest"></pre>
+  </div>
+</dialog>
 <dialog id="mcpDialog" aria-labelledby="mcpTitle" aria-describedby="mcpIntro">
   <div class="mcp-heading"><h2 id="mcpTitle"></h2><button id="mcpClose" type="button">×</button></div>
   <p id="mcpIntro"></p>

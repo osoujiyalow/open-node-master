@@ -1,0 +1,126 @@
+#convertOpen { white-space: nowrap; }
+#convertDialog {
+  width: min(980px, 95vw);
+  max-width: 95vw;
+  max-height: 92vh;
+  overflow: auto;
+  border: 1px solid #dce5ed;
+  border-radius: 14px;
+  background: #fff;
+  padding: 20px 24px;
+  color: #20354d;
+  box-shadow: 0 24px 90px #071b3440;
+}
+#convertDialog::backdrop { background: #0c203a80; }
+#convertDialog .convert-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#convertTitle {
+  flex: 1;
+  font-size: 20px;
+  margin: 0;
+}
+#convertClose {
+  padding: 1px 9px;
+  color: #506780;
+  border: none;
+  font-size: 21px;
+}
+#convertIntro { color: #425a76; margin: 5px 0 14px; }
+#convertDialog label {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 650;
+  color: #253c56;
+  margin: 0;
+}
+#convertDialog .convert-toolbar {
+  background: #edf4f9;
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+#convertLanguage {
+  flex: none;
+  padding: 5px 8px;
+}
+#convertProject {
+  margin-left: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #435a73;
+  font-size: 13px;
+}
+#convertDialog .convert-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 12px;
+}
+#convertDialog .convert-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#convertDialog .convert-pane label { flex: 1; }
+#convertDialog .convert-pane .convert-row { min-height: 34px; flex-wrap: wrap; }
+#convertDialog .convert-pane .convert-row button {
+  padding: 5px 10px;
+  color: #225374;
+  font-size: 13px;
+}
+#convertDialog textarea {
+  height: clamp(146px, 29vh, 320px);
+  flex: auto;
+  font: 13px/1.6 ui-monospace, monospace;
+  white-space: pre;
+  tab-size: 4;
+  padding: 12px;
+}
+#convertSource {
+  background: #fafcfe;
+  color: #192e4d;
+  border-color: #ccd9e7;
+}
+#convertOutput {
+  background: #142941;
+  color: #b6f3e4;
+  border-color: #142941;
+}
+#convertOutput::placeholder { color: #b9cadb; white-space: pre-wrap; }
+#convertImport, #convertExport {
+  font-weight: 600;
+  border-color: transparent;
+  color: white;
+  background: #08786d;
+}
+#convertImport:enabled:hover { background: #05635a; }
+#convertExport { background: #285985; }
+#convertExport:enabled:hover { background: #19456d; }
+#convertStatus:not(:empty), #convertError:not(:empty) {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#convertStatus { background: #e3f6f0; color: #076657; }
+#convertError { background: #fff1ee; color: #ac273b; }
+#convertReport h3 { height: auto; margin: 12px 0 6px; font-size: 13px; }
+#convertManifest {
+  background: #f3f6fa;
+  color: #304964;
+  border-radius: 7px;
+  padding: 10px;
+  margin: 0;
+  max-height: 14vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font: 12px/1.55 ui-monospace, monospace;
+}
+@media (max-width: 740px) {
+  #convertDialog .convert-columns { grid-template-columns: minmax(0, 1fr); }
+}

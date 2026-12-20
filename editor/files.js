@@ -38,7 +38,7 @@ $("libraryFile").onchange = (e) => {
 
 // A library operation validates a detached candidate. It must not cancel
 // or replace the project that is currently being edited.
-async function readProjectBytes(input) {
+async function requestDocument(input, conversion) {
   if (input.byteLength > 8388608) throw Error("> 8 MiB");
   const worker = new Worker(workerUrl);
   let timer;
@@ -49,12 +49,14 @@ async function readProjectBytes(input) {
       worker.onmessage = (e) => resolve(e.data);
       worker.postMessage({
         input,
-        draft: true,
+        conversion,
+        draft: !conversion,
         run: false,
         lang: t("ja", "en"),
       });
     });
     if (data.error) throw Error(data.error);
+    if (conversion) return data;
     return {
       project: JSON.parse(data.document),
       bytes: new TextEncoder().encode(data.document),
@@ -67,4 +69,12 @@ async function readProjectBytes(input) {
 }
 function encodeProject(p) {
   return readProjectBytes(new TextEncoder().encode(str(p)).buffer);
+}
+
+function readProjectBytes(input) {
+  return requestDocument(input);
+}
+function convertCode(action, language, input) {
+  const bytes = new TextEncoder().encode(action === "import" ? input : str(input));
+  return requestDocument(bytes.buffer, { action, language });
 }
