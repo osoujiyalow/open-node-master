@@ -1,5 +1,6 @@
 //! Bilingual command line for inspecting and running pure ONM graphs.
 #![forbid(unsafe_code)]
+mod debug;
 mod i18n;
 use i18n::Lang;
 use onm_core::{Diagnostic, Project, validate_project};
@@ -94,7 +95,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 4\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY",
+                "{} · Phase 5\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -139,6 +140,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
                 );
             }
         }
+        (Some("editor-debug"), None, 1) => debug::session(*lang)?,
         (Some(command @ ("editor-check" | "editor-run" | "editor-draft")), None, 1) => {
             let mut bytes = Vec::new();
             std::io::stdin()

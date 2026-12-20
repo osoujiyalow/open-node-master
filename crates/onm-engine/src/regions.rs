@@ -6,7 +6,7 @@ pub(super) struct Returned {
     stop: bool,
 }
 
-impl Runtime<'_> {
+impl Runtime<'_, '_> {
     pub(super) fn call(
         &mut self,
         key: &GraphRef,
@@ -15,7 +15,16 @@ impl Runtime<'_> {
     ) -> Result<Returned, Diagnostic> {
         let (def, plan) = self.bodies[key];
         let path = format!("{site}/{}@{}/", key.id, key.version);
-        let mut locals = self.frame(&def.graph, plan, args, &path)?;
+        if let Some(debug) = &mut self.debug {
+            debug.depth += 1;
+        }
+        let result = self.frame(&def.graph, plan, args, &path, Some(key));
+        // Restore the caller's depth on error too: a failed step may be
+        // followed by a sibling cleanup invocation.
+        if let Some(debug) = &mut self.debug {
+            debug.depth -= 1;
+        }
+        let mut locals = result?;
         let stop = def
             .stop
             .as_ref()
@@ -91,11 +100,20 @@ impl Runtime<'_> {
                 self.call(key, &[&value], &format!("{site}[{i}]"))
                     .map(|r| r.output)
             });
+        // If the debugger disconnected, do not start another node while
+        // unwinding the current sequence or any enclosing sequence.
+        if self.debug.as_ref().is_some_and(|debug| debug.aborted) {
+            return result;
+        }
         // Cleanup receives the original argument even when a step failed.
         // Keep the first failure if cleanup fails as well.
         let finish = cleanup
             .map(|key| self.call(key, &[input], &format!("{site}[cleanup]")))
             .transpose();
+        if self.debug.as_ref().is_some_and(|debug| debug.aborted) {
+            // The observer may also disconnect during cleanup itself.
+            return finish.and(result);
+        }
         result.and_then(|value| finish.map(|_| value))
     }
 }
@@ -120,8 +138,11 @@ mod tests {
             trace: vec![],
             bytes: super::super::BYTE_BUDGET,
             jobs: 1,
+            debug: None,
         };
-        let err = rt.frame(&p.graph, &program.main, &[], "").unwrap_err();
+        let err = rt
+            .frame(&p.graph, &program.main, &[], "", None)
+            .unwrap_err();
         assert_eq!(err.code, "ITERATION_LIMIT");
         assert!(!rt.trace.iter().any(|m| m.id.contains("readout@")));
         let cleanup = p.subgraphs.iter().find(|d| d.id == "reset").unwrap();

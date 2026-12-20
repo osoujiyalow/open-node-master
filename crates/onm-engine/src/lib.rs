@@ -29,13 +29,36 @@ pub struct Report {
     pub trace: Vec<Measurement>,
     pub elapsed: Duration,
 }
+/// A borrowed view valid only while the synchronous debugger callback runs.
+/// Before execution, `output` is absent and `elapsed` is zero. After success,
+/// `elapsed` includes nested work but excludes time in all debugger callbacks.
+#[derive(Debug)]
+pub struct DebugEvent<'a> {
+    /// None in the main graph.
+    pub graph: Option<&'a GraphRef>,
+    pub node: &'a Node,
+    /// Qualified node ID, with the same format as the execution trace.
+    pub path: &'a str,
+    pub depth: usize,
+    /// Unique invocation number for this run, starting at zero for main.
+    pub frame: usize,
+    pub level: usize,
+    /// Connected inputs, in port order.
+    pub inputs: &'a [&'a Value],
+    pub output: Option<&'a Value>,
+    pub elapsed: Duration,
+    /// Cumulative bytes charged to the dynamic budget, including reservations
+    /// made for this level. This is not a measure of process memory.
+    pub reserved: usize,
+}
+
 type Step = Result<(Value, Duration), Diagnostic>;
 type Values<'a> = BTreeMap<&'a str, Value>;
 type Task<'a> = (&'a Node, Vec<&'a Value>);
 
 /// Retain the Phase 2 API for graphs without a definition library.
 pub fn run(graph: &Graph, jobs: usize) -> Result<Report, Diagnostic> {
-    execute(graph, &[], plan_all(graph, &[])?, jobs)
+    execute(graph, &[], plan_all(graph, &[])?, jobs, None)
 }
 
 pub fn run_project(project: &Project, jobs: usize) -> Result<Report, Diagnostic> {
@@ -44,14 +67,47 @@ pub fn run_project(project: &Project, jobs: usize) -> Result<Report, Diagnostic>
         &project.subgraphs,
         validate_project(project)?,
         jobs,
+        None,
     )
 }
 
-struct Runtime<'a> {
+/// Observe a validated project in serial execution order. The observer may
+/// pause synchronously; no engine workers run concurrently with the callback.
+/// An observer error aborts the debug session immediately, including any
+/// remaining graph cleanup nodes. Ordinary evaluation errors still run cleanup.
+pub fn debug_project(
+    project: &Project,
+    observer: &mut dyn FnMut(DebugEvent<'_>) -> Result<(), Diagnostic>,
+) -> Result<Report, Diagnostic> {
+    execute(
+        &project.graph,
+        &project.subgraphs,
+        validate_project(project)?,
+        1,
+        Some(Debugger {
+            observer,
+            next_frame: 0,
+            depth: 0,
+            paused: Duration::ZERO,
+            aborted: false,
+        }),
+    )
+}
+
+struct Debugger<'a> {
+    observer: &'a mut dyn FnMut(DebugEvent<'_>) -> Result<(), Diagnostic>,
+    next_frame: usize,
+    depth: usize,
+    paused: Duration,
+    aborted: bool,
+}
+
+struct Runtime<'a, 'obs> {
     bodies: BTreeMap<GraphRef, (&'a Subgraph, &'a Plan)>,
     trace: Vec<Measurement>,
     bytes: usize,
     jobs: usize,
+    debug: Option<Debugger<'obs>>,
 }
 
 fn execute(
@@ -59,6 +115,7 @@ fn execute(
     defs: &[Subgraph],
     program: Program,
     jobs: usize,
+    debug: Option<Debugger<'_>>,
 ) -> Result<Report, Diagnostic> {
     if !(1..=MAX_JOBS).contains(&jobs) {
         return Err(Diagnostic::new("JOBS", ""));
@@ -77,8 +134,9 @@ fn execute(
         trace: Vec::new(),
         bytes: BYTE_BUDGET,
         jobs,
+        debug,
     };
-    let mut values = rt.frame(graph, &program.main, &[], "")?;
+    let mut values = rt.frame(graph, &program.main, &[], "", None)?;
     let outputs = graph
         .nodes
         .iter()
@@ -93,7 +151,9 @@ fn execute(
     Ok(Report {
         outputs,
         trace: rt.trace,
-        elapsed: start.elapsed(),
+        elapsed: start
+            .elapsed()
+            .saturating_sub(rt.debug.map_or(Duration::ZERO, |d| d.paused)),
     })
 }
 
@@ -137,7 +197,7 @@ fn parallel(tasks: &[Task<'_>], jobs: usize) -> Result<Vec<Step>, Diagnostic> {
     })
 }
 
-impl Runtime<'_> {
+impl Runtime<'_, '_> {
     fn reserve(&mut self, bytes: usize, id: &str) -> Result<(), Diagnostic> {
         self.bytes = self
             .bytes
@@ -154,7 +214,13 @@ impl Runtime<'_> {
         plan: &Plan,
         params: &[&Value],
         prefix: &str,
+        graph_ref: Option<&GraphRef>,
     ) -> Result<Values<'g>, Diagnostic> {
+        let frame = self.debug.as_mut().map_or(0, |debug| {
+            let id = debug.next_frame;
+            debug.next_frame += 1;
+            id
+        });
         let mut values = Values::new();
         let mut ports = BTreeMap::new();
         let mut histories: BTreeMap<&str, Vec<f64>> = graph
@@ -192,6 +258,32 @@ impl Runtime<'_> {
                 for (node, args) in &tasks {
                     let t = Instant::now();
                     let id = format!("{prefix}{}", node.id);
+                    let notify = |rt: &mut Self, output: Option<&Value>, elapsed| {
+                        if let Some(debug) = &mut rt.debug {
+                            let event = DebugEvent {
+                                graph: graph_ref,
+                                node,
+                                path: &id,
+                                depth: debug.depth,
+                                frame,
+                                level,
+                                inputs: args,
+                                output,
+                                elapsed,
+                                reserved: BYTE_BUDGET - rt.bytes,
+                            };
+                            let pause = Instant::now();
+                            let status = (debug.observer)(event);
+                            debug.paused += pause.elapsed();
+                            debug.aborted = status.is_err();
+                            status?;
+                        }
+                        Ok::<(), Diagnostic>(())
+                    };
+                    // Measure the change in the shared pause counter, so nested
+                    // callbacks are excluded from every enclosing operation.
+                    let paused = self.debug.as_ref().map(|debug| debug.paused);
+                    notify(self, None, Duration::ZERO)?;
                     let copy = |rt: &mut Self, v: &Value| {
                         rt.reserve(size(v), &id)?;
                         Ok(v.clone())
@@ -241,7 +333,12 @@ impl Runtime<'_> {
                         }
                         _ => eval::eval(node, args).map_err(|e| Diagnostic::new(e.code, &id)),
                     }?;
-                    results.push(Ok((result, t.elapsed())));
+                    let mut elapsed = t.elapsed();
+                    if let (Some(debug), Some(before)) = (&self.debug, paused) {
+                        elapsed = elapsed.saturating_sub(debug.paused - before);
+                        notify(self, Some(&result), elapsed)?;
+                    }
+                    results.push(Ok((result, elapsed)));
                 }
             }
             for (&index, result) in indices.iter().zip(results) {
