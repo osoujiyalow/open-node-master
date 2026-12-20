@@ -1,0 +1,334 @@
+// A trail stores only indices and stable IDs, never references into undo snapshots.
+function frameTrail() {
+  return (renderFrame.trail ??= []);
+}
+function resetFrames() {
+  renderFrame.trail = [];
+}
+function frameButton(parent, n) {
+  if (["for_loop", "while_loop", "sequence", "case"].includes(op(n))) {
+    button(parent, t("構造を開く", "Open structure") + " ↗", () =>
+      openFrame(n),
+    ).id = "openFrame";
+  }
+}
+function frameOwner(frame) {
+  const owner = frame.parent ? defs()[frame.parent - 1] : project;
+  return owner?.graph.nodes.find((n) => n.id === frame.id);
+}
+function frameTarget(n, step) {
+  const config = n.op[op(n)];
+  return lookup(
+    op(n) === "sequence"
+      ? step === "cleanup"
+        ? config.cleanup
+        : config.steps[step]
+      : config.body,
+  );
+}
+function openFrame(n) {
+  const kind = op(n);
+  if (!["for_loop", "while_loop", "sequence", "case"].includes(kind))
+    return false;
+  if (composing) return true;
+  const target = frameTarget(n, 0);
+  if (kind !== "case" && !target) {
+    fail(t("参照先が見つかりません", "Missing body definition"));
+    return true;
+  }
+  frameTrail().push({ parent: scope, id: n.id, kind, step: 0 });
+  go(target ? defs().indexOf(target) + 1 : scope);
+  return true;
+}
+
+function frameSelect(parent, id, caption, list, value) {
+  const label = el(parent, "label", caption);
+  const select = el(label, "select");
+  select.id = id;
+  const ids = new Set(["", ...list.map((n) => n.id)]);
+  if (value) ids.add(value);
+  for (const key of ids) select.add(new Option(key || "—", key));
+  select.value = value || "";
+  return select;
+}
+
+function framePorts(parent, owner, n, kind) {
+  const row = el(parent, "div", undefined, "frameRow");
+  const d = current(),
+    links = [],
+    config = n.op[kind];
+  const input = (id, caption, i) =>
+    links.push(
+      frameSelect(
+        row,
+        id,
+        caption,
+        owner.graph.nodes.filter((p) => p !== n),
+        n.inputs?.[i],
+      ),
+    );
+  if (kind === "for_loop") input("frameCount", t("回数", "Count"), 0);
+  if (kind !== "sequence")
+    input("frameInitial", t("初期値", "Initial"), links.length);
+  const output = frameSelect(
+    row,
+    "frameOutput",
+    t("出力", "Output"),
+    nodes(),
+    d.output,
+  );
+  let stop, max;
+  if (kind === "while_loop") {
+    stop = frameSelect(
+      row,
+      "frameStop",
+      t("停止条件", "Stop"),
+      nodes(),
+      d.stop,
+    );
+    max = el(el(row, "label", t("上限", "Limit")), "input");
+    Object.assign(max, {
+      id: "frameMax",
+      type: "number",
+      min: "1",
+      max: "100000",
+      step: "1",
+      required: true,
+      value: config.max_iterations,
+    });
+  }
+  button(
+    row,
+    t("適用", "Apply"),
+    () => {
+      if (max && !max.reportValidity()) return;
+      change(() => {
+        if (!output.value || (stop && !stop.value))
+          throw Error(
+            t(
+              "出力と停止条件を確認してください",
+              "Check output and stop ports",
+            ),
+          );
+        if (links.length) {
+          const inputs = (n.inputs ??= []);
+          links.forEach((select, i) => (inputs[i] = select.value));
+          while (inputs.length && !inputs.at(-1)) inputs.pop();
+        }
+        d.output = output.value;
+        if (stop) {
+          d.stop = stop.value;
+          config.max_iterations = max.valueAsNumber;
+        }
+      });
+    },
+    "primary",
+  ).id = "frameApply";
+}
+
+function sequenceTabs(parent, frame, owner, n) {
+  const seq = n.op.sequence,
+    steps = seq.steps,
+    i = frame.step;
+  const row = el(parent, "div", undefined, "frameRow");
+  const tabs = el(row, "div", undefined, "frameTabs");
+  function switchTo(index) {
+    const d = frameTarget(n, index);
+    if (!d) return fail(t("参照先が見つかりません", "Missing step"));
+    frame.step = index;
+    go(defs().indexOf(d) + 1);
+  }
+  function tab(index, label) {
+    const b = button(tabs, label, () => switchTo(index));
+    b.dataset.step = index;
+    if (index === i) b.setAttribute("aria-current", "step");
+  }
+  steps.forEach((r, j) => tab(j, j + 1 + " · " + r.id));
+  if (seq.cleanup)
+    tab("cleanup", t("後始末", "Cleanup") + " · " + seq.cleanup.id);
+  const active = tabs.querySelector("[aria-current]");
+  if (active) tabs.scrollLeft = active.offsetLeft - 4;
+  function action(id, text, hint, fn, disabled = false) {
+    const b = button(row, text, () => change(fn));
+    b.id = id;
+    b.title = hint;
+    b.setAttribute("aria-label", hint);
+    b.disabled = disabled;
+  }
+  function move(delta) {
+    const j = i + delta;
+    [steps[i], steps[j]] = [steps[j], steps[i]];
+    frame.step = j;
+  }
+  // New steps pass the preceding output through unchanged. Cleanup instead
+  // receives the original input even when a step changes the type.
+  function insert(cleanup) {
+    const j = i === "cleanup" ? steps.length : i + 1;
+    const prev = lookup(steps[j - 1]);
+    const ty = cleanup
+      ? typeOf(owner, n.inputs?.[0])
+      : typeOf(prev, prev?.output);
+    const d = {
+      id: uid(cleanup ? "cleanup" : "step", defs()),
+      version: 1,
+      output: "value",
+      graph: { nodes: [{ id: "value", op: { param: { index: 0, ty } } }] },
+    };
+    defs().push(d);
+    if (cleanup) seq.cleanup = ref(d);
+    else steps.splice(j, 0, ref(d));
+    switchTo(cleanup ? "cleanup" : j);
+  }
+  action(
+    "stepLeft",
+    "←",
+    t("前へ移動", "Move earlier"),
+    () => move(-1),
+    !(i > 0),
+  );
+  action(
+    "stepRight",
+    "→",
+    t("後へ移動", "Move later"),
+    () => move(1),
+    !(i < steps.length - 1),
+  );
+  action("stepAdd", t("＋ 手順", "+ Step"), t("手順を追加", "Add step"), () =>
+    insert(false),
+  );
+  if (!seq.cleanup)
+    action(
+      "cleanupAdd",
+      t("＋ 後始末", "+ Cleanup"),
+      t("後始末を追加", "Add cleanup"),
+      () => insert(true),
+    );
+  action(
+    "stepRemove",
+    "−",
+    t("定義を残して手順を外す", "Detach step, keep definition"),
+    () => {
+      if (i === "cleanup") delete seq.cleanup;
+      else steps.splice(i, 1);
+      switchTo(
+        i === "cleanup" ? steps.length - 1 : Math.min(i, steps.length - 1),
+      );
+    },
+    i !== "cleanup" && steps.length === 1,
+  );
+}
+
+function caseEditor(canvas, n) {
+  const box = el(canvas, "div");
+  box.id = "caseFrame";
+  for (const event of ["pointerdown", "wheel", "drop"])
+    box.addEventListener(event, (e) => e.stopPropagation());
+  const form = el(box, "div", undefined, "caseCard");
+  const c = n.op.case;
+  el(
+    form,
+    "b",
+    t("一致する文字列 → 出力値（JSON）", "Exact text → Output (JSON)"),
+  );
+  const list = el(form, "div");
+  function row(key, value) {
+    const r = el(list, "div", undefined, "row");
+    const k = field("", key, false, r),
+      v = field("", str(value), false, r);
+    k.className = "key";
+    v.className = "val";
+    k.setAttribute("aria-label", t("キー", "Key"));
+    v.setAttribute("aria-label", t("出力値", "Output value"));
+    button(r, "×", () => r.remove()).title = t("ケースを削除", "Remove case");
+    return k;
+  }
+  for (const [key, val] of Object.entries(c.arms)) row(key, val);
+  const controls = el(form, "div", undefined, "row");
+  button(controls, t("＋ ケース", "+ Case"), () =>
+    row("", c.default).focus(),
+  ).id = "caseAdd";
+  const fallback = field(
+    "",
+    str(c.default),
+    false,
+    el(controls, "label", t("既定値", "Default")),
+  );
+  fallback.id = "caseDefault";
+  button(
+    controls,
+    t("適用", "Apply"),
+    () =>
+      change(() => {
+        const entries = Array.from(list.children, (r) => [
+          r.children[0].value,
+          parse(r.children[1].value),
+        ]);
+        if (new Set(entries.map(([k]) => k)).size !== entries.length)
+          throw Error(t("重複キーを修正してください", "Duplicate key"));
+        const value = parse(fallback.value);
+        const kind = (v) =>
+          Array.isArray(v) && v.every(Number.isFinite) ? "array" : typeof v;
+        if (
+          kind(value) === "object" ||
+          entries.some(([, v]) => kind(v) !== kind(value))
+        )
+          throw Error(
+            t(
+              "全出力の型を統一してください",
+              "Use one value type for all outputs",
+            ),
+          );
+        n.op.case = { arms: Object.fromEntries(entries), default: value };
+        frameTrail().pop();
+        selected = new Set([n.id]);
+      }),
+    "primary",
+  ).id = "frameApply";
+}
+
+function renderFrame() {
+  const canvas = $("canvas"),
+    before = canvas.clientHeight;
+  $("frameBar")?.remove();
+  $("caseFrame")?.remove();
+  const trail = frameTrail(),
+    frame = trail.at(-1);
+  if (frame) {
+    const n = frameOwner(frame),
+      kind = frame.kind;
+    if (
+      !n ||
+      op(n) !== kind ||
+      (kind === "case"
+        ? scope !== frame.parent
+        : frameTarget(n, frame.step) !== current())
+    ) {
+      resetFrames();
+    } else {
+      const owner = frame.parent ? defs()[frame.parent - 1] : project;
+      const bar = document.createElement("div");
+      bar.id = "frameBar";
+      canvas.before(bar);
+      const head = el(bar, "div", undefined, "frameRow");
+      button(
+        head,
+        "← " + (frame.parent ? owner.id : t("メイン", "Main")),
+        () => {
+          if (composing) return;
+          trail.pop();
+          go(frame.parent);
+        },
+      ).id = "frameBack";
+      icon(head, kind);
+      el(head, "b", title(kind) + " · " + n.id);
+      if (kind === "case") {
+        caseEditor(canvas, n);
+      } else {
+        el(head, "small", current().id + " @" + current().version);
+        if (kind === "sequence") sequenceTabs(bar, frame, owner, n);
+        framePorts(bar, owner, n, kind);
+      }
+    }
+  }
+  if (before !== canvas.clientHeight) fit();
+}

@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 
-page = Path(__file__).resolve().parents[1] / "target/ONM-Phase3.html"
+page = Path(__file__).resolve().parents[1] / "target/ONM-Phase3.5.html"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     a = browser.new_page(viewport={"width": 1440, "height": 900}, offline=True)
@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     errors = []
     a.on("pageerror", lambda e: errors.append(str(e)))
     a.on("dialog", lambda d: d.accept("計算") if d.type == "prompt" else d.accept())
-    a.set_content(page.read_text(encoding="utf-8"))
+    a.set_content(page.read_text(encoding="utf-8"), timeout=30000)
 
     def run():
         a.click("#run")
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
     a.click('[data-id="scaled"]')
     a.click('[data-id="corrected"]', modifiers=["Shift"])
     a.click('[data-id="scaled"]', button="right")
-    a.click("#menu")
+    a.click('#menu [data-action="extract"]')
     assert run()["show_value"] == 42
     a.dblclick('[data-id="corrected"]')
     assert a.evaluate("current().id") == "計算"
@@ -82,6 +82,7 @@ with sync_playwright() as pw:
     a.click('[data-id="display1"] .pin:not(.out)')
     assert run() == {"display1":0}
     a.click('[data-id="display1"] .pin:not(.out)',button="right")
+    a.click('#menu [data-action="disconnect"]')
     a.click("#check")
     a.wait_for_selector("#report.error")
     a.click("#undo")

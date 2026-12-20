@@ -100,6 +100,7 @@ function fail(msg) {
   $("report").className = "error";
   $("report").textContent = msg;
   $("status").textContent = "";
+  dashboard();
 }
 function stop() {
   if (job) {
@@ -155,6 +156,7 @@ function report() {
   const a = $("report");
   a.replaceChildren();
   a.className = "";
+  dashboard();
   $("trace").textContent = trace
     ? t("出力", "Outputs")
     : t("実行履歴", "Trace");
@@ -190,14 +192,19 @@ function report() {
     for (const [key, val] of Object.entries(result.outputs)) {
       const d = el(a, "div", undefined, "result");
       el(d, "small", key);
-      el(d, "b", str(val));
+      if (Array.isArray(val)) {
+        button(d, t("波形を表示", "View waveform") + "  ·  " + val.length, () =>
+          showDashboard(true),
+        );
+      }
+      el(d, "b", brief(val));
     }
     if (!a.children.length)
       el(a, "small", t("表示ノードがありません", "No Display nodes"));
   }
 }
 function snapshot() {
-  return { project: clone(project), scope };
+  return { project: clone(project), scope, trail: clone(frameTrail()) };
 }
 function record(stack, s) {
   stack.push(s);
@@ -213,6 +220,7 @@ function change(fn) {
     if (str(project) !== str(old.project)) {
       project = old.project;
       scope = old.scope;
+      renderFrame.trail = old.trail;
       selected = before;
       render();
     }
@@ -230,6 +238,7 @@ function change(fn) {
 function travel(from, to) {
   if (!from.length || composing) return;
   record(to, snapshot());
+  renderFrame.trail = clone(from.at(-1).trail || []);
   ({ project, scope } = from.pop());
   dirty = true;
   stop();
@@ -244,6 +253,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  resetFrames();
   name = n;
   project = clone(p);
   project.subgraphs ??= [];
@@ -289,7 +299,8 @@ function render() {
     ["results", "実行結果", "Results"],
     ["properties", "プロパティ", "Inspector"],
     ["paletteTitle", "ノード一覧", "Nodes"],
-    ["menu", "サブグラフ化", "Extract subgraph"],
+    ["diagram", "配線図", "Diagram"],
+    ["front", "操作パネル", "Front panel"],
   ])
     $(id).textContent = t(ja, english);
   $("search").placeholder = t("検索  /  Search", "Search  /  検索");
@@ -310,6 +321,7 @@ function render() {
     scope,
   );
   palette();
+  renderFrame();
   draw();
   inspect();
   report();
@@ -345,7 +357,7 @@ function starter(k) {
   return ref(d);
 }
 function add(k, x, y) {
-  if (!items.has(k)) return;
+  if ($("caseFrame") || !items.has(k)) return;
   if (k === "param" && !scope)
     return fail(
       t("サブグラフ内で追加してください", "Add a parameter inside a subgraph"),
@@ -566,11 +578,16 @@ function lines(m) {
     }
   }
 }
+function brief(value) {
+  if (Array.isArray(value) && value.length > 8)
+    return "[" + value.slice(0, 6).join(", ") + ", …] × " + value.length;
+  return str(value);
+}
 function describe(n) {
   const k = op(n);
-  if (k === "constant") return str(n.op.constant);
+  if (k === "constant") return brief(n.op.constant);
   if (k === "display" && !scope && result?.outputs)
-    return str(result.outputs[n.id]);
+    return brief(result.outputs[n.id]);
   if (k === "call") return n.op.call.id + " @" + n.op.call.version;
   if (k === "param") return "#" + n.op.param.index + " · " + n.op.param.ty;
   if (k === "port") return n.op.port.id;
@@ -637,11 +654,7 @@ function draw() {
       p.onpointerup = (e) => {
         if (!out && wire && e.button === 0) connect(n, i, wire);
       };
-      p.oncontextmenu = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        connect(n, i, "");
-      };
+      if (!out) p.dataset.index = i;
     }
     pin(0, true);
     for (let i = 0; i < count(n); i++) pin(i, false);
@@ -660,20 +673,9 @@ function draw() {
       drag = { x: e.clientX, y: e.clientY, m };
     };
     b.ondblclick = () => {
+      if (openFrame(n)) return;
       const r = n.op.call || n.op[k]?.body || n.op.sequence?.steps[0];
       if (lookup(r)) go(defs().indexOf(lookup(r)) + 1);
-    };
-    b.oncontextmenu = (e) => {
-      e.preventDefault();
-      if (!selected.has(n.id)) {
-        selected = new Set([n.id]);
-        draw();
-        inspect();
-      }
-      const menu = $("menu");
-      menu.hidden = false;
-      menu.style.left = Math.min(e.clientX, innerWidth - 180) + "px";
-      menu.style.top = Math.min(e.clientY, innerHeight - 50) + "px";
     };
   }
 }
@@ -695,13 +697,6 @@ $("canvas").onpointerdown = (e) => {
   inspect();
   drag = { x: e.clientX, y: e.clientY, dx, dy };
 };
-document.addEventListener(
-  "pointerdown",
-  (e) => {
-    if (e.target !== $("menu")) $("menu").hidden = true;
-  },
-  true,
-);
 window.onpointermove = (e) => {
   if (wire && !drag) {
     const m = positions(),
@@ -953,8 +948,8 @@ function inspect() {
           "Drag a node from the palette. Click an output on the right and an input on the left.",
         ),
         t(
-          "入力端子を右クリックすると配線を解除します。",
-          "Right-click an input to disconnect.",
+          "端子の右クリックで配線の解除や表示ノードの追加ができます。",
+          "Right-click a pin to disconnect or add a display.",
         ),
         t(
           "Shift で複数選択して右クリックすると部品化できます。ダブルクリックで内部を開きます。",
@@ -966,6 +961,14 @@ function inspect() {
         ),
       ])
         el(panel, "p", s);
+      el(
+        panel,
+        "p",
+        t(
+          "操作パネルで定数を変えて実行できます。波形の例は上部から waveform を選びます。",
+          "Choose waveform above and open Front panel to adjust inputs and plot the output.",
+        ),
+      );
       button(panel, "ONM  ·  Licenses", () => $("licenses").showModal());
     }
   } else {
@@ -974,6 +977,7 @@ function inspect() {
     icon(row, k);
     el(row, "b", title(k));
     el(panel, "small", n.id + "  ·  " + items.get(k).sig);
+    frameButton(panel, n);
     const label = field(t("ラベル", "Label"), n.label || "");
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
@@ -1095,9 +1099,24 @@ function inspect() {
     );
   }
 }
-$("menu").onclick = extract;
+function commitPanel() {
+  return !composing && ($("dashboard").hidden || dashboardApply(false));
+}
+function showDashboard(open) {
+  if (composing || open === !$("dashboard").hidden) return;
+  if (!open && !commitPanel()) return;
+  $("menu").hidden = true;
+  $("dashboard").hidden = !open;
+  for (const part of document.querySelectorAll("main > :not(#dashboard)"))
+    part.inert = open;
+  $("diagram").setAttribute("aria-pressed", String(!open));
+  $("front").setAttribute("aria-pressed", String(open));
+  dashboard();
+}
+$("diagram").onclick = () => showDashboard(false);
+$("front").onclick = () => showDashboard(true);
 $("lang").onclick = () => {
-  if (!composing) {
+  if (commitPanel()) {
     en = !en;
     render();
   }
@@ -1106,9 +1125,12 @@ $("run").onclick = () => {
   if (job) {
     stop();
     fail(t("停止しました", "Stopped"));
-  } else if (!composing) execute(true);
+  } else if (!composing) {
+    if ($("dashboard").hidden) execute(true);
+    else dashboardApply(true);
+  }
 };
-$("check").onclick = () => execute(false);
+$("check").onclick = () => commitPanel() && execute(false);
 $("trace").onclick = () => {
   trace = !trace;
   report();
@@ -1118,11 +1140,15 @@ $("in").onclick = () => zoom(1.2);
 $("out").onclick = () => zoom(1 / 1.2);
 $("undo").onclick = () => travel(undo, redo);
 $("redo").onclick = () => travel(redo, undo);
-$("where").onchange = (e) => go(e.target.selectedIndex);
+$("where").onchange = (e) => {
+  resetFrames();
+  go(e.target.selectedIndex);
+};
 $("search").oninput = palette;
 const replaceOK = () =>
-  !dirty ||
-  confirm(t("未保存の変更を破棄しますか？", "Discard unsaved changes?"));
+  commitPanel() &&
+  (!dirty ||
+    confirm(t("未保存の変更を破棄しますか？", "Discard unsaved changes?")));
 $("example").onchange = (e) => {
   const i = e.target.selectedIndex;
   e.target.selectedIndex = 0;
@@ -1139,7 +1165,7 @@ $("file").onchange = async (e) => {
   if (f.size > 8388608) return fail("> 8 MiB");
   execute(false, await f.arrayBuffer(), f.name.replace(/\.onm$/i, ""));
 };
-$("save").onclick = () => execute(false, null, null, true);
+$("save").onclick = () => commitPanel() && execute(false, null, null, true);
 function download() {
   const a = document.createElement("a");
   a.download = name + ".onm";
@@ -1154,6 +1180,8 @@ document.addEventListener("compositionstart", () => (composing = true));
 document.addEventListener("compositionend", () => (composing = false));
 document.onkeydown = (e) => {
   if (
+    $("caseFrame") ||
+    !$("dashboard").hidden ||
     e.isComposing ||
     composing ||
     e.keyCode === 229 ||
@@ -1199,4 +1227,3 @@ examples.bilingual.layout.onm3 = {
     }).map(([id, [x, y]]) => [id, { x, y }]),
   ),
 };
-load(examples.bilingual, "bilingual");

@@ -1,0 +1,65 @@
+#menu {
+  position: fixed;
+  z-index: 100;
+  width: min(268px, 100vw - 12px);
+  max-height: calc(100vh - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid #ced9e5;
+  border-radius: 12px;
+  background: #fff;
+  color: #1e324a;
+  box-shadow:
+    0 12px 36px #142f5230,
+    0 2px 6px #142f5214;
+  font-size: 13px;
+}
+#menu small,
+#menu button span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#menu small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px 9px;
+  color: #526981;
+}
+#menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  gap: 10px;
+  text-align: left;
+  border: 0;
+  font-weight: 500;
+}
+#menu button:enabled:is(:hover, :focus-visible) {
+  background: #e5f6f3;
+  color: #066659;
+  outline-offset: -2px;
+}
+#menu kbd {
+  font:
+    12px system-ui,
+    sans-serif;
+  color: #597087;
+}
+#menu hr {
+  border: 0;
+  border-top: 1px solid #e1e7ef;
+  margin: 5px 4px;
+}
+#menu [data-action="delete"],
+#menu [data-action^="disconnect"] {
+  color: #b02b41;
+}
+#menu :is([data-action="delete"], [data-action^="disconnect"]):enabled:hover {
+  color: #9c2438;
+  background: #fff0f2;
+}

@@ -7,7 +7,9 @@
   border: 1px solid #d8e1ee;
   border-radius: 10px;
   padding: 12px 14px;
-  font: 12px/1.5 system-ui, sans-serif;
+  font:
+    12px/1.5 system-ui,
+    sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -83,5 +85,28 @@
 }
 .wave-reading {
   color: #08645f;
-  font: 12px/1.5 ui-monospace, monospace;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+}
+.wave-axis {
+  position: relative;
+  height: 23px;
+  font:
+    11px ui-monospace,
+    monospace;
+  color: #597389;
+}
+.wave-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.wave-axis span:first-child:not(:only-child) {
+  transform: none;
+}
+.wave-axis span:last-child:not(:only-child) {
+  transform: translateX(-100%);
+}
+.dash-array .wave-area {
+  height: clamp(145px, 24vh, 310px);
 }

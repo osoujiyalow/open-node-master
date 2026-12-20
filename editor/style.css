@@ -352,3 +352,35 @@ path.preview {
   stroke: #0a9883;
   stroke-dasharray: 4 3;
 }
+#views {
+  display: flex;
+  background: #0b1a2d;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px;
+}
+#views button {
+  color: #becde0;
+  border: none;
+  background: none;
+  white-space: nowrap;
+}
+#views button[aria-pressed="true"] {
+  color: #64f1d4;
+  background: #244257;
+}
+#views button:hover {
+  color: white;
+}
+@media (max-width: 1090px) {
+  header {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  header select {
+    width: 142px;
+  }
+  strong {
+    margin-right: 4px;
+  }
+}

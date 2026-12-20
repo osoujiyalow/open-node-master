@@ -1,0 +1,241 @@
+"use strict";
+
+// Drafts belong to node objects, never to IDs shared by unrelated projects.
+const dashboardDrafts = new WeakMap();
+let dashboardFields = [];
+
+function dashboardApply(run = false) {
+  if (composing || job || $("dashboard").hidden) return false;
+  const updates = [];
+  for (const { node, field, read } of dashboardFields) {
+    try {
+      const value = read();
+      if (str(value) !== str(node.op.constant)) updates.push([node, value]);
+    } catch (e) {
+      field.setAttribute("aria-invalid", "true");
+      $("dashError").textContent = node.id + " · " + e.message;
+      field.focus();
+      return false;
+    }
+  }
+  // Validate the entire panel before changing the graph. Undo restores one run's inputs.
+  for (const { node } of dashboardFields) dashboardDrafts.delete(node);
+  if (updates.length) {
+    change(() => {
+      for (const [node, value] of updates) node.op.constant = value;
+    });
+  } else if (!run) dashboard();
+  if (run) execute(true);
+  return true;
+}
+
+function dashboard() {
+  const root = $("dashboard");
+  if (root.hidden) {
+    root.replaceChildren();
+    dashboardFields = [];
+    return;
+  }
+  if (composing) {
+    // A worker can finish while an IME candidate list is still open.
+    document.addEventListener(
+      "compositionend",
+      () => setTimeout(dashboard, 0),
+      { once: true },
+    );
+    return;
+  }
+  const inputs = project.graph.nodes.filter((n) => op(n) === "constant");
+  const displays = project.graph.nodes.filter((n) => op(n) === "display");
+  const label = (n) => {
+    const parts = n.label?.split(" / ");
+    return parts?.length === 2 ? t(...parts) : n.label || n.id;
+  };
+  const kind = (value) =>
+    Array.isArray(value)
+      ? t("数値配列", "Array")
+      : typeof value === "number"
+        ? t("数値", "Number")
+        : typeof value === "boolean"
+          ? t("真偽値", "Boolean")
+          : t("文字列", "Text");
+  const heading = (parent, text, count) => {
+    const h = el(parent, "h3", text);
+    el(h, "span", count, "dash-count");
+    return h;
+  };
+
+  root.replaceChildren();
+  const toolbar = el(root, "div", undefined, "dash-toolbar");
+  el(toolbar, "h2", t("操作パネル", "Front panel"));
+  el(toolbar, "span", t("メイン", "Main"), "dash-scope");
+  el(toolbar, "span", undefined, "gap");
+  const pending = el(toolbar, "small");
+  function markPending() {
+    pending.textContent = inputs.some((n) => dashboardDrafts.has(n))
+      ? t("未適用の変更あり", "Unapplied changes")
+      : "";
+  }
+  const reset = button(toolbar, t("入力を戻す", "Reset inputs"), () => {
+    if (composing) return;
+    inputs.forEach((n) => dashboardDrafts.delete(n));
+    dashboard();
+  });
+  const apply = button(toolbar, t("適用", "Apply"), () => dashboardApply());
+  apply.id = "dashApply";
+  const run = button(
+    toolbar,
+    t("▶  適用して実行", "▶  Apply & run"),
+    () => dashboardApply(true),
+    "primary",
+  );
+  run.id = "dashRun";
+  reset.disabled = apply.disabled = !inputs.length || !!job;
+  run.disabled = !!job;
+
+  const alert = el(root, "div", undefined, "dash-alert");
+  alert.id = "dashError";
+  alert.setAttribute("role", "alert");
+  if ($("report").classList.contains("error"))
+    alert.textContent = $("report").textContent;
+  const body = el(root, "div", undefined, "dash-body");
+  const controls = el(body, "div", undefined, "dash-inputs");
+  heading(controls, t("入力", "Inputs"), inputs.length);
+  if (!inputs.length)
+    el(
+      controls,
+      "p",
+      t(
+        "メインに定数ノードを追加してください。",
+        "Add a Constant to the main graph.",
+      ),
+    );
+  dashboardFields = inputs.map((node, index) => {
+    const original = node.op.constant;
+    const array = Array.isArray(original);
+    const toggle = typeof original === "boolean";
+    const number = typeof original === "number";
+    const row = el(controls, "div", undefined, "dash-field");
+    row.dataset.input = node.id;
+    const caption = el(row, "label", label(node));
+    el(caption, "small", kind(original));
+    const field = el(row, number || toggle ? "input" : "textarea");
+    field.id = caption.htmlFor = "dashInput" + index;
+    field.disabled = !!job;
+    field.spellcheck = false;
+    field.title = node.id;
+    field.setAttribute("aria-describedby", alert.id);
+    const draft = dashboardDrafts.get(node);
+    if (draft && draft.original !== original) dashboardDrafts.delete(node);
+    const saved = dashboardDrafts.get(node)?.value;
+    if (toggle) {
+      field.type = "checkbox";
+      field.setAttribute("role", "switch");
+      field.checked = saved ?? original;
+    } else {
+      if (number) {
+        field.type = "number";
+        field.step = "any";
+      } else field.rows = array ? 3 : 2;
+      field.value = saved ?? (array ? str(original) : original);
+      if (array) field.placeholder = "[1, 2, 3]";
+    }
+    const initial = array
+      ? str(original)
+      : String(original).replace(/\r\n?/g, "\n");
+    const edit = () => {
+      const value = toggle ? field.checked : field.value;
+      if (value === (toggle ? original : initial)) dashboardDrafts.delete(node);
+      else dashboardDrafts.set(node, { original, value });
+      field.removeAttribute("aria-invalid");
+      markPending();
+    };
+    field.oninput = edit;
+    field.oncompositionend = edit;
+    const read = () => {
+      if (toggle) return field.checked;
+      if (number) {
+        if (!Number.isFinite(field.valueAsNumber))
+          throw Error(
+            t("有限の数値を入力してください。", "Enter a finite number."),
+          );
+        return field.valueAsNumber;
+      }
+      if (field.value === initial) return original;
+      if (!array) return field.value;
+      let value;
+      try {
+        value = JSON.parse(field.value);
+      } catch {
+        /* Report the expected shape below. */
+      }
+      if (!Array.isArray(value) || !value.every(Number.isFinite))
+        throw Error(
+          t(
+            "数値の配列を入力してください。例 [1, 2]",
+            "Enter a numeric array, e.g. [1, 2].",
+          ),
+        );
+      return value;
+    };
+    return { node, field, read };
+  });
+  markPending();
+
+  const outputs = el(body, "div", undefined, "dash-outputs");
+  const h = heading(outputs, t("出力", "Outputs"), displays.length);
+  const status = el(
+    h,
+    "small",
+    job
+      ? t("処理中…", "Working…")
+      : result?.trace
+        ? t("実行完了", "Completed") +
+          " · " +
+          (result.ns / 1e6).toFixed(2) +
+          " ms"
+        : result?.valid
+          ? t("検証のみ完了", "Validation only")
+          : t("未実行", "Not run"),
+  );
+  status.setAttribute("role", "status");
+  if (!displays.length)
+    el(
+      outputs,
+      "p",
+      t(
+        "メインに表示ノードを追加してください。",
+        "Add a Display to the main graph.",
+      ),
+    );
+  const grid = el(outputs, "div", undefined, "dash-grid");
+  for (const node of displays) {
+    const card = el(grid, "article", undefined, "dash-card");
+    card.dataset.output = node.id;
+    const value = result?.outputs?.[node.id];
+    if (!Array.isArray(value)) {
+      const name = el(card, "div", label(node), "dash-name");
+      if (label(node) !== node.id) el(name, "small", node.id);
+    }
+    if (!result?.outputs || !Object.hasOwn(result.outputs, node.id)) {
+      el(card, "span", "—", "dash-empty");
+      continue;
+    }
+    if (Array.isArray(value)) {
+      card.classList.add("dash-array");
+      wavePlot(card, value, label(node));
+      const details = el(card, "details");
+      el(details, "summary", t("配列の値", "Array values"));
+      el(details, "pre", str(value));
+    } else {
+      const out = el(
+        card,
+        "output",
+        typeof value === "string" ? value || '""' : str(value),
+      );
+      if (typeof value === "boolean")
+        out.className = value ? "dash-on" : "dash-off";
+      if (typeof value === "string") out.className = "dash-text";
+    }
+  }
+}

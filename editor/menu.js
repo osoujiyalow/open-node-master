@@ -1,0 +1,338 @@
+// The menu shares the editor's selection, undo stack and wiring operations.
+(() => {
+  const menu = $("menu"),
+    canvas = $("canvas"),
+    modifier = /Mac|iPad|iPhone/.test(navigator.platform) ? "⌘" : "Ctrl+";
+
+  function close() {
+    menu.hidden = true;
+    menu.replaceChildren();
+  }
+
+  function action(id, label, run, shortcut) {
+    const b = button(menu, "", () => {
+      close();
+      run();
+    });
+    b.dataset.action = id;
+    b.setAttribute("role", "menuitem");
+    el(b, "span", label);
+    if (shortcut) el(b, "kbd", shortcut);
+    return b;
+  }
+
+  function divider() {
+    el(menu, "hr");
+  }
+
+  function select(ids) {
+    selected = new Set(ids);
+    wire = null;
+    draw();
+    inspect();
+  }
+
+  function selectAll() {
+    select(nodes().map((n) => n.id));
+  }
+
+  function rename() {
+    const input = $("panel").querySelector("input");
+    input?.focus();
+    input?.select();
+  }
+
+  function duplicate() {
+    const originals = nodes().filter((n) => selected.has(n.id));
+    if (!originals.length) return;
+    change(() => {
+      const m = positions(),
+        copies = clone(originals),
+        mapping = new Map(),
+        used = new Set(nodes().map((n) => n.id));
+      let nextParam = params(current()).length;
+      // Reserve all IDs before rewriting any edge, including forward references.
+      for (const n of copies) {
+        const base = n.id + "_copy";
+        let id = base;
+        for (let i = 2; used.has(id); i++) id = base + i;
+        mapping.set(n.id, id);
+        used.add(id);
+      }
+      const remap = (id) => mapping.get(id) ?? id;
+      // Keep the group together, even when copying the same originals twice.
+      const occupied = new Set([...m.values()].map(({ x, y }) => x + "," + y));
+      let offset = 36;
+      while (
+        offset <= 36 * occupied.size &&
+        originals.some(({ id }) => {
+          const { x, y } = m.get(id);
+          return occupied.has(x + offset + "," + (y + offset));
+        })
+      )
+        offset += 36;
+      for (const n of copies) {
+        const p = m.get(n.id);
+        n.id = remap(n.id);
+        if (n.inputs) n.inputs = n.inputs.map(remap);
+        if (n.after) n.after = n.after.map(remap);
+        // Call targets and port IDs belong to the referenced definition.
+        if (op(n) === "param") n.op.param.index = nextParam++;
+        m.set(n.id, { x: p.x + offset, y: p.y + offset });
+        nodes().push(n);
+      }
+      storePositions(m);
+      selected = new Set(mapping.values());
+    });
+  }
+
+  function nodeMenu(n) {
+    if (!selected.has(n.id)) select([n.id]);
+    if (selected.size === 1) {
+      const k = op(n),
+        target = lookup(n.op.call);
+      if (
+        target ||
+        ["for_loop", "while_loop", "sequence", "case"].includes(k)
+      ) {
+        action("open", t("内部を開く", "Open inside"), () => {
+          if (target) go(defs().indexOf(target) + 1);
+          else openFrame(n);
+        });
+      }
+      action("rename", t("ラベルを編集", "Edit label"), rename, "F2");
+    }
+    action(
+      "duplicate",
+      t("配線ごと複製", "Duplicate with wires"),
+      duplicate,
+      modifier + "D",
+    );
+    action("extract", t("サブグラフ化", "Extract subgraph"), extract);
+    divider();
+    action("delete", t("削除", "Delete"), remove, "Del");
+  }
+
+  function outputMenu(n) {
+    const consumers = nodes().filter((other) => other.inputs?.includes(n.id));
+    const armed = wire === n.id;
+    action(
+      "wire",
+      armed
+        ? t("配線を中止", "Cancel wiring")
+        : t("ここから配線", "Start wire"),
+      () => {
+        wire = armed ? null : n.id;
+        draw();
+      },
+    );
+    action("display", t("表示ノードを接続", "Connect display"), () => {
+      change(() => {
+        const id = uid("display"),
+          m = positions(),
+          p = m.get(n.id);
+        const x = p.x + 234;
+        let y = p.y;
+        while (
+          y < p.y + 120 * (nodes().length + 1) &&
+          nodes().some((other) => {
+            const pos = m.get(other.id);
+            return (
+              Math.abs(pos.x - x) < 190 &&
+              pos.y < y + 108 &&
+              pos.y + height(other) > y - 16
+            );
+          })
+        )
+          y += 120;
+        nodes().push({ id, op: "display", inputs: [n.id] });
+        m.set(id, { x, y });
+        storePositions(m);
+        selected = new Set([id]);
+      });
+    });
+    if (!consumers.length) return;
+    divider();
+    action("consumers", t("接続先を選択", "Select consumers"), () =>
+      select(consumers.map((other) => other.id)),
+    );
+    action(
+      "disconnect-all",
+      t("出力の配線をすべて解除", "Disconnect output wires"),
+      () => {
+        change(() => {
+          for (const other of consumers) {
+            other.inputs = other.inputs.map((id) => (id === n.id ? "" : id));
+            while (other.inputs.length && !other.inputs.at(-1))
+              other.inputs.pop();
+          }
+        });
+      },
+    );
+  }
+
+  function inputMenu(n, i) {
+    const id = n.inputs?.[i];
+    if (wire && wire !== n.id && wire !== id)
+      action("connect", t("ここに接続", "Connect here"), () =>
+        connect(n, i, wire),
+      );
+    if (node(id))
+      action("source", t("接続元を選択", "Select source") + " · " + id, () =>
+        select([id]),
+      );
+    action("disconnect", t("配線を解除", "Disconnect"), () =>
+      connect(n, i, ""),
+    ).disabled = !id;
+    action("inspect", t("入力を確認", "Inspect inputs"), () => select([n.id]));
+  }
+
+  function background(x, y) {
+    const rect = canvas.getBoundingClientRect();
+    const insert = (k) =>
+      add(
+        k,
+        (x - rect.left - dx) / scale - 87,
+        (y - rect.top - dy) / scale - 46,
+      );
+    for (const k of ["constant", "display"])
+      action("add-" + k, t(title(k) + "を追加", "Add " + title(k)), () =>
+        insert(k),
+      );
+    action("palette", t("ノードを検索", "Find a node"), () => {
+      $("search").focus();
+      $("search").select();
+    });
+    divider();
+    action(
+      "select-all",
+      t("すべて選択", "Select all"),
+      selectAll,
+      modifier + "A",
+    ).disabled = !nodes().length;
+    action("fit", t("全体を表示", "Fit to view"), fit, "F");
+    divider();
+    action(
+      "undo",
+      t("元に戻す", "Undo"),
+      () => $("undo").click(),
+      modifier + "Z",
+    ).disabled = !undo.length;
+    action(
+      "redo",
+      t("やり直す", "Redo"),
+      () => $("redo").click(),
+      modifier + "Y",
+    ).disabled = !redo.length;
+  }
+
+  function show(x, y, n, pin) {
+    close();
+    const output = pin?.classList.contains("out");
+    const index = Number(pin?.dataset.index);
+    if (pin) {
+      if (output) outputMenu(n);
+      else inputMenu(n, index);
+    } else if (n) nodeMenu(n);
+    else background(x, y);
+    const caption = !n
+      ? t("キャンバス", "Canvas")
+      : pin
+        ? (output
+            ? t("出力", "Output")
+            : t("入力", "Input") + " #" + (index + 1)) +
+          " · " +
+          n.id
+        : selected.size > 1
+          ? selected.size + t(" 個を選択中", " selected")
+          : title(op(n)) + " · " + n.id;
+    menu.setAttribute("aria-label", caption);
+    const heading = el(menu, "small", caption);
+    heading.title = caption;
+    menu.prepend(heading);
+    menu.hidden = false;
+    menu.scrollTop = 0;
+    menu.style.left =
+      Math.max(6, Math.min(x, innerWidth - menu.offsetWidth - 6)) + "px";
+    menu.style.top =
+      Math.max(6, Math.min(y, innerHeight - menu.offsetHeight - 6)) + "px";
+    menu.querySelector("button:enabled")?.focus({ preventScroll: true });
+  }
+
+  canvas.addEventListener("contextmenu", (e) => {
+    if ($("caseFrame") || composing || !$("dashboard").hidden) return;
+    if (e.target.closest("input,textarea,select,[contenteditable]")) return;
+    e.preventDefault();
+    const card = e.target.closest(".node");
+    show(
+      e.clientX,
+      e.clientY,
+      card && node(card.dataset.id),
+      e.target.closest(".pin"),
+    );
+  });
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!menu.hidden && !menu.contains(e.target)) close();
+    },
+    true,
+  );
+  window.addEventListener("blur", close);
+  window.addEventListener("resize", close);
+  canvas.addEventListener("wheel", close);
+
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (
+        $("caseFrame") ||
+        composing ||
+        e.isComposing ||
+        e.keyCode === 229 ||
+        !$("dashboard").hidden ||
+        e.target.closest("input,textarea,select,dialog,[contenteditable]")
+      )
+        return;
+      if (!menu.hidden) {
+        const buttons = [...menu.querySelectorAll("button:enabled")];
+        const index = buttons.indexOf(document.activeElement);
+        const next = {
+          ArrowDown: (index + 1) % buttons.length,
+          ArrowUp: (index + buttons.length - 1) % buttons.length,
+          Home: 0,
+          End: buttons.length - 1,
+        }[e.key];
+        if (Number.isInteger(next)) {
+          e.preventDefault();
+          buttons[next].focus();
+          return;
+        }
+        if (e.key === "Enter" || e.key === " ") return;
+        close();
+      }
+      if (e.altKey || e.repeat) return;
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey) {
+        const key = e.key.toLowerCase();
+        if (key === "a" || (key === "d" && selected.size)) {
+          e.preventDefault();
+          if (key === "a") selectAll();
+          else duplicate();
+        }
+      } else if (e.key === "F2" && selected.size === 1) {
+        e.preventDefault();
+        rename();
+      } else if (e.key === "F10" && e.shiftKey) {
+        e.preventDefault();
+        const card = $("nodes").querySelector(".node.selected");
+        const rect = (card || canvas).getBoundingClientRect();
+        show(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+          card && node(card.dataset.id),
+        );
+      }
+    },
+    true,
+  );
+})();
