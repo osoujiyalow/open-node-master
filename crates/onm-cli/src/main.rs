@@ -1,5 +1,6 @@
 //! Bilingual command line for inspecting and running pure ONM graphs.
 #![forbid(unsafe_code)]
+mod convert;
 mod debug;
 use onm_core::i18n::Lang;
 use onm_core::{Diagnostic, Project, validate_project};
@@ -8,14 +9,20 @@ use std::{env, fs::File, io::Read, process::ExitCode};
 const LIMIT: usize = 8 * 1024 * 1024;
 
 fn read_project(path: &str) -> Result<Project, Diagnostic> {
+    let file = File::open(path).map_err(|_| Diagnostic::new("IO", path))?;
+    Project::read(&read_limited(file, path)?)
+}
+
+fn read_limited(input: impl Read, path: &str) -> Result<Vec<u8>, Diagnostic> {
     let mut bytes = Vec::new();
-    File::open(path)
-        .and_then(|file| file.take((LIMIT + 1) as u64).read_to_end(&mut bytes))
+    input
+        .take((LIMIT + 1) as u64)
+        .read_to_end(&mut bytes)
         .map_err(|_| Diagnostic::new("IO", path))?;
     if bytes.len() > LIMIT {
         return Err(Diagnostic::new("LIMIT", path));
     }
-    Project::read(&bytes)
+    Ok(bytes)
 }
 
 fn encode(project: &Project) -> Result<Vec<u8>, Diagnostic> {
@@ -29,11 +36,16 @@ fn encode(project: &Project) -> Result<Vec<u8>, Diagnostic> {
 // Publish only as a new file. Refuse even a symlink to an existing destination.
 #[cfg(not(target_os = "wasi"))]
 fn migrate(source: &str, destination: &str) -> Result<usize, Diagnostic> {
-    use std::io::Write;
     let project = read_project(source)?;
     validate_project(&project)?;
     let bytes = encode(&project)?;
     validate_project(&Project::read(&bytes)?)?;
+    write_new(destination, &bytes)
+}
+
+#[cfg(not(target_os = "wasi"))]
+fn write_new(destination: &str, bytes: &[u8]) -> Result<usize, Diagnostic> {
+    use std::io::Write;
     let mut file = File::create_new(destination).map_err(|e| {
         let code = if e.kind() == std::io::ErrorKind::AlreadyExists {
             "EXISTS"
@@ -42,11 +54,7 @@ fn migrate(source: &str, destination: &str) -> Result<usize, Diagnostic> {
         };
         Diagnostic::new(code, destination)
     })?;
-    if file
-        .write_all(&bytes)
-        .and_then(|_| file.sync_all())
-        .is_err()
-    {
+    if file.write_all(bytes).and_then(|_| file.sync_all()).is_err() {
         drop(file);
         let _ = std::fs::remove_file(destination);
         return Err(Diagnostic::new("IO", destination));
@@ -94,7 +102,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 5\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY",
+                "{} · Phase 7\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -139,6 +147,11 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
                 );
             }
         }
+        #[cfg(not(target_os = "wasi"))]
+        (Some(action @ ("import" | "export")), Some(target), 4) => {
+            convert::files(action, target, &rest[2], &rest[3], *lang)?
+        }
+        (Some("editor-convert"), Some(action), 3) => convert::worker(action, &rest[2], *lang)?,
         (Some("editor-debug"), None, 1) => debug::session(*lang)?,
         (Some(command @ ("editor-check" | "editor-run" | "editor-draft")), None, 1) => {
             let mut bytes = Vec::new();

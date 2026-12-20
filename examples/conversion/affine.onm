@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {"id":"input","label":"入力 / Input","op":{"constant":20.0}},
+      {"id":"gain","label":"倍率 / Gain","op":{"constant":2.0}},
+      {"id":"offset","label":"補正 / Offset","op":{"constant":2.0}},
+      {"id":"scaled","op":"multiply","inputs":["input","gain"]},
+      {"id":"corrected","op":"add","inputs":["scaled","offset"]},
+      {"id":"result","label":"結果 / Result","op":"display","inputs":["corrected"]}
+    ]
+  },
+  "subgraphs": [],
+  "layout": {}
+}

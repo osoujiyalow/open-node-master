@@ -139,6 +139,19 @@ impl Lang {
 
     pub fn message(self, code: &str) -> &'static str {
         let (ja, en) = match code {
+            "SYNTAX" => ("構文を確認してください。", "Check the source syntax."),
+            "UNSUPPORTED" => (
+                "この構文または演算は変換できません。",
+                "Unsupported syntax or operation.",
+            ),
+            "SOURCE_TYPE" => (
+                "型または名前を解決できません。",
+                "Unresolved name or incompatible type.",
+            ),
+            "INTEGER_RANGE" => (
+                "整数の範囲と精度を保証できません。",
+                "Integer range or precision cannot be guaranteed.",
+            ),
             "DENIED" => ("この操作は許可されていません。", "Operation denied."),
             "EXPIRED" => ("許可の期限が切れました。", "Grant expired."),
             "CANCELLED" => ("取り消しました。", "Cancelled."),
