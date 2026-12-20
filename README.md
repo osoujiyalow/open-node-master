@@ -1,0 +1,44 @@
+# Open Node Master (ONM)
+
+> Early-stage project / 開発初期段階 — Phase 0 foundation. This is not yet a usable visual programming environment.
+
+ONM is an independent, open-source, Rust-first visual programming environment for research, measurement, automation and general-purpose development. It aims to connect node graphs, text-based code and AI-assisted programming.
+
+## Goals
+
+- Dataflow execution, parallel scheduling and explicit execution order.
+- Independent GUI, execution engine and common APIs; Windows, macOS, Linux, iOS/iPadOS, Android, with web under consideration.
+- Text-based `.onm` projects: UTF-8 JSON, stable node IDs, versioned JSON Schema, separate graph and layout.
+- Bidirectional source-code conversion through a typed intermediate representation (IR); Rust and Python first.
+- Vendor-neutral MCP server and client, with scoped permissions and explicit execution control.
+- Extensible device and language integrations, CLI, profiling, Git-friendly projects and a LabVIEW data-exchange bridge.
+
+UI framework: Dioxus is the first candidate; confirm it through a node-editor prototype and consider wgpu if needed. Direct VI import is not promised.
+
+## Build the foundation
+
+Prerequisite: Rust via rustup. The toolchain file selects stable Rust with rustfmt and Clippy.
+
+```sh
+cargo test --workspace --locked
+cargo run -p onm-cli -- --version
+cargo run -p onm-cli -- --help
+```
+
+To develop in the cloud, open this repository in GitHub Codespaces. The included dev container installs the configured Rust toolchain. Codex and other coding agents should use `AGENTS.md`.
+
+## Documentation
+
+- [日本語 README](README.ja.md)
+- [Architecture / 基本設計](docs/architecture.md)
+- [File format / 保存形式](docs/file-format.md)
+- [Conversion / 相互変換](docs/conversion.md)
+- [MCP / AI連携](docs/mcp.md)
+- [Roadmap / 開発計画](docs/roadmap.md)
+- [Development workflow](docs/development.md)
+
+## License and independence
+
+Code: MIT OR Apache-2.0, at your option, subject to the respective notices. The official project is intended to be free of charge; the code licenses allow commercial use and redistribution. Brand assets are governed separately by [LICENSE-BRAND](LICENSE-BRAND). Third-party notices are tracked in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+
+ONM is a tentative name. It is independent of NI and other software or hardware vendors. Product names are mentioned only for interoperability. No proprietary code, UI assets or file format reverse-engineering is included. Do not use this early foundation to control physical equipment.
