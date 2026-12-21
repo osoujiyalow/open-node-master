@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Set up conditional collection](docs/phase11az.md) · Choose a numeric value and an acceptance condition from the For menu.
+
 > [Conditional collection](docs/phase11ay.md) · Collect numeric values only from matching iterations.
 
 > [Early exit from a For loop](docs/phase11ax.md) · Stop on a Boolean condition and read the completed count.

@@ -40,7 +40,7 @@ function loopHistoryIds() {
     while (reserved.has(prefix + i)) i++;
     return prefix + i;
   }
-  return {history:fresh("history"), display:fresh("display")};
+  return {history:fresh("history"), collect:fresh("collect"), display:fresh("display")};
 }
 
 function loopHistoryLayout(anchor, added) {

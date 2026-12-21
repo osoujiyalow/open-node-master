@@ -421,3 +421,9 @@ The opt-in stop test preserves legacy behavior. The iteration counter works inde
 [例題と操作](phase11ay.md)。CTL-009 の通常数値を対象に、主出力または追加出力を採用条件に従って収集する。全履歴 [3,4,5]、採用値 [4,5]、反復番号 [1,2] が CLI とブラウザーで一致した。全件不採用、0 回、停止した回、複数の収集、入れ子、作業量上限を確認。Rust 654 件、スキーマ 38 件、Chromium の収集・早期終了・全例題が合格。
 
 The collector stores accepted numeric values independently of the full history. Rejected samples still count toward the work budget. Browser tests covered both languages, undo, reload and simulated IME.
+
+## 11AZ　For の右クリック操作 / For context menu
+
+[設定手順](phase11az.md)。早期終了の例で全履歴 [3,4,5] を残し、終了時の値 [5] を別に表示。共有本体の公開範囲を維持し、同じ設定を再利用できる。Rust 654 件、スキーマ 38 件、日英の設定・収集・履歴・全例題のブラウザー試験が合格。
+
+The For menu can add a conditional collector and a display in one undoable operation. Chromium checks included cancellation, simulated IME, reuse and reopening the saved graph.
