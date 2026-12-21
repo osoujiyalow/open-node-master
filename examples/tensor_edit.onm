@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"seed","label":"初期値 / Seed","op":{"constant":{"dtype":"u8","value":"7"}}},
+    {"id":"fill","label":"初期化 / Fill 2 × 3","op":{"tensor_fill":{"shape":["2","3"]}},"inputs":["seed"]},
+    {"id":"filled","label":"初期配列 / Filled","op":"display","inputs":["fill"]},
+    {"id":"source","label":"要素 / Elements","op":{"constant":{"dtype":"u8","values":["1","2","3","4"]}}},
+    {"id":"matrix","label":"行列 / Matrix 2 × 2","op":{"reshape":{"shape":["2","2"]}},"inputs":["source"]},
+    {"id":"original","label":"元の行列 / Original","op":"display","inputs":["matrix"]},
+    {"id":"new_value","label":"置換値 / New value","op":{"constant":{"dtype":"u8","value":"9"}}},
+    {"id":"replace","label":"置換 / Replace [1,0]","op":{"tensor_replace":{"indices":["1","0"]}},"inputs":["matrix","new_value"]},
+    {"id":"replaced","label":"置換後 / Replaced","op":"display","inputs":["replace"]},
+    {"id":"reverse_rows","label":"軸0で反転 / Axis 0","op":{"tensor_reverse":{"axis":"0"}},"inputs":["matrix"]},
+    {"id":"rows","label":"行の反転 / Rows","op":"display","inputs":["reverse_rows"]},
+    {"id":"reverse_columns","label":"軸1で反転 / Axis 1","op":{"tensor_reverse":{"axis":"1"}},"inputs":["matrix"]},
+    {"id":"columns","label":"列の反転 / Columns","op":"display","inputs":["reverse_columns"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "seed":{"x":250,"y":20}, "fill":{"x":480,"y":20}, "filled":{"x":710,"y":20},
+    "source":{"x":20,"y":220}, "matrix":{"x":250,"y":220}, "original":{"x":480,"y":155},
+    "new_value":{"x":250,"y":355}, "replace":{"x":480,"y":290}, "replaced":{"x":710,"y":290},
+    "reverse_rows":{"x":480,"y":425}, "rows":{"x":710,"y":425},
+    "reverse_columns":{"x":480,"y":560}, "columns":{"x":710,"y":560}
+  }}}
+}

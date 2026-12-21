@@ -127,6 +127,27 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "String → u64",
     ),
     (
+        "ARR-001",
+        "tensor_fill",
+        "配列初期化",
+        "Fill tensor",
+        "T → Tensor<T,N>",
+    ),
+    (
+        "ARR-006",
+        "tensor_replace",
+        "配列要素置換",
+        "Replace tensor element",
+        "Tensor<T,N>, T → Tensor<T,N>",
+    ),
+    (
+        "ARR-014",
+        "tensor_reverse",
+        "配列の反転（軸指定）",
+        "Reverse tensor along an axis",
+        "Tensor<T,N> → Tensor<T,N>",
+    ),
+    (
         "TYP-015",
         "reshape",
         "多次元配列の構築（配列の次元変更・ARR-010）",
@@ -631,7 +652,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 43);
+            assert_eq!(lang.search("").len(), 46);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

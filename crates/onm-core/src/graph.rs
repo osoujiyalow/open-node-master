@@ -144,6 +144,15 @@ pub enum Op {
     Utf8Decode,
     TextSlice,
     ByteSlice,
+    TensorFill {
+        shape: Vec<String>,
+    },
+    TensorReplace {
+        indices: Vec<String>,
+    },
+    TensorReverse {
+        axis: String,
+    },
     TensorShape,
     TensorCount,
     Transpose,
@@ -191,7 +200,7 @@ pub enum Value {
     /// Only a checked EnumSelect constructs a runtime enum, never a raw constant.
     #[serde(skip_deserializing)]
     Enum(crate::enumeration::EnumValue),
-    /// Constructed by reshape and slicing, never read as an unchecked constant.
+    /// Constructed by tensor operations, never read as an unchecked constant.
     #[serde(skip_deserializing)]
     Tensor(Tensor),
     Number(f64),

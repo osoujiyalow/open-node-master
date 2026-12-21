@@ -53,7 +53,8 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic",
-                                  "timing_tap", "enum_select", "enum_case", "reshape", "nd_index"} & op.keys())
+                                  "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
+                                  "tensor_fill", "tensor_replace", "tensor_reverse"} & op.keys())
                             or isinstance(op.get("param", {}).get("ty"), dict)
                             or isinstance(op.get("constant"), dict)
                         )
@@ -64,33 +65,40 @@ class SchemaTests(unittest.TestCase):
                     else:
                         validator.validate(converted)
 
-    def test_tensor_operations_are_unary_and_v2_only(self):
+    def test_tensor_operations_arity_and_v2_only(self):
         validator = self.validators[2]
-        for op, key, valid in (
-            ("reshape", "shape", [["2", "2"], ["0"], ["00", str(2**64 - 1)]]),
-            ("nd_index", "indices", [["1", "0"], [None], [None, "-1"], ["-0", "01"],
-                                     [str(-(2**63)), str(2**63 - 1)]]),
+        shapes = [["2", "2"], ["0"], ["00", str(2**64 - 1)]]
+        indices = [["1", "0"], ["-1"], ["-0", "01"], [str(-(2**63)), str(2**63 - 1)]]
+        for op, key, arity, valid in (
+            ("reshape", "shape", 1, shapes),
+            ("tensor_fill", "shape", 1, shapes),
+            ("nd_index", "indices", 1, indices + [[None], [None, "-1"]]),
+            ("tensor_replace", "indices", 2, indices),
+            ("tensor_reverse", "axis", 1, ["0", "-1", "01", str(-(2**63)), str(2**63 - 1)]),
         ):
             doc = project(2, {op: {key: valid[0]}})
             node = doc["graph"]["nodes"][0]
             self.assertFalse(validator.is_valid(doc))
-            for count in range(3):
+            for count in range(4):
                 node["inputs"] = ["src"] * count
-                self.assertEqual(validator.is_valid(doc), count == 1)
-            node["inputs"] = ["src"]
+                self.assertEqual(validator.is_valid(doc), count == arity)
+            node["inputs"] = ["src"] * arity
             for values in valid:
                 node["op"] = {op: {key: values}}
                 validator.validate(doc)
                 self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
-            for malformed in (None, {}, {key: valid[0], "extra": 1}, {key: []}, {key: "1"}):
+            wrong_shape = ["1"] if key == "axis" else "1"
+            for malformed in (None, {}, {key: valid[0], "extra": 1}, {key: []}, {key: wrong_shape}):
                 node["op"] = {op: malformed}
                 self.assertFalse(validator.is_valid(doc))
             bad = [True, 1, 1.5, "", "+1", "--1", "２", "1.0", "1e2", "1\n", " 1"]
-            if op == "reshape":
-                bad.extend([None, "-1"])
+            if key == "shape":
+                bad.append("-1")
+            if op != "nd_index":
+                bad.append(None)
             for value in bad:
                 with self.subTest(op=op, value=value):
-                    node["op"] = {op: {key: [value]}}
+                    node["op"] = {op: {key: value if key == "axis" else ["0", value]}}
                     self.assertFalse(validator.is_valid(doc))
 
     def test_tensor_parameter_and_runtime_only_values(self):

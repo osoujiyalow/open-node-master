@@ -198,6 +198,10 @@ fn output_type(
     };
 
     let signature = |expected: &[Type], output| check(inputs, expected, output);
+    let check_index = |axis: usize, text: &str| {
+        crate::tensor_index(text)
+            .map_err(|code| Diagnostic::new(code, &format!("{} axis={axis}", node.id)))
+    };
     match &node.op {
         Op::Param { ty: Type::Enum, .. } => Err(error("ENUM_TYPE")),
         Op::Param {
@@ -247,6 +251,41 @@ fn output_type(
             }
             _ => Err(error("ARITY")),
         },
+        Op::TensorFill { shape } => match inputs {
+            [value] => {
+                let dtype = value.numeric().map_err(error)?;
+                crate::tensor_size(shape).map_err(error)?;
+                Ok(Type::Tensor {
+                    dtype,
+                    rank: shape.len(),
+                })
+            }
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorReplace { indices } => match inputs {
+            [tensor @ Type::Tensor { dtype, rank }, replacement] => {
+                if indices.len() != *rank {
+                    return Err(error("SHAPE"));
+                }
+                if *replacement != dtype.scalar() {
+                    return Err(error("TYPE"));
+                }
+                for (axis, text) in indices.iter().enumerate() {
+                    check_index(axis, text)?;
+                }
+                Ok(*tensor)
+            }
+            [_, _] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorReverse { axis } => match inputs {
+            [tensor @ Type::Tensor { .. }] => {
+                crate::tensor_index(axis).map_err(error)?;
+                Ok(*tensor)
+            }
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
         Op::TensorShape | Op::TensorCount | Op::Transpose => match inputs {
             [tensor @ Type::Tensor { rank, .. }] => match node.op {
                 Op::TensorShape => Ok(Type::Vector(crate::Kind::U64)),
@@ -279,9 +318,7 @@ fn output_type(
                 }
                 for (axis, index) in indices.iter().enumerate() {
                     if let Some(text) = index {
-                        crate::tensor_index(text).map_err(|code| {
-                            Diagnostic::new(code, &format!("{} axis={axis}", node.id))
-                        })?;
+                        check_index(axis, text)?;
                     }
                 }
                 let remaining = indices.iter().filter(|i| i.is_none()).count();

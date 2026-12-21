@@ -272,6 +272,15 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             strings_size(shape) + strings_size(&data.values)
         }
         (Op::NdIndex { indices }, [Value::Tensor(t)]) => tensor::allocation(t, indices),
+        (Op::TensorFill { shape }, [value]) => tensor::fill_allocation(shape, value),
+        (Op::TensorReplace { indices }, [Value::Tensor(t), value]) => {
+            tensor::replace_allocation(t, indices, value)
+        }
+        (Op::TensorReverse { axis }, [value @ Value::Tensor(t)])
+            if tensor::reverse_axis(t, axis).is_some() =>
+        {
+            size(value)
+        }
         (Op::TensorShape, [Value::Tensor(t)]) => strings_size(&t.shape),
         (Op::Transpose, [tensor @ Value::Tensor(_)]) => size(tensor),
         // Vector<u8> stores decimal strings, at most three digits per byte.
@@ -368,7 +377,11 @@ impl Runtime<'_, '_> {
                 self.reserve(
                     allocation(node, &args) + prefix.len() + node.id.len(),
                     &node.id,
-                )?;
+                )
+                .map_err(|mut error| {
+                    error.node.insert_str(0, prefix);
+                    error
+                })?;
                 tasks.push((node, args));
             }
             let mut results = Vec::with_capacity(tasks.len());
@@ -540,7 +553,7 @@ impl Runtime<'_, '_> {
                 let id = &graph.nodes[index].id;
                 let (value, elapsed) = result?;
                 if self.trace.len() >= NODE_BUDGET {
-                    return Err(Diagnostic::new("LIMIT", id));
+                    return Err(Diagnostic::new("LIMIT", &format!("{prefix}{id}")));
                 }
                 values.insert(id, value);
                 self.trace.push(Measurement {

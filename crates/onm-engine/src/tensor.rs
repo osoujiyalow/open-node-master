@@ -1,6 +1,8 @@
 //! Row-major reshaping and selection over the existing typed decimal payload.
 //! Never allocate according to an unverified dimension or a user-supplied index.
-use onm_core::{Diagnostic, Rounding, Tensor, Value, Vector, tensor_index, tensor_size};
+use crate::{BYTE_BUDGET, eval::MAX_ARRAY_LEN, strings_size};
+use onm_core::{Diagnostic, Kind, Rounding, Tensor, Value, Vector, tensor_index, tensor_size};
+use std::borrow::Cow;
 
 pub(super) fn reshape(shape: &[String], data: &Vector, id: &str) -> Result<Value, Diagnostic> {
     let count = tensor_size(shape).map_err(|code| Diagnostic::new(code, id))?;
@@ -52,7 +54,11 @@ struct Selection {
 }
 
 impl Selection {
-    fn new(t: &Tensor, indices: &[Option<String>], id: &str) -> Result<Self, Diagnostic> {
+    fn new<'a>(
+        t: &Tensor,
+        indices: impl ExactSizeIterator<Item = Option<&'a str>>,
+        id: &str,
+    ) -> Result<Self, Diagnostic> {
         let shape_error = || Diagnostic::new("SHAPE", id);
         let size = t.data.values.len();
         if indices.len() != t.shape.len() || tensor_size(&t.shape) != Ok(size as u64) {
@@ -122,7 +128,7 @@ fn retained<'a>(t: &'a Tensor, indices: &'a [Option<String>]) -> impl Iterator<I
 /// Reserve only the selected elements and shape, before parallel evaluation.
 /// Invalid indices are reported by evaluation in normal diagnostic order.
 pub(super) fn allocation(t: &Tensor, indices: &[Option<String>]) -> usize {
-    let Ok(selected) = Selection::new(t, indices, "") else {
+    let Ok(selected) = Selection::new(t, indices.iter().map(Option::as_deref), "") else {
         return 0;
     };
     if selected.rank == 0 {
@@ -136,7 +142,7 @@ pub(super) fn allocation(t: &Tensor, indices: &[Option<String>]) -> usize {
 }
 
 pub(super) fn index(t: &Tensor, indices: &[Option<String>], id: &str) -> Result<Value, Diagnostic> {
-    let selected = Selection::new(t, indices, id)?;
+    let selected = Selection::new(t, indices.iter().map(Option::as_deref), id)?;
     let dtype = t.data.dtype;
     if selected.rank == 0 {
         let text = &t.data.values[selected.base];
@@ -155,4 +161,153 @@ pub(super) fn index(t: &Tensor, indices: &[Option<String>], id: &str) -> Result<
         shape,
         data: Vector { dtype, values },
     }))
+}
+
+// Typed decimal strings are already lossless. Do not round integers through
+// f64 or canonicalize away negative zero when constructing a tensor.
+fn scalar(value: &Value) -> Result<(Kind, Cow<'_, str>), &'static str> {
+    match value {
+        Value::Number(x) if x.is_finite() => Ok((Kind::F64, Cow::Owned(x.to_string()))),
+        Value::Number(_) => Err("NON_FINITE"),
+        Value::Typed(s) => Ok((s.dtype, Cow::Borrowed(&s.value))),
+        _ => Err("TYPE"),
+    }
+}
+
+struct Fill<'a> {
+    dtype: Kind,
+    text: Cow<'a, str>,
+    count: usize,
+    bytes: usize,
+}
+
+fn plan_fill<'a>(shape: &[String], value: &'a Value) -> Result<Fill<'a>, &'static str> {
+    let count = tensor_size(shape)?;
+    if count > MAX_ARRAY_LEN as u64 {
+        return Err("LIMIT");
+    }
+    let count = count as usize;
+    let (dtype, text) = scalar(value)?;
+    let bytes = (size_of::<String>() + text.len())
+        .checked_mul(count)
+        .and_then(|data| data.checked_add(strings_size(shape)))
+        .filter(|&bytes| bytes <= BYTE_BUDGET)
+        .ok_or("LIMIT")?;
+    Ok(Fill {
+        dtype,
+        text,
+        count,
+        bytes,
+    })
+}
+
+pub(super) fn fill_allocation(shape: &[String], value: &Value) -> usize {
+    match plan_fill(shape, value) {
+        Ok(plan) => plan.bytes,
+        // Reject oversized output before dispatch, including parallel fan-out.
+        Err("LIMIT") => BYTE_BUDGET + 1,
+        Err(_) => 0,
+    }
+}
+
+pub(super) fn fill(shape: &[String], value: &Value, id: &str) -> Result<Value, Diagnostic> {
+    let plan = plan_fill(shape, value).map_err(|code| Diagnostic::new(code, id))?;
+    let values = if plan.count == 0 {
+        Vec::new()
+    } else {
+        vec![plan.text.as_ref().to_owned(); plan.count]
+    };
+    Ok(Value::Tensor(Tensor {
+        shape: shape.to_vec(),
+        data: Vector {
+            dtype: plan.dtype,
+            values,
+        },
+    }))
+}
+
+fn replacement<'a>(
+    t: &Tensor,
+    indices: &[String],
+    value: &'a Value,
+    id: &str,
+) -> Result<(usize, Cow<'a, str>), Diagnostic> {
+    let (dtype, text) = scalar(value).map_err(|code| Diagnostic::new(code, id))?;
+    if dtype != t.data.dtype {
+        return Err(Diagnostic::new("TYPE", id));
+    }
+    let selected = Selection::new(t, indices.iter().map(|s| Some(s.as_str())), id)?;
+    Ok((selected.base, text))
+}
+
+pub(super) fn replace_allocation(t: &Tensor, indices: &[String], value: &Value) -> usize {
+    let Ok((i, text)) = replacement(t, indices, value, "") else {
+        return 0;
+    };
+    strings_size(&t.shape) + strings_size(&t.data.values) - t.data.values[i].len() + text.len()
+}
+
+pub(super) fn replace(
+    t: &Tensor,
+    indices: &[String],
+    value: &Value,
+    id: &str,
+) -> Result<Value, Diagnostic> {
+    let (at, text) = replacement(t, indices, value, id)?;
+    // Do not temporarily clone the old payload at the replaced position.
+    let values = t
+        .data
+        .values
+        .iter()
+        .enumerate()
+        .map(|(i, old)| {
+            if i == at {
+                text.as_ref().to_owned()
+            } else {
+                old.clone()
+            }
+        })
+        .collect();
+    Ok(Value::Tensor(Tensor {
+        shape: t.shape.clone(),
+        data: Vector {
+            dtype: t.data.dtype,
+            values,
+        },
+    }))
+}
+
+pub(super) fn reverse_axis(t: &Tensor, axis: &str) -> Option<usize> {
+    usize::try_from(tensor_index(axis).ok()?)
+        .ok()
+        .filter(|&i| i < t.shape.len())
+}
+
+pub(super) fn reverse(t: &Tensor, axis: &str, id: &str) -> Result<Value, Diagnostic> {
+    let axis = reverse_axis(t, axis)
+        .ok_or_else(|| Diagnostic::new("INDEX", &format!("{id} axis={axis}")))?;
+    if t.data.values.is_empty() {
+        // Other dimensions need not fit in usize for a zero-element tensor.
+        return Ok(Value::Tensor(t.clone()));
+    }
+    // The checked shape has a nonzero product equal to the payload length.
+    // Each group contains the selected axis and all faster varying axes.
+    let dim = |s: &String| s.parse::<usize>().map_err(|_| Diagnostic::new("SHAPE", id));
+    let width = dim(&t.shape[axis])?;
+    let stride = t.shape[axis + 1..]
+        .iter()
+        .try_fold(1usize, |n, s| Ok::<_, Diagnostic>(n * dim(s)?))?;
+    let mut out = t.clone();
+    if width > 1 {
+        for group in out.data.values.chunks_exact_mut(width * stride) {
+            group.reverse();
+            // Restore the original order inside each faster-varying block.
+            if stride > 1 {
+                for block in group.chunks_exact_mut(stride) {
+                    block.reverse();
+                }
+            }
+        }
+    }
+    Ok(Value::Tensor(out))
 }

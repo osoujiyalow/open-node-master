@@ -155,3 +155,13 @@ The CLI reports the shape and element count with exact unsigned integers. Transp
 Rust 391 件とスキーマ 12 件が合格。日英の入力試験は Chromium の入力 API とイベント模擬を用いた。Windows の日本語 IME での実機確認は引き続き必要。
 
 The offline tests cover replacement cancellation, overlapping fields, stopping a running job, mixed output types, missing enum cases and line endings. The native Windows portion of scenario 11 remains open.
+
+## 11Q　配列の編集 / Editing tensors
+
+[例題 tensor_edit](phase11q.md) で 2 行 3 列を 7 で初期化。別の配列 [[1,2],[3,4]] で位置 [1,0] を 9 に置換しても、元の配列と行反転・列反転の入力には 3 が残る。CLI と Rust で実行結果を確認した。
+
+Rust 401 件、スキーマ 12 件が合格。単独で実行できる初期化を 2 個並べ、合計が 64 MiB を超えた場合、実行並列度 1 と 4 で同じ LIMIT 診断になった。デバッガで両ノードとも未開始と確認。サブグラフ内の上限超過は呼出し経路 run/maker@1/fill を表示した。
+
+The tests verify immutable replacement, row and column reversal, and allocation limits before any fill starts. Nested allocation errors report the caller and subgraph version.
+
+オフライン Chromium の日英 UI で配列編集、上限超過、取消、行列操作、全例題、IME イベント模擬を確認した。

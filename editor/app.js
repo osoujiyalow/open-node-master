@@ -71,8 +71,8 @@ const groups = [
     "多次元配列",
     "Multidimensional arrays",
     "#4365af",
-    "reshape nd_index tensor_shape tensor_count transpose",
-    "▦ ij [n] # T",
+    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse",
+    "▦ ij [n] # T ▤ ↦ ⇆",
   ],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
@@ -442,8 +442,9 @@ function add(k, x, y, definition) {
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
-    if (k === "reshape") value = { reshape: { shape: ["2", "2"] } };
-    if (k === "nd_index") value = { nd_index: { indices: ["1", "0"] } };
+    if (k === "reshape" || k === "tensor_fill") value = { [k]: { shape: ["2", "2"] } };
+    if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
+    if (k === "tensor_reverse") value = { tensor_reverse: { axis: "0" } };
     if (k === "enum_select" || k === "enum_case") value = enumStarter(k);
     if (k === "case")
       value = { case: { arms: { 測定開始: 20, Start: 20 }, default: 0 } };
@@ -495,7 +496,10 @@ const params = (d) =>
   d?.graph.nodes
     .filter((n) => op(n) === "param")
     .sort((a, b) => a.op.param.index - b.op.param.index) || [];
-function sliceInput(k, index) {
+function inputCaption(k, index) {
+  if (k === "tensor_fill") return t("初期値", "Fill value");
+  if (k === "tensor_replace") return [t("多次元配列", "Tensor"), t("置換値", "Replacement")][index];
+  if (k === "tensor_reverse") return t("多次元配列", "Tensor");
   if (k !== "byte_slice" && k !== "text_slice") return "";
   const bytes = k === "byte_slice";
   return [
@@ -526,6 +530,7 @@ function count(n) {
             "subtract",
             "greater",
             "greater_equal",
+            "tensor_replace",
             "index",
             "append",
             "concat",
@@ -740,8 +745,12 @@ function describe(n) {
   }
   if (k === "timing_tap") return timingFields()[n.op.timing_tap.field];
   if (k === "cast") return "→ " + n.op.cast.dtype;
-  if (k === "reshape") return n.op.reshape.shape.length > 8 ? brief(n.op.reshape.shape) : n.op.reshape.shape.join(" × ");
-  if (k === "nd_index") return brief(n.op.nd_index.indices);
+  if (k === "reshape" || k === "tensor_fill") {
+    const { shape } = n.op[k];
+    return shape.length > 8 ? brief(shape) : shape.join(" × ");
+  }
+  if (k === "nd_index" || k === "tensor_replace") return brief(n.op[k].indices);
+  if (k === "tensor_reverse") return t("軸 ", "Axis ") + n.op.tensor_reverse.axis;
   if (k === "enum_select") {
     const { definition, selected } = n.op.enum_select;
     return enumCaption(definition.items, selected);
@@ -808,7 +817,7 @@ function draw() {
       p.style.top = (out ? height(n) / 2 : pinY(n, i)) - 8 + "px";
       p.title = out
         ? t("出力", "Output")
-        : ["#" + (i + 1), sliceInput(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
+        : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
       p.onpointerdown = (e) => {
         if (e.button !== 0 || composing || e.defaultPrevented) return;
         e.stopPropagation();
@@ -951,11 +960,19 @@ function typeOf(d, id, seen = new Map()) {
   seen.set(n, ty);
   return ty;
 }
+function scalarKind(ty) {
+  return ty === "number" ? "f64" : ty.scalar;
+}
 function inferType(d, n, seen) {
   const k = op(n),
     v = n.op;
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "tensor_fill") {
+    const dtype = scalarKind(typeOf(d, n.inputs?.[0], seen));
+    if (!dtype) throw Error(t("数値の初期値を接続してください。", "Connect a numeric scalar as the fill value."));
+    return { tensor: { dtype, rank: v.tensor_fill.shape.length } };
+  }
   if (k === "reshape") {
     const { vector, tensor } = typeOf(d, n.inputs?.[0], seen);
     const dtype = vector ?? tensor?.dtype;
@@ -963,11 +980,19 @@ function inferType(d, n, seen) {
       "Connect a typed vector or tensor."));
     return { tensor: { dtype, rank: v.reshape.shape.length } };
   }
-  if (k === "tensor_shape" || k === "tensor_count" || k === "transpose") {
+  if (["tensor_shape", "tensor_count", "transpose", "tensor_reverse", "tensor_replace"].includes(k)) {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
     if (!tensor) throw Error(t("多次元配列を接続してください。", "Connect a tensor."));
     if (k === "tensor_shape") return { vector: "u64" };
     if (k === "tensor_count") return scalarType("u64");
+    if (k === "tensor_reverse") return { tensor: { ...tensor } };
+    if (k === "tensor_replace") {
+      if (v.tensor_replace.indices.length !== tensor.rank)
+        throw Error(t("各軸に添字を1つずつ指定してください。", "Specify one index for each axis."));
+      if (scalarKind(typeOf(d, n.inputs?.[1], seen)) !== tensor.dtype)
+        throw Error(t("置換値の型を配列の要素型に合わせてください。", "Match the replacement to the tensor element type."));
+      return { tensor: { ...tensor } };
+    }
     if (tensor.rank !== 2) throw Error(t("転置には2次元配列が必要です。",
       "Transpose requires a rank-2 tensor."));
     return { tensor: { dtype: tensor.dtype, rank: 2 } };
@@ -1168,18 +1193,19 @@ function parse(s) {
 }
 // Keep decimal strings intact through editing, including leading zeros and -0.
 function tensorAxes(k, raw) {
-  const shape = k === "reshape";
+  const shape = k === "reshape" || k === "tensor_fill";
   let axes;
   try { axes = JSON.parse(raw); } catch { /* Show the expected format below. */ }
   if (!Array.isArray(axes) || !axes.length)
     throw Error(t("1軸以上の JSON 配列を入力してください。", "Enter a JSON array with at least one axis."));
   const pattern = shape ? /^[0-9]+$/ : /^-?[0-9]+$/;
   for (const [axis, value] of axes.entries()) {
-    if (!shape && value === null) continue;
+    if (k === "nd_index" && value === null) continue;
     if (typeof value !== "string" || !pattern.test(value))
       throw Error(t("軸 ", "Axis ") + axis + " · " +
         (shape ? t("u64 の十進文字列を指定してください。", "Expected a decimal u64 string.")
-          : t("i64 の十進文字列か null を指定してください。", "Expected a decimal i64 string or null.")));
+          : k === "nd_index" ? t("i64 の十進文字列か null を指定してください。", "Expected a decimal i64 string or null.")
+            : t("i64 の十進文字列を指定してください。", "Expected a decimal i64 string.")));
     // Check the significant digits; do not round through a JS Number.
     numericLiteral(shape ? "u64" : "i64", value.replace(/^(-?)0+(?=[0-9])/, "$1"));
   }
@@ -1187,15 +1213,36 @@ function tensorAxes(k, raw) {
 }
 
 function tensorForm(k, config) {
-  const shape = k === "reshape";
+  if (k === "tensor_reverse") {
+    const label = t("反転する軸 (0 起点)", "Axis to reverse (zero-based)");
+    const f = field(label, config.axis);
+    f.id = "tensorReverseAxis";
+    f.setAttribute("aria-label", label);
+    el(panel, "small", t("2次元配列では 0 で行の順、1 で列の順を反転します。",
+      "For a matrix, 0 reverses the order of rows and 1 reverses the order of columns."));
+    return () => {
+      if (!/^-?[0-9]+$/.test(f.value))
+        throw Error(t("軸を整数で指定してください。", "Enter an integer axis."));
+      numericLiteral("i64", f.value.replace(/^(-?)0+(?=[0-9])/, "$1"));
+      return { tensor_reverse: { ...config, axis: f.value } };
+    };
+  }
+  const shape = k === "reshape" || k === "tensor_fill";
   const key = shape ? "shape" : "indices";
   const label = shape ? t("各軸の長さ (JSON)", "Axis lengths (JSON)") : t("各軸の添字 (JSON)", "Axis indices (JSON)");
   const f = field(label, str(config[key]), true);
-  f.id = shape ? "reshapeShape" : "ndIndices";
+  f.id = { reshape: "reshapeShape", nd_index: "ndIndices", tensor_fill: "tensorFillShape",
+    tensor_replace: "tensorReplaceIndices" }[k];
   f.setAttribute("aria-label", label);
   f.rows = 3;
   f.spellcheck = false;
-  el(panel, "small", shape
+  if (k === "tensor_fill")
+    el(panel, "small", t('全要素に同じ初期値を使います。軸の長さは u64 の文字列です。例 ["2","3"]。',
+      'Fill all elements with the same value. Enter lengths as u64 strings, e.g. ["2","3"].'));
+  else if (k === "tensor_replace")
+    el(panel, "small", t('各軸に 0 起点の i64 文字列を指定します。例 ["1","0"]。置換値は要素と同じ型にします。',
+      'Use a zero-based i64 string per axis, e.g. ["1","0"]. Match the replacement to the element type.'));
+  else el(panel, "small", shape
     ? t('型付きベクトルか多次元配列を接続します。長さは u64 の文字列です。例 ["2","2"]。要素数を保ち、末尾の軸が最速で変化します。',
         'Connect a typed vector or tensor. Use u64 strings, e.g. ["2","2"]. Keep the same element count. The last axis varies fastest.')
     : t('0 起点の i64 文字列で指定し、残す軸には null を使います。例 ["1",null]。',
@@ -1443,7 +1490,8 @@ function inspect() {
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
     else if (k === "enum_case") read = enumCaseForm(n);
-    else if (k === "reshape" || k === "nd_index") read = tensorForm(k, n.op[k]);
+    else if (["reshape", "nd_index", "tensor_fill", "tensor_replace", "tensor_reverse"].includes(k))
+      read = tensorForm(k, n.op[k]);
     else if (k === "pipeline") read = pipelineForm(n.op.pipeline);
     else if (k === "periodic") read = periodicForm(n.op.periodic);
     else if (k === "stream_tap" || k === "timing_tap") read = tapForm(k, n.op[k]);
@@ -1558,7 +1606,7 @@ function inspect() {
       const caption =
         arg?.label ||
         arg?.id ||
-        sliceInput(k, i) ||
+        inputCaption(k, i) ||
         (k === "for_loop"
           ? [t("回数", "Count"), t("初期値", "Initial")][i]
           : k === "while_loop" && i === 0

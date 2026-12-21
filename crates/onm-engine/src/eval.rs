@@ -2,7 +2,7 @@ use crate::text;
 use onm_core::{Diagnostic, Kind, Node, Op, Tensor, Value, Vector, tensor_size};
 
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
-const MAX_ARRAY_LEN: usize = 1_000_000;
+pub(super) const MAX_ARRAY_LEN: usize = 1_000_000;
 
 /// Evaluate one node from its ordered data inputs, without performing any I/O.
 pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> {
@@ -19,6 +19,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Reshape { .. }
         | Op::NdIndex { .. }
         | Op::TensorShape
+        | Op::TensorFill { .. }
+        | Op::TensorReverse { .. }
         | Op::TensorCount
         | Op::Transpose
         | Op::Length
@@ -39,6 +41,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::GreaterEqual
         | Op::Concat
         | Op::Index
+        | Op::TensorReplace { .. }
         | Op::Append => 2,
         Op::TextSlice | Op::ByteSlice => 3,
         Op::Array => {
@@ -148,6 +151,15 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 dtype: Kind::U8,
                 values: text::byte_slice(v, start, count).map_err(error)?.to_vec(),
             }));
+        }
+        (Op::TensorFill { shape }, [value]) => {
+            return crate::tensor::fill(shape, value, &node.id);
+        }
+        (Op::TensorReplace { indices }, [Value::Tensor(t), value]) => {
+            return crate::tensor::replace(t, indices, value, &node.id);
+        }
+        (Op::TensorReverse { axis }, [Value::Tensor(t)]) => {
+            return crate::tensor::reverse(t, axis, &node.id);
         }
         (Op::TensorShape, [Value::Tensor(t)]) => {
             if t.shape.len() > MAX_ARRAY_LEN {
