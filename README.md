@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Add fixed loop inputs](docs/phase11aq.md) · Wire a parent value to the frame and reuse it across iterations.
+
 > [Shift-drag to select nodes](docs/phase11ap.md) · Right-click the selection to wrap it in a loop.
 
 > [Wrap existing nodes in For or While loops](docs/phase11ao.md) · Try the wrap_loop example.

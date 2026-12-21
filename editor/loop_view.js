@@ -55,6 +55,7 @@ function loopToggle(card, header, n) {
   toggle.onpointerdown = toggle.ondblclick = e => e.stopPropagation();
   if (!open) return;
   card.classList.add("inlineLoop", k === "for_loop" ? "inlineFor" : "inlineWhile");
+  drawLoopInlet(card, n);
   card.style.width = viewWidth(n) + "px";
   const args = new Map(params(body).map(p => [p.op.param.index, p]));
   for (let i = 0; i < count(n); ++i) {

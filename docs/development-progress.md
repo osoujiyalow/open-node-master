@@ -367,3 +367,9 @@ The editor preserves downstream IDs when wrapping supported operations in a For 
 [操作手順](phase11ap.md)。Shift＋ドラッグで完全に囲んだノードを選択し、While に変換して実行後に取り消せる。Chromium で日英、逆方向、追加選択、縮小、Esc、Delete、配線解除、模擬 IME を確認。Rust 627 件、スキーマ 35 件、ループ化と展開、全例題も合格。Windows 実機の IME は未確認。
 
 Both worker decoding paths returned the same UTF-8 byte count, character count and numeric result. A drag changes only selection until the user explicitly wraps the selected operations.
+
+## 11AQ　ループの固定入力 / Fixed loop inputs
+
+[固定入力の操作](phase11aq.md)。親の出力を展開した枠に接続し、本体の端子と親の配線を同時に追加する。For と While の双方で追加後に保存・再読込し、本体の加算入力をつなぎ替えて 14 と 5 を確認。循環・重複・共有・型不一致の拒否、未解決の配線との ID 衝突回避、取り消しとやり直しを試験。Rust 627 件、スキーマ 35 件、Chromium の固定入力・範囲選択・展開・全例題が合格。IME は模擬試験。
+
+Fixed inputs preserve parent wiring and existing parameter indices. Click and drag wiring both passed in the offline browser. The user still chooses the consuming operation inside the loop.

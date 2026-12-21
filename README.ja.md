@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ループの固定入力を追加](docs/phase11aq.md)**　外の値を枠に配線し、各反復で同じ値を使えます。
+
 **[Shift＋ドラッグで範囲選択](docs/phase11ap.md)**　処理をまとめて選び、右クリックでループに変換できます。
 
 **[既存の処理を For・While で囲む](docs/phase11ao.md)**　例題 wrap_loop で、加算と停止判定をループにまとめられます。

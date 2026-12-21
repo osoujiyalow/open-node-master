@@ -1,0 +1,43 @@
+/* The last regular pin is at least 56px above the expanded card's bottom.
+   Keep this target in the 80px gutter to the left of the body diagram. */
+.inlineLoop > button.loopInlet {
+  position: absolute;
+  left: 3px;
+  bottom: 10px;
+  width: 73px;
+  height: 28px;
+  padding: 0 1px;
+  border: 1px dashed #126650;
+  border-radius: 7px;
+  background: #effbf6;
+  color: #075841;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: crosshair;
+}
+.inlineLoop > .loopInlet::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  border: 2px solid #126650;
+  border-radius: 50%;
+  background: white;
+}
+.inlineLoop > .loopInlet:is(.armed, :hover, :focus-visible) {
+  border-style: solid;
+  background: #07644e;
+  color: white;
+  box-shadow: 0 0 0 3px #27b38b45;
+}
+.inlineLoop > .loopInlet:is(.armed, :hover, :focus-visible)::before {
+  background: #51ffce;
+}
+.inlineLoop > .loopInlet:focus-visible {
+  outline: 2px solid #193658;
+  outline-offset: 2px;
+}
