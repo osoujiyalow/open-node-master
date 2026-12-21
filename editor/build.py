@@ -8,7 +8,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "editor"
-output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase10.6.html"
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase10.7.html"
 
 
 def read(p):
@@ -32,7 +32,7 @@ sample = read(root / "examples/plugins/gain.onmp")
 licenses = ["LICENSE-MIT", "LICENSE-APACHE", "LICENSE-BRAND", "THIRD-PARTY-LICENSES.txt"]
 components = ["wave", "dashboard", "frames", "menu", "recovery", "tree", "debug", "debugbar", "markers", "watch", "mcp", "convert", "plugins", "daq", "bridge"]
 styles = "\n".join(read(ui / f"{name}.css") for name in ["style", *components])
-scripts = "\n;\n".join(read(ui / f"{name}.js") for name in ["app", "files", "library", *components])
+scripts = "\n;\n".join(read(ui / f"{name}.js") for name in ["numeric", "app", "files", "library", *components])
 page = (read(ui / "index.html")
         .replace("/*CSS*/", styles)
         .replace("/*WORKER*/", "const WASM='" + base64.b64encode(wasm).decode() + "';\n" + read(ui / "worker.js"))

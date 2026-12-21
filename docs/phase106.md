@@ -1,5 +1,8 @@
 # ONM 10.6　点検後の修正 / Regression fixes
 
+> ここでは10.6時点の動作を記録しています。型を明示した整数は[10.7](phase107.md)から64ビットまで保持できます。
+> In 10.7, explicit integer types support up to 64 bits. This report describes 10.6.
+
 [10.5 の点検記録](audit/phase105/README.md)のうち、次の4件を修正した。454件の判定表は点検時の記録として残した。使い方は[同期収録](phase95.md)、[編集操作](phase35.md)、[Bridge](phase10.md)を参照。
 
 | 対象 | 操作と期待結果 |
@@ -13,7 +16,7 @@
 
 ## English
 
-Open ONM-Phase10.6.html and select EN. In synchronized, extracting count preserves the array input and returns 400 samples after reloading. Keep the acquisition node in Main. Ctrl+D copies only internal data and ordering connections. Reconnect missing inputs before running.
+Open ONM-Phase10.7.html and select EN. In synchronized, extracting count preserves the array input and returns 400 samples after reloading. Keep the acquisition node in Main. Ctrl+D copies only internal data and ordering connections. Reconnect missing inputs before running.
 
 With a 51 ms digital deadline, both node orders time out with the last samples at 50 ms (10 analog and 5 digital). This is a virtual device test. The [Bridge](phase10.md) and optional TDMS adapter report PRECISION for integer measurements that would change when stored as f64. Fractional values retain ordinary floating-point rounding. General 64-bit integer support remains pending.
 

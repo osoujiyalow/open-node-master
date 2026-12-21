@@ -45,8 +45,8 @@ const groups = [
     "数値と比較",
     "Math & logic",
     "#3168c5",
-    "add subtract multiply divide greater",
-    "+ − × ÷ >",
+    "add subtract multiply divide greater cast",
+    "+ − × ÷ > ⇢",
   ],
   [
     "制御",
@@ -413,6 +413,7 @@ function add(k, x, y, definition) {
   change(() => {
     const id = uid(k);
     let value = k;
+    if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
     if (k === "case")
       value = { case: { arms: { 測定開始: 20, Start: 20 }, default: 0 } };
@@ -637,6 +638,7 @@ function lines(m) {
   }
 }
 function brief(value) {
+  if (value?.dtype) return value.dtype + " · " + (value.value ?? brief(value.values));
   if (Array.isArray(value) && value.length > 8)
     return "[" + value.slice(0, 6).join(", ") + ", …] × " + value.length;
   return str(value);
@@ -647,6 +649,7 @@ function describe(n) {
     const a=n.op.acquire;
     return (a?.plan?.channels?.[a.channel]||"?")+" · "+(a?.plan?.hz||"?")+" Hz";
   }
+  if (k === "cast") return "→ " + n.op.cast.dtype;
   if (k === "constant") return brief(n.op.constant);
   if (k === "display" && !scope && result?.outputs)
     return brief(result.outputs[n.id]);
@@ -817,16 +820,30 @@ $("canvas").ondrop = (e) => {
     (e.clientY - r.top - dy) / scale - 46,
   );
 };
-function typeOf(d, id, seen = new Set()) {
+function typeOf(d, id, seen = new Map()) {
   const n = d?.graph.nodes.find((n) => n.id === id);
+  if (seen.get(n)) return seen.get(n);
   if (!n || seen.has(n))
     throw Error(t("配線を確認してください", "Check input wiring"));
-  seen.add(n);
+  seen.set(n, null);
+  const ty = inferType(d, n, seen);
+  seen.set(n, ty);
+  return ty;
+}
+function inferType(d, n, seen) {
   const k = op(n),
     v = n.op;
   if (k === "param") return v.param.ty;
+  if (k === "cast") return scalarType(v.cast.dtype);
+  if (["add", "subtract", "multiply"].includes(k))
+    return promotedType(...[0, 1].map(i => typeOf(d, n.inputs?.[i], seen)));
+  if (["index", "sum", "append"].includes(k)) {
+    const source = typeOf(d, n.inputs?.[0], seen);
+    return k === "append" ? source : source.vector ? scalarType(source.vector) : "number";
+  }
   if (k === "constant" || k === "case") {
     const a = k === "constant" ? v.constant : v.case.default;
+    if (a?.dtype) return a.values ? { vector: a.dtype } : scalarType(a.dtype);
     return Array.isArray(a)
       ? "array"
       : typeof a === "boolean"
@@ -1054,22 +1071,33 @@ function inspect() {
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "constant") {
-      const text = typeof n.op.constant === "string";
+      const c = n.op.constant;
+      const text = typeof c === "string";
+      const typed = typeof c?.value === "string";
       const mode = el(panel, "select");
+      mode.id = "constantKind";
       mode.style.marginTop = "12px";
-      options(
-        mode,
-        [t("文字列", "Text"), t("数値・真偽・配列", "Number / bool / array")],
-        text ? 0 : 1,
-      );
-      const f = field(
-        t("値", "Value"),
-        text ? n.op.constant : str(n.op.constant),
-        true,
-      );
-      read = () => ({
-        constant: mode.selectedIndex ? parse(f.value) : f.value,
-      });
+      options(mode, [t("文字列", "Text"), t("数値・真偽・配列", "Number / bool / array"), ...numericKinds],
+        text ? 0 : typed ? numericKinds.indexOf(c.dtype) + 2 : 1);
+      const f = field(t("値", "Value"), text ? c : typed ? c.value : str(c), true);
+      f.id = "constantValue";
+      read = () => {
+        const index = mode.selectedIndex;
+        return { constant: index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
+          : index ? parse(f.value) : f.value };
+      };
+    } else if (k === "cast") {
+      el(panel, "label", t("変換先", "Target type"));
+      const kind = el(panel, "select");
+      kind.id = "castKind";
+      options(kind, numericKinds, numericKinds.indexOf(n.op.cast.dtype));
+      el(panel, "label", t("丸め方式", "Rounding"));
+      const rounding = el(panel, "select");
+      rounding.id = "castRounding";
+      options(rounding, [t("正確な値のみ", "Exact only"), t("最近接偶数", "Nearest even")],
+        n.op.cast.rounding === "nearest_even" ? 1 : 0);
+      read = () => ({ cast: { dtype: numericKinds[kind.selectedIndex],
+        rounding: rounding.selectedIndex ? "nearest_even" : "exact" } });
     } else if (k === "call") {
       const pick = el(panel, "select");
       pick.style.cssText = "margin-top:12px;width:100%";

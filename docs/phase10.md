@@ -2,7 +2,7 @@
 
 ## ブラウザーで試す
 
-1. `ONM-Phase10.6.html` の上部で **Bridge → 日本語の例を試す** を選ぶ。電圧と温度が各 3 点、間隔が 500 ms と表示される。
+1. `ONM-Phase10.7.html` の上部で **Bridge → 日本語の例を試す** を選ぶ。電圧と温度が各 3 点、間隔が 500 ms と表示される。
 2. 「新しい配線図で開く」を押すと、時刻と値がチャンネルごとの配列定数になり、表示ノードに接続される。「実行」で値を確認し、「保存」で .onm をダウンロードする。
 3. 「Bridge → 現在の配線図を確認」で元の測定配列を選び、CSV または TSV を保存できる。再出力は Bridge が作った time0、value0 等の定数と layout.bridge の対応情報を使う。演算後の値や追加配線は書き出さない。「新しい配線図で開く」は測定配列から再構築するため、編集済みの配線図をそのまま開く場合は通常の「開く」を使う。
 4. 実データを試す前に `examples/bridge/synchronized.csv` を選ぶ。フェーズ9.5の模擬収録例で、ai0 が 400 点、di0 が 200 点。全点に時刻がある。トリガ間の空白を埋めたり、異なる周期の端子を補間したりしない。
@@ -34,7 +34,7 @@ task,channel,index,time_ms,value,unit,dtype,start_utc
 実験A,電圧 V,1,500,2,mV,i16,2026-01-02T03:04:05.000000Z
 ```
 
-CSV・TSV 出力は縦形式に統一。時刻は相対 ms、開始時刻は任意の文字列として保持する。UTC 書式の検証は TDMS 変換時に行う。型は i16、u16、i32、u32、f64。省略時は f64。グラフ計算では f64 を使用し、整数指定の再出力時に範囲・整数性を再検査する。元の文字列書式や行順、絶対時刻以外の機器設定は復元しない。
+CSV・TSV 出力は縦形式に統一。時刻は相対 ms、開始時刻は任意の文字列として保持する。UTC 書式の検証は TDMS 変換時に行う。[10.7](phase107.md) の型は i8、u8、i16、u16、i32、u32、i64、u64、f32、f64。型省略時と時刻は f64。整数値は指定した型の範囲を検査する。元の文字列書式や行順、絶対時刻以外の機器設定は復元しない。
 
 Limits per file are 8 MiB, 64 channels and 100,000 total samples. Converted documents also have an 8 MiB limit. Decimal point only. Empty or nonfinite samples, bad quotes, differing column counts, missing indices and non-increasing times are rejected. Labels cannot contain control characters or begin with =, +, - or @ after trimming. Header and sample errors identify the logical record where possible. A partial recording with an intact prefix cannot be distinguished from a shorter complete run using the CSV alone.
 

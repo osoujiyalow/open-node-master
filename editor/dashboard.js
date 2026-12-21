@@ -52,13 +52,13 @@ function dashboard() {
     return parts?.length === 2 ? t(...parts) : n.label || n.id;
   };
   const kind = (value) =>
-    Array.isArray(value)
+    value?.dtype || (Array.isArray(value)
       ? t("数値配列", "Array")
       : typeof value === "number"
         ? t("数値", "Number")
         : typeof value === "boolean"
           ? t("真偽値", "Boolean")
-          : t("文字列", "Text");
+          : t("文字列", "Text"));
   const heading = (parent, text, count) => {
     const h = el(parent, "h3", text);
     el(h, "span", count, "dash-count");
@@ -112,7 +112,9 @@ function dashboard() {
     );
   dashboardFields = inputs.map((node, index) => {
     const original = node.op.constant;
-    const array = Array.isArray(original);
+    const typed = original?.dtype;
+    const array = Array.isArray(original) || Boolean(typed && original.values);
+    const display = typed ? (original.value ?? str(original.values)) : array ? str(original) : original;
     const toggle = typeof original === "boolean";
     const number = typeof original === "number";
     const row = el(controls, "div", undefined, "dash-field");
@@ -137,12 +139,10 @@ function dashboard() {
         field.type = "number";
         field.step = "any";
       } else field.rows = array ? 3 : 2;
-      field.value = saved ?? (array ? str(original) : original);
+      field.value = saved ?? display;
       if (array) field.placeholder = "[1, 2, 3]";
     }
-    const initial = array
-      ? str(original)
-      : String(original).replace(/\r\n?/g, "\n");
+    const initial = String(display).replace(/\r\n?/g, "\n");
     const edit = () => {
       const value = toggle ? field.checked : field.value;
       if (value === (toggle ? original : initial)) dashboardDrafts.delete(node);
@@ -162,12 +162,18 @@ function dashboard() {
         return field.valueAsNumber;
       }
       if (field.value === initial) return original;
+      if (typed && !array) return numericLiteral(typed, field.value);
       if (!array) return field.value;
       let value;
       try {
         value = JSON.parse(field.value);
       } catch {
         /* Report the expected shape below. */
+      }
+      if (typed) {
+        if (!Array.isArray(value) || !value.every(x => typeof x === "string"))
+          throw Error(t("十進文字列の配列を入力してください", "Enter an array of decimal strings"));
+        return { dtype: typed, values: value.map(x => numericLiteral(typed, x).value) };
       }
       if (!Array.isArray(value) || !value.every(Number.isFinite))
         throw Error(
@@ -231,7 +237,7 @@ function dashboard() {
       const out = el(
         card,
         "output",
-        typeof value === "string" ? value || '""' : str(value),
+        typeof value === "string" ? value || '""' : value?.dtype ? brief(value) : str(value),
       );
       if (typeof value === "boolean")
         out.className = value ? "dash-on" : "dash-off";
