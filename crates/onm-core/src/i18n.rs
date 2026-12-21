@@ -207,6 +207,14 @@ impl Lang {
                 "Python version outside the requested range.",
             ),
             "UNKNOWN_ENV" => ("未登録の環境です。", "Unknown environment."),
+            "STATE_MISSING" => (
+                "この範囲に有効な状態がありません。",
+                "No active state in this scope.",
+            ),
+            "STATE_NESTED" => (
+                "状態の更新中に別の状態操作を呼び出せません。",
+                "Nested state access during an update is not allowed.",
+            ),
             "TIME_CONFIG" => (
                 "待機方式・周期・開始時刻・反復回数を確認してください。",
                 "Check the wait mode, period, start offset and iteration count.",
@@ -377,6 +385,8 @@ mod tests {
             "HISTORY",
             "DEPTH",
             "LIMIT",
+            "STATE_MISSING",
+            "STATE_NESTED",
             "TIME_CONFIG",
             "TIME_RANGE",
             "TIME_SOURCE",

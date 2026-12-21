@@ -10,6 +10,7 @@ pub mod gates;
 #[cfg(not(target_family = "wasm"))]
 pub mod periodic;
 mod regions;
+pub mod state;
 #[cfg(not(target_family = "wasm"))]
 pub mod stream;
 #[cfg(not(target_family = "wasm"))]
