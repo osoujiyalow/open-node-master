@@ -68,6 +68,7 @@ function renderLoopDiagram(card, n, body) {
       view.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
     }
   };
+  const addConstantEditor = loopConstantEditor(n, body);
   const stage = el(view, "div", undefined, "loopDiagramStage");
   const {columns, links, width, height, w, h} = measureLoopDiagram(list);
   stage.style.width = w + "px";
@@ -90,6 +91,7 @@ function renderLoopDiagram(card, n, body) {
       b.style.top = block.y - height / 2 + "px";
       b.style.width = width + "px";
       b.style.height = height + "px";
+      addConstantEditor(stage, b, child);
       const roles = [];
       function role(cls, text) {
         b.classList.add(cls);

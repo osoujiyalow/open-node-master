@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[枠内の定数を直接編集](docs/phase11bg.md)**　親画面の配線を見ながら数値を調整できます。
+
 **[枠から停止条件を開く](docs/phase11bf.md)**　While の停止判定や For の早期終了設定へ直接移動できます。
 
 **[For の枠から出力を追加](docs/phase11be.md)**　枠の右側から全履歴や条件付きの出力を作れます。

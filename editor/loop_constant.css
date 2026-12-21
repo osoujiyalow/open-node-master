@@ -1,0 +1,47 @@
+.loopEditableConstant b { padding-right: 14px }
+.loopDiagramStage > .loopConstantEdit {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border: 1px solid #26568b;
+  border-radius: 6px;
+  color: #124475;
+  background: #eff7ff;
+  font-size: 15px;
+  line-height: 1;
+}
+.loopConstantEdit:enabled:is(:hover, :focus-visible) {
+  background: #124475;
+  color: white;
+}
+#loopConstantDialog {
+  width: min(400px, 90vw);
+  max-height: 90vh;
+  padding: 22px;
+  border-radius: 14px;
+  color: #18314b;
+  box-shadow: 0 18px 60px #071d3d45;
+  overflow-wrap: anywhere;
+}
+#loopConstantDialog::backdrop { background: #0c254973 }
+#loopConstantTitle { margin: 0 0 14px; font-size: 19px }
+#loopConstantSource {
+  max-height: 15vh;
+  overflow: auto;
+  border-left: 4px solid #26568b;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #eff7ff;
+}
+#loopConstantDialog label { display: block; font-size: 13px; font-weight: 650 }
+#loopConstantValue { width: 100%; margin-top: 5px; border-color: #8194ab }
+#loopConstantDialog :focus-visible, .loopConstantEdit:focus-visible {
+  outline: 2px solid #1d5691;
+  outline-offset: 2px;
+}
+#loopConstantValue[aria-invalid="true"] { border-color: #ad193a }
+#loopConstantError { color: #a01936; margin-top: 12px }
+.loopConstantActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px }

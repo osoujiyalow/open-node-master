@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Edit loop constants in place](docs/phase11bg.md) · Adjust a number while keeping parent wiring in view.
+
 > [Open loop stop settings](docs/phase11bf.md) · Jump directly to the While condition or For early exit setting.
 
 > [Add outputs on a For frame](docs/phase11be.md) · Show all iterations or collect selected values.
