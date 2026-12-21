@@ -15,6 +15,9 @@ with tempfile.TemporaryDirectory() as directory:
     work.mkdir()
     project = work / "積算.onm"
     project.write_bytes((sample / "accumulator.onm").read_bytes())
+    ordinary = subprocess.run([CLI, "run", project], cwd=work, capture_output=True,
+                              timeout=30, check=True)
+    assert json.loads(ordinary.stdout) == {"total": 1}
     plan = work / "操作.json"
     original = (sample / "steps.json").read_bytes()
     for language in ("ja", "en"):

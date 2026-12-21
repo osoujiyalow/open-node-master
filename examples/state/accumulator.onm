@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
-  "graph": {"nodes": []},
+  "graph": {"nodes": [
+    {"id":"start","label":"初期値 / Initial","op":{"constant":0}},
+    {"id":"step","label":"積算 / Accumulate","op":{"call":{"id":"積算","version":1}},"inputs":["start"]},
+    {"id":"total","label":"1回目 / First result","op":"display","inputs":["step"]}
+  ]},
   "subgraphs": [{
     "id": "積算", "version": 1, "output": "next",
     "graph": {"nodes": [
