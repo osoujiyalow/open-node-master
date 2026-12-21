@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Inspect string cases in place](docs/phase11bc.md) · Browse exact keys and values alongside the parent wiring.
+
 > [Collect Boolean values](docs/phase11bb.md) · Keep false samples independently of the acceptance flag.
 
 > [Typed numeric collections](docs/phase11ba.md) · Preserve integer and f32 types even when no samples match.

@@ -1,0 +1,23 @@
+.inlineCase > .value { display:none }
+.inlineCaseBody {
+  position:absolute; inset:44px 15px 12px; display:grid;
+  grid-template-rows:34px minmax(0,1fr) 30px; grid-template-columns:minmax(0,1fr);
+  gap:8px; cursor:default; font-size:13px;
+}
+.caseNavigation, .caseFooter { display:flex; align-items:center; gap:6px }
+.caseNavigation .caseSelect { flex:1; min-width:0; height:34px; font-size:14px }
+.caseNavigation button { width:34px; height:34px; padding:0; font-size:23px; color:#593f93 }
+.caseDetails {
+  display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr));
+  align-items:center; gap:4px 12px; border:1px solid #dcd3ee; border-radius:8px;
+  background:#faf7ff; color:#553685; padding:7px 12px;
+}
+.caseDetails code {
+  display:block; max-height:100%; overflow:auto; overflow-wrap:anywhere; white-space:pre-wrap;
+  unicode-bidi:plaintext; user-select:text; cursor:text; text-align:left; font-size:14px;
+}
+.caseDetails .casePreview { color:#066251; font-weight:700 }
+.caseFooter { justify-content:space-between; color:#554768 }
+.caseFooter small { font-size:12px }
+.caseFooter .caseEdit { background:#5a3d96; color:white; height:30px; padding:0 12px }
+.inlineCaseBody :focus-visible { outline:3px solid #1259b6; outline-offset:1px }

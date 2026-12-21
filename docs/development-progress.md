@@ -443,3 +443,9 @@ The value and the acceptance flag are independent. The CLI and browser kept fals
 全例題試験の初回に模擬 IME の複合判定が 1 回失敗。原因は未特定。単独での再試験と、失敗時に反復番号・入力欄の接続・別欄の値保持・実行状態・経過時間を出すようにした試験はどちらも合格。日英各 100 回、上限 2 秒の条件は維持した。Windows 実機 IME は未確認。
 
 The first simulated IME run failed a combined assertion. Both isolated reruns passed, including the new diagnostic version. The cause remains unknown. Native Windows IME testing is pending.
+
+## 11BC　親画面でのケース表示 / Inline case preview
+
+[日英の手順](phase11bc.md)。校正の値 10 を表示した状態で、入力「測定開始」の実行結果は 42。ケース切替だけでは保存内容や履歴を変更しない。空キーと既定、合成済み文字と結合文字、101 件の移動、変換取消を確認。Rust 663 件、スキーマ 38 件、ケース表示・キー保持・IME 取消・枠内ループ・全例題の Chromium 試験が合格。実機の Windows IME は未検証。
+
+The selected preview key stays separate from the runtime selector and project data. Browser tests covered Japanese and English, simulated IME cancellation, keyboard navigation and switching pages without splitting a surrogate pair.
