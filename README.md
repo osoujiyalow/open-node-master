@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Show iteration history](docs/phase11au.md) · Inspect each updated value alongside the final result.
+
 > [Limit the number of elements to sum](docs/phase11at.md) · Set an iteration limit when generating a For loop.
 
 > [Indexed For inputs](docs/phase11as.md) · Read individual elements without copying the entire fixed array on each iteration.

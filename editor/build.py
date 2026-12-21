@@ -8,7 +8,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "editor"
-output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11AT.html"
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11AU.html"
 
 
 def read(p):
@@ -33,7 +33,7 @@ sample = read(root / "examples/plugins/gain.onmp")
 licenses = ["LICENSE-MIT", "LICENSE-APACHE", "LICENSE-BRAND", "THIRD-PARTY-LICENSES.txt"]
 components = ["wave", "dashboard", "frames", "inline_loop", "loop_view", "wrap_dialog", "array_limit", "marquee", "loop_inlet", "menu", "recovery", "tree", "debug", "debugbar", "markers", "watch", "mcp", "convert", "plugins", "daq", "bridge", "state", "enumeration", "annotations", "routes", "measurement", "signal", "sync_capture"]
 styles = "\n".join(read(ui / f"{name}.css") for name in ["style", *components])
-scripts = "\n;\n".join(read(ui / f"{name}.js") for name in ["numeric", "app", "wrap_graph", "loop_input", "array_loop", "files", "library", *components])
+scripts = "\n;\n".join(read(ui / f"{name}.js") for name in ["numeric", "app", "wrap_graph", "loop_input", "array_loop", "loop_history", "files", "library", *components])
 page = (read(ui / "index.html")
         .replace("/*CSS*/", styles)
         .replace("/*WORKER*/", "const WASM='" + base64.b64encode(wasm).decode() + "';\n" + read(ui / "worker.js"))

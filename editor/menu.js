@@ -140,6 +140,17 @@
     b.setAttribute("aria-checked", String(active));
   }
 
+  function historyAction(n) {
+    if (!canShowLoopHistory(n)) return;
+    action("loop-history", t("反復履歴を表示", "Show iteration history"), () => {
+      try {
+        showLoopHistory(n);
+      } catch (error) {
+        fail(error.message);
+      }
+    });
+  }
+
   function arrayLoopAction(n) {
     // An incomplete draft can have no inferred type. Keep its other actions available.
     try {
@@ -171,6 +182,7 @@
           else openFrame(n);
         });
       }
+      historyAction(n);
       arrayLoopAction(n);
       action("rename", t("ラベルを編集", "Edit label"), rename, "F2");
     }
@@ -193,6 +205,7 @@
   }
 
   function outputMenu(n) {
+    historyAction(n);
     arrayLoopAction(n);
     const consumers = nodes().filter((other) => other.inputs?.includes(n.id));
     const armed = wire === n.id;

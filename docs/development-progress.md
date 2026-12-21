@@ -391,3 +391,9 @@ The runtime checks eligible arrays once per For invocation, then borrows them fo
 [反復上限の操作](phase11at.md)。配列長と上限から回数を決め、初期値の変更が回数に影響しないようにした。100001 要素の先頭 2 件で 5、空配列や 0 回では初期値を確認。日英の不正値・模擬 IME・選択変更の拒否と保存復元を試験。Rust 634 件、スキーマ 35 件、上限付き・通常の積算と全例題が合格。
 
 The optional limit uses a separate zero lower bound. Tests cover a positive seed, a count of zero, a large source with a small limit, cancellation and undo.
+
+## 11AU　最終値と反復履歴 / Final value and iteration history
+
+[反復履歴の操作](phase11au.md)。メインの数値 For に対して既存の履歴・表示を探し、足りない分だけ追加する。最終値の配線を維持し、3 回で [3,4,5]、0 回で空配列を確認。日英で重複の防止、取り消し、保存再読込、While・真偽値状態・サブグラフ内でのメニュー非表示を検証した。Rust 634 件、スキーマ 35 件、履歴と全例題の Chromium 試験が合格。
+
+A main-graph numeric For loop can expose the updated values alongside its final state. This action reuses existing displays. It does not implement conditional collection or nonnumeric histories.
