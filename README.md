@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11K synchronized capture](docs/phase11k.md) · Simulate output, images, retriggers and deadlines.
+
 > [Phase 11H waveforms and FFT](docs/phase11h.md) · Plot timestamped samples and inspect round-trip error.
 
 > [Phase 11G CSV column mean](docs/phase11g.md) · Average a column or combine matching rows across files.

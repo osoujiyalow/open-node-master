@@ -1,0 +1,44 @@
+{
+  "plan": {
+    "device": "mock0",
+    "name": "同期出力",
+    "channels": [
+      "ao0"
+    ],
+    "hz": 100,
+    "samples": 4,
+    "capacity": 16,
+    "deadline_ms": 100,
+    "values": [
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "trigger": "rising",
+    "events": [
+      {
+        "ms": 10,
+        "edge": "rising"
+      }
+    ],
+    "repeats": 0
+  },
+  "width": 2,
+  "height": 2,
+  "generation_notifications": true,
+  "events": [
+    {
+      "kind": "cancel",
+      "ms": 25
+    }
+  ]
+}

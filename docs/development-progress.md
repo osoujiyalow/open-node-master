@@ -105,3 +105,11 @@ All 334 Rust and 9 schema tests passed. The new host API covers synchronous simu
 Rust 344 件、スキーマ 9 件、Python MCP クライアント 6 件とサーバーの標準入出力試験が合格。
 
 The local stdio test verified denial under read-only access, a coordinate-only saved diff, reopening, unchanged outputs and in-memory undo. Position queries require both read and edit. No hardware was accessed. Rust, schema and Python client suites passed with 344, 9 and 6 cases respectively.
+
+## 11K　同期収録 / Synchronized capture
+
+[模擬計測手順](phase11k.md)。シナリオ 1 の出力と画像を世代ごとに照合。再トリガ例では 46 ms と 90 ms に 1 回ずつ確定し、連番 7 から 10 の間に欠番 2 件を記録。期限切れ例は 80 ms に開始、100 ms で 2 標本だけ生成して停止・解放し、確定は 0 件。複数タスクの後処理では取得順の逆順で全件試行し、主因と関連診断を分けた。
+
+Rust 363 件とスキーマ 9 件が合格。Chromium で日英の同期収録、64 ビットの連番、IME、取消、既存 DAQ、ライブ CSV と再実行を確認した。実機の制御やカメラ接続は対象外。
+
+The virtual acquisition test joined images and completion notices by generation, kept partial progress on timeout and verified cleanup. The browser tests used the bundled WASI engine and simulated events. Next is scenario 6 for strict UTF-8 conversion and substring operations.

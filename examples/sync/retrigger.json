@@ -1,0 +1,83 @@
+{
+  "plan": {
+    "device": "mock0",
+    "name": "同期出力",
+    "channels": [
+      "ao0"
+    ],
+    "hz": 100,
+    "samples": 4,
+    "capacity": 16,
+    "deadline_ms": 100,
+    "values": [
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "trigger": "rising",
+    "events": [
+      {
+        "ms": 5,
+        "edge": "rising"
+      },
+      {
+        "ms": 50,
+        "edge": "rising"
+      }
+    ],
+    "repeats": 1
+  },
+  "width": 2,
+  "height": 2,
+  "generation_notifications": true,
+  "events": [
+    {
+      "kind": "done",
+      "ms": 45,
+      "generation": 1
+    },
+    {
+      "kind": "image",
+      "ms": 46,
+      "generation": 1,
+      "number": 7,
+      "pixels": [
+        10,
+        90,
+        160,
+        255
+      ]
+    },
+    {
+      "kind": "done",
+      "ms": 52,
+      "generation": 1
+    },
+    {
+      "kind": "image",
+      "ms": 70,
+      "generation": 2,
+      "number": 10,
+      "pixels": [
+        10,
+        90,
+        160,
+        255
+      ]
+    },
+    {
+      "kind": "done",
+      "ms": 90,
+      "generation": 2
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+html[lang="ja"] #syncCaptureOpen [lang="en"],
+html[lang="en"] #syncCaptureOpen [lang="ja"] { display: none; }
+#syncCaptureDialog {
+  width: 960px;
+  max-height: 92vh;
+  padding: 20px;
+  color: #1e324a;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+#syncCaptureDialog::backdrop { background: #12243a85; }
+#syncCaptureDialog .sync-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#syncCaptureDialog h2 { font-size: 20px; margin: 0; }
+#syncCapturePreset { margin-left: 10px; }
+#syncCapturePlan { height: 24vh; margin: 12px 0; line-height: 1.4; }
+#syncCaptureStatus { font-weight: 600; }
+#syncCaptureOutput { font-variant-numeric: tabular-nums; }
+#syncCaptureOutput dl { display: grid; grid-template-columns: repeat(4, 1fr); background: #f1f6fa; border-radius: 8px; padding: 12px; gap: 12px; }
+#syncCaptureOutput dt { color: #48617a; font-size: 13px; }
+#syncCaptureOutput dd { margin: 4px 0 0; font-weight: 600; }
+#syncCaptureOutput table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+#syncCaptureOutput th, #syncCaptureOutput td { text-align: left; padding: 8px; border-bottom: 1px solid #d6dee7; vertical-align: top; }
+#syncCaptureOutput th:first-child, #syncCaptureOutput th:nth-child(2) { width: 12%; }
+#syncCaptureOutput td div { overflow: auto; max-height: 7em; }

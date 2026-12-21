@@ -1583,3 +1583,4 @@ examples.bilingual.layout.onm3 = {
 };
 $("measurementOpen").onclick = openMeasurement;
 $("signalOpen").onclick = openSignal;
+$("syncCaptureOpen").onclick = openSyncCapture;

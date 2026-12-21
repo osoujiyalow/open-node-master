@@ -7,6 +7,7 @@ mod signal;
 mod state;
 #[cfg(not(target_os = "wasi"))]
 mod stream;
+mod sync_capture;
 #[cfg(not(target_os = "wasi"))]
 mod timing;
 use onm_sdk::acquisition::{Batch, materialize};
@@ -115,7 +116,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11H\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11K\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -206,7 +207,7 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
             "{}",
             serde_json::json!({"device":"mock0","channels":onm_sdk::daq::CHANNELS,"max_rows":onm_sdk::daq::LIMIT,"max_hz":100000,"clock":"virtual","physical":false})
         ),
-        (Some("daq"), Some(action), 3) if action == "simulate" => {
+        (Some("daq"), Some(action), 3) if matches!(action.as_str(), "simulate" | "sync") => {
             let path = &rest[2];
             let bytes = if path == "-" {
                 read_limited(std::io::stdin(), path)?
@@ -216,6 +217,16 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                     path,
                 )?
             };
+            if action == "sync" {
+                let (report, failure) = sync_capture::simulate(&bytes)?;
+                println!("{report}");
+                if !cfg!(target_os = "wasi") {
+                    if let Some(error) = failure {
+                        return Err(error.into());
+                    }
+                }
+                return Ok(());
+            }
             let raw =
                 onm_core::parse_unique_json(&bytes).map_err(|_| Diagnostic::new("JSON", path))?;
             let plan = serde_json::from_value(raw).map_err(|_| Diagnostic::new("DAQ", path))?;
