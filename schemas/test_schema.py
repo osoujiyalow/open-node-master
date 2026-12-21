@@ -13,6 +13,7 @@ V2_FIXED_OPS = {
     "negate": 1, "absolute": 1, "reciprocal": 1,
     "power": 2, "sqrt": 1, "exp": 1, "sin": 1, "cos": 1, "tan": 1,
     "round_even": 1, "ceil": 1, "floor": 1, "random_uniform": 1,
+    "make_complex": 2, "split_complex": 1,
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "text_find": 3, "text_replace": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
@@ -244,6 +245,30 @@ class SchemaTests(unittest.TestCase):
                 with self.subTest(key=key, value=value):
                     node["op"] = {"tensor_slice": {**spec, key: ["0", value]}}
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_complex_components_and_runtime_only_values(self):
+        port = {"port": {"id": "imaginary"}}
+        validator = self.validators[2]
+        for real, imaginary in (("f32", "f32"), ("f32", "f64"), ("f64", "f32"), ("f64", "f64")):
+            doc = project(2, {"constant": {"dtype": real, "value": "-0"}},
+                          {"constant": {"dtype": imaginary, "value": "2.5"}},
+                          "make_complex", "split_complex", port)
+            a, b, make, split, imag = doc["graph"]["nodes"]
+            make["inputs"] = [a["id"], b["id"]]
+            split["inputs"] = [make["id"]]
+            imag["inputs"] = [split["id"]]
+            validator.validate(doc)
+        for version, schema in self.validators.items():
+            schema.validate(project(version, port))
+            for dtype in ("f32", "f64", "f128"):
+                value = {"dtype": dtype, "real": "3", "imaginary": "-4"}
+                for op in (
+                    {"constant": value}, {"constant": {"complex": value}},
+                    {"param": {"index": 0, "ty": {"complex": dtype}}},
+                    {"param": {"index": 0, "ty": "number", "default": value}},
+                ):
+                    with self.subTest(version=version, op=op):
+                        self.assertFalse(schema.is_valid(project(version, op)))
 
     def test_rng_state_and_resume_port(self):
         validator = self.validators[2]

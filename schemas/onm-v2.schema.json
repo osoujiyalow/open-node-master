@@ -55,7 +55,7 @@
         {
           "if": {"properties": {"op": {"enum": [
             "negate", "absolute", "reciprocal", "sqrt", "exp", "sin", "cos", "tan",
-            "round_even", "ceil", "floor", "random_uniform",
+            "round_even", "ceil", "floor", "random_uniform", "split_complex",
             "bool_not", "bit_not", "bool_all",
             "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
             "tensor_shape", "tensor_count", "transpose", "tensor_unique", "tensor_extrema"
@@ -75,7 +75,7 @@
         {
           "if": {"properties": {"op": {"anyOf": [
             {"enum": [
-              "power", "equal", "not_equal", "less", "less_equal", "greater_equal",
+              "power", "make_complex", "equal", "not_equal", "less", "less_equal", "greater_equal",
               "bool_and", "bool_or", "bool_xor", "bit_and", "bit_xor", "tensor_mask"
             ]},
             {"type": "object", "anyOf": [
@@ -350,6 +350,8 @@
             "ceil",
             "floor",
             "random_uniform",
+            "make_complex",
+            "split_complex",
             "equal",
             "not_equal",
             "less",

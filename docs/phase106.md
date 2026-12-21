@@ -16,7 +16,7 @@
 
 ## English
 
-Open ONM-Phase11AG.html and select EN. In synchronized, extracting count preserves the array input and returns 400 samples after reloading. Keep the acquisition node in Main. Ctrl+D copies only internal data and ordering connections. Reconnect missing inputs before running.
+Open ONM-Phase11AH.html and select EN. In synchronized, extracting count preserves the array input and returns 400 samples after reloading. Keep the acquisition node in Main. Ctrl+D copies only internal data and ordering connections. Reconnect missing inputs before running.
 
 With a 51 ms digital deadline, both node orders time out with the last samples at 50 ms (10 analog and 5 digital). This is a virtual device test. The [Bridge](phase10.md) and optional TDMS adapter report PRECISION for integer measurements that would change when stored as f64. Fractional values retain ordinary floating-point rounding. General 64-bit integer support remains pending.
 

@@ -126,6 +126,35 @@ fn operation_shape(op: &Json) -> bool {
     })
 }
 
+// Diagnose unsupported precision at the node before serde rejects the raw
+// literal or parameter. Never interpret arbitrary labels or layout as types.
+fn extended_complex(op: &Json) -> bool {
+    fn extended(value: &Json) -> bool {
+        matches!(value.as_str(), Some("extended" | "ext" | "f80" | "f128"))
+    }
+    fn complex(value: &Json) -> bool {
+        extended(value) || extended(&value["dtype"]) || extended(&value["precision"])
+    }
+    fn literal(value: &Json) -> bool {
+        complex(&value["complex"])
+            || (value.get("real").is_some() && value.get("imaginary").is_some() && complex(value))
+    }
+    if complex(&op["make_complex"])
+        || literal(&op["constant"])
+        || complex(&op["param"]["ty"]["complex"])
+        || literal(&op["param"]["default"])
+    {
+        return true;
+    }
+    ["case", "enum_case"].iter().any(|tag| {
+        let cases = &op[*tag];
+        literal(&cases["default"])
+            || cases["arms"]
+                .as_object()
+                .is_some_and(|arms| arms.values().any(literal))
+    })
+}
+
 fn check_graph_shape(graph: &Json, path: &str) -> Result<(), Diagnostic> {
     if !graph.is_object() {
         return Err(json_error(path));
@@ -133,11 +162,17 @@ fn check_graph_shape(graph: &Json, path: &str) -> Result<(), Diagnostic> {
     let Some(nodes) = graph["nodes"].as_array() else {
         return Err(json_error(&format!("{path}/nodes")));
     };
-    if let Some(i) = nodes
-        .iter()
-        .position(|n| !n.is_object() || !operation_shape(&n["op"]))
-    {
-        return Err(json_error(&format!("{path}/nodes/{i}")));
+    for (i, node) in nodes.iter().enumerate() {
+        let op = &node["op"];
+        if op.is_object() && extended_complex(op) {
+            return Err(Diagnostic::new(
+                "UNSUPPORTED_TYPE",
+                &format!("{path}/nodes/{i}"),
+            ));
+        }
+        if !node.is_object() || !operation_shape(op) {
+            return Err(json_error(&format!("{path}/nodes/{i}")));
+        }
     }
     Ok(())
 }
@@ -179,6 +214,7 @@ pub(crate) fn check_operations(
                     | Value::Tensor(_)
                     | Value::IndexOption { .. }
                     | Value::RngState { .. }
+                    | Value::Complex { .. }
                     | Value::BoolTensor { .. }
             )
         };
@@ -202,6 +238,8 @@ pub(crate) fn check_operations(
                 | Op::RoundEven
                 | Op::Ceil
                 | Op::Floor
+                | Op::MakeComplex
+                | Op::SplitComplex
                 | Op::RandomUniform
                 | Op::RngState { .. }
                 | Op::BoolTensor { .. }
@@ -271,6 +309,7 @@ pub(crate) fn check_operations(
                             | Type::Tensor { .. }
                             | Type::IndexOption
                             | Type::RngState
+                            | Type::Complex(_)
                             | Type::BoolTensor { .. }
                     ) || default.as_ref().is_some_and(typed)
                 }

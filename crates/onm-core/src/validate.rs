@@ -179,6 +179,7 @@ fn output_type(
             Value::Tensor(_)
                 | Value::IndexOption { .. }
                 | Value::RngState { .. }
+                | Value::Complex { .. }
                 | Value::BoolTensor { .. }
         ) {
             return Err(error("TYPE"));
@@ -223,7 +224,7 @@ fn output_type(
     match &node.op {
         Op::Param { ty: Type::Enum, .. } => Err(error("ENUM_TYPE")),
         Op::Param {
-            ty: Type::IndexOption | Type::RngState | Type::BoolTensor { .. },
+            ty: Type::IndexOption | Type::Complex(_) | Type::RngState | Type::BoolTensor { .. },
             ..
         } => Err(error("TYPE")),
         Op::Param {
@@ -283,6 +284,22 @@ fn output_type(
         }
         Op::RandomUniform => match inputs {
             [Type::Scalar(crate::Kind::U64) | Type::RngState] => Ok(Number),
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::MakeComplex => match inputs {
+            [real, imaginary] => {
+                let a = real.numeric().map_err(error)?;
+                let b = imaginary.numeric().map_err(error)?;
+                if a.is_integer() || b.is_integer() {
+                    return Err(error("TYPE"));
+                }
+                Ok(Type::Complex(a.common(b, false).map_err(error)?))
+            }
+            _ => Err(error("ARITY")),
+        },
+        Op::SplitComplex => match inputs {
+            [Type::Complex(dtype)] if !dtype.is_integer() => Ok(dtype.scalar()),
             [_] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
@@ -506,6 +523,7 @@ fn output_type(
                 }),
                 (Some(Op::DivRem { .. }), _) if id == crate::REMAINDER_PORT => Ok(*source),
                 (Some(Op::RandomUniform), Number) if id == crate::STATE_PORT => Ok(Type::RngState),
+                (Some(Op::SplitComplex), _) if id == crate::IMAGINARY_PORT => Ok(*source),
                 (Some(Op::TextReplace), Text) if id == crate::COUNT_PORT => Ok(COUNT),
                 (Some(Op::TensorChannels { count }), _) => {
                     // Channel zero is the primary output. The remaining ports

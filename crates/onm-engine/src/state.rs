@@ -59,6 +59,9 @@ fn storage(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.capacity(),
         Value::Array(xs) => xs.capacity() * size_of::<f64>(),
         Value::Typed(x) => x.value.capacity(),
+        Value::Complex {
+            real, imaginary, ..
+        } => real.capacity().saturating_add(imaginary.capacity()),
         Value::RngState { method, state, .. } => method.capacity().saturating_add(state.capacity()),
         Value::Vector(v) => buffers(&v.values),
         Value::BoolTensor { shape, values } => {

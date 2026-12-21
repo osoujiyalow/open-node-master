@@ -149,6 +149,9 @@ pub const RNG_METHOD: &str = "splitmix64";
 pub const RNG_VERSION: u32 = 1;
 pub const STATE_PORT: &str = "state";
 
+/// SplitComplex returns the real component on its primary output.
+pub const IMAGINARY_PORT: &str = "imaginary";
+
 /// DivRem returns the quotient on its primary output.
 pub const REMAINDER_PORT: &str = "remainder";
 
@@ -249,6 +252,8 @@ pub enum Op {
         version: u32,
         state: String,
     },
+    MakeComplex,
+    SplitComplex,
     Equal,
     NotEqual,
     Greater,
@@ -401,6 +406,13 @@ pub enum Value {
         version: u32,
         state: String,
     },
+    /// Runtime-only components retain their original floating precision.
+    #[serde(skip_deserializing)]
+    Complex {
+        dtype: Kind,
+        real: String,
+        imaginary: String,
+    },
     /// Searches distinguish no match from an exact position, including zero.
     /// Decimal text preserves all u64 indices through JSON and JavaScript.
     #[serde(skip_deserializing)]
@@ -422,6 +434,8 @@ pub enum Type {
     Enum,
     #[serde(skip_deserializing)]
     IndexOption,
+    #[serde(skip_deserializing)]
+    Complex(Kind),
     #[serde(skip_deserializing)]
     RngState,
     #[serde(skip_deserializing)]
@@ -450,6 +464,7 @@ impl Value {
             },
             Self::BoolTensor { shape, .. } => Type::BoolTensor { rank: shape.len() },
             Self::RngState { .. } => Type::RngState,
+            Self::Complex { dtype, .. } => Type::Complex(*dtype),
             Self::Enum(_) => Type::Enum,
             Self::IndexOption { .. } => Type::IndexOption,
             Self::Number(_) => Type::Number,

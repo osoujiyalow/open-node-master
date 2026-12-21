@@ -58,7 +58,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Display
         | Op::Size
         | Op::Sum => 1,
-        Op::BoolAnd
+        Op::MakeComplex
+        | Op::BoolAnd
         | Op::BoolOr
         | Op::BoolXor
         | Op::BitAnd
@@ -108,6 +109,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         Op::Param { .. }
         | Op::Port { .. }
+        | Op::SplitComplex
         | Op::RandomUniform
         | Op::DivRem { .. }
         | Op::TensorMask
@@ -129,6 +131,12 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
     // The range operation must validate its endpoints before the value.
     if let (Op::InRange { .. } | Op::Clamp, [x, lo, hi]) = (&node.op, inputs) {
         return crate::arithmetic::range(&node.op, x, lo, hi).map_err(error);
+    }
+
+    // Complex components have independent non-finite semantics. Only this
+    // operation delegates validation to make_complex; constants stay finite.
+    if let (Op::MakeComplex, [real, imaginary]) = (&node.op, inputs) {
+        return crate::make_complex(real, imaginary).map_err(error);
     }
 
     let comparison = matches!(
@@ -176,6 +184,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Value::Typed(_)
         | Value::Vector(_)
         | Value::Tensor(_)
+        | Value::Complex { .. }
         | Value::RngState { .. }
         | Value::BoolTensor { .. }
         | Value::IndexOption { .. } => value.check_typed().map_err(error),
@@ -451,6 +460,25 @@ mod tests {
 
     fn failure(code: &'static str) -> Result<Value, Diagnostic> {
         Err(Diagnostic::new(code, "op"))
+    }
+
+    #[test]
+    fn make_complex_preserves_nan_without_relaxing_constant_validation() {
+        for nan in [
+            Number(f64::NAN),
+            Value::Typed(onm_core::Scalar {
+                dtype: Kind::F32,
+                value: "NaN".into(),
+            }),
+        ] {
+            let z = run(Op::MakeComplex, &[&Number(3.0), &nan]).unwrap();
+            let (real, Number(imaginary)) = crate::split_complex(&z).unwrap() else {
+                panic!("expected promoted f64 components");
+            };
+            assert_eq!(real, Number(3.0));
+            assert!(imaginary.is_nan());
+            assert_eq!(run(Op::Constant(nan), &[]), failure("NON_FINITE"));
+        }
     }
 
     #[test]

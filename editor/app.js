@@ -69,6 +69,7 @@ const groups = [
   ["範囲と選択", "Range & selection", "#3168c5", "in_range clamp select", "∈ ⊣ ?"],
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
   ["数値", "Math", "#3168c5", "add subtract multiply divide div_rem negate absolute reciprocal cast", "+ − × ÷ % ± |x| 1/x ⇢"],
+  ["複素数", "Complex numbers", "#3168c5", "make_complex split_complex", "a+bi ℂ"],
   ["擬似乱数", "Pseudorandom", "#3168c5", "random_uniform rng_state", "⚄ ↻"],
   ["実関数", "Real functions", "#3168c5", [...realFunctions].join(" "), "xʸ √ log eˣ sin cos tan ∠ ≈ ⌈x⌉ ⌊x⌋"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
@@ -551,6 +552,8 @@ function logicInputs(k) {
   return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
 }
 const namedPorts = {
+  make_complex: { inputs: ["real", "imaginary"], output: "out" },
+  split_complex: { inputs: ["z"], output: "real" },
   random_uniform: { inputs: ["seed"], output: "out" },
   rng_state: { inputs: [], output: "out" },
   div_rem: { inputs: ["a", "b"], output: "quotient" },
@@ -580,6 +583,11 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (k === "make_complex") return [
+    t("実部 (f32 / f64)", "Real part (f32 / f64)"),
+    t("虚部 (f32 / f64)", "Imaginary part (f32 / f64)"),
+  ][index];
+  if (k === "split_complex") return t("z · 複素数", "z · Complex number");
   if (k === "random_uniform") return t("シード (u64) または前回の状態", "Seed (u64) or previous state");
   if (k === "div_rem") return [t("a · 被除数 (整数)", "a · Dividend (integer)"),
     t("b · 除数 (整数)", "b · Divisor (integer)")][index];
@@ -870,6 +878,8 @@ function brief(value) {
     const shape = value.shape.length > 8 ? brief(value.shape) : value.shape.join(" × ");
     return shape + " · " + (value.data ? brief(value.data) : "bool · " + brief(value.values));
   }
+  if (value?.dtype && typeof value.real === "string" && typeof value.imaginary === "string")
+    return value.dtype + " · " + t("実部 ", "Real ") + value.real + " · " + t("虚部 ", "Imaginary ") + value.imaginary;
   if (value?.dtype) return value.dtype + " · " + (value.value ?? brief(value.values));
   if (Array.isArray(value) && value.length > 8)
     return "[" + value.slice(0, 6).map(x => Object.is(x, -0) ? "-0" : x).join(", ") + ", …] × " + value.length;
@@ -1064,6 +1074,7 @@ function connect(n, i, id) {
       const source = node(id);
       if (hasRemovedPort(source)) n.op.port.id = "removed";
       if (source?.op === "tensor_extrema") n.op.port.id = "max_index";
+      if (source?.op === "split_complex") n.op.port.id = "imaginary";
       if (source?.op === "random_uniform") n.op.port.id = "state";
       if (source?.op.div_rem) n.op.port.id = "remainder";
       if (source?.op === "text_replace") n.op.port.id = "count";
@@ -1173,6 +1184,19 @@ function inferType(d, n, seen) {
     return "number";
   }
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "make_complex") {
+    const kinds = [0, 1].map(i => scalarKind(typeOf(d, n.inputs?.[i], seen)));
+    if (n.inputs.length !== 2 || !kinds.every(dtype => dtype === "f32" || dtype === "f64"))
+      throw Error(t("実部と虚部には f32 または f64 を接続してください。",
+        "Connect f32 or f64 values for the real and imaginary parts."));
+    return { complex: kinds.includes("f64") ? "f64" : "f32" };
+  }
+  if (k === "split_complex") {
+    const { complex } = typeOf(d, n.inputs?.[0], seen);
+    if (n.inputs.length !== 1 || !["f32", "f64"].includes(complex))
+      throw Error(t("複素数を接続してください。", "Connect a complex number."));
+    return scalarType(complex);
+  }
   if (k === "rng_state") {
     rngStateValue(v.rng_state, v.rng_state.state);
     return "rng_state";
@@ -1243,6 +1267,7 @@ function inferType(d, n, seen) {
       throw Error(t("条件に真偽値を接続してください。", "Connect a boolean condition."));
     if (scalarKind(a) && scalarKind(b)) return promotedType(a, b);
     if (a !== "enum" && (a === b || (a.vector && a.vector === b.vector) ||
+        (a.complex && a.complex === b.complex) ||
         (a.bool_tensor && a.bool_tensor.rank === b.bool_tensor?.rank) ||
         (a.tensor && a.tensor.dtype === b.tensor?.dtype && a.tensor.rank === b.tensor.rank)))
       return a;
@@ -1346,6 +1371,11 @@ function inferType(d, n, seen) {
     return typeOf(d, n.inputs?.[k === "for_loop" ? 1 : 0], seen);
   if (k === "port") {
     const source = d.graph.nodes.find(x => x.id === n.inputs?.[0]);
+    if (source?.op === "split_complex") {
+      if (v.port.id !== "imaginary")
+        throw Error(t("虚部の出力 ID は imaginary です。", "Use imaginary for the imaginary part."));
+      return typeOf(d, source.id, seen);
+    }
     if (source?.op === "random_uniform") {
       if (v.port.id !== "state")
         throw Error(t("次状態の出力 ID は state です。", "Use state for the next state output."));
@@ -1469,6 +1499,9 @@ function extract() {
         if (selected.has(src)) return src;
         if (!mapping.has(src)) {
           const ty = typeOf(current(), src);
+          if (ty.complex)
+            throw Error(t("複素数は引数にできません。複素数の生成元も選択してください。",
+              "Complex numbers cannot be parameters. Include the source of the complex number in the selection."));
           if (ty === "rng_state")
             throw Error(t("乱数状態は引数にできません。状態の生成元も選択してください。",
               "RNG states cannot be parameters. Include the source of the state in the selection."));
@@ -2192,6 +2225,12 @@ function inspect() {
     if (k === "floor") el(panel, "p", t(
       "x 以下の最大の整数値を f64 で返します。1.2 → 1、−1.2 → −2、−2 → −2。",
       "Returns the largest integer less than or equal to x as f64. 1.2 → 1, −1.2 → −2, −2 → −2."));
+    if (k === "make_complex") el(panel, "p", t(
+      "実部と虚部から複素数を作ります。両方が f32 なら f32、それ以外は f64 で両成分を保持します。整数には明示的な変換が必要です。",
+      "Combines the real and imaginary parts. Both components use f32 if both inputs are f32, otherwise f64. Cast integer inputs explicitly."));
+    if (k === "split_complex") el(panel, "p", t(
+      "主出力は実部です。虚部は追加出力端子 imaginary で取得します。各成分の精度とゼロの符号を保ちます。",
+      "The main output is the real part. Use the imaginary output port for the imaginary part. Both parts retain their precision and the sign of zero."));
     if (k === "random_uniform") el(panel, "p", t(
       "SplitMix64 v1 で 0 以上 1 未満の f64 を生成します。シード 0 も有効です。次の値には追加出力 state を接続してください。シミュレーション用で、暗号用途には使えません。",
       "SplitMix64 v1 generates an f64 in [0, 1). Zero is a valid seed. Connect the state output to the next generator to continue the sequence. For simulations only. Unsuitable for cryptography."));
@@ -2288,6 +2327,8 @@ function inspect() {
         if (index === byteIndex) return { constant: byteVectorLiteral(f.value) };
         const constant = index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
           : index ? parse(f.value) : f.value;
+        if (constant && (Object.hasOwn(constant, "real") || Object.hasOwn(constant, "imaginary")))
+          throw Error(t("複素数合成ノードを使用してください。", "Use a Make complex node."));
         if (constant && Object.hasOwn(constant, "state"))
           throw Error(t("乱数状態ノードを使用してください。", "Use an RNG state node."));
         if (constant && Object.hasOwn(constant, "index"))
@@ -2319,6 +2360,10 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
+    } else if (k === "port" && node(n.inputs?.[0])?.op === "split_complex") {
+      read = outputPortPicker(n.op.port, new Map([["imaginary", ["虚部", "Imaginary part"]]]),
+        t("実部と同じ精度で虚部を返します。", "Returns the imaginary part at the same precision as the real part."),
+        t("虚部の出力 ID は imaginary です。", "Use imaginary for the imaginary part."), "complexPortId");
     } else if (k === "port" && node(n.inputs?.[0])?.op === "random_uniform") {
       read = outputPortPicker(n.op.port, new Map([["state", ["次状態", "Next state"]]]),
         t("次の一様乱数ノードに接続して同じ系列を続けます。", "Connect to the next generator to continue the sequence."),
@@ -2361,6 +2406,8 @@ function inspect() {
         const v = parse(f.value);
         if (k === "param" && v?.ty?.bool_tensor)
           throw Error(t("真偽値配列は引数にできません。", "Boolean tensors cannot be parameters."));
+        if (k === "param" && v?.ty?.complex)
+          throw Error(t("複素数は引数にできません。", "Complex numbers cannot be parameters."));
         if (k === "param" && v?.ty === "rng_state")
           throw Error(t("乱数状態は引数にできません。", "RNG states cannot be parameters."));
         if (k === "param" && v?.ty === "index_option")

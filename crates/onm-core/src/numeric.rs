@@ -178,6 +178,23 @@ impl Type {
     }
 }
 
+/// Parse at the component precision before widening. Only the runtime
+/// complex API permits explicit non-finites; overflow is still an error.
+pub fn complex_component(dtype: Kind, value: &str) -> Result<f64> {
+    if dtype.is_integer() {
+        return Err("TYPE");
+    }
+    match value {
+        "NaN" => Ok(f64::NAN),
+        "inf" => Ok(f64::INFINITY),
+        "-inf" => Ok(f64::NEG_INFINITY),
+        _ => match dtype.parse(value) {
+            Ok(Numeric::Float(f)) => Ok(f),
+            _ => Err("NUM_RANGE"),
+        },
+    }
+}
+
 /// Accept a simulation checkpoint only for the exact method and version.
 /// Use a canonical decimal string so JavaScript never rounds a 64-bit state.
 pub fn check_rng_state(method: &str, version: u32, state: &str) -> Result<u64> {
@@ -271,6 +288,14 @@ impl Value {
                 state,
             } => {
                 check_rng_state(method, *version, state)?;
+            }
+            Self::Complex {
+                dtype,
+                real,
+                imaginary,
+            } => {
+                complex_component(*dtype, real)?;
+                complex_component(*dtype, imaginary)?;
             }
             Self::IndexOption { index: Some(text) } => {
                 tensor_length(text).map_err(|_| "INDEX")?;

@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"a","label":"実部入力 / Real input","op":{"constant":3}},
+    {"id":"b","label":"虚部入力 / Imaginary input","op":{"constant":-4}},
+    {"id":"make","label":"複素数合成 / Compose","op":"make_complex","inputs":["a","b"]},
+    {"id":"z","label":"複素数 / Complex","op":"display","inputs":["make"]},
+    {"id":"split","label":"実虚部分離 / Split","op":"split_complex","inputs":["make"]},
+    {"id":"real","label":"実部 / Real","op":"display","inputs":["split"]},
+    {"id":"imaginary_port","label":"虚部端子 / Imaginary port","op":{"port":{"id":"imaginary"}},"inputs":["split"]},
+    {"id":"imaginary","label":"虚部 / Imaginary","op":"display","inputs":["imaginary_port"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "a":{"x":20,"y":75}, "b":{"x":20,"y":220}, "make":{"x":245,"y":150},
+    "z":{"x":470,"y":75}, "split":{"x":470,"y":220}, "real":{"x":695,"y":150},
+    "imaginary_port":{"x":695,"y":295}, "imaginary":{"x":920,"y":295}
+  }}}
+}

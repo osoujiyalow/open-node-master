@@ -4,6 +4,8 @@ mod arithmetic;
 #[cfg(not(target_family = "wasm"))]
 pub mod channel;
 pub mod clock;
+mod complex;
+pub use complex::{make_complex, split_complex};
 mod eval;
 pub mod events;
 #[cfg(not(target_family = "wasm"))]
@@ -252,6 +254,9 @@ fn size(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
+        Value::Complex {
+            real, imaginary, ..
+        } => real.len() + imaginary.len(),
         Value::RngState { method, state, .. } => method.len() + state.len(),
         Value::Vector(v) => strings_size(&v.values),
         Value::BoolTensor { shape, values } => {
@@ -277,6 +282,18 @@ fn local_value<'g>(
     ports: &mut Ports<'g>,
 ) -> Result<Value, Diagnostic> {
     match &node.op {
+        Op::SplitComplex => {
+            let [input] = args else {
+                return Err(Diagnostic::new("ARITY", &node.id));
+            };
+            let (real, imaginary) =
+                split_complex(input).map_err(|code| Diagnostic::new(code, &node.id))?;
+            ports.insert(
+                node.id.as_str(),
+                BTreeMap::from([(onm_core::IMAGINARY_PORT.to_owned(), imaginary)]),
+            );
+            Ok(real)
+        }
         Op::RandomUniform => {
             let [input] = args else {
                 return Err(Diagnostic::new("ARITY", &node.id));
@@ -379,6 +396,8 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::MakeComplex, [real, imaginary]) => complex::make_allocation(real, imaginary),
+        (Op::SplitComplex, [Value::Complex { dtype, .. }]) => complex::split_allocation(*dtype),
         (Op::RngState { method, state, .. }, _) => method.len() + state.len(),
         (Op::RandomUniform, _) => onm_core::RNG_METHOD.len() + 20 + onm_core::STATE_PORT.len(),
         (Op::DivRem { .. }, _) => 2 * 20 + onm_core::REMAINDER_PORT.len(),
@@ -536,6 +555,7 @@ impl Runtime<'_, '_> {
                     Op::Port { .. }
                         | Op::TensorDelete { .. }
                         | Op::TensorSplit { .. }
+                        | Op::SplitComplex
                         | Op::RandomUniform
                         | Op::DivRem { .. }
                         | Op::TensorMask

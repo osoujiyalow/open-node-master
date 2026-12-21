@@ -138,6 +138,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Restore simulation RNG state",
         "splitmix64 v1 → RngState",
     ),
+    (
+        "NUM-022",
+        "make_complex",
+        "複素数合成（実部・虚部）",
+        "Make complex number (real, imaginary)",
+        "f32 | f64, f32 | f64 → Complex<F>",
+    ),
+    (
+        "NUM-023",
+        "split_complex",
+        "実虚部分離",
+        "Split complex number",
+        "Complex<F> → F + imaginary: F",
+    ),
     ("LOG-001", "equal", "一致", "Equal", "T, U → bool"),
     ("LOG-002", "not_equal", "不一致", "Not equal", "T, U → bool"),
     (
@@ -534,7 +548,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "port",
         "追加出力端子",
         "Output port",
-        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask | div_rem | random_uniform → T",
+        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask | div_rem | random_uniform | split_complex → T",
     ),
     (
         "SUB-001",
@@ -652,6 +666,10 @@ impl Lang {
             "RNG_STATE" => (
                 "乱数の方式と版は splitmix64 版1、状態は余分な先頭ゼロのない u64 の十進文字列で指定してください。",
                 "Use splitmix64 version 1 and a decimal u64 state string without extra leading zeros.",
+            ),
+            "UNSUPPORTED_TYPE" => (
+                "拡張精度の複素数は未対応です。成分には f32 または f64 を指定してください。",
+                "Extended-precision complex numbers are unsupported. Use f32 or f64 components.",
             ),
             "DOMAIN" => (
                 "入力値が関数の定義域外です。",
@@ -935,6 +953,7 @@ mod tests {
             "NON_FINITE",
             "DIV_ZERO",
             "RNG_STATE",
+            "UNSUPPORTED_TYPE",
             "DOMAIN",
             "NUM_RANGE",
             "SHAPE",
@@ -1009,7 +1028,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 99);
+            assert_eq!(lang.search("").len(), 101);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

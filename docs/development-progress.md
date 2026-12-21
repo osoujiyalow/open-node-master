@@ -297,3 +297,11 @@ SplitMix64 version 1 is for simulation only. The state port connects directly to
 英語の長いラベルで確認欄の幅がゼロになる問題を修正。オフライン Chromium で、日英双方の未対応版の置き換え確認、取り消しと日本語名の再読込を検証した。
 
 The offline editor test now checks explicit replacement of an unsupported RNG version in both languages. Browser IME tests use simulated input. Native Windows IME remains unverified.
+
+## 11AH　複素数の合成と分離 / Complex numbers
+
+[例題 complex](phase11ah.md) では CLI が実部 3、虚部 −4 を返した。Rust 557 件とスキーマ 26 件が合格。f32 の負のゼロと非正規化数をビット比較し、異なる精度を合成する場合の f64 への拡張も検証した。
+
+The runtime API keeps a finite real component intact when the imaginary component is NaN. Project literals remain finite. Extended complex precision is diagnosed on load. Complex subgraph parameters are not yet supported.
+
+日英の複素数操作、乱数再開、全例題、UTF-8 保存と模擬 IME の確認も通過。Offline Chromium passed the complex, RNG and general browser suites.
