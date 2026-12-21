@@ -65,6 +65,44 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
     ),
     ("NUM-008", "absolute", "絶対値", "Absolute value", "T → T"),
     ("NUM-009", "reciprocal", "逆数", "Reciprocal", "f64 → f64"),
+    ("NUM-010", "power", "累乗", "Power", "f64, f64 → f64"),
+    ("NUM-011", "sqrt", "平方根", "Square root", "f64 → f64"),
+    (
+        "NUM-012",
+        "log",
+        "対数（底省略時は自然対数）",
+        "Logarithm (natural by default)",
+        "f64, [base: f64] → f64",
+    ),
+    ("NUM-013", "exp", "指数関数", "Exponential", "f64 → f64"),
+    (
+        "NUM-014",
+        "sin",
+        "正弦（ラジアン）",
+        "Sine (radians)",
+        "f64 → f64",
+    ),
+    (
+        "NUM-015",
+        "cos",
+        "余弦（ラジアン）",
+        "Cosine (radians)",
+        "f64 → f64",
+    ),
+    (
+        "NUM-016",
+        "tan",
+        "正接（ラジアン）",
+        "Tangent (radians)",
+        "f64 → f64",
+    ),
+    (
+        "NUM-017",
+        "inverse_trig",
+        "逆三角関数（ラジアン）",
+        "Inverse trigonometric function (asin, acos, atan)",
+        "f64 → f64 (rad)",
+    ),
     ("LOG-001", "equal", "一致", "Equal", "T, U → bool"),
     ("LOG-002", "not_equal", "不一致", "Not equal", "T, U → bool"),
     (
@@ -576,6 +614,10 @@ impl Lang {
                 "小数桁数は 0〜15 で指定してください。",
                 "Choose between 0 and 15 decimal places.",
             ),
+            "DOMAIN" => (
+                "入力値が関数の定義域外です。",
+                "The input is outside the function's domain.",
+            ),
             "NUM_RANGE" => (
                 "数値の書式または型の範囲を確認してください。",
                 "Invalid numeric literal or arithmetic overflow.",
@@ -853,6 +895,8 @@ mod tests {
             "TYPE",
             "NON_FINITE",
             "DIV_ZERO",
+            "DOMAIN",
+            "NUM_RANGE",
             "SHAPE",
             "INDEX",
             "COUNT",
@@ -925,7 +969,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 86);
+            assert_eq!(lang.search("").len(), 94);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

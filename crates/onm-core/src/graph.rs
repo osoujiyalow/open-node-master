@@ -136,6 +136,14 @@ pub const MAX_INDEX_PORT: &str = "max_index";
 pub const MIN_PORT: &str = "min";
 pub const MIN_INDEX_PORT: &str = "min_index";
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrigFunction {
+    Asin,
+    Acos,
+    Atan,
+}
+
 /// DivRem returns the quotient on its primary output.
 pub const REMAINDER_PORT: &str = "remainder";
 
@@ -216,6 +224,17 @@ pub enum Op {
     Negate,
     Absolute,
     Reciprocal,
+    Power,
+    Sqrt,
+    /// One input computes ln(x). A second input specifies the base.
+    Log,
+    Exp,
+    Sin,
+    Cos,
+    Tan,
+    InverseTrig {
+        function: TrigFunction,
+    },
     Equal,
     NotEqual,
     Greater,

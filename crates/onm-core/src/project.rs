@@ -77,6 +77,7 @@ fn operation_shape(op: &Json) -> bool {
         "tensor_split" | "bit_shift" | "bit_rotate" | "text_case" => {
             arg.is_object() && arg["direction"].is_string()
         }
+        "inverse_trig" => arg.is_object() && arg["function"].is_string(),
         "div_rem" => arg.is_object() && arg.get("rounding").is_none_or(Json::is_string),
         "cast" => {
             arg.is_object()
@@ -189,6 +190,14 @@ pub(crate) fn check_operations(
                 | Op::Negate
                 | Op::Absolute
                 | Op::Reciprocal
+                | Op::Power
+                | Op::Sqrt
+                | Op::Log
+                | Op::Exp
+                | Op::Sin
+                | Op::Cos
+                | Op::Tan
+                | Op::InverseTrig { .. }
                 | Op::BoolTensor { .. }
                 | Op::BoolAll
                 | Op::TensorMask

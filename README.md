@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11AE real functions](docs/phase11ae.md) · Calculate powers, roots, logarithms and trigonometric functions.
+
 > [Phase 11AD integer division and unary operations](docs/phase11ad.md) · Choose how to round integer division and inspect the remainder.
 
 > [Phase 11AC selection masks](docs/phase11ac.md) · Filter numeric arrays and return original indices.

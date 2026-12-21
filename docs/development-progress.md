@@ -275,3 +275,9 @@ The editor checks the total displayed boolean tensor length before expanding the
 Integer division checks the common integer type and both outputs before publishing a result. The tests cover mixed signs, the smallest signed integer, zero divisors, non-finite values and the sign of floating-point zero.
 
 日英 Chromium で床方式の商 −3・余り 2 とゼロ除算を確認した。負のゼロの保存・再読込・取り消し、JSON.rawJSON がない場合の文字列との区別、選択マスクも確認した。
+
+## 11AE　実数関数 / Real functions
+
+[例題 real_math](phase11ae.md) で 2 の 3 乗が 8、底 2 の対数が 3 に戻ることを CLI で確認した。Rust 533 件、スキーマ 23 件が合格。日英 Chromium では右クリックと設定欄の両方から底の配線を解除し、自然対数 ln(8) になることを確認した。逆三角関数の切り替え、定義域外の拒否、取り消しも確認した。
+
+The new functions take finite f64 inputs and use radians. The tests cover signed zero at the square-root boundary, exponential underflow, overflow, finite tangents near a pole, and the closed domains of asin and acos.

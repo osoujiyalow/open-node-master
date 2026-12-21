@@ -54,7 +54,7 @@
       "allOf": [
         {
           "if": {"properties": {"op": {"enum": [
-            "negate", "absolute", "reciprocal",
+            "negate", "absolute", "reciprocal", "sqrt", "exp", "sin", "cos", "tan",
             "bool_not", "bit_not", "bool_all",
             "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
             "tensor_shape", "tensor_count", "transpose", "tensor_unique", "tensor_extrema"
@@ -65,9 +65,16 @@
           }
         },
         {
+          "if": {"properties": {"op": {"const": "log"}}},
+          "then": {
+            "required": ["inputs"],
+            "properties": {"inputs": {"minItems": 1, "maxItems": 2}}
+          }
+        },
+        {
           "if": {"properties": {"op": {"anyOf": [
             {"enum": [
-              "equal", "not_equal", "less", "less_equal", "greater_equal",
+              "power", "equal", "not_equal", "less", "less_equal", "greater_equal",
               "bool_and", "bool_or", "bool_xor", "bit_and", "bit_xor", "tensor_mask"
             ]},
             {"type": "object", "anyOf": [
@@ -104,7 +111,7 @@
           "if": {"properties": {"op": {
             "type": "object",
             "anyOf": [
-              {"required": ["text_case"]}, {"required": ["text_trim"]},
+              {"required": ["inverse_trig"]}, {"required": ["text_case"]}, {"required": ["text_trim"]},
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
               {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
               {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]},
@@ -325,6 +332,13 @@
             "negate",
             "absolute",
             "reciprocal",
+            "power",
+            "sqrt",
+            "log",
+            "exp",
+            "sin",
+            "cos",
+            "tan",
             "equal",
             "not_equal",
             "less",
@@ -376,6 +390,12 @@
               "properties": {
                 "rounding": {"enum": ["toward_zero", "floor"], "default": "toward_zero"}
               }
+            },
+            "inverse_trig": {
+              "type": "object",
+              "required": ["function"],
+              "additionalProperties": false,
+              "properties": {"function": {"enum": ["asin", "acos", "atan"]}}
             },
             "text_case": {
               "type": "object",

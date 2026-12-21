@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
     "negate": 1, "absolute": 1, "reciprocal": 1,
+    "power": 2, "sqrt": 1, "exp": 1, "sin": 1, "cos": 1, "tan": 1,
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "text_find": 3, "text_replace": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
@@ -56,10 +57,10 @@ class SchemaTests(unittest.TestCase):
                     def requires_v2(node):
                         op = node["op"]
                         if isinstance(op, str):
-                            return op in V2_FIXED_OPS
+                            return op in V2_FIXED_OPS or op == "log"
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
-                                  "div_rem", "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
+                                  "div_rem", "inverse_trig", "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse", "tensor_channels",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
@@ -380,6 +381,21 @@ class SchemaTests(unittest.TestCase):
         ):
             self.assertFalse(validator.is_valid(project(2, op)))
 
+    def test_log_optional_base(self):
+        for version, validator in self.validators.items():
+            doc = project(version, "log")
+            node = doc["graph"]["nodes"][0]
+            self.assertFalse(validator.is_valid(doc))
+            for count in range(4):
+                node["inputs"] = ["x", "base", "extra"][:count]
+                self.assertEqual(validator.is_valid(doc), version == 2 and count in (1, 2))
+            node["inputs"] = ["x", None]
+            self.assertFalse(validator.is_valid(doc))
+            node["inputs"] = ["x"]
+            for op in ({"log": {}}, {"log": {"base": 2}}):
+                node["op"] = op
+                self.assertFalse(validator.is_valid(doc))
+
     def test_div_rem_and_remainder_port(self):
         port = {"port": {"id": "remainder"}}
         for version, validator in self.validators.items():
@@ -420,6 +436,7 @@ class SchemaTests(unittest.TestCase):
             ("bit_rotate", "direction", ["left", "right"], 2),
             ("text_case", "direction", ["upper", "lower"], 1),
             ("text_trim", "edge", ["start", "end", "both"], 1),
+            ("inverse_trig", "function", ["asin", "acos", "atan"], 1),
         ):
             for version, validator in self.validators.items():
                 doc = project(version, {op: {key: options[0]}})

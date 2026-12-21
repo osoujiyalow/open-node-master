@@ -666,7 +666,16 @@ fn output_type(
             }
             _ => Err(error("ARITY")),
         },
-        Op::Reciprocal => signature(&[Number], Number),
+        Op::Power => signature(&[Number, Number], Number),
+        Op::Log if inputs.len() == 2 => signature(&[Number, Number], Number),
+        Op::Reciprocal
+        | Op::Sqrt
+        | Op::Log
+        | Op::Exp
+        | Op::Sin
+        | Op::Cos
+        | Op::Tan
+        | Op::InverseTrig { .. } => signature(&[Number], Number),
         Op::Equal | Op::NotEqual
             if matches!(
                 inputs,

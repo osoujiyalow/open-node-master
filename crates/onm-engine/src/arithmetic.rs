@@ -242,6 +242,65 @@ pub(crate) fn bit_field(op: &Op, inputs: &[&Value]) -> Result<Value, &'static st
     dtype.convert(Numeric::Int(result.into()), Rounding::Exact)
 }
 
+/// NUM-010..017 accept f64 only, including typed f64 literals. Reject
+/// non-finite arguments before domain checks, even when a library function
+/// would hide them (e.g. NaN raised to the power zero).
+pub(crate) fn math(op: &Op, inputs: &[&Value]) -> Result<Value, &'static str> {
+    use onm_core::TrigFunction;
+    let number = |v: &Value| {
+        if v.ty() != Type::Number {
+            return Err("TYPE");
+        }
+        match v.numeric()? {
+            Numeric::Float(x) => Ok(x),
+            Numeric::Int(_) => Err("TYPE"),
+        }
+    };
+    let y = match (op, inputs) {
+        (Op::Power, [x, y]) => {
+            let (x, y) = (number(x)?, number(y)?);
+            if (x == 0.0 && y <= 0.0) || (x < 0.0 && y.fract() != 0.0) {
+                return Err("DOMAIN");
+            }
+            x.powf(y)
+        }
+        (Op::Sqrt, [x]) => {
+            let x = number(x)?;
+            if x < 0.0 {
+                return Err("DOMAIN");
+            }
+            // Canonicalize both signed zeros to positive zero.
+            x.abs().sqrt()
+        }
+        (Op::Log, [x] | [x, _]) => {
+            let x = number(x)?;
+            let base = inputs.get(1).copied().map(number).transpose()?;
+            if x <= 0.0 || base.is_some_and(|b| b <= 0.0 || b == 1.0) {
+                return Err("DOMAIN");
+            }
+            base.map_or_else(|| x.ln(), |b| x.log(b))
+        }
+        (Op::Exp, [x]) => number(x)?.exp(),
+        (Op::Sin, [x]) => number(x)?.sin(),
+        (Op::Cos, [x]) => number(x)?.cos(),
+        (Op::Tan, [x]) => number(x)?.tan(),
+        (Op::InverseTrig { function }, [x]) => {
+            let x = number(x)?;
+            match function {
+                TrigFunction::Atan => x.atan(),
+                _ if !(-1.0..=1.0).contains(&x) => return Err("DOMAIN"),
+                TrigFunction::Asin => x.asin(),
+                TrigFunction::Acos => x.acos(),
+            }
+        }
+        _ => return Err("ARITY"),
+    };
+    if !y.is_finite() {
+        return Err("NUM_RANGE");
+    }
+    Ok(Value::Number(y))
+}
+
 pub(crate) fn unary_allocation(x: &Value) -> usize {
     x.ty().numeric().map_or(0, scalar_bytes)
 }

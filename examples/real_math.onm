@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"x","label":"底 / Base","op":{"constant":2}},
+    {"id":"y","label":"指数 / Exponent","op":{"constant":3}},
+    {"id":"power","op":"power","inputs":["x","y"]},
+    {"id":"power_out","label":"累乗 / Power","op":"display","inputs":["power"]},
+    {"id":"log","op":"log","inputs":["power","x"]},
+    {"id":"log_out","label":"対数 A / Log A","op":"display","inputs":["log"]},
+    {"id":"sqrt","op":"sqrt","inputs":["x"]},
+    {"id":"sqrt_out","label":"平方根 / Square root","op":"display","inputs":["sqrt"]},
+
+    {"id":"one","label":"実数 / Real","op":{"constant":1}},
+    {"id":"ln","op":"log","inputs":["one"]},
+    {"id":"ln_out","label":"対数 B / Log B","op":"display","inputs":["ln"]},
+    {"id":"exp","op":"exp","inputs":["one"]},
+    {"id":"exp_out","label":"指数関数 / Exp","op":"display","inputs":["exp"]},
+    {"id":"inverse","op":{"inverse_trig":{"function":"asin"}},"inputs":["one"]},
+    {"id":"inverse_out","label":"逆三角関数 / rad","op":"display","inputs":["inverse"]},
+
+    {"id":"angle","label":"角度 / π ÷ 4 rad","op":{"constant":0.7853981633974483}},
+    {"id":"sin","op":"sin","inputs":["angle"]},
+    {"id":"sin_out","label":"正弦 / Sine","op":"display","inputs":["sin"]},
+    {"id":"cos","op":"cos","inputs":["angle"]},
+    {"id":"cos_out","label":"余弦 / Cosine","op":"display","inputs":["cos"]},
+    {"id":"tan","op":"tan","inputs":["angle"]},
+    {"id":"tan_out","label":"正接 / Tangent","op":"display","inputs":["tan"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "x":{"x":15,"y":20}, "y":{"x":15,"y":155},
+    "power":{"x":230,"y":155}, "power_out":{"x":445,"y":155},
+    "sqrt":{"x":230,"y":20}, "sqrt_out":{"x":445,"y":20},
+    "log":{"x":445,"y":285}, "log_out":{"x":660,"y":285},
+    "one":{"x":15,"y":545}, "ln":{"x":230,"y":415}, "ln_out":{"x":445,"y":415},
+    "exp":{"x":230,"y":545}, "exp_out":{"x":445,"y":545},
+    "inverse":{"x":230,"y":675}, "inverse_out":{"x":445,"y":675},
+    "angle":{"x":680,"y":545}, "sin":{"x":895,"y":415}, "sin_out":{"x":1110,"y":415},
+    "cos":{"x":895,"y":545}, "cos_out":{"x":1110,"y":545}, "tan":{"x":895,"y":675}, "tan_out":{"x":1110,"y":675}
+  }}}
+}

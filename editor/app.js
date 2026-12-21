@@ -56,6 +56,7 @@ const items = new Map(
       return [id, { ja: ja.split("（")[0], eng, sig, line }];
     }),
 );
+const realFunctions = new Set(["power", "sqrt", "log", "exp", "sin", "cos", "tan", "inverse_trig"]);
 const comparisonOps = new Set(["equal", "not_equal", "greater", "less", "greater_equal", "less_equal"]);
 const booleanOps = new Set(["bool_and", "bool_or", "bool_xor", "bool_not"]);
 const bitwiseOps = new Set(["bit_and", "bit_xor", "bit_not", "bit_shift", "bit_rotate", "bit_extract"]);
@@ -68,6 +69,7 @@ const groups = [
   ["範囲と選択", "Range & selection", "#3168c5", "in_range clamp select", "∈ ⊣ ?"],
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
   ["数値", "Math", "#3168c5", "add subtract multiply divide div_rem negate absolute reciprocal cast", "+ − × ÷ % ± |x| 1/x ⇢"],
+  ["実関数", "Real functions", "#3168c5", [...realFunctions].join(" "), "xʸ √ log eˣ sin cos tan ∠"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
   ["論理演算", "Boolean logic", "#087f74", [...booleanOps].join(" "), "∧ ∨ ⊻ ¬"],
   ["真偽値配列", "Boolean tensors", "#087f74", "bool_tensor bool_all tensor_mask", "▦ ∀ ✓"],
@@ -463,6 +465,7 @@ function add(k, x, y, definition) {
     if (k === "periodic")
       value = { periodic: { mode: "boundary", period_us: 10000, offset_us: 3000 } };
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
+    if (k === "inverse_trig") value = { inverse_trig: { function: "asin" } };
     if (k === "div_rem") value = { div_rem: { rounding: "toward_zero" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
@@ -549,6 +552,14 @@ const namedPorts = {
   div_rem: { inputs: ["a", "b"], output: "quotient" },
   negate: { inputs: ["x"], output: "out" },
   absolute: { inputs: ["x"], output: "out" },
+  power: { inputs: ["x", "y"], output: "out" },
+  sqrt: { inputs: ["x"], output: "out" },
+  log: { inputs: ["x", "b"], output: "out" },
+  exp: { inputs: ["x"], output: "out" },
+  sin: { inputs: ["x"], output: "out" },
+  cos: { inputs: ["x"], output: "out" },
+  tan: { inputs: ["x"], output: "out" },
+  inverse_trig: { inputs: ["x"], output: "out" },
   reciprocal: { inputs: ["x"], output: "out" },
   bool_tensor: { inputs: [], output: "out" },
   bool_all: { inputs: ["tensor"], output: "out" },
@@ -566,6 +577,10 @@ function inputCaption(k, index) {
     t("b · 除数 (整数)", "b · Divisor (integer)")][index];
   if (k === "negate") return t("x · 符号付き整数または浮動小数点", "x · Signed integer or float");
   if (k === "absolute") return t("x · 数値", "x · Number");
+  if (k === "power") return [t("x · 底 (f64)", "x · Base (f64)"), t("y · 指数 (f64)", "y · Exponent (f64)")][index];
+  if (k === "log") return [t("x · 真数 (f64)", "x · Argument (f64)"), t("b · 底 (省略可、f64)", "b · Base (optional, f64)")][index];
+  if (["sin", "cos", "tan"].includes(k)) return t("x · ラジアン (f64)", "x · Radians (f64)");
+  if (realFunctions.has(k)) return "x · f64";
   if (k === "reciprocal") return "x · f64";
   if (k === "bool_all") return t("真偽値配列", "Boolean tensor");
   if (k === "tensor_mask") return [
@@ -866,6 +881,8 @@ function describe(n) {
     return waitModes()[mode] + " · " + period_us + " µs";
   }
   if (k === "timing_tap") return timingFields()[n.op.timing_tap.field];
+  if (k === "inverse_trig") return n.op.inverse_trig.function + "(x) → rad";
+  if (k === "log") return n.inputs?.[1] ? "logᵦ(x)" : "ln(x)";
   if (k === "cast") return "→ " + n.op.cast.dtype;
   if (k === "div_rem")
     return n.op.div_rem.rounding === "floor" ? t("負の無限大方向", "Floor") : t("ゼロ方向", "Toward zero");
@@ -1133,6 +1150,15 @@ function inferType(d, n, seen) {
   const k = op(n),
     v = n.op;
   if (k === "param") return v.param.ty;
+  if (realFunctions.has(k)) {
+    const arity = k === "log" && n.inputs?.length === 1 ? 1 : namedPorts[k].inputs.length;
+    if (n.inputs?.length !== arity)
+      throw Error(t("実関数の入力数を確認してください。", "Check the number of inputs to the real function."));
+    for (const id of n.inputs)
+      if (scalarKind(typeOf(d, id, seen)) !== "f64")
+        throw Error(t("実関数には f64 を接続してください。", "Real functions require f64 inputs."));
+    return "number";
+  }
   if (k === "cast") return scalarType(v.cast.dtype);
   if (k === "div_rem") {
     const common = promotedType(...[0, 1].map(i => typeOf(d, n.inputs?.[i], seen)));
@@ -1526,6 +1552,24 @@ function bitDirectionForm(k, config) {
     if (!["left", "right"].includes(direction.value))
       throw Error(t("方向を選択してください。", "Choose a direction."));
     return { [k]: { ...config, direction: direction.value } };
+  };
+}
+
+function inverseTrigForm(config) {
+  const label = el(panel, "label", t("逆三角関数の種類", "Inverse function"));
+  const pick = el(panel, "select");
+  label.htmlFor = pick.id = "inverseTrigFunction";
+  pick.add(new Option(t("asin · 逆正弦", "asin · Arcsine"), "asin"));
+  pick.add(new Option(t("acos · 逆余弦", "acos · Arccosine"), "acos"));
+  pick.add(new Option(t("atan · 逆正接", "atan · Arctangent"), "atan"));
+  pick.value = config.function;
+  el(panel, "small", t(
+    "主値をラジアンで返します。asin と acos の入力範囲は −1 以上 1 以下です。",
+    "Returns the principal angle in radians. The input for asin and acos must be in [−1, 1]."));
+  return () => {
+    if (!["asin", "acos", "atan"].includes(pick.value))
+      throw Error(t("逆三角関数を選択してください。", "Choose an inverse trigonometric function."));
+    return { inverse_trig: { ...config, function: pick.value } };
   };
 }
 
@@ -2049,6 +2093,20 @@ function inspect() {
     if (k === "negate" || k === "absolute")
       el(panel, "p", t("入力の型を保ちます。符号付き整数の最小値は範囲エラーになります。",
         "Preserves the input type. The minimum signed integer causes a range error."));
+    if (realFunctions.has(k))
+      el(panel, "p", t("入力と出力は有限の f64 です。", "Inputs and output must be finite f64 values."));
+    if (k === "power") el(panel, "p", t(
+      "x の y 乗を返します。底が 0 なら指数は正、底が負なら指数は整数に限ります。",
+      "Returns x raised to y. A zero base requires a positive exponent and a negative base requires an integer exponent."));
+    if (k === "sqrt") el(panel, "p", t(
+      "負数は指定できません。+0 と −0 には +0 を返します。",
+      "Negative inputs are invalid. Both +0 and −0 return +0."));
+    if (k === "log") el(panel, "p", t(
+      "x は正の値です。底 b が未配線なら自然対数 ln(x) を返します。底には 1 以外の正の値を接続してください。× で底の配線を外せます。",
+      "Use a positive x. Leave b unwired for the natural logarithm ln(x), or connect a positive base other than 1. Click × to disconnect the base."));
+    if (k === "exp") el(panel, "p", t("自然指数関数 eˣ を返します。", "Returns the natural exponential eˣ."));
+    if (["sin", "cos", "tan"].includes(k))
+      el(panel, "p", t("角度はラジアンで指定します。負の角度も使えます。", "Enter angles in radians. Negative angles are allowed."));
     if (k === "reciprocal")
       el(panel, "p", t("1 ÷ x を f64 で返します。+0 と −0 はゼロ除算エラーになります。",
         "Returns 1 ÷ x as f64. Both +0 and −0 cause a division-by-zero error."));
@@ -2103,6 +2161,7 @@ function inspect() {
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "in_range") read = rangeForm(n.op.in_range);
+    else if (k === "inverse_trig") read = inverseTrigForm(n.op.inverse_trig);
     else if (k === "div_rem") read = divRemForm(n.op.div_rem);
     else if (k === "bool_tensor") read = booleanTensorForm(n.op.bool_tensor);
     else if (k === "text_case" || k === "text_trim") read = textTransformForm(k, n.op[k]);
@@ -2275,7 +2334,13 @@ function inspect() {
         "#" + (i + 1) + " " + (caption || "") + " ← " + (id || "—"),
       );
       if (id && node(id)) routeButton(r,n,i);
-      if (id) button(r, "×", () => connect(n, i, ""));
+      if (id) {
+        const disconnect = button(r, "×", () => connect(n, i, ""));
+        if (k === "log" && i === 1) {
+          disconnect.id = "disconnectLogBase";
+          disconnect.setAttribute("aria-label", t("底の配線を外す", "Disconnect base"));
+        }
+      }
     }
   }
   if (selected.size) {

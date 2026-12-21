@@ -15,6 +15,16 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Acquire { .. } => return Err(error("DAQ")),
         Op::Constant(_) | Op::EnumSelect { .. } | Op::BoolTensor { .. } => 0,
         Op::EnumCase { .. } => 1,
+        Op::Power
+        | Op::Sqrt
+        | Op::Log
+        | Op::Exp
+        | Op::Sin
+        | Op::Cos
+        | Op::Tan
+        | Op::InverseTrig { .. } => {
+            return crate::arithmetic::math(&node.op, inputs).map_err(error);
+        }
         Op::BoolNot
         | Op::Absolute
         | Op::Negate
@@ -478,6 +488,42 @@ mod tests {
         }
         assert_eq!(run(Op::BoolAnd, &[&Bool(false)]), failure("ARITY"));
         assert_eq!(run(Op::BoolOr, &[&Bool(true), &one]), failure("TYPE"));
+    }
+
+    #[test]
+    fn math_checks_inputs_before_domains_and_rejects_implicit_promotion() {
+        use onm_core::TrigFunction::{Acos, Asin, Atan};
+        let f32_value = Value::Typed(onm_core::Scalar {
+            dtype: Kind::F32,
+            value: "1".into(),
+        });
+        for op in [
+            Op::Sqrt,
+            Op::Log,
+            Op::Exp,
+            Op::Sin,
+            Op::Cos,
+            Op::Tan,
+            Op::InverseTrig { function: Asin },
+            Op::InverseTrig { function: Acos },
+            Op::InverseTrig { function: Atan },
+        ] {
+            assert_eq!(run(op.clone(), &[]), failure("ARITY"));
+            assert_eq!(run(op.clone(), &[&f32_value]), failure("TYPE"));
+            for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                assert_eq!(run(op.clone(), &[&Number(x)]), failure("NON_FINITE"));
+            }
+        }
+        for op in [Op::Power, Op::Log] {
+            assert_eq!(
+                run(op.clone(), &[&Number(f64::NAN), &Number(0.0)]),
+                failure("NON_FINITE")
+            );
+            assert_eq!(
+                run(op, &[&Number(-1.0), &Number(f64::INFINITY)]),
+                failure("NON_FINITE")
+            );
+        }
     }
 
     #[test]
