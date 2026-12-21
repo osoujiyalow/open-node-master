@@ -20,6 +20,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::NdIndex { .. }
         | Op::TensorShape
         | Op::TensorFill { .. }
+        | Op::TensorSlice { .. }
         | Op::TensorReverse { .. }
         | Op::TensorCount
         | Op::Transpose
@@ -42,6 +43,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Concat
         | Op::Index
         | Op::TensorReplace { .. }
+        | Op::TensorInsert { .. }
+        | Op::TensorConcat { .. }
         | Op::Append => 2,
         Op::TextSlice | Op::ByteSlice => 3,
         Op::Array => {
@@ -83,7 +86,16 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         // Shape and index operations must not reparse the entire payload.
         Value::Tensor(t) if t.data.values.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
         Value::Tensor(_) if matches!(node.op, Op::NdIndex { .. }) => Ok(()),
-        Value::Tensor(t) if matches!(node.op, Op::TensorShape | Op::TensorCount) => {
+        Value::Tensor(t)
+            if matches!(
+                node.op,
+                Op::TensorShape
+                    | Op::TensorCount
+                    | Op::TensorSlice { .. }
+                    | Op::TensorInsert { .. }
+                    | Op::TensorConcat { .. }
+            ) =>
+        {
             if tensor_size(&t.shape).map_err(error)? != t.data.values.len() as u64 {
                 return Err(error("SHAPE"));
             }
@@ -151,6 +163,15 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 dtype: Kind::U8,
                 values: text::byte_slice(v, start, count).map_err(error)?.to_vec(),
             }));
+        }
+        (Op::TensorSlice { starts, counts }, [Value::Tensor(t)]) => {
+            return crate::tensor::ranges::slice(t, starts, counts, &node.id);
+        }
+        (
+            Op::TensorInsert { .. } | Op::TensorConcat { .. },
+            [Value::Tensor(a), Value::Tensor(b)],
+        ) => {
+            return crate::tensor::ranges::join(&node.op, a, b, &node.id);
         }
         (Op::TensorFill { shape }, [value]) => {
             return crate::tensor::fill(shape, value, &node.id);

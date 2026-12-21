@@ -54,7 +54,8 @@ class SchemaTests(unittest.TestCase):
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
-                                  "tensor_fill", "tensor_replace", "tensor_reverse"} & op.keys())
+                                  "tensor_fill", "tensor_replace", "tensor_reverse",
+                                  "tensor_slice", "tensor_insert", "tensor_concat"} & op.keys())
                             or isinstance(op.get("param", {}).get("ty"), dict)
                             or isinstance(op.get("constant"), dict)
                         )
@@ -69,12 +70,15 @@ class SchemaTests(unittest.TestCase):
         validator = self.validators[2]
         shapes = [["2", "2"], ["0"], ["00", str(2**64 - 1)]]
         indices = [["1", "0"], ["-1"], ["-0", "01"], [str(-(2**63)), str(2**63 - 1)]]
+        signed = ["0", "-1", "01", str(-(2**63)), str(2**63 - 1)]
         for op, key, arity, valid in (
             ("reshape", "shape", 1, shapes),
             ("tensor_fill", "shape", 1, shapes),
             ("nd_index", "indices", 1, indices + [[None], [None, "-1"]]),
             ("tensor_replace", "indices", 2, indices),
-            ("tensor_reverse", "axis", 1, ["0", "-1", "01", str(-(2**63)), str(2**63 - 1)]),
+            ("tensor_reverse", "axis", 1, signed),
+            ("tensor_insert", "position", 2, signed),
+            ("tensor_concat", "axis", 2, signed),
         ):
             doc = project(2, {op: {key: valid[0]}})
             node = doc["graph"]["nodes"][0]
@@ -87,7 +91,8 @@ class SchemaTests(unittest.TestCase):
                 node["op"] = {op: {key: values}}
                 validator.validate(doc)
                 self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
-            wrong_shape = ["1"] if key == "axis" else "1"
+            scalar = key in ("axis", "position")
+            wrong_shape = ["1"] if scalar else "1"
             for malformed in (None, {}, {key: valid[0], "extra": 1}, {key: []}, {key: wrong_shape}):
                 node["op"] = {op: malformed}
                 self.assertFalse(validator.is_valid(doc))
@@ -98,7 +103,34 @@ class SchemaTests(unittest.TestCase):
                 bad.append(None)
             for value in bad:
                 with self.subTest(op=op, value=value):
-                    node["op"] = {op: {key: value if key == "axis" else ["0", value]}}
+                    node["op"] = {op: {key: value if scalar else ["0", value]}}
+                    self.assertFalse(validator.is_valid(doc))
+
+    def test_tensor_slice(self):
+        validator = self.validators[2]
+        spec = {"starts": ["-1", "0"], "counts": ["0", None]}
+        doc = project(2, {"tensor_slice": spec})
+        node = doc["graph"]["nodes"][0]
+        self.assertFalse(validator.is_valid(doc))
+        for count in range(3):
+            node["inputs"] = ["src"] * count
+            self.assertEqual(validator.is_valid(doc), count == 1)
+        node["inputs"] = ["src"]
+        self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
+        for counts in ([None, None], ["00", str(2**64 - 1)]):
+            node["op"] = {"tensor_slice": dict(spec, counts=counts)}
+            validator.validate(doc)
+        for invalid in (
+            None, {"starts": ["0"]}, {"counts": [None]}, dict(spec, extra=True),
+            dict(spec, starts=[]), dict(spec, counts=[]), dict(spec, counts=None),
+            dict(spec, starts=[None, "0"]), dict(spec, counts=["-1", None]),
+        ):
+            node["op"] = {"tensor_slice": invalid}
+            self.assertFalse(validator.is_valid(doc))
+        for key in spec:
+            for value in (1, True, "1.5", "３", "+1", "1\n", " 1", "1e0", ""):
+                with self.subTest(key=key, value=value):
+                    node["op"] = {"tensor_slice": {**spec, key: ["0", value]}}
                     self.assertFalse(validator.is_valid(doc))
 
     def test_tensor_parameter_and_runtime_only_values(self):

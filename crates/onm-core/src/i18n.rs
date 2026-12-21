@@ -148,6 +148,27 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Tensor<T,N> → Tensor<T,N>",
     ),
     (
+        "ARR-005",
+        "tensor_slice",
+        "部分配列取得",
+        "Slice tensor",
+        "Tensor<T,N> → Tensor<T,N>",
+    ),
+    (
+        "ARR-007",
+        "tensor_insert",
+        "配列への挿入（位置指定）",
+        "Insert into 1D tensor",
+        "Tensor<T,1>, Tensor<T,1> → Tensor<T,1>",
+    ),
+    (
+        "ARR-013",
+        "tensor_concat",
+        "配列の連結（軸指定）",
+        "Concatenate tensors along an axis",
+        "Tensor<T,N>, Tensor<T,N> → Tensor<T,N>",
+    ),
+    (
         "TYP-015",
         "reshape",
         "多次元配列の構築（配列の次元変更・ARR-010）",
@@ -652,7 +673,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 46);
+            assert_eq!(lang.search("").len(), 49);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11R tensor ranges](docs/phase11r.md) · Select a range, insert a sequence and join arrays along one axis.
+
 > [Phase 11Q array editing](docs/phase11q.md) · Fill a tensor, replace a single value and reverse an axis.
 
 > [Phase 11P case editing](docs/phase11p.md) · Preserve selected text on IME cancellation and prevent accidental execution.

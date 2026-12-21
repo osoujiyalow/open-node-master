@@ -286,6 +286,40 @@ fn output_type(
             [_] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
+        Op::TensorSlice { starts, counts } => match inputs {
+            [tensor @ Type::Tensor { rank, .. }] => {
+                if starts.len() != *rank || counts.len() != *rank {
+                    return Err(error("SHAPE"));
+                }
+                for (axis, (start, count)) in starts.iter().zip(counts).enumerate() {
+                    check_index(axis, start)?;
+                    if let Some(text) = count {
+                        crate::tensor_length(text).map_err(|code| {
+                            Diagnostic::new(code, &format!("{} axis={axis}", node.id))
+                        })?;
+                    }
+                }
+                Ok(*tensor)
+            }
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorInsert { position } => match inputs {
+            [tensor @ Type::Tensor { rank: 1, .. }, inserted] if tensor == inserted => {
+                check_index(0, position)?;
+                Ok(*tensor)
+            }
+            [_, _] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorConcat { axis } => match inputs {
+            [tensor @ Type::Tensor { .. }, other] if tensor == other => {
+                crate::tensor_index(axis).map_err(error)?;
+                Ok(*tensor)
+            }
+            [_, _] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
         Op::TensorShape | Op::TensorCount | Op::Transpose => match inputs {
             [tensor @ Type::Tensor { rank, .. }] => match node.op {
                 Op::TensorShape => Ok(Type::Vector(crate::Kind::U64)),

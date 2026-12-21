@@ -68,9 +68,8 @@ fn operation_shape(op: &Json) -> bool {
     };
     fields.iter().all(|(tag, arg)| match tag.as_str() {
         "constant" => value_shape(arg),
-        "reshape" | "nd_index" | "tensor_fill" | "tensor_replace" | "tensor_reverse" => {
-            arg.is_object()
-        }
+        "reshape" | "nd_index" | "tensor_fill" | "tensor_replace" | "tensor_reverse"
+        | "tensor_slice" | "tensor_insert" | "tensor_concat" => arg.is_object(),
         "cast" => {
             arg.is_object()
                 && arg["dtype"].is_string()
@@ -172,6 +171,9 @@ pub(crate) fn check_operations(
                 Op::TensorFill { .. }
                 | Op::TensorReplace { .. }
                 | Op::TensorReverse { .. }
+                | Op::TensorSlice { .. }
+                | Op::TensorInsert { .. }
+                | Op::TensorConcat { .. }
                 | Op::TensorShape
                 | Op::TensorCount
                 | Op::Transpose

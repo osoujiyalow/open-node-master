@@ -153,6 +153,17 @@ pub enum Op {
     TensorReverse {
         axis: String,
     },
+    TensorSlice {
+        starts: Vec<String>,
+        /// One entry per axis. None means through the end, not a count of zero.
+        counts: Vec<Option<String>>,
+    },
+    TensorInsert {
+        position: String,
+    },
+    TensorConcat {
+        axis: String,
+    },
     TensorShape,
     TensorCount,
     Transpose,

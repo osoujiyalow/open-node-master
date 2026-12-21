@@ -272,6 +272,13 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             strings_size(shape) + strings_size(&data.values)
         }
         (Op::NdIndex { indices }, [Value::Tensor(t)]) => tensor::allocation(t, indices),
+        (Op::TensorSlice { starts, counts }, [Value::Tensor(t)]) => {
+            tensor::ranges::slice_allocation(t, starts, counts)
+        }
+        (
+            Op::TensorInsert { .. } | Op::TensorConcat { .. },
+            [Value::Tensor(a), Value::Tensor(b)],
+        ) => tensor::ranges::join_allocation(&node.op, a, b),
         (Op::TensorFill { shape }, [value]) => tensor::fill_allocation(shape, value),
         (Op::TensorReplace { indices }, [Value::Tensor(t), value]) => {
             tensor::replace_allocation(t, indices, value)

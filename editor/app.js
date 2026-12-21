@@ -71,8 +71,8 @@ const groups = [
     "多次元配列",
     "Multidimensional arrays",
     "#4365af",
-    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse",
-    "▦ ij [n] # T ▤ ↦ ⇆",
+    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat",
+    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥",
   ],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
@@ -444,7 +444,9 @@ function add(k, x, y, definition) {
     if (k === "constant") value = { constant: 0 };
     if (k === "reshape" || k === "tensor_fill") value = { [k]: { shape: ["2", "2"] } };
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
-    if (k === "tensor_reverse") value = { tensor_reverse: { axis: "0" } };
+    if (k === "tensor_reverse" || k === "tensor_concat") value = { [k]: { axis: "0" } };
+    if (k === "tensor_insert") value = { tensor_insert: { position: "1" } };
+    if (k === "tensor_slice") value = { tensor_slice: { starts: ["0", "1"], counts: [null, null] } };
     if (k === "enum_select" || k === "enum_case") value = enumStarter(k);
     if (k === "case")
       value = { case: { arms: { 測定開始: 20, Start: 20 }, default: 0 } };
@@ -499,7 +501,9 @@ const params = (d) =>
 function inputCaption(k, index) {
   if (k === "tensor_fill") return t("初期値", "Fill value");
   if (k === "tensor_replace") return [t("多次元配列", "Tensor"), t("置換値", "Replacement")][index];
-  if (k === "tensor_reverse") return t("多次元配列", "Tensor");
+  if (k === "tensor_reverse" || k === "tensor_slice") return t("多次元配列", "Tensor");
+  if (k === "tensor_insert") return [t("元の配列", "Original tensor"), t("挿入する配列", "Tensor to insert")][index];
+  if (k === "tensor_concat") return [t("先頭の配列", "First tensor"), t("後続の配列", "Second tensor")][index];
   if (k !== "byte_slice" && k !== "text_slice") return "";
   const bytes = k === "byte_slice";
   return [
@@ -531,6 +535,8 @@ function count(n) {
             "greater",
             "greater_equal",
             "tensor_replace",
+            "tensor_insert",
+            "tensor_concat",
             "index",
             "append",
             "concat",
@@ -750,7 +756,12 @@ function describe(n) {
     return shape.length > 8 ? brief(shape) : shape.join(" × ");
   }
   if (k === "nd_index" || k === "tensor_replace") return brief(n.op[k].indices);
-  if (k === "tensor_reverse") return t("軸 ", "Axis ") + n.op.tensor_reverse.axis;
+  if (k === "tensor_reverse" || k === "tensor_concat") return t("軸 ", "Axis ") + n.op[k].axis;
+  if (k === "tensor_insert") return t("位置 ", "Position ") + n.op.tensor_insert.position;
+  if (k === "tensor_slice") {
+    const { starts, counts } = n.op.tensor_slice;
+    return t("開始 ", "Start ") + brief(starts) + t(" · 個数 ", " · Count ") + brief(counts);
+  }
   if (k === "enum_select") {
     const { definition, selected } = n.op.enum_select;
     return enumCaption(definition.items, selected);
@@ -980,11 +991,27 @@ function inferType(d, n, seen) {
       "Connect a typed vector or tensor."));
     return { tensor: { dtype, rank: v.reshape.shape.length } };
   }
-  if (["tensor_shape", "tensor_count", "transpose", "tensor_reverse", "tensor_replace"].includes(k)) {
+  if (["tensor_shape", "tensor_count", "transpose", "tensor_reverse", "tensor_replace",
+    "tensor_slice", "tensor_insert", "tensor_concat"].includes(k)) {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
     if (!tensor) throw Error(t("多次元配列を接続してください。", "Connect a tensor."));
     if (k === "tensor_shape") return { vector: "u64" };
     if (k === "tensor_count") return scalarType("u64");
+    if (k === "tensor_slice") {
+      const { starts, counts } = v.tensor_slice;
+      if (starts.length !== tensor.rank || counts.length !== tensor.rank)
+        throw Error(t("各軸に開始位置と個数を指定してください。", "Specify a start and count for each axis."));
+      return { tensor: { ...tensor } };
+    }
+    if (k === "tensor_insert" || k === "tensor_concat") {
+      const other = typeOf(d, n.inputs?.[1], seen).tensor;
+      if (!other || tensor.dtype !== other.dtype || tensor.rank !== other.rank)
+        throw Error(t("2つの配列の要素型と次元数を揃えてください。",
+          "Both tensors must have the same element type and rank."));
+      if (k === "tensor_insert" && tensor.rank !== 1)
+        throw Error(t("挿入には1次元配列が必要です。", "Insertion requires rank-1 tensors."));
+      return { tensor: { ...tensor } };
+    }
     if (k === "tensor_reverse") return { tensor: { ...tensor } };
     if (k === "tensor_replace") {
       if (v.tensor_replace.indices.length !== tensor.rank)
@@ -1192,39 +1219,74 @@ function parse(s) {
   });
 }
 // Keep decimal strings intact through editing, including leading zeros and -0.
-function tensorAxes(k, raw) {
-  const shape = k === "reshape" || k === "tensor_fill";
+function tensorAxes(k, raw, counts = false) {
+  const unsigned = counts || k === "reshape" || k === "tensor_fill";
+  const nullable = counts || k === "nd_index";
   let axes;
   try { axes = JSON.parse(raw); } catch { /* Show the expected format below. */ }
   if (!Array.isArray(axes) || !axes.length)
     throw Error(t("1軸以上の JSON 配列を入力してください。", "Enter a JSON array with at least one axis."));
-  const pattern = shape ? /^[0-9]+$/ : /^-?[0-9]+$/;
+  const pattern = unsigned ? /^[0-9]+$/ : /^-?[0-9]+$/;
   for (const [axis, value] of axes.entries()) {
-    if (k === "nd_index" && value === null) continue;
+    if (nullable && value === null) continue;
     if (typeof value !== "string" || !pattern.test(value))
       throw Error(t("軸 ", "Axis ") + axis + " · " +
-        (shape ? t("u64 の十進文字列を指定してください。", "Expected a decimal u64 string.")
+        (counts ? t("u64 の十進文字列か null を指定してください。", "Expected a decimal u64 string or null.")
+          : unsigned ? t("u64 の十進文字列を指定してください。", "Expected a decimal u64 string.")
           : k === "nd_index" ? t("i64 の十進文字列か null を指定してください。", "Expected a decimal i64 string or null.")
             : t("i64 の十進文字列を指定してください。", "Expected a decimal i64 string.")));
     // Check the significant digits; do not round through a JS Number.
-    numericLiteral(shape ? "u64" : "i64", value.replace(/^(-?)0+(?=[0-9])/, "$1"));
+    numericLiteral(unsigned ? "u64" : "i64", value.replace(/^(-?)0+(?=[0-9])/, "$1"));
   }
   return axes;
 }
 
 function tensorForm(k, config) {
-  if (k === "tensor_reverse") {
-    const label = t("反転する軸 (0 起点)", "Axis to reverse (zero-based)");
-    const f = field(label, config.axis);
-    f.id = "tensorReverseAxis";
+  if (k === "tensor_slice") {
+    function axisField(label, id, values) {
+      const f = field(label, str(values), true);
+      f.id = id;
+      f.rows = 2;
+      f.spellcheck = false;
+      f.setAttribute("aria-label", label);
+      return f;
+    }
+    const startField = axisField(t("開始位置 (JSON)", "Start positions (JSON)"), "tensorSliceStarts", config.starts);
+    const countField = axisField(t("取得個数 (JSON)", "Counts (JSON)"), "tensorSliceCounts", config.counts);
+    el(panel, "small", t('各軸の開始位置は 0 起点の i64 文字列です。個数は u64 文字列で、null は末尾までを表します。例 ["2",null]。',
+      'Use zero-based i64 strings for starts and u64 strings for counts. Use null to read to the end, e.g. ["2",null].'));
+    return () => {
+      const starts = tensorAxes(k, startField.value);
+      const counts = tensorAxes(k, countField.value, true);
+      if (starts.length !== counts.length)
+        throw Error(t("開始位置と個数の軸数を揃えてください。", "Starts and counts must cover the same number of axes."));
+      return { tensor_slice: { ...config, starts, counts } };
+    };
+  }
+  if (["tensor_reverse", "tensor_concat", "tensor_insert"].includes(k)) {
+    const insert = k === "tensor_insert";
+    const key = insert ? "position" : "axis";
+    const label = insert ? t("挿入位置 (0 起点)", "Insertion position (zero-based)")
+      : k === "tensor_concat" ? t("連結する軸 (0 起点)", "Axis to concatenate (zero-based)")
+        : t("反転する軸 (0 起点)", "Axis to reverse (zero-based)");
+    const f = field(label, config[key]);
+    f.id = { tensor_insert: "tensorInsertPosition", tensor_concat: "tensorConcatAxis", tensor_reverse: "tensorReverseAxis" }[k];
     f.setAttribute("aria-label", label);
-    el(panel, "small", t("2次元配列では 0 で行の順、1 で列の順を反転します。",
-      "For a matrix, 0 reverses the order of rows and 1 reverses the order of columns."));
+    if (insert)
+      el(panel, "small", t("1次元配列の指定位置の直前に挿入します。配列の長さを指定すると末尾に追加します。",
+        "Insert before this position in a rank-1 tensor. Use its length to append."));
+    else if (k === "tensor_concat")
+      el(panel, "small", t("第1入力の後に第2入力を連結します。指定した軸以外の長さを揃えてください。",
+        "Join the second tensor after the first. Lengths must match on all other axes."));
+    else
+      el(panel, "small", t("2次元配列では 0 で行の順、1 で列の順を反転します。",
+        "For a matrix, 0 reverses the order of rows and 1 reverses the order of columns."));
     return () => {
       if (!/^-?[0-9]+$/.test(f.value))
-        throw Error(t("軸を整数で指定してください。", "Enter an integer axis."));
+        throw Error(insert ? t("挿入位置を整数で指定してください。", "Enter an integer position.")
+          : t("軸を整数で指定してください。", "Enter an integer axis."));
       numericLiteral("i64", f.value.replace(/^(-?)0+(?=[0-9])/, "$1"));
-      return { tensor_reverse: { ...config, axis: f.value } };
+      return { [k]: { ...config, [key]: f.value } };
     };
   }
   const shape = k === "reshape" || k === "tensor_fill";
@@ -1490,7 +1552,8 @@ function inspect() {
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
     else if (k === "enum_case") read = enumCaseForm(n);
-    else if (["reshape", "nd_index", "tensor_fill", "tensor_replace", "tensor_reverse"].includes(k))
+    else if (["reshape", "nd_index", "tensor_fill", "tensor_replace", "tensor_reverse",
+      "tensor_slice", "tensor_insert", "tensor_concat"].includes(k))
       read = tensorForm(k, n.op[k]);
     else if (k === "pipeline") read = pipelineForm(n.op.pipeline);
     else if (k === "periodic") read = periodicForm(n.op.periodic);

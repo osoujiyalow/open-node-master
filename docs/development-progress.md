@@ -165,3 +165,13 @@ Rust 401 件、スキーマ 12 件が合格。単独で実行できる初期化�
 The tests verify immutable replacement, row and column reversal, and allocation limits before any fill starts. Nested allocation errors report the caller and subgraph version.
 
 オフライン Chromium の日英 UI で配列編集、上限超過、取消、行列操作、全例題、IME イベント模擬を確認した。
+
+## 11R　範囲抽出・挿入・連結 / Tensor ranges
+
+[例題 tensor_ranges](phase11r.md) で、列 1 から末尾までを抽出し [[2,3],[5,6]] を取得した。挿入は [1,2,3,4]、列方向の連結は [[1,3],[2,4]]。CLI と Rust で照合した。取り出す個数の 0 と末尾までの指定を区別し、残りを超えた場合には該当軸を報告する。
+
+Rust 410 件、スキーマ 13 件が合格。空の列と連結したときも u64 の最大値を失わず、同じ配列を両方の入力にしたときは連結結果に含まれる入力 2 個分の要素数とバイト数を検査した。
+
+The example uses a null count for the remainder of an axis. The tests check bounds, empty sides, exact integer payloads, allocation before execution, and consistent serial and parallel results after reopening the document.
+
+Chromium で日英の範囲指定、境界エラーと取消、既存の配列編集、全例題、IME イベント模擬を確認した。

@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"要素 / Elements","op":{"constant":{"dtype":"u8","values":["1","2","3","4","5","6"]}}},
+    {"id":"matrix","label":"行列 / Matrix 2 × 3","op":{"reshape":{"shape":["2","3"]}},"inputs":["source"]},
+    {"id":"slice","label":"切り出し / Slice","op":{"tensor_slice":{"starts":["0","1"],"counts":["2",null]}},"inputs":["matrix"]},
+    {"id":"sliced","label":"部分配列 / Subarray","op":"display","inputs":["slice"]},
+
+    {"id":"outer","label":"両端 / Ends","op":{"constant":{"dtype":"u8","values":["1","4"]}}},
+    {"id":"middle","label":"中間 / Middle","op":{"constant":{"dtype":"u8","values":["2","3"]}}},
+    {"id":"base","label":"元の配列 / Base","op":{"reshape":{"shape":["2"]}},"inputs":["outer"]},
+    {"id":"extra","label":"挿入列 / Extra","op":{"reshape":{"shape":["2"]}},"inputs":["middle"]},
+    {"id":"insert","label":"挿入 / Insert","op":{"tensor_insert":{"position":"1"}},"inputs":["base","extra"]},
+    {"id":"inserted","label":"挿入後 / Inserted","op":"display","inputs":["insert"]},
+
+    {"id":"first","label":"前半 / First","op":{"constant":{"dtype":"u8","values":["1","2"]}}},
+    {"id":"second","label":"後半 / Second","op":{"constant":{"dtype":"u8","values":["3","4"]}}},
+    {"id":"left","label":"左列 / Left","op":{"reshape":{"shape":["2","1"]}},"inputs":["first"]},
+    {"id":"right","label":"右列 / Right","op":{"reshape":{"shape":["2","1"]}},"inputs":["second"]},
+    {"id":"concat","label":"連結 / Concatenate","op":{"tensor_concat":{"axis":"1"}},"inputs":["left","right"]},
+    {"id":"joined","label":"連結後 / Joined","op":"display","inputs":["concat"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":20}, "matrix":{"x":250,"y":20}, "slice":{"x":480,"y":20}, "sliced":{"x":710,"y":20},
+    "outer":{"x":20,"y":150}, "base":{"x":250,"y":150}, "insert":{"x":480,"y":215}, "inserted":{"x":710,"y":215},
+    "middle":{"x":20,"y":280}, "extra":{"x":250,"y":280},
+    "first":{"x":20,"y":410}, "left":{"x":250,"y":410}, "concat":{"x":480,"y":475}, "joined":{"x":710,"y":475},
+    "second":{"x":20,"y":540}, "right":{"x":250,"y":540}
+  }}}
+}

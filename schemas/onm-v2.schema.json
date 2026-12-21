@@ -64,7 +64,10 @@
         },
         {
           "if": {"properties": {"op": {"anyOf": [
-            {"const": "greater_equal"}, {"type": "object", "required": ["tensor_replace"]}
+            {"const": "greater_equal"},
+            {"type": "object", "anyOf": [
+              {"required": ["tensor_replace"]}, {"required": ["tensor_insert"]}, {"required": ["tensor_concat"]}
+            ]}
           ]}}},
           "then": {
             "required": ["inputs"],
@@ -87,7 +90,7 @@
             "type": "object",
             "anyOf": [
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
-              {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}
+              {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]}
             ]
           }}},
           "then": {
@@ -224,9 +227,26 @@
           "$comment": "Decimal u64 strings. ONM checks range and element count.",
           "type": "array",
           "minItems": 1,
-          "items": {"type": "string", "pattern": "^[0-9]+$", "not": {"pattern": "[^0-9]"}}
+          "items": {"$ref": "#/$defs/tensorLength"}
         }
       }
+    },
+    "tensorLength": {
+      "$comment": "Decimal u64 string. ONM checks range.",
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "not": {"pattern": "[^0-9]"}
+    },
+    "tensorIndices": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/tensorIndex"}
+    },
+    "tensorAxisConfig": {
+      "type": "object",
+      "required": ["axis"],
+      "additionalProperties": false,
+      "properties": {"axis": {"$ref": "#/$defs/tensorIndex"}}
     },
     "tensorIndex": {
       "$comment": "Decimal i64 string. ONM checks range and axis bounds.",
@@ -309,14 +329,30 @@
               "required": ["indices"],
               "additionalProperties": false,
               "properties": {
-                "indices": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/tensorIndex"}}
+                "indices": {"$ref": "#/$defs/tensorIndices"}
               }
             },
-            "tensor_reverse": {
+            "tensor_reverse": {"$ref": "#/$defs/tensorAxisConfig"},
+            "tensor_concat": {"$ref": "#/$defs/tensorAxisConfig"},
+            "tensor_insert": {
               "type": "object",
-              "required": ["axis"],
+              "required": ["position"],
               "additionalProperties": false,
-              "properties": {"axis": {"$ref": "#/$defs/tensorIndex"}}
+              "properties": {"position": {"$ref": "#/$defs/tensorIndex"}}
+            },
+            "tensor_slice": {
+              "$comment": "ONM checks that both arrays match the input rank. Null counts extend to the end of an axis.",
+              "type": "object",
+              "required": ["starts", "counts"],
+              "additionalProperties": false,
+              "properties": {
+                "starts": {"$ref": "#/$defs/tensorIndices"},
+                "counts": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/tensorLength"}]}
+                }
+              }
             },
             "nd_index": {
               "type": "object",

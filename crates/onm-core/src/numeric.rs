@@ -157,6 +157,14 @@ impl Type {
         }
     }
 }
+/// Shape dimensions and explicit slice counts share an unsigned decimal syntax.
+pub fn tensor_length(text: &str) -> Result<u64> {
+    if text.starts_with('+') {
+        return Err("SHAPE");
+    }
+    text.parse().map_err(|_| "SHAPE")
+}
+
 /// Validate every axis even when the shape is empty. Overflow of a prefix
 /// does not imply overflow of the final product if a later dimension is zero.
 pub fn tensor_size(shape: &[String]) -> Result<u64> {
@@ -165,10 +173,7 @@ pub fn tensor_size(shape: &[String]) -> Result<u64> {
     }
     let mut size = Some(1_u64);
     for axis in shape {
-        if axis.starts_with('+') {
-            return Err("SHAPE");
-        }
-        let length = axis.parse::<u64>().map_err(|_| "SHAPE")?;
+        let length = tensor_length(axis)?;
         size = if length == 0 {
             Some(0)
         } else {
