@@ -403,3 +403,9 @@ A main-graph numeric For loop can expose the updated values alongside its final 
 [例題と配線](phase11av.md)。既定では回数上限の適用前に長さの違いを報告し、明示時のみ短い配列に合わせる。積和 200、長さ不一致の拒否、最短 80、空配列、3 入力、取り消し・保存復帰を検証。Rust 638 件、スキーマ 36 件、Chromium の複数配列・テンソル結合・積算・全例題が合格。
 
 The v2 count operation checks all connected numeric arrays before applying a separate limit. The browser tests use both languages and simulated IME. Native Windows IME remains unverified.
+
+## 11AW　2 配列から積和ループを生成 / Dot product template
+
+[操作手順](phase11aw.md)。数値配列を二つ選択し、等長を要求するか短い方に合わせるかを選ぶ。日英で等長 200、異長の拒否、最短 80、空 0、既存配線、取り消しと保存復元を確認。Rust 638 件、スキーマ 36 件、Chromium の積和・複数配列・全例題が合格。
+
+The generated For reads both arrays at the same index. Changes to lengths are checked each time it runs. Existing consumers keep their original inputs.

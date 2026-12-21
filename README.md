@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Build a dot product loop](docs/phase11aw.md) · Select two numeric arrays and choose how to handle unequal lengths.
+
 > [Iterate over multiple arrays](docs/phase11av.md) · Reject unequal lengths by default or explicitly select the shortest.
 
 > [Show iteration history](docs/phase11au.md) · Inspect each updated value alongside the final result.

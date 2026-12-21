@@ -168,8 +168,30 @@
     });
   }
 
+  function pairLoopActions() {
+    if (selected.size !== 2) return;
+    const ids = [...selected], sources = ids.map(id => node(id));
+    try {
+      if (!ids.every(id => typeOf(current(), id) === "array")) return;
+    } catch {
+      return;
+    }
+    function create(shortest) {
+      if (selected.size !== 2 || !ids.every((id, i) =>
+          selected.has(id) && node(id) === sources[i])) return;
+      try {
+        addPairLoop(ids, shortest);
+      } catch (error) {
+        fail(error.message);
+      }
+    }
+    action("pair-loop", t("2配列の積和を For で計算", "Dot product in For loop"), () => create(false));
+    action("pair-loop-shortest", t("短い方に合わせて積和を計算", "Dot product using shorter length"), () => create(true));
+  }
+
   function nodeMenu(n) {
     if (!selected.has(n.id)) select([n.id]);
+    pairLoopActions();
     if (selected.size === 1) {
       const k = op(n),
         target = lookup(n.op.call);
