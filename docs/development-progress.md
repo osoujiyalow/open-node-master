@@ -455,3 +455,9 @@ The selected preview key stays separate from the runtime selector and project da
 [例題と手順](phase11bd.md)。加熱と計測の各段、後始末を直接開ける。模擬加熱の結果は [27.5, 0.5]。同じ定義を 101 回使っても選択した段を編集でき、表示だけでは保存内容を変更しない。Rust 663 件、スキーマ 38 件、順次領域・既存の枠・文字列ケース・全例題の Chromium 試験が合格。
 
 Each step links to its own position even when the same definition appears more than once. Tests covered cleanup, paging, rejected drops, simulated IME, undo and save stability in both languages.
+
+## 11BE　展開した For の出力 / For frame outputs
+
+[日英の手順](phase11be.md)。展開枠の右側で既存の履歴表示を選び、条件を満たす [5] を別に表示した。配線中は両ボタンを無効にして Esc による取消を維持。Rust 663 件、スキーマ 38 件、出力・収集設定・履歴・ループ表示・全例題のブラウザー試験が合格。
+
+The controls follow the context menu's eligibility rules. Tests covered both languages, the While exclusion, simulated IME, canceling a wire, reusing a history display and selecting samples by condition.

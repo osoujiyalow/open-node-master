@@ -1,0 +1,30 @@
+/* Leave the final output pin and the 72px diagram gutter clear. */
+.inlineFor > :is(.loopHistoryButton, .loopCollectButton) {
+  position: absolute;
+  right: 6px;
+  bottom: 10px;
+  width: 60px;
+  height: 29px;
+  padding: 0 1px;
+  border: 1px solid var(--output-accent);
+  border-radius: 7px;
+  color: var(--output-accent);
+  background: white;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.inlineFor > .loopHistoryButton {
+  --output-accent: #205397;
+  bottom: 46px;
+}
+.inlineFor > .loopCollectButton { --output-accent: #07644e }
+.inlineFor > :is(.loopHistoryButton, .loopCollectButton):is(:hover, :focus-visible) {
+  background: var(--output-accent);
+  color: white;
+}
+.inlineFor > :is(.loopHistoryButton, .loopCollectButton):focus-visible {
+  outline: 2px solid #193658;
+  outline-offset: 2px;
+}

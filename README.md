@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Add outputs on a For frame](docs/phase11be.md) · Show all iterations or collect selected values.
+
 > [Expand a sequence](docs/phase11bd.md) · Open any stage or cleanup directly from the parent graph.
 
 > [Inspect string cases in place](docs/phase11bc.md) · Browse exact keys and values alongside the parent wiring.
