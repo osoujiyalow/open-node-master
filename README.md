@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11AC selection masks](docs/phase11ac.md) · Filter numeric arrays and return original indices.
+
 > [Phase 11AB text editing](docs/phase11ab.md) · Replace text, change case and trim Unicode whitespace.
 
 > [Phase 11AA sampling](docs/phase11aa.md) · Sample at a fixed stride or separate interleaved channels.

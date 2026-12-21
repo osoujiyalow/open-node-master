@@ -304,6 +304,7 @@ fn literal(value: &Value, lang: Language) -> Parsed<String> {
         Value::Bool(b) => Ok(b.to_string()),
         Value::Enum(_)
         | Value::IndexOption { .. }
+        | Value::BoolTensor { .. }
         | Value::Array(_)
         | Value::Typed(_)
         | Value::Vector(_)
@@ -323,6 +324,7 @@ pub fn emit(p: &Project, lang: Language) -> Parsed<String> {
             _,
             Type::Enum
             | Type::IndexOption
+            | Type::BoolTensor { .. }
             | Type::Array
             | Type::Scalar(_)
             | Type::Vector(_)

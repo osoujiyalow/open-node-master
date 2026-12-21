@@ -10,7 +10,7 @@ function dashboardApply(run = false) {
   for (const { node, read } of dashboardFields) {
     try {
       const value = read();
-      const original = node.op.enum_select?.selected ?? node.op.constant;
+      const original = node.op.enum_select?.selected ?? node.op.bool_tensor?.values ?? node.op.constant;
       if (str(value) !== str(original)) updates.push([node, value]);
     } catch (e) {
       // Discard stale outputs without committing drafts. report() rebuilds the
@@ -32,6 +32,7 @@ function dashboardApply(run = false) {
     change(() => {
       for (const [node, value] of updates) {
         if (node.op.enum_select) node.op.enum_select.selected = value;
+        else if (node.op.bool_tensor) node.op.bool_tensor.values = value;
         else node.op.constant = value;
       }
     });
@@ -56,7 +57,7 @@ function dashboard() {
     );
     return;
   }
-  const inputs = project.graph.nodes.filter((n) => ["constant", "enum_select"].includes(op(n)));
+  const inputs = project.graph.nodes.filter((n) => ["constant", "enum_select", "bool_tensor"].includes(op(n)));
   const displays = project.graph.nodes.filter((n) => op(n) === "display");
   const label = (n) => {
     const parts = n.label?.split(" / ");
@@ -123,7 +124,8 @@ function dashboard() {
     );
   dashboardFields = inputs.map((node, index) => {
     const enumeration = node.op.enum_select;
-    const original = enumeration?.selected ?? node.op.constant;
+    const booleans = node.op.bool_tensor;
+    const original = enumeration?.selected ?? booleans?.values ?? node.op.constant;
     const typed = original?.dtype;
     const array = Array.isArray(original) || Boolean(typed && original.values);
     const display = typed ? (original.value ?? str(original.values)) : array ? str(original) : original;
@@ -132,7 +134,9 @@ function dashboard() {
     const row = el(controls, "div", undefined, "dash-field");
     row.dataset.input = node.id;
     const caption = el(row, "label", label(node));
-    el(caption, "small", enumeration ? enumeration.definition.type_id : kind(original));
+    el(caption, "small", booleans
+      ? t("真偽値配列 ", "Boolean tensor ") + brief(booleans.shape)
+      : enumeration ? enumeration.definition.type_id : kind(original));
     const field = el(row, enumeration ? "select" : number || toggle ? "input" : "textarea");
     field.id = caption.htmlFor = "dashInput" + index;
     field.disabled = !!job;
@@ -155,7 +159,7 @@ function dashboard() {
         field.step = "any";
       } else field.rows = array ? 3 : 2;
       field.value = saved ?? display;
-      if (array) field.placeholder = "[1, 2, 3]";
+      if (array) field.placeholder = booleans ? "[true, false, true]" : "[1, 2, 3]";
     }
     const initial = String(display).replace(/\r\n?/g, "\n");
     const edit = () => {
@@ -178,6 +182,7 @@ function dashboard() {
         return field.valueAsNumber;
       }
       if (field.value === initial) return original;
+      if (booleans) return booleanTensorValues(booleans.shape, field.value);
       if (typed && !array) return numericLiteral(typed, field.value);
       if (!array) return field.value;
       if (isByteVector(original)) return byteVectorLiteral(field.value);

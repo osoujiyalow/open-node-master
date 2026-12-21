@@ -210,6 +210,27 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "String → u64",
     ),
     (
+        "TYP-015",
+        "bool_tensor",
+        "真偽値配列定数",
+        "Boolean tensor constant",
+        "→ Tensor<bool,N>",
+    ),
+    (
+        "LOG-017",
+        "bool_all",
+        "全要素判定",
+        "All elements true",
+        "Tensor<bool,N> → bool",
+    ),
+    (
+        "ARR-020",
+        "tensor_mask",
+        "抽出条件指定（マスク）",
+        "Filter tensor by mask",
+        "Tensor<T,1>, Tensor<bool,1> → Tensor<T,1> + indices: Tensor<u64,1>",
+    ),
+    (
         "ARR-001",
         "tensor_fill",
         "配列初期化",
@@ -424,7 +445,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "port",
         "追加出力端子",
         "Output port",
-        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace → T",
+        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask → T",
     ),
     (
         "SUB-001",
@@ -521,6 +542,10 @@ impl Lang {
             "INVALID_BOUNDS" => (
                 "下限と上限を確認してください。下限は上限以下にしてください。",
                 "Check the bounds. The lower bound must not exceed the upper bound.",
+            ),
+            "MASK_LENGTH" => (
+                "配列とマスクの長さが一致しません。",
+                "The tensor and mask lengths must match.",
             ),
             "EMPTY_NEEDLE" => (
                 "空の検索語は使用できません。",
@@ -840,6 +865,7 @@ mod tests {
             "CHANNEL_COUNT",
             "BIT_RANGE",
             "INVALID_BOUNDS",
+            "MASK_LENGTH",
             "EMPTY_NEEDLE",
             "EMPTY_EXTREMA",
             "NO_SAMPLES",
@@ -883,7 +909,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 79);
+            assert_eq!(lang.search("").len(), 82);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
@@ -907,7 +933,9 @@ mod tests {
         assert_eq!(Lang::Ja.search("条件ループ"), Lang::Ja.search("WHILE_LOOP"));
         assert_eq!(Lang::En.search("配列要素取得"), Lang::En.search("index"));
         assert_eq!(Lang::Ja.search("ARR-002").len(), 3);
-        assert_eq!(Lang::En.search("ARR-010"), Lang::En.search("TYP-015"));
+        let mut constructors = Lang::En.search("bool_tensor");
+        constructors.extend(Lang::En.search("ARR-010"));
+        assert_eq!(Lang::En.search("TYP-015"), constructors);
         assert_eq!(Lang::Ja.search("NUM-002").len(), 2);
         assert_eq!(Lang::Ja.search("str-002").len(), 4);
         let mut byte_counts = Lang::Ja.search("BYTE_LENGTH");

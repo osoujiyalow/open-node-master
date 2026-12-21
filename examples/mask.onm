@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"測定値 / Readings","op":{"constant":{"dtype":"u8","values":["7","8","7"]}}},
+    {"id":"array","label":"配列 / Array","op":{"reshape":{"shape":["3"]}},"inputs":["source"]},
+    {"id":"mask","label":"選択条件 / Mask","op":{"bool_tensor":{"shape":["3"],"values":[true,false,true]}}},
+    {"id":"filter","label":"抽出 / Filter","op":"tensor_mask","inputs":["array","mask"]},
+    {"id":"selected","label":"抽出値 / Selected","op":"display","inputs":["filter"]},
+    {"id":"indices_port","label":"添字端子 / Indices","op":{"port":{"id":"indices"}},"inputs":["filter"]},
+    {"id":"indices","label":"元の添字 / Positions","op":"display","inputs":["indices_port"]},
+    {"id":"all","label":"全要素判定 / All","op":"bool_all","inputs":["mask"]},
+    {"id":"all_true","label":"すべて真 / All true","op":"display","inputs":["all"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":65}, "array":{"x":245,"y":65}, "mask":{"x":245,"y":235},
+    "filter":{"x":470,"y":100}, "selected":{"x":695,"y":30},
+    "indices_port":{"x":695,"y":170}, "indices":{"x":920,"y":170},
+    "all":{"x":470,"y":315}, "all_true":{"x":695,"y":315}
+  }}}
+}

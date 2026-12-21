@@ -54,7 +54,7 @@
       "allOf": [
         {
           "if": {"properties": {"op": {"enum": [
-            "bool_not", "bit_not",
+            "bool_not", "bit_not", "bool_all",
             "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
             "tensor_shape", "tensor_count", "transpose", "tensor_unique", "tensor_extrema"
           ]}}},
@@ -67,7 +67,7 @@
           "if": {"properties": {"op": {"anyOf": [
             {"enum": [
               "equal", "not_equal", "less", "less_equal", "greater_equal",
-              "bool_and", "bool_or", "bool_xor", "bit_and", "bit_xor"
+              "bool_and", "bool_or", "bool_xor", "bit_and", "bit_xor", "tensor_mask"
             ]},
             {"type": "object", "anyOf": [
               {"required": ["bit_shift"]}, {"required": ["bit_rotate"]},
@@ -93,7 +93,10 @@
           }
         },
         {
-          "if": {"properties": {"op": {"type": "object", "required": ["enum_select"]}}},
+          "if": {"properties": {"op": {
+            "type": "object",
+            "anyOf": [{"required": ["enum_select"]}, {"required": ["bool_tensor"]}]
+          }}},
           "then": {"properties": {"inputs": {"maxItems": 0}}}
         },
         {
@@ -242,14 +245,13 @@
       "type": "object",
       "required": ["shape"],
       "additionalProperties": false,
-      "properties": {
-        "shape": {
-          "$comment": "Decimal u64 strings. ONM checks range and element count.",
-          "type": "array",
-          "minItems": 1,
-          "items": {"$ref": "#/$defs/tensorLength"}
-        }
-      }
+      "properties": {"shape": {"$ref": "#/$defs/tensorShape"}}
+    },
+    "tensorShape": {
+      "$comment": "Decimal u64 strings. ONM checks range and element count.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/tensorLength"}
     },
     "tensorLength": {
       "$comment": "Decimal u64 string. ONM checks range.",
@@ -331,6 +333,7 @@
             "bool_or",
             "bool_xor",
             "bool_not",
+            "bool_all",
             "bit_and",
             "bit_xor",
             "bit_not",
@@ -353,6 +356,7 @@
             "tensor_extrema",
             "tensor_find",
             "tensor_stride",
+            "tensor_mask",
             "display"
           ]
         },
@@ -386,6 +390,15 @@
             },
             "reshape": {"$ref": "#/$defs/shapeConfig"},
             "tensor_fill": {"$ref": "#/$defs/shapeConfig"},
+            "bool_tensor": {
+              "type": "object",
+              "required": ["shape", "values"],
+              "additionalProperties": false,
+              "properties": {
+                "shape": {"$ref": "#/$defs/tensorShape"},
+                "values": {"type": "array", "maxItems": 1000000, "items": {"type": "boolean"}}
+              }
+            },
             "tensor_channels": {
               "type": "object",
               "required": ["count"],

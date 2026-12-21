@@ -251,6 +251,9 @@ fn size(value: &Value) -> usize {
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
         Value::Vector(v) => strings_size(&v.values),
+        Value::BoolTensor { shape, values } => {
+            strings_size(shape) + std::mem::size_of_val(values.as_slice())
+        }
         Value::Tensor(t) => strings_size(&t.shape) + strings_size(&t.data.values),
         _ => 0,
     }
@@ -271,6 +274,17 @@ fn local_value<'g>(
     ports: &mut Ports<'g>,
 ) -> Result<Value, Diagnostic> {
     match &node.op {
+        Op::TensorMask => {
+            let [Value::Tensor(t), Value::BoolTensor { shape, values }] = args else {
+                return Err(Diagnostic::new("TYPE", &node.id));
+            };
+            let (output, indices) = tensor::sampling::mask(t, shape, values, &node.id)?;
+            ports.insert(
+                node.id.as_str(),
+                BTreeMap::from([(onm_core::INDICES_PORT.to_owned(), indices)]),
+            );
+            Ok(output)
+        }
         Op::TextReplace => {
             let [
                 Value::Text(s),
@@ -330,6 +344,12 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
         (Op::EnumSelect { definition, .. }, _) => definition.type_id.len(),
         (Op::EnumCase { arms, default, .. }, [Value::Enum(v)]) => {
             arms.get(&v.id).or(default.as_ref()).map_or(0, size)
+        }
+        (Op::BoolTensor { shape, values }, _) => {
+            strings_size(shape) + std::mem::size_of_val(values.as_slice())
+        }
+        (Op::TensorMask, [Value::Tensor(t), Value::BoolTensor { values, .. }]) => {
+            tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
         (Op::Clamp, [x, lo, hi]) => arithmetic::clamp_allocation(x, lo, hi),
@@ -485,6 +505,7 @@ impl Runtime<'_, '_> {
                     Op::Port { .. }
                         | Op::TensorDelete { .. }
                         | Op::TensorSplit { .. }
+                        | Op::TensorMask
                         | Op::TextReplace
                         | Op::TensorChannels { .. }
                         | Op::TensorExtrema

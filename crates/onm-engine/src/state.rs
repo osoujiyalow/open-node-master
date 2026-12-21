@@ -60,6 +60,9 @@ fn storage(value: &Value) -> usize {
         Value::Array(xs) => xs.capacity() * size_of::<f64>(),
         Value::Typed(x) => x.value.capacity(),
         Value::Vector(v) => buffers(&v.values),
+        Value::BoolTensor { shape, values } => {
+            buffers(shape).saturating_add(values.capacity() * size_of::<bool>())
+        }
         Value::Tensor(t) => buffers(&t.shape).saturating_add(buffers(&t.data.values)),
         _ => 0,
     }
@@ -323,3 +326,23 @@ impl Handle<'_> {
 
 mod session;
 pub use session::{StateSession, Transition};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bool_tensor_state_charges_spare_capacity_even_when_empty() {
+        let values = Vec::<bool>::with_capacity(512);
+        let capacity = values.capacity();
+        let shape = vec!["0".to_owned()];
+        let expected = shape.capacity() * size_of::<String>() + shape[0].capacity() + capacity;
+        let v = Value::BoolTensor { shape, values };
+        assert_eq!(storage(&v), expected);
+        assert_eq!(charge(BYTE_BUDGET - expected, &v, "slot"), Ok(BYTE_BUDGET));
+        assert_eq!(
+            charge(BYTE_BUDGET - expected + 1, &v, "slot"),
+            Err(Diagnostic::new("LIMIT", "slot"))
+        );
+    }
+}

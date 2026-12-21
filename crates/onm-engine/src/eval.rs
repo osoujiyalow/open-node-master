@@ -13,9 +13,10 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Periodic(_) | Op::TimingTap { .. } => return Err(error("TIME_SOURCE")),
         Op::Pipeline(_) | Op::StreamTap { .. } => return Err(error("SYNC_SOURCE")),
         Op::Acquire { .. } => return Err(error("DAQ")),
-        Op::Constant(_) | Op::EnumSelect { .. } => 0,
+        Op::Constant(_) | Op::EnumSelect { .. } | Op::BoolTensor { .. } => 0,
         Op::EnumCase { .. } => 1,
         Op::BoolNot
+        | Op::BoolAll
         | Op::BitNot
         | Op::TextCase { .. }
         | Op::TextTrim { .. }
@@ -91,6 +92,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         Op::Param { .. }
         | Op::Port { .. }
+        | Op::TensorMask
         | Op::TextReplace
         | Op::TensorChannels { .. }
         | Op::TensorExtrema
@@ -153,9 +155,11 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             }
             Ok(())
         }
-        Value::Typed(_) | Value::Vector(_) | Value::Tensor(_) | Value::IndexOption { .. } => {
-            value.check_typed().map_err(error)
-        }
+        Value::Typed(_)
+        | Value::Vector(_)
+        | Value::Tensor(_)
+        | Value::BoolTensor { .. }
+        | Value::IndexOption { .. } => value.check_typed().map_err(error),
         Number(n) if !n.is_finite() => Err(error("NON_FINITE")),
         Array(a) if a.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
         Array(a) if a.iter().any(|n| !n.is_finite()) => Err(error("NON_FINITE")),
@@ -190,6 +194,16 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             .get(&v.id)
             .or(default.as_ref())
             .ok_or_else(|| error("ENUM_MISSING"))?,
+        (Op::BoolTensor { shape, values }, []) => {
+            onm_core::check_bool_tensor(shape, values).map_err(error)?;
+            return Ok(Value::BoolTensor {
+                shape: shape.clone(),
+                values: values.clone(),
+            });
+        }
+        (Op::BoolAll, [Value::BoolTensor { values, .. }]) => {
+            return Ok(Value::Bool(values.iter().all(|&v| v)));
+        }
         (Op::Constant(value), []) => value,
         (Op::Display, [value]) => *value,
         (Op::Case { arms, default }, [Text(key)]) => arms.get(key).unwrap_or(default),

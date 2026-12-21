@@ -259,3 +259,11 @@ Stride accepts a signed start and an unsigned step. Channel separation preserves
 Replacement counts non-overlapping matches in the original text. Case conversion follows Unicode rules independent of the UI language. Only the selected ends are trimmed, so internal whitespace is preserved.
 
 日英 Chromium の入力欄で「か＋結合濁点」と「が」を続けて入力し、合成済みの「が」だけが置換されること、件数 1 と取り消しを確認した。
+
+## 11AC　選択マスクと全要素判定 / Masks and all-elements tests
+
+[例題 mask](phase11ac.md) で [7,8,7] の両端を選択し、CLI で値 [7,7] と添字 [0,2] を確認した。Rust 514 件、スキーマ 21 件が合格。全軸の判定、空配列、長さ不一致の診断、100 万要素の保存と再読込を検証した。値側は 1 次元数値配列に限定し、真偽値配列のサブグラフ引数は未対応。
+
+The editor checks the total displayed boolean tensor length before expanding the output JSON. The limit is one million elements. If indentation pushes a saved document past 8 MiB, the encoder retries in compact form with the same canonical node order and final newline.
+
+日英 Chromium で全選択・全解除・元添字の追加端子を確認した。長さが違う入力では両方の長さを表示し、取り消しで再実行できた。

@@ -216,6 +216,18 @@ pub fn tensor_size(shape: &[String]) -> Result<u64> {
     size.ok_or("SHAPE")
 }
 
+/// Validate shape and capacity before copying a boolean tensor literal.
+pub fn check_bool_tensor(shape: &[String], values: &[bool]) -> Result<()> {
+    let size = tensor_size(shape)?;
+    if size > 1_000_000 || values.len() > 1_000_000 {
+        return Err("LIMIT");
+    }
+    if size != values.len() as u64 {
+        return Err("SHAPE");
+    }
+    Ok(())
+}
+
 /// Parsing is independent of runtime axis bounds, including negative indices.
 pub fn tensor_index(text: &str) -> Result<i64> {
     if text.starts_with('+') {
@@ -238,6 +250,7 @@ impl Value {
             Self::Typed(x) => {
                 x.dtype.parse(&x.value)?;
             }
+            Self::BoolTensor { shape, values } => check_bool_tensor(shape, values)?,
             Self::IndexOption { index: Some(text) } => {
                 tensor_length(text).map_err(|_| "INDEX")?;
             }

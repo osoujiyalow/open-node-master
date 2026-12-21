@@ -174,7 +174,10 @@ fn output_type(
         if matches!(value, Value::Enum(_)) {
             return Err(error("ENUM_TYPE"));
         }
-        if matches!(value, Value::Tensor(_) | Value::IndexOption { .. }) {
+        if matches!(
+            value,
+            Value::Tensor(_) | Value::IndexOption { .. } | Value::BoolTensor { .. }
+        ) {
             return Err(error("TYPE"));
         }
         value.check_typed().map_err(|code| {
@@ -217,7 +220,7 @@ fn output_type(
     match &node.op {
         Op::Param { ty: Type::Enum, .. } => Err(error("ENUM_TYPE")),
         Op::Param {
-            ty: Type::IndexOption,
+            ty: Type::IndexOption | Type::BoolTensor { .. },
             ..
         } => Err(error("TYPE")),
         Op::Param {
@@ -265,6 +268,23 @@ fn output_type(
                 ty.numeric().map_err(error)?;
                 Ok(dtype.scalar())
             }
+            _ => Err(error("ARITY")),
+        },
+        Op::BoolTensor { shape, values } => {
+            crate::check_bool_tensor(shape, values).map_err(error)?;
+            signature(&[], Type::BoolTensor { rank: shape.len() })
+        }
+        Op::BoolAll => match inputs {
+            [Type::BoolTensor { .. }] => Ok(Bool),
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorMask => match inputs {
+            [
+                tensor @ Type::Tensor { rank: 1, .. },
+                Type::BoolTensor { rank: 1 },
+            ] => Ok(*tensor),
+            [_, _] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
         Op::TensorFill { shape } => match inputs {
@@ -464,6 +484,10 @@ fn output_type(
                     .get(id)
                     .copied()
                     .ok_or_else(|| error("OUTPUT")),
+                (Some(Op::TensorMask), _) if id == crate::INDICES_PORT => Ok(Type::Tensor {
+                    dtype: crate::Kind::U64,
+                    rank: 1,
+                }),
                 (Some(Op::TextReplace), Text) if id == crate::COUNT_PORT => Ok(COUNT),
                 (Some(Op::TensorChannels { count }), _) => {
                     // Channel zero is the primary output. The remaining ports

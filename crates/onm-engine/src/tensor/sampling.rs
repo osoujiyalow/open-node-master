@@ -1,4 +1,4 @@
-//! ARR-018 samples the original decimal strings without numeric conversion.
+//! ARR-018 and ARR-020 sample the original decimal strings without numeric conversion.
 use super::{BYTE_BUDGET, MAX_ARRAY_LEN, strings_size};
 use onm_core::{Diagnostic, Kind, Numeric, Tensor, Value, Vector, channel_count, tensor_size};
 use std::collections::BTreeMap;
@@ -118,4 +118,56 @@ pub(crate) fn channels(
         ports.insert(format!("ch{i}"), channel(i));
     }
     Ok((channel(0), ports))
+}
+
+pub(crate) fn mask_allocation(t: &Tensor, mask: &[bool]) -> usize {
+    if t.data.values.len() != mask.len() {
+        return 0;
+    }
+    // Both rank-one outputs own a decimal shape and a string per selected
+    // element. Charge the index tensor even if its port is never consumed.
+    let mut count = 0;
+    let mut bytes = onm_core::INDICES_PORT.len();
+    for (i, &keep) in mask.iter().enumerate() {
+        if keep {
+            count += 1;
+            bytes += 2 * size_of::<String>() + t.data.values[i].len() + digits(i);
+        }
+    }
+    bytes + 2 * (size_of::<String>() + digits(count))
+}
+
+pub(crate) fn mask(
+    t: &Tensor,
+    shape: &[String],
+    mask: &[bool],
+    id: &str,
+) -> Result<(Value, Value), Diagnostic> {
+    let len = validate(t, id)?;
+    if shape.len() != 1 {
+        return Err(Diagnostic::new("TYPE", id));
+    }
+    onm_core::check_bool_tensor(shape, mask).map_err(|code| Diagnostic::new(code, id))?;
+    if len != mask.len() {
+        return Err(Diagnostic::new(
+            "MASK_LENGTH",
+            &format!("{id} values={len} mask={}", mask.len()),
+        ));
+    }
+    let count = mask.iter().filter(|&&v| v).count();
+    let mut selected = Vec::with_capacity(count);
+    let mut indices = Vec::with_capacity(count);
+    for (i, &keep) in mask.iter().enumerate() {
+        if keep {
+            selected.push(t.data.values[i].clone());
+            indices.push(i.to_string());
+        }
+    }
+    let make = |dtype, values| {
+        Value::Tensor(Tensor {
+            shape: vec![count.to_string()],
+            data: Vector { dtype, values },
+        })
+    };
+    Ok((make(t.data.dtype, selected), make(Kind::U64, indices)))
 }

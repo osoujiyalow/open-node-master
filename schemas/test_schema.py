@@ -14,9 +14,9 @@ V2_FIXED_OPS = {
     "text_slice": 3, "byte_slice": 3, "text_find": 3, "text_replace": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
     "clamp": 3, "select": 3,
-    "bool_and": 2, "bool_or": 2, "bool_xor": 2, "bool_not": 1,
+    "bool_and": 2, "bool_or": 2, "bool_xor": 2, "bool_not": 1, "bool_all": 1,
     "bit_and": 2, "bit_xor": 2, "bit_not": 1, "bit_extract": 3,
-    "tensor_stride": 3,
+    "tensor_stride": 3, "tensor_mask": 2,
     "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1, "tensor_extrema": 1,
 }
 
@@ -58,7 +58,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
-                                  "bit_shift", "bit_rotate", "text_case", "text_trim",
+                                  "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse", "tensor_channels",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
@@ -241,6 +241,40 @@ class SchemaTests(unittest.TestCase):
                 with self.subTest(key=key, value=value):
                     node["op"] = {"tensor_slice": {**spec, key: ["0", value]}}
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_bool_tensor_source_and_mask_port(self):
+        validator = self.validators[2]
+        mask = {"shape": ["3"], "values": [True, False, True]}
+        doc = project(2, {"bool_tensor": mask}, "tensor_mask", {"port": {"id": "indices"}})
+        source, selected, indices = doc["graph"]["nodes"]
+        selected["inputs"] = ["tensor", source["id"]]
+        indices["inputs"] = [selected["id"]]
+        validator.validate(doc)
+        for spec in (mask, {"shape": ["0"], "values": []},
+                     {"shape": ["2", "2"], "values": [True, True, True, False]}):
+            doc = project(2, {"bool_tensor": spec})
+            validator.validate(doc)
+            self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
+            source = doc["graph"]["nodes"][0]
+            source["inputs"] = []
+            validator.validate(doc)
+            source["inputs"] = ["src"]
+            self.assertFalse(validator.is_valid(doc))
+        for invalid in (
+            {}, {"shape": ["0"]}, {"values": []}, dict(mask, extra=True),
+            dict(mask, shape=[]), dict(mask, shape=[3]), dict(mask, shape=["-1"]),
+            dict(mask, values=True), dict(mask, values=[True, False, 1]),
+            dict(mask, values=[True, False, "true"]), dict(mask, values=[True, False, None]),
+        ):
+            self.assertFalse(validator.is_valid(project(2, {"bool_tensor": invalid})))
+        for op in (
+            {"constant": mask}, {"constant": {"bool_tensor": mask}}, {"constant": mask["values"]},
+            {"param": {"index": 0, "ty": "bool_tensor"}},
+            {"param": {"index": 0, "ty": {"bool_tensor": {"rank": 1}}}},
+            {"param": {"index": 0, "ty": {"tensor": {"dtype": "bool", "rank": 1}}}},
+            {"param": {"index": 0, "ty": "bool", "default": mask}},
+        ):
+            self.assertFalse(validator.is_valid(project(2, op)))
 
     def test_tensor_parameter_and_runtime_only_values(self):
         validator = self.validators[2]

@@ -40,11 +40,7 @@ fn read_limited(input: impl Read, path: &str) -> Result<Vec<u8>, Diagnostic> {
 }
 
 fn encode(project: &Project) -> Result<Vec<u8>, Diagnostic> {
-    let bytes = project.to_v2_bytes()?;
-    if bytes.len() > LIMIT {
-        return Err(Diagnostic::new("LIMIT", ""));
-    }
-    Ok(bytes)
+    project.to_v2_bytes_with_limit(LIMIT)
 }
 
 // Publish only as a new file. Refuse even a symlink to an existing destination.
@@ -74,6 +70,19 @@ fn write_new(destination: &str, bytes: &[u8]) -> Result<usize, Diagnostic> {
         return Err(Diagnostic::new("IO", destination));
     }
     Ok(bytes.len())
+}
+
+// Stream CLI results without expanding every element into a JSON value.
+fn write_outputs(
+    outputs: &std::collections::BTreeMap<String, onm_core::Value>,
+) -> Result<(), Diagnostic> {
+    use std::io::{BufWriter, Write};
+    let mut out = BufWriter::new(std::io::stdout().lock());
+    serde_json::to_writer(&mut out, outputs)
+        .map_err(|e| Diagnostic::new(if e.is_io() { "IO" } else { "JSON" }, ""))?;
+    writeln!(out)
+        .and_then(|()| out.flush())
+        .map_err(|_| Diagnostic::new("IO", ""))
 }
 
 fn app(lang: &mut Lang) -> Result<(), RunFailure> {
@@ -116,7 +125,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11AB\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11AC\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -201,7 +210,7 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                 out.flush().map_err(io)
             })?;
             let r = onm_engine::run_project(&q, jobs)?;
-            println!("{}", serde_json::json!(r.outputs));
+            write_outputs(&r.outputs)?;
         }
         (Some("daq"), Some(action), 2) if action == "capabilities" => println!(
             "{}",
@@ -270,10 +279,7 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                     }
                 }
                 eprintln!("{} {} ns", lang.message("ELAPSED"), r.elapsed.as_nanos());
-                println!(
-                    "{}",
-                    serde_json::to_string(&r.outputs).map_err(|_| Diagnostic::new("JSON", ""))?
-                );
+                write_outputs(&r.outputs)?;
             }
         }
         #[cfg(not(target_os = "wasi"))]
@@ -350,6 +356,22 @@ fn main() -> ExitCode {
     }
 }
 
+// Displaying the same mask on several wires repeats it in the editor
+// response. Budget all copies before json! expands each bool into a Value.
+fn check_editor_outputs<'a>(
+    outputs: impl IntoIterator<Item = &'a onm_core::Value>,
+) -> Result<(), Diagnostic> {
+    let mut remaining = 1_000_000usize;
+    for output in outputs {
+        if let onm_core::Value::BoolTensor { values, .. } = output {
+            remaining = remaining
+                .checked_sub(values.len())
+                .ok_or_else(|| Diagnostic::new("LIMIT", "outputs"))?;
+        }
+    }
+    Ok(())
+}
+
 // Browser transport. Validate the original bytes before JavaScript parses any keys.
 fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, RunFailure> {
     use serde_json::json;
@@ -406,12 +428,71 @@ fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, 
         Ok(())
     })?;
     let result = onm_engine::run_project_detailed(&acquired, 1)?;
+    check_editor_outputs(result.outputs.values())?;
     let trace: Vec<_> = result
         .trace
         .iter()
         .map(|m| json!({"id":m.id,"level":m.level,"ns":m.elapsed.as_nanos()}))
         .collect();
     Ok(json!({"outputs":result.outputs,"ns":result.elapsed.as_nanos(),"trace":trace}))
+}
+
+#[test]
+fn editor_counts_repeated_masks_before_json_expansion() {
+    use onm_core::Value;
+    let mask = Value::BoolTensor {
+        shape: vec!["500000".into()],
+        values: vec![true; 500_000],
+    };
+    let one = Value::BoolTensor {
+        shape: vec!["1".into()],
+        values: vec![false],
+    };
+    check_editor_outputs([&mask, &Value::Bool(true), &mask]).unwrap();
+    let issue = check_editor_outputs([&mask, &mask, &one]).unwrap_err();
+    assert_eq!((issue.code, issue.node.as_str()), ("LIMIT", "outputs"));
+}
+
+#[test]
+fn bounded_v2_encoding_counts_the_final_newline() {
+    let project = Project::read(include_bytes!("../../../examples/bilingual.onm")).unwrap();
+    let pretty = project.to_v2_bytes().unwrap();
+    assert_eq!(
+        project.to_v2_bytes_with_limit(pretty.len()).unwrap(),
+        pretty
+    );
+    let compact = project.to_v2_bytes_with_limit(pretty.len() - 1).unwrap();
+    assert_eq!(
+        project.to_v2_bytes_with_limit(compact.len()).unwrap(),
+        compact
+    );
+    assert_eq!(
+        project
+            .to_v2_bytes_with_limit(compact.len() - 1)
+            .unwrap_err()
+            .code,
+        "LIMIT"
+    );
+}
+
+#[test]
+fn editor_draft_compacts_large_masks_and_keeps_canonical_order() {
+    let mut input = String::from(
+        r#"{"schema_version":2,"graph":{"nodes":[{"id":"z","op":{"bool_tensor":{"shape":["1000000"],"values":[true"#,
+    );
+    input.push_str(&",true".repeat(999_999));
+    input.push_str(
+        r#"]}}},{"id":"a","op":"bool_all","inputs":["z"]}]},"subgraphs":[],"layout":{}}"#,
+    );
+    let draft = editor(input.as_bytes(), "editor-draft", Lang::En).unwrap();
+    assert!(draft["issue"].is_null());
+    let document = draft["document"].as_str().unwrap();
+    assert!(document.len() <= LIMIT && document.ends_with('\n'));
+    let canonical = Project::read(document.as_bytes()).unwrap();
+    assert_eq!(canonical.graph.nodes[0].id, "a");
+    assert!(
+        matches!(&canonical.graph.nodes[1].op, onm_core::Op::BoolTensor { values, .. } if values.len() == 1_000_000 && values.iter().all(|&v| v))
+    );
 }
 
 #[test]

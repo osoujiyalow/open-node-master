@@ -139,6 +139,9 @@ pub const MIN_INDEX_PORT: &str = "min_index";
 /// Number of non-overlapping matches in the original text.
 pub const COUNT_PORT: &str = "count";
 
+/// Original positions of the elements selected by TensorMask.
+pub const INDICES_PORT: &str = "indices";
+
 fn include_endpoint() -> bool {
     true
 }
@@ -238,6 +241,12 @@ pub enum Op {
         edge: TrimEdge,
     },
     ByteSlice,
+    BoolTensor {
+        shape: Vec<String>,
+        values: Vec<bool>,
+    },
+    BoolAll,
+    TensorMask,
     TensorFill {
         shape: Vec<String>,
     },
@@ -329,6 +338,11 @@ pub enum Value {
     /// Constructed by tensor operations, never read as an unchecked constant.
     #[serde(skip_deserializing)]
     Tensor(Tensor),
+    #[serde(skip_deserializing)]
+    BoolTensor {
+        shape: Vec<String>,
+        values: Vec<bool>,
+    },
     /// Searches distinguish no match from an exact position, including zero.
     /// Decimal text preserves all u64 indices through JSON and JavaScript.
     #[serde(skip_deserializing)]
@@ -350,6 +364,10 @@ pub enum Type {
     Enum,
     #[serde(skip_deserializing)]
     IndexOption,
+    #[serde(skip_deserializing)]
+    BoolTensor {
+        rank: usize,
+    },
     Number,
     Scalar(Kind),
     Vector(Kind),
@@ -370,6 +388,7 @@ impl Value {
                 dtype: t.data.dtype,
                 rank: t.shape.len(),
             },
+            Self::BoolTensor { shape, .. } => Type::BoolTensor { rank: shape.len() },
             Self::Enum(_) => Type::Enum,
             Self::IndexOption { .. } => Type::IndexOption,
             Self::Number(_) => Type::Number,

@@ -52,6 +52,7 @@ const groups = [
   ["数値", "Math", "#3168c5", "add subtract multiply divide cast", "+ − × ÷ ⇢"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
   ["論理演算", "Boolean logic", "#087f74", [...booleanOps].join(" "), "∧ ∨ ⊻ ¬"],
+  ["真偽値配列", "Boolean tensors", "#087f74", "bool_tensor bool_all tensor_mask", "▦ ∀ ✓"],
   ["ビット演算", "Bitwise operations", "#3168c5", [...bitwiseOps].join(" "), "& ^ ~ ⇥ ↻ ⌗"],
   [
     "制御",
@@ -454,6 +455,7 @@ function add(k, x, y, definition) {
     if (k === "tensor_insert") value = { tensor_insert: { position: "1" } };
     if (k === "text_case") value = { text_case: { direction: "upper" } };
     if (k === "text_trim") value = { text_trim: { edge: "both" } };
+    if (k === "bool_tensor") value = { bool_tensor: { shape: ["3"], values: [true, false, true] } };
     if (k === "tensor_channels") value = { tensor_channels: { count: "2" } };
     if (k === "tensor_delete") value = { tensor_delete: { start: "1", count: "2" } };
     if (k === "tensor_split") value = { tensor_split: { direction: "row", position: "0" } };
@@ -525,6 +527,9 @@ function logicInputs(k) {
   return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
 }
 const namedPorts = {
+  bool_tensor: { inputs: [], output: "out" },
+  bool_all: { inputs: ["tensor"], output: "out" },
+  tensor_mask: { inputs: ["tensor", "mask"], output: "out" },
   tensor_stride: { inputs: ["tensor", "start", "step"], output: "out" },
   tensor_channels: { inputs: ["tensor"], output: "ch0" },
   text_replace: { inputs: ["text", "needle", "replacement"], output: "text" },
@@ -534,6 +539,11 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (k === "bool_all") return t("真偽値配列", "Boolean tensor");
+  if (k === "tensor_mask") return [
+    t("1次元の数値配列", "Rank-1 numeric tensor"),
+    t("1次元の真偽値配列", "Rank-1 boolean mask"),
+  ][index];
   if (k === "text_case" || k === "text_trim") return t("文字列", "Text");
   if (k === "text_replace") return [
     t("原文", "Original text"), t("検索語 (空文字不可)", "Nonempty search text"),
@@ -802,8 +812,10 @@ function lines(m) {
 function brief(value) {
   if (value && Object.hasOwn(value, "index"))
     return value.index === null ? t("未検出", "Not found") : t("位置 ", "Index ") + value.index;
-  if (Array.isArray(value?.shape) && value.data?.dtype)
-    return (value.shape.length > 8 ? brief(value.shape) : value.shape.join(" × ")) + " · " + brief(value.data);
+  if (Array.isArray(value?.shape) && (value.data?.dtype || Array.isArray(value.values))) {
+    const shape = value.shape.length > 8 ? brief(value.shape) : value.shape.join(" × ");
+    return shape + " · " + (value.data ? brief(value.data) : "bool · " + brief(value.values));
+  }
   if (value?.dtype) return value.dtype + " · " + (value.value ?? brief(value.values));
   if (Array.isArray(value) && value.length > 8)
     return "[" + value.slice(0, 6).join(", ") + ", …] × " + value.length;
@@ -860,6 +872,7 @@ function describe(n) {
     return enumCaption(definition.items, selected);
   }
   if (k === "enum_case") return n.op.enum_case.type_id + " · " + Object.keys(n.op.enum_case.arms).length + t(" ケース", " cases");
+  if (k === "bool_tensor") return brief(n.op.bool_tensor);
   if (k === "constant") return brief(n.op.constant);
   if (k === "display" && !scope && result?.outputs)
     return brief(result.outputs[n.id]);
@@ -992,6 +1005,7 @@ function connect(n, i, id) {
       if (hasRemovedPort(source)) n.op.port.id = "removed";
       if (source?.op === "tensor_extrema") n.op.port.id = "max_index";
       if (source?.op === "text_replace") n.op.port.id = "count";
+      if (source?.op === "tensor_mask") n.op.port.id = "indices";
       if (source?.op.tensor_channels && channelCount(source.op.tensor_channels.count) > 1)
         n.op.port.id = "ch1";
     }
@@ -1089,6 +1103,20 @@ function inferType(d, n, seen) {
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
   if (comparisonOps.has(k) || k === "in_range") return "bool";
+  if (k === "bool_tensor") return { bool_tensor: { rank: v.bool_tensor.shape.length } };
+  if (k === "bool_all") {
+    if (!typeOf(d, n.inputs?.[0], seen).bool_tensor)
+      throw Error(t("真偽値配列を接続してください。", "Connect a boolean tensor."));
+    return "bool";
+  }
+  if (k === "tensor_mask") {
+    const { tensor } = typeOf(d, n.inputs?.[0], seen);
+    const mask = typeOf(d, n.inputs?.[1], seen).bool_tensor;
+    if (tensor?.rank !== 1 || !numericKinds.includes(tensor.dtype) || mask?.rank !== 1)
+      throw Error(t("1次元の数値配列と真偽値配列を接続してください。",
+        "Connect a rank-1 numeric tensor and a rank-1 boolean mask."));
+    return { tensor: { ...tensor } };
+  }
   if (booleanOps.has(k) || bitwiseOps.has(k)) {
     const types = logicInputs(k).map((_, i) => typeOf(d, n.inputs?.[i], seen));
     if (booleanOps.has(k)) {
@@ -1117,6 +1145,7 @@ function inferType(d, n, seen) {
       throw Error(t("条件に真偽値を接続してください。", "Connect a boolean condition."));
     if (scalarKind(a) && scalarKind(b)) return promotedType(a, b);
     if (a !== "enum" && (a === b || (a.vector && a.vector === b.vector) ||
+        (a.bool_tensor && a.bool_tensor.rank === b.bool_tensor?.rank) ||
         (a.tensor && a.tensor.dtype === b.tensor?.dtype && a.tensor.rank === b.tensor.rank)))
       return a;
     throw Error(t("列挙型以外の同じ型か、共通型に変換できる数値を接続してください。",
@@ -1219,6 +1248,12 @@ function inferType(d, n, seen) {
     return typeOf(d, n.inputs?.[k === "for_loop" ? 1 : 0], seen);
   if (k === "port") {
     const source = d.graph.nodes.find(x => x.id === n.inputs?.[0]);
+    if (source?.op === "tensor_mask") {
+      if (v.port.id !== "indices")
+        throw Error(t("元の添字の出力 ID は indices です。", "Use indices for the original positions."));
+      typeOf(d, source.id, seen);
+      return { tensor: { dtype: "u64", rank: 1 } };
+    }
     if (source?.op === "text_replace") {
       if (v.port.id !== "count")
         throw Error(t("置換回数の出力 ID は count です。", "Use count for the replacement count."));
@@ -1325,6 +1360,9 @@ function extract() {
         if (selected.has(src)) return src;
         if (!mapping.has(src)) {
           const ty = typeOf(current(), src);
+          if (ty.bool_tensor)
+            throw Error(t("真偽値配列は引数にできません。配列の生成元も選択してください。",
+              "Boolean tensors cannot be parameters. Include the source of the boolean tensor in the selection."));
           if (ty === "index_option")
             throw Error(t("検索結果は引数に指定できません。検索ノードも一緒に選択してください。",
               "Search results cannot be parameters. Include the search node in the selection."));
@@ -1403,7 +1441,7 @@ function parse(s) {
 }
 // Keep decimal strings intact through editing, including leading zeros and -0.
 function tensorAxes(k, raw, counts = false) {
-  const unsigned = counts || k === "reshape" || k === "tensor_fill";
+  const unsigned = counts || k === "reshape" || k === "tensor_fill" || k === "bool_tensor";
   const nullable = counts || k === "nd_index";
   let axes;
   try { axes = JSON.parse(raw); } catch { /* Show the expected format below. */ }
@@ -1529,6 +1567,46 @@ function tensorIntegerField(id, label, value, dtype) {
       throw Error(label + " · " + t("十進整数を指定してください。", "Enter a decimal integer."));
     numericLiteral(dtype, f.value.replace(/^(-?)0+(?=[0-9])/, "$1"));
     return f.value;
+  };
+}
+
+function booleanTensorValues(shape, raw) {
+  // Keep the product bounded. A later zero axis still makes the final size zero.
+  let size = 1n;
+  const overflow = 1n << 64n;
+  for (const axis of shape) {
+    size *= BigInt(axis);
+    if (size >= overflow) size = overflow;
+  }
+  if (size === overflow)
+    throw Error(t("SHAPE · 要素数が u64 の範囲を超えています。", "SHAPE · Element count exceeds u64."));
+  if (size > 1000000n || raw.length > 8388608)
+    throw Error(t("LIMIT · 最大100万要素、入力は 8 MiB までです。", "LIMIT · Up to 1,000,000 elements and 8 MiB of input."));
+  let values;
+  try { values = JSON.parse(raw); } catch { /* Explain the required format below. */ }
+  if (!Array.isArray(values) || !values.every(v => typeof v === "boolean"))
+    throw Error(t("true と false の配列を入力してください。", "Enter an array of true and false values."));
+  if (values.length > 1000000)
+    throw Error(t("LIMIT · 最大100万要素です。", "LIMIT · Up to 1,000,000 elements."));
+  if (BigInt(values.length) !== size)
+    throw Error(t("SHAPE · 形状に必要な要素数は " + size + "、入力は " + values.length + " です。",
+      "SHAPE · The shape requires " + size + " elements. Received " + values.length + "."));
+  return values;
+}
+
+function booleanTensorForm(config) {
+  const shape = field(t("各軸の長さ (JSON)", "Axis lengths (JSON)"), str(config.shape), true);
+  shape.previousElementSibling.htmlFor = shape.id = "boolTensorShape";
+  shape.rows = 2;
+  const values = field(t("真偽値の配列 (JSON)", "Boolean values (JSON)"), str(config.values), true);
+  values.previousElementSibling.htmlFor = values.id = "boolTensorValues";
+  values.spellcheck = shape.spellcheck = false;
+  el(panel, "small", t('軸の長さは十進文字列です。例 ["2","2"] では [true,true,true,false] のように最終軸から順に並べます。空配列は ["0"] と [] です。',
+    'Use decimal strings for lengths. For ["2","2"], enter a flat list such as [true,true,true,false] with the last axis varying fastest. Use ["0"] and [] for an empty tensor.'));
+  return () => {
+    if (shape.value.length + values.value.length > 8388608) throw Error("LIMIT · 8 MiB");
+    const axes = tensorAxes("bool_tensor", shape.value);
+    return { bool_tensor: { ...config, shape: axes, values: booleanTensorValues(axes, values.value) } };
   };
 }
 
@@ -1914,6 +1992,12 @@ function inspect() {
     if (k === "tensor_find") el(panel, "p", exactMatchHelp() + t(
       "。配列と同じ型の検索値を指定します。表示桁に丸めず、開始位置以降で最初に一致した位置を返します。",
       ". Use the tensor’s element type for the search value. Returns the first match at or after the start without rounding to displayed digits."));
+    if (k === "bool_all") el(panel, "p", t(
+      "全軸のすべての値が true の場合に true を返します。空配列でも true です。",
+      "Returns true when every element across all axes is true. An empty tensor also returns true."));
+    if (k === "tensor_mask") el(panel, "p", t(
+      "同じ長さの真偽値配列で true の位置の値を入力順に抽出します。元の位置は追加出力端子 indices から取得できます。",
+      "Use a mask of the same length. Values at true positions retain input order. Connect an Output port with ID indices for the original positions."));
     if (k === "text_replace") el(panel, "p", t(
       "原文を左から検索し、重ならない一致をすべて置換します。置換後の語は再検索しません。検索語が空なら EMPTY_NEEDLE になります。主出力は置換後の文字列です。置換回数は追加出力端子 count で取得します。",
       "Replaces all non-overlapping matches from left to right without searching inserted text. An empty search gives EMPTY_NEEDLE. The main output is the resulting text. Connect an Output port with ID count for the number of replacements."));
@@ -1943,6 +2027,7 @@ function inspect() {
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "in_range") read = rangeForm(n.op.in_range);
+    else if (k === "bool_tensor") read = booleanTensorForm(n.op.bool_tensor);
     else if (k === "text_case" || k === "text_trim") read = textTransformForm(k, n.op[k]);
     else if (hasBitDirection(k)) read = bitDirectionForm(k, n.op[k]);
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
@@ -1980,6 +2065,8 @@ function inspect() {
           : index ? parse(f.value) : f.value;
         if (constant && Object.hasOwn(constant, "index"))
           throw Error(t("検索結果は定数に指定できません。", "Search results cannot be constants."));
+        if (constant?.shape && constant?.values)
+          throw Error(t("真偽値配列ノードを使用してください。", "Use a Boolean tensor node."));
         if (constant?.shape && constant?.data)
           throw Error(t("型付きベクトルを形状変更ノードに接続してください。", "Connect a typed vector to Reshape."));
         return { constant };
@@ -2005,6 +2092,10 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
+    } else if (k === "port" && node(n.inputs?.[0])?.op === "tensor_mask") {
+      read = outputPortPicker(n.op.port, new Map([["indices", ["元の添字", "Original indices"]]]),
+        t("0 起点の位置を1次元の u64 配列で返します。", "Returns zero-based indices as a rank-1 u64 tensor."),
+        t("元の添字の出力 ID は indices です。", "Use indices for the original positions."));
     } else if (k === "port" && node(n.inputs?.[0])?.op === "text_replace") {
       read = outputPortPicker(n.op.port, new Map([["count", ["置換回数", "Replacement count"]]]),
         t("置換回数を u64 で返します。", "Returns the replacement count as u64."),
@@ -2033,6 +2124,8 @@ function inspect() {
       );
       read = () => {
         const v = parse(f.value);
+        if (k === "param" && v?.ty?.bool_tensor)
+          throw Error(t("真偽値配列は引数にできません。", "Boolean tensors cannot be parameters."));
         if (k === "param" && v?.ty === "index_option")
           throw Error(t("検索結果は引数に指定できません。", "Search results cannot be parameters."));
         if (

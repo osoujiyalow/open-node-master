@@ -68,7 +68,7 @@ fn operation_shape(op: &Json) -> bool {
     };
     fields.iter().all(|(tag, arg)| match tag.as_str() {
         "constant" => value_shape(arg),
-        "in_range" => arg.is_object(),
+        "in_range" | "bool_tensor" => arg.is_object(),
         "reshape" | "nd_index" | "tensor_fill" | "tensor_replace" | "tensor_reverse"
         | "tensor_slice" | "tensor_insert" | "tensor_concat" | "tensor_rotate" => arg.is_object(),
         "tensor_sort" => arg.is_object() && arg["order"].is_string(),
@@ -172,7 +172,11 @@ pub(crate) fn check_operations(
         let typed = |v: &Value| {
             matches!(
                 v,
-                Value::Typed(_) | Value::Vector(_) | Value::Tensor(_) | Value::IndexOption { .. }
+                Value::Typed(_)
+                    | Value::Vector(_)
+                    | Value::Tensor(_)
+                    | Value::IndexOption { .. }
+                    | Value::BoolTensor { .. }
             )
         };
         for n in std::iter::once(graph)
@@ -180,7 +184,10 @@ pub(crate) fn check_operations(
             .flat_map(|g| &g.nodes)
         {
             if match &n.op {
-                Op::TensorFill { .. }
+                Op::BoolTensor { .. }
+                | Op::BoolAll
+                | Op::TensorMask
+                | Op::TensorFill { .. }
                 | Op::TensorReplace { .. }
                 | Op::TensorReverse { .. }
                 | Op::TensorSlice { .. }
@@ -239,7 +246,11 @@ pub(crate) fn check_operations(
                 Op::Param { ty, default, .. } => {
                     matches!(
                         ty,
-                        Type::Scalar(_) | Type::Vector(_) | Type::Tensor { .. } | Type::IndexOption
+                        Type::Scalar(_)
+                            | Type::Vector(_)
+                            | Type::Tensor { .. }
+                            | Type::IndexOption
+                            | Type::BoolTensor { .. }
                     ) || default.as_ref().is_some_and(typed)
                 }
                 Op::Case { arms, default } => typed(default) || arms.values().any(typed),
@@ -328,6 +339,13 @@ impl Project {
     /// Write deterministic UTF-8 JSON with a final LF. Only definition lists
     /// are reordered. Inputs, exports, sequence steps and layout arrays keep order.
     pub fn to_v2_bytes(&self) -> Result<Vec<u8>, Diagnostic> {
+        self.to_v2_bytes_with_limit(usize::MAX)
+    }
+
+    /// Prefer the usual pretty representation, falling back to compact JSON
+    /// only when indentation would put the document over the transport limit.
+    /// The final LF counts toward the limit in either representation.
+    pub fn to_v2_bytes_with_limit(&self, limit: usize) -> Result<Vec<u8>, Diagnostic> {
         check_version(self.schema_version)?;
         let mut doc = self.clone();
         doc.schema_version = 2;
@@ -339,6 +357,13 @@ impl Project {
             graph.nodes.sort_by(|a, b| a.id.cmp(&b.id));
         }
         let mut bytes = serde_json::to_vec_pretty(&doc).map_err(|_| json_error("/"))?;
+        if bytes.len() >= limit {
+            bytes.clear();
+            serde_json::to_writer(&mut bytes, &doc).map_err(|_| json_error("/"))?;
+            if bytes.len() >= limit {
+                return Err(Diagnostic::new("LIMIT", ""));
+            }
+        }
         bytes.push(b'\n');
         // serde_json maps non-finite floats to null, including optional defaults.
         // Never publish bytes that change or discard the original values.
