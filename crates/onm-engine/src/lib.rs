@@ -20,6 +20,7 @@ pub mod stream;
 pub mod table;
 #[cfg(not(target_family = "wasm"))]
 pub mod task_group;
+mod tensor;
 mod text;
 mod timeline;
 pub mod timing;
@@ -239,13 +240,18 @@ fn execute_inner(
     })
 }
 
+fn strings_size(values: &[String]) -> usize {
+    values.iter().map(|s| s.len() + size_of::<String>()).sum()
+}
+
 fn size(value: &Value) -> usize {
     match value {
         Value::Enum(v) => v.type_id.len(),
         Value::Text(s) => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
-        Value::Vector(v) => v.values.iter().map(|s| s.len() + size_of::<String>()).sum(),
+        Value::Vector(v) => strings_size(&v.values),
+        Value::Tensor(t) => strings_size(&t.shape) + strings_size(&t.data.values),
         _ => 0,
     }
 }
@@ -262,6 +268,10 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
         (Op::Concat | Op::Display, _) => args.iter().map(|v| size(v)).sum(),
         (Op::Append, [array, x]) => size(array) + 8 + size(x) + size_of::<String>(),
         (Op::Array, _) => args.len() * 8,
+        (Op::Reshape { shape }, [Value::Vector(data)]) => {
+            strings_size(shape) + strings_size(&data.values)
+        }
+        (Op::NdIndex { indices }, [Value::Tensor(t)]) => tensor::allocation(t, indices),
         // Vector<u8> stores decimal strings, at most three digits per byte.
         (Op::Utf8Encode, [Value::Text(s)]) => s.len() * (size_of::<String>() + 3),
         (Op::Utf8Decode, [Value::Vector(v)]) => v.values.len(),

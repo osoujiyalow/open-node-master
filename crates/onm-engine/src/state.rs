@@ -48,16 +48,19 @@ struct Slot {
 // Snapshot metadata is bounded separately by depth. External Arc owners
 // are responsible for any snapshots they keep after eviction.
 fn storage(value: &Value) -> usize {
+    fn buffers(values: &Vec<String>) -> usize {
+        values
+            .iter()
+            .fold(values.capacity() * size_of::<String>(), |bytes, s| {
+                bytes.saturating_add(s.capacity())
+            })
+    }
     match value {
         Value::Text(s) => s.capacity(),
         Value::Array(xs) => xs.capacity() * size_of::<f64>(),
         Value::Typed(x) => x.value.capacity(),
-        Value::Vector(v) => v
-            .values
-            .iter()
-            .fold(v.values.capacity() * size_of::<String>(), |bytes, s| {
-                bytes.saturating_add(s.capacity())
-            }),
+        Value::Vector(v) => buffers(&v.values),
+        Value::Tensor(t) => buffers(&t.shape).saturating_add(buffers(&t.data.values)),
         _ => 0,
     }
 }

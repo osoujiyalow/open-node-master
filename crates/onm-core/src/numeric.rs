@@ -1,5 +1,5 @@
 //! Decimal text keeps integer payloads intact across JSON and JavaScript.
-use crate::{Type, Value};
+use crate::{Tensor, Type, Value};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,6 +157,35 @@ impl Type {
         }
     }
 }
+/// Validate every axis even when the shape is empty. Overflow of a prefix
+/// does not imply overflow of the final product if a later dimension is zero.
+pub fn tensor_size(shape: &[String]) -> Result<u64> {
+    if shape.is_empty() {
+        return Err("SHAPE");
+    }
+    let mut size = Some(1_u64);
+    for axis in shape {
+        if axis.starts_with('+') {
+            return Err("SHAPE");
+        }
+        let length = axis.parse::<u64>().map_err(|_| "SHAPE")?;
+        size = if length == 0 {
+            Some(0)
+        } else {
+            size.and_then(|n| n.checked_mul(length))
+        };
+    }
+    size.ok_or("SHAPE")
+}
+
+/// Parsing is independent of runtime axis bounds, including negative indices.
+pub fn tensor_index(text: &str) -> Result<i64> {
+    if text.starts_with('+') {
+        return Err("INDEX");
+    }
+    text.parse().map_err(|_| "INDEX")
+}
+
 impl Value {
     pub fn numeric(&self) -> Result<Numeric> {
         match self {
@@ -171,7 +200,12 @@ impl Value {
             Self::Typed(x) => {
                 x.dtype.parse(&x.value)?;
             }
-            Self::Vector(v) => {
+            Self::Vector(v) | Self::Tensor(Tensor { data: v, .. }) => {
+                if let Self::Tensor(t) = self {
+                    if tensor_size(&t.shape)? != v.values.len() as u64 {
+                        return Err("SHAPE");
+                    }
+                }
                 if v.values.len() > 1_000_000 {
                     return Err("LIMIT");
                 }

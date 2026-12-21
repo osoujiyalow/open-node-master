@@ -144,6 +144,12 @@ pub enum Op {
     Utf8Decode,
     TextSlice,
     ByteSlice,
+    Reshape {
+        shape: Vec<String>,
+    },
+    NdIndex {
+        indices: Vec<Option<String>>,
+    },
     ScalarCount,
     Utf8Size,
     EnumSelect {
@@ -169,12 +175,22 @@ pub enum Op {
     Display,
 }
 
+/// Row-major runtime data. Shape strings preserve all u64 dimensions in JSON.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Tensor {
+    pub shape: Vec<String>,
+    pub data: Vector,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Value {
     /// Only a checked EnumSelect constructs a runtime enum, never a raw constant.
     #[serde(skip_deserializing)]
     Enum(crate::enumeration::EnumValue),
+    /// Constructed by reshape and slicing, never read as an unchecked constant.
+    #[serde(skip_deserializing)]
+    Tensor(Tensor),
     Number(f64),
     Typed(Scalar),
     Vector(Vector),
@@ -184,13 +200,17 @@ pub enum Value {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Type {
     #[serde(skip_deserializing)]
     Enum,
     Number,
     Scalar(Kind),
     Vector(Kind),
+    Tensor {
+        dtype: Kind,
+        rank: usize,
+    },
     Bool,
     Text,
     Array,
@@ -200,6 +220,10 @@ impl Value {
         match self {
             Self::Typed(s) => s.dtype.scalar(),
             Self::Vector(v) => Type::Vector(v.dtype),
+            Self::Tensor(t) => Type::Tensor {
+                dtype: t.data.dtype,
+                rank: t.shape.len(),
+            },
             Self::Enum(_) => Type::Enum,
             Self::Number(_) => Type::Number,
             Self::Text(_) => Type::Text,

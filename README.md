@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11N multidimensional arrays](docs/phase11n.md) · Pass a matrix to a subgraph and select elements or slices.
+
 > [Phase 11M correction and comparison](docs/phase11m.md) · Check inclusive thresholds and identify missing subgraph inputs.
 
 > [Phase 11L UTF-8 and bytes](docs/phase11l.md) · Encode, decode and slice by Unicode scalar or byte position.

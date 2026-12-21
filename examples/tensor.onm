@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"測定値 / Samples","op":{"constant":{"dtype":"u8","values":["0","1","255","3"]}}},
+    {"id":"reshape","label":"形状 / Shape 2 × 2","op":{"reshape":{"shape":["2","2"]}},"inputs":["source"]},
+    {"id":"offset","label":"補正値 / Offset","op":{"constant":{"dtype":"i8","value":"-1"}}},
+    {"id":"adjust","label":"補正 / Correct","op":{"call":{"id":"correction","version":1}},"inputs":["reshape","offset"]},
+    {"id":"corrected","label":"補正結果 / Corrected","op":"display","inputs":["adjust"]},
+    {"id":"low","label":"下限 / Low","op":{"constant":{"dtype":"i16","value":"254"}}},
+    {"id":"high","label":"上限 / High","op":{"constant":{"dtype":"i16","value":"255"}}},
+    {"id":"check_low","op":"greater_equal","inputs":["adjust","low"]},
+    {"id":"check_high","op":"greater_equal","inputs":["adjust","high"]},
+    {"id":"at_low","label":"254以上 / At least 254","op":"display","inputs":["check_low"]},
+    {"id":"at_high","label":"255以上 / At least 255","op":"display","inputs":["check_high"]}
+  ]},
+  "subgraphs": [{
+    "id":"correction","version":1,"output":"sum",
+    "graph":{"nodes":[
+      {"id":"value","label":"測定値 / Samples","op":{"param":{"index":0,"ty":{"tensor":{"dtype":"u8","rank":2}}}}},
+      {"id":"補正","label":"補正値 / Offset","op":{"param":{"index":1,"ty":{"scalar":"i8"}}}},
+      {"id":"read","label":"要素 / Item [1,0]","op":{"nd_index":{"indices":["1","0"]}},"inputs":["value"]},
+      {"id":"sum","op":"add","inputs":["read","補正"]}
+    ]}
+  }],
+  "layout":{"onm3":{
+    "main":{
+      "source":{"x":20,"y":20}, "reshape":{"x":250,"y":20}, "offset":{"x":250,"y":155},
+      "adjust":{"x":480,"y":90}, "corrected":{"x":710,"y":20},
+      "low":{"x":480,"y":235}, "high":{"x":480,"y":380},
+      "check_low":{"x":710,"y":190}, "check_high":{"x":710,"y":335},
+      "at_low":{"x":940,"y":190}, "at_high":{"x":940,"y":335}
+    },
+    "{\"id\":\"correction\",\"version\":1}":{
+      "value":{"x":20,"y":20}, "read":{"x":250,"y":20}, "補正":{"x":250,"y":155}, "sum":{"x":480,"y":90}
+    }
+  }}
+}

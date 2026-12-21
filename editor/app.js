@@ -67,6 +67,7 @@ const groups = [
     "→B B→ a… B… # B",
   ],
   ["配列", "Arrays", "#4365af", "array size index append sum", "[] # i + Σ"],
+  ["多次元配列", "Multidimensional arrays", "#4365af", "reshape nd_index", "▦ ij"],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
 for (const [, , color, keys, icons] of groups)
@@ -435,6 +436,8 @@ function add(k, x, y, definition) {
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
+    if (k === "reshape") value = { reshape: { shape: ["2", "2"] } };
+    if (k === "nd_index") value = { nd_index: { indices: ["1", "0"] } };
     if (k === "enum_select" || k === "enum_case") value = enumStarter(k);
     if (k === "case")
       value = { case: { arms: { 測定開始: 20, Start: 20 }, default: 0 } };
@@ -707,6 +710,8 @@ function lines(m) {
   }
 }
 function brief(value) {
+  if (Array.isArray(value?.shape) && value.data?.dtype)
+    return (value.shape.length > 8 ? brief(value.shape) : value.shape.join(" × ")) + " · " + brief(value.data);
   if (value?.dtype) return value.dtype + " · " + (value.value ?? brief(value.values));
   if (Array.isArray(value) && value.length > 8)
     return "[" + value.slice(0, 6).join(", ") + ", …] × " + value.length;
@@ -729,6 +734,8 @@ function describe(n) {
   }
   if (k === "timing_tap") return timingFields()[n.op.timing_tap.field];
   if (k === "cast") return "→ " + n.op.cast.dtype;
+  if (k === "reshape") return n.op.reshape.shape.length > 8 ? brief(n.op.reshape.shape) : n.op.reshape.shape.join(" × ");
+  if (k === "nd_index") return brief(n.op.nd_index.indices);
   if (k === "enum_select") {
     const { definition, selected } = n.op.enum_select;
     return enumCaption(definition.items, selected);
@@ -740,6 +747,7 @@ function describe(n) {
   if (k === "call") return n.op.call.id + " @" + n.op.call.version;
   if (k === "param") {
     const { index, ty } = n.op.param;
+    if (ty?.tensor) return "#" + index + " · " + ty.tensor.dtype + " · " + ty.tensor.rank + "D";
     return "#" + index + " · " + (ty?.scalar || (ty?.vector ? "[" + ty.vector + "]" : ty));
   }
   if (k === "port") return n.op.port.id;
@@ -942,6 +950,19 @@ function inferType(d, n, seen) {
     v = n.op;
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "reshape") {
+    const { vector } = typeOf(d, n.inputs?.[0], seen);
+    if (!vector) throw Error(t("型付きベクトルを接続してください。", "Connect a typed vector."));
+    return { tensor: { dtype: vector, rank: v.reshape.shape.length } };
+  }
+  if (k === "nd_index") {
+    const { tensor } = typeOf(d, n.inputs?.[0], seen);
+    if (!tensor || v.nd_index.indices.length !== tensor.rank)
+      throw Error(t("多次元配列の各軸に添字か null を指定してください。",
+        "Specify an index or null for each tensor axis."));
+    const rank = v.nd_index.indices.filter(index => index === null).length;
+    return rank ? { tensor: { dtype: tensor.dtype, rank } } : scalarType(tensor.dtype);
+  }
   if (k === "utf8_encode" || k === "byte_slice") return { vector: "u8" };
   if (k === "utf8_decode" || k === "text_slice") return "text";
   if (k === "scalar_count" || k === "utf8_size") return scalarType("u64");
@@ -1128,6 +1149,43 @@ function parse(s) {
     return v;
   });
 }
+// Keep decimal strings intact through editing, including leading zeros and -0.
+function tensorAxes(k, raw) {
+  const shape = k === "reshape";
+  let axes;
+  try { axes = JSON.parse(raw); } catch { /* Show the expected format below. */ }
+  if (!Array.isArray(axes) || !axes.length)
+    throw Error(t("1軸以上の JSON 配列を入力してください。", "Enter a JSON array with at least one axis."));
+  const pattern = shape ? /^[0-9]+$/ : /^-?[0-9]+$/;
+  for (const [axis, value] of axes.entries()) {
+    if (!shape && value === null) continue;
+    if (typeof value !== "string" || !pattern.test(value))
+      throw Error(t("軸 ", "Axis ") + axis + " · " +
+        (shape ? t("u64 の十進文字列を指定してください。", "Expected a decimal u64 string.")
+          : t("i64 の十進文字列か null を指定してください。", "Expected a decimal i64 string or null.")));
+    // Check the significant digits; do not round through a JS Number.
+    numericLiteral(shape ? "u64" : "i64", value.replace(/^(-?)0+(?=[0-9])/, "$1"));
+  }
+  return axes;
+}
+
+function tensorForm(k, config) {
+  const shape = k === "reshape";
+  const key = shape ? "shape" : "indices";
+  const label = shape ? t("各軸の長さ (JSON)", "Axis lengths (JSON)") : t("各軸の添字 (JSON)", "Axis indices (JSON)");
+  const f = field(label, str(config[key]), true);
+  f.id = shape ? "reshapeShape" : "ndIndices";
+  f.setAttribute("aria-label", label);
+  f.rows = 3;
+  f.spellcheck = false;
+  el(panel, "small", shape
+    ? t('型付きベクトルを接続します。長さは u64 の文字列です。例 ["2","2"]。末尾の軸が最速で変化します。',
+        'Connect a typed vector. Use u64 strings, e.g. ["2","2"]. The last axis varies fastest.')
+    : t('0 起点の i64 文字列で指定し、残す軸には null を使います。例 ["1",null]。',
+        'Use zero-based i64 strings and null to keep an axis, e.g. ["1",null].'));
+  return () => ({ [k]: { ...config, [key]: tensorAxes(k, f.value) } });
+}
+
 function tapFields() {
   return {
     latest: t("最新値", "Latest values"),
@@ -1325,6 +1383,7 @@ function inspect() {
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
     else if (k === "enum_case") read = enumCaseForm(n);
+    else if (k === "reshape" || k === "nd_index") read = tensorForm(k, n.op[k]);
     else if (k === "pipeline") read = pipelineForm(n.op.pipeline);
     else if (k === "periodic") read = periodicForm(n.op.periodic);
     else if (k === "stream_tap" || k === "timing_tap") read = tapForm(k, n.op[k]);
@@ -1351,8 +1410,11 @@ function inspect() {
       read = () => {
         const index = mode.selectedIndex;
         if (index === byteIndex) return { constant: byteVectorLiteral(f.value) };
-        return { constant: index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
-          : index ? parse(f.value) : f.value };
+        const constant = index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
+          : index ? parse(f.value) : f.value;
+        if (constant?.shape && constant?.data)
+          throw Error(t("型付きベクトルを形状変更ノードに接続してください。", "Connect a typed vector to Reshape."));
+        return { constant };
       };
     } else if (k === "cast") {
       el(panel, "label", t("変換先", "Target type"));

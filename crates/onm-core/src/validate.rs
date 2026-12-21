@@ -174,6 +174,9 @@ fn output_type(
         if matches!(value, Value::Enum(_)) {
             return Err(error("ENUM_TYPE"));
         }
+        if matches!(value, Value::Tensor(_)) {
+            return Err(error("TYPE"));
+        }
         value.check_typed().map_err(error)?;
         if matches!(value, Value::Number(n) if !n.is_finite())
             || matches!(value, Value::Array(values) if values.iter().any(|n| !n.is_finite()))
@@ -197,6 +200,10 @@ fn output_type(
     let signature = |expected: &[Type], output| check(inputs, expected, output);
     match &node.op {
         Op::Param { ty: Type::Enum, .. } => Err(error("ENUM_TYPE")),
+        Op::Param {
+            ty: Type::Tensor { rank: 0, .. },
+            ..
+        } => Err(error("SHAPE")),
         Op::Param { ty, default, .. } => {
             if let Some(value) = default {
                 if check_value(value)? != *ty {
@@ -238,6 +245,46 @@ fn output_type(
                 ty.numeric().map_err(error)?;
                 Ok(dtype.scalar())
             }
+            _ => Err(error("ARITY")),
+        },
+        Op::Reshape { shape } => match inputs {
+            [Type::Vector(dtype)] => {
+                let size = crate::tensor_size(shape).map_err(error)?;
+                if matches!(producer, Some(Op::Constant(Value::Vector(v))) if v.values.len() as u64 != size)
+                {
+                    return Err(error("SHAPE"));
+                }
+                Ok(Type::Tensor {
+                    dtype: *dtype,
+                    rank: shape.len(),
+                })
+            }
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::NdIndex { indices } => match inputs {
+            [Type::Tensor { dtype, rank }] => {
+                if indices.len() != *rank {
+                    return Err(error("SHAPE"));
+                }
+                for (axis, index) in indices.iter().enumerate() {
+                    if let Some(text) = index {
+                        crate::tensor_index(text).map_err(|code| {
+                            Diagnostic::new(code, &format!("{} axis={axis}", node.id))
+                        })?;
+                    }
+                }
+                let remaining = indices.iter().filter(|i| i.is_none()).count();
+                Ok(if remaining == 0 {
+                    dtype.scalar()
+                } else {
+                    Type::Tensor {
+                        dtype: *dtype,
+                        rank: remaining,
+                    }
+                })
+            }
+            [_] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
         Op::Size if matches!(inputs, [Type::Vector(_)]) => Ok(Number),

@@ -16,6 +16,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Constant(_) | Op::EnumSelect { .. } => 0,
         Op::EnumCase { .. } => 1,
         Op::Cast { .. }
+        | Op::Reshape { .. }
+        | Op::NdIndex { .. }
         | Op::Length
         | Op::ByteLength
         | Op::ScalarCount
@@ -71,7 +73,10 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
     }
 
     let check = |value: &Value| match value {
-        Value::Typed(_) | Value::Vector(_) => value.check_typed().map_err(error),
+        // Reshape and state entry already validated the payload. Selection
+        // checks shape and offsets, then parses just the requested scalar.
+        Value::Tensor(_) if matches!(node.op, Op::NdIndex { .. }) => Ok(()),
+        Value::Typed(_) | Value::Vector(_) | Value::Tensor(_) => value.check_typed().map_err(error),
         Number(n) if !n.is_finite() => Err(error("NON_FINITE")),
         Array(a) if a.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
         Array(a) if a.iter().any(|n| !n.is_finite()) => Err(error("NON_FINITE")),
@@ -133,6 +138,12 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 dtype: Kind::U8,
                 values: text::byte_slice(v, start, count).map_err(error)?.to_vec(),
             }));
+        }
+        (Op::Reshape { shape }, [Value::Vector(data)]) => {
+            return crate::tensor::reshape(shape, data, &node.id);
+        }
+        (Op::NdIndex { indices }, [Value::Tensor(t)]) => {
+            return crate::tensor::index(t, indices, &node.id);
         }
         (Op::Size, [Array(a)]) => return Ok(Number(a.len() as f64)),
         (Op::Index, [Array(a), Number(i)]) => {

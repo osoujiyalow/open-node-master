@@ -68,6 +68,7 @@ fn operation_shape(op: &Json) -> bool {
     };
     fields.iter().all(|(tag, arg)| match tag.as_str() {
         "constant" => value_shape(arg),
+        "reshape" | "nd_index" => arg.is_object(),
         "cast" => {
             arg.is_object()
                 && arg["dtype"].is_string()
@@ -97,7 +98,9 @@ fn operation_shape(op: &Json) -> bool {
                     || arg["ty"].as_object().is_some_and(|o| {
                         o.len() == 1
                             && (o.get("scalar").is_some_and(|t| t.is_string() && t != "f64")
-                                || o.get("vector").is_some_and(Json::is_string))
+                                || o.get("vector").is_some_and(Json::is_string)
+                                || o.get("tensor")
+                                    .is_some_and(|t| t.is_object() && t["dtype"].is_string()))
                     }))
                 && value_shape(&arg["default"])
         }
@@ -158,13 +161,15 @@ pub(crate) fn check_operations(
     }
     if schema_version == 1 {
         use crate::{Op, Type, Value};
-        let typed = |v: &Value| matches!(v, Value::Typed(_) | Value::Vector(_));
+        let typed = |v: &Value| matches!(v, Value::Typed(_) | Value::Vector(_) | Value::Tensor(_));
         for n in std::iter::once(graph)
             .chain(subgraphs.iter().map(|s| &s.graph))
             .flat_map(|g| &g.nodes)
         {
             if match &n.op {
-                Op::GreaterEqual
+                Op::Reshape { .. }
+                | Op::NdIndex { .. }
+                | Op::GreaterEqual
                 | Op::Utf8Encode
                 | Op::Utf8Decode
                 | Op::TextSlice
@@ -180,7 +185,7 @@ pub(crate) fn check_operations(
                 | Op::StreamTap { .. } => true,
                 Op::Constant(v) => typed(v),
                 Op::Param { ty, default, .. } => {
-                    matches!(ty, Type::Scalar(_) | Type::Vector(_))
+                    matches!(ty, Type::Scalar(_) | Type::Vector(_) | Type::Tensor { .. })
                         || default.as_ref().is_some_and(typed)
                 }
                 Op::Case { arms, default } => typed(default) || arms.values().any(typed),

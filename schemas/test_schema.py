@@ -52,7 +52,8 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic",
-                                  "timing_tap", "enum_select", "enum_case"} & op.keys())
+                                  "timing_tap", "enum_select", "enum_case", "reshape", "nd_index"} & op.keys())
+                            or isinstance(op.get("param", {}).get("ty"), dict)
                             or isinstance(op.get("constant"), dict)
                         )
 
@@ -61,6 +62,56 @@ class SchemaTests(unittest.TestCase):
                         self.assertFalse(validator.is_valid(converted))
                     else:
                         validator.validate(converted)
+
+    def test_tensor_operations_are_unary_and_v2_only(self):
+        validator = self.validators[2]
+        for op, key, valid in (
+            ("reshape", "shape", [["2", "2"], ["0"], ["00", str(2**64 - 1)]]),
+            ("nd_index", "indices", [["1", "0"], [None], [None, "-1"], ["-0", "01"],
+                                     [str(-(2**63)), str(2**63 - 1)]]),
+        ):
+            doc = project(2, {op: {key: valid[0]}})
+            node = doc["graph"]["nodes"][0]
+            self.assertFalse(validator.is_valid(doc))
+            for count in range(3):
+                node["inputs"] = ["src"] * count
+                self.assertEqual(validator.is_valid(doc), count == 1)
+            node["inputs"] = ["src"]
+            for values in valid:
+                node["op"] = {op: {key: values}}
+                validator.validate(doc)
+                self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
+            for malformed in (None, {}, {key: valid[0], "extra": 1}, {key: []}, {key: "1"}):
+                node["op"] = {op: malformed}
+                self.assertFalse(validator.is_valid(doc))
+            bad = [True, 1, 1.5, "", "+1", "--1", "２", "1.0", "1e2", "1\n", " 1"]
+            if op == "reshape":
+                bad.extend([None, "-1"])
+            for value in bad:
+                with self.subTest(op=op, value=value):
+                    node["op"] = {op: {key: [value]}}
+                    self.assertFalse(validator.is_valid(doc))
+
+    def test_tensor_parameter_and_runtime_only_values(self):
+        validator = self.validators[2]
+        tensor = {"dtype": "u8", "rank": 2}
+        param = {"index": 0, "ty": {"tensor": tensor}}
+        doc = project(2, {"param": param})
+        validator.validate(doc)
+        self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
+        for invalid in (
+            {}, {"dtype": "i8"}, {"rank": 2}, dict(tensor, extra=True), dict(tensor, dtype="text"),
+            dict(tensor, rank=0), dict(tensor, rank="2"), dict(tensor, rank=2.5),
+        ):
+            param["ty"] = {"tensor": invalid}
+            self.assertFalse(validator.is_valid(doc))
+        param["ty"] = {"tensor": {"dtype": "f64", "rank": 1}}
+        validator.validate(doc)
+        runtime = {"dtype": "u8", "shape": ["1", "1"], "values": ["1"]}
+        output = {"shape": ["1", "1"], "data": {"dtype": "u8", "values": ["1"]}}
+        for value in (runtime, {"tensor": runtime}, output):
+            self.assertFalse(validator.is_valid(project(2, {"constant": value})))
+            self.assertFalse(validator.is_valid(project(2, {"param": dict(param, default=value)})))
 
     def test_enum_selection_and_case_are_v2_only(self):
         items = [

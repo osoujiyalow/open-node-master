@@ -127,6 +127,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "String → u64",
     ),
     (
+        "TYP-015",
+        "reshape",
+        "多次元配列の構築",
+        "Reshape vector",
+        "Vector<T> → Tensor<T,N>",
+    ),
+    (
+        "ARR-003",
+        "nd_index",
+        "多次元配列要素取得（軸別添字）",
+        "Index multidimensional array",
+        "Tensor<T,N> → T | Tensor<T,M>",
+    ),
+    (
         "ARR-004",
         "array",
         "配列構築",
@@ -394,6 +408,10 @@ impl Lang {
             "TYPE" => ("データ型が一致しません。", "Data type mismatch."),
             "NON_FINITE" => ("数値が有限ではありません。", "Non-finite number."),
             "DIV_ZERO" => ("ゼロで除算できません。", "Division by zero."),
+            "SHAPE" => (
+                "配列の次元数、各軸の長さ、要素数を確認してください。",
+                "Check the array rank, axis lengths and element count.",
+            ),
             "INDEX" => (
                 "添字または切り出す範囲が無効です。",
                 "Invalid index or slice range.",
@@ -527,6 +545,7 @@ mod tests {
             "TYPE",
             "NON_FINITE",
             "DIV_ZERO",
+            "SHAPE",
             "INDEX",
             "COUNT",
             "ITERATION_LIMIT",
@@ -591,7 +610,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 38);
+            assert_eq!(lang.search("").len(), 40);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

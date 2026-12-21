@@ -78,7 +78,10 @@
           "then": {"properties": {"inputs": {"maxItems": 0}}}
         },
         {
-          "if": {"properties": {"op": {"type": "object", "required": ["enum_case"]}}},
+          "if": {"properties": {"op": {
+            "type": "object",
+            "anyOf": [{"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]}]
+          }}},
           "then": {
             "required": ["inputs"],
             "properties": {"inputs": {"minItems": 1, "maxItems": 1}}
@@ -269,6 +272,37 @@
           "maxProperties": 1,
           "additionalProperties": false,
           "properties": {
+            "reshape": {
+              "type": "object",
+              "required": ["shape"],
+              "additionalProperties": false,
+              "properties": {
+                "shape": {
+                  "$comment": "Decimal u64 strings. ONM checks range and element count.",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {"type": "string", "pattern": "^[0-9]+$", "not": {"pattern": "[^0-9]"}}
+                }
+              }
+            },
+            "nd_index": {
+              "type": "object",
+              "required": ["indices"],
+              "additionalProperties": false,
+              "properties": {
+                "indices": {
+                  "$comment": "Decimal i64 strings or null to retain an axis. ONM checks range and rank.",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "anyOf": [
+                      {"type": "null"},
+                      {"type": "string", "pattern": "^-?[0-9]+$", "not": {"pattern": "[^0-9-]"}}
+                    ]
+                  }
+                }
+              }
+            },
             "cast": {
               "type": "object",
               "required": ["dtype"],
@@ -348,7 +382,16 @@
                       "additionalProperties": false,
                       "properties": {
                         "scalar": {"$ref": "#/$defs/dtype", "not": {"const": "f64"}},
-                        "vector": {"$ref": "#/$defs/dtype"}
+                        "vector": {"$ref": "#/$defs/dtype"},
+                        "tensor": {
+                          "type": "object",
+                          "required": ["dtype", "rank"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "dtype": {"$ref": "#/$defs/dtype"},
+                            "rank": {"type": "integer", "minimum": 1}
+                          }
+                        }
                       }
                     }
                   ]

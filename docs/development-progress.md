@@ -129,3 +129,11 @@ The example distinguishes scalar positions from byte offsets. The offline tests 
 Rust 377 件、スキーマ 10 件が合格。オフライン Chromium で日英の例題、未接続時の診断と取消、UTF-8 と数値の保存・再読込を確認した。
 
 The CLI and browser returned identical thresholds. Missing required inputs prevented execution, and undo restored the example. The scalar comparison covers LOG-005. Optional argument omission remains positional and trailing.
+
+## 11N　多次元配列と補正 / Array correction in a subgraph
+
+[例題 tensor](phase11n.md) でシナリオ 5 を通した。位置 [1,0] の 255 を 1 度読み、補正後の 254 を 2 つのしきい値と比較した。位置 [2,0] では軸 0 のエラーで加算・比較を行わず、補正入力が未接続なら読出し回数が 0 になることをデバッガで確認。末尾が空軸の場合は、先行軸の積だけが u64 を超えても総要素数は 0 となる。
+
+Rust 385 件、スキーマ 12 件が合格。CLI と日英のオフライン Chromium で補正結果を照合し、添字の範囲外、形状の誤り、未接続と取消を確認した。
+
+Scenario 5 passed with typed numeric arrays. Full indexing returns a scalar and partial indexing retains the remaining axes in order. Shapes and indices are static decimal strings in v2. Tensor values are produced at runtime. The text converters reject unsupported branches.
