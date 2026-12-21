@@ -114,6 +114,10 @@ pub const MAX_INDEX_PORT: &str = "max_index";
 pub const MIN_PORT: &str = "min";
 pub const MIN_INDEX_PORT: &str = "min_index";
 
+fn include_endpoint() -> bool {
+    true
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Op {
@@ -172,6 +176,14 @@ pub enum Op {
     Less,
     GreaterEqual,
     LessEqual,
+    InRange {
+        #[serde(default = "include_endpoint")]
+        include_lower: bool,
+        #[serde(default = "include_endpoint")]
+        include_upper: bool,
+    },
+    Clamp,
+    Select,
     Concat,
     Length,
     ByteLength,

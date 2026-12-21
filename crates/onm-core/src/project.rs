@@ -68,6 +68,7 @@ fn operation_shape(op: &Json) -> bool {
     };
     fields.iter().all(|(tag, arg)| match tag.as_str() {
         "constant" => value_shape(arg),
+        "in_range" => arg.is_object(),
         "reshape" | "nd_index" | "tensor_fill" | "tensor_replace" | "tensor_reverse"
         | "tensor_slice" | "tensor_insert" | "tensor_concat" | "tensor_rotate" => arg.is_object(),
         "tensor_sort" => arg.is_object() && arg["order"].is_string(),
@@ -200,6 +201,9 @@ pub(crate) fn check_operations(
                 | Op::Less
                 | Op::GreaterEqual
                 | Op::LessEqual
+                | Op::InRange { .. }
+                | Op::Clamp
+                | Op::Select
                 | Op::Utf8Encode
                 | Op::Utf8Decode
                 | Op::TextSlice

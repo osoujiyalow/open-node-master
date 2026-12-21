@@ -221,3 +221,11 @@ The literal search returns a scalar index. Array lookup compares at stored preci
 [例題 relations](phase11w.md) で i8 と u8 の 7 を比較し、CLI で一致・以上・以下だけが true になることを確認した。日英 Chromium では左辺を −1、8 に変更し、i64 と u64 の混在を拒否した後の取り消しも確認した。Rust 456 件、スキーマ 16 件が合格。
 
 All six comparisons preserve integer precision. Text equality compares the original Unicode sequence. Optional indices distinguish no match from position zero. Enum and array comparisons remain outside this implementation.
+
+## 11X　範囲判定と条件選択 / Bounds and selection
+
+[例題 bounds](phase11x.md) で区間 [2,5] に対する 5 の判定は true、6 の制限結果は 5、選択結果は 7 と CLI で確認した。Rust 466 件、スキーマ 17 件が合格。両端が同じ場合、上下限が逆の場合、選ばれない側の失敗やメモリ予約を試験した。
+
+Bounds use the common type of all three original inputs. The range test has independent inclusion flags. Clamp uses a closed interval. Select waits for both candidates and reports either failure. Enum selection remains unsupported.
+
+日英 Chromium で上限を除くと判定が false、選択値が 9 になること、制限値は 5 のままであること、上下限の逆転を取り消せることを確認した。

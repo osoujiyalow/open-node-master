@@ -13,6 +13,7 @@ V2_FIXED_OPS = {
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "text_find": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
+    "clamp": 3, "select": 3,
     "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1, "tensor_extrema": 1,
 }
 
@@ -53,7 +54,7 @@ class SchemaTests(unittest.TestCase):
                         if isinstance(op, str):
                             return op in V2_FIXED_OPS
                         return isinstance(op, dict) and (
-                            bool({"acquire", "cast", "pipeline", "stream_tap", "periodic",
+                            bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
@@ -314,6 +315,27 @@ class SchemaTests(unittest.TestCase):
             {"param": {"index": 0, "ty": "number", "default": runtime}},
         ):
             self.assertFalse(validator.is_valid(project(2, op)))
+
+    def test_in_range_options_and_arity(self):
+        for version, validator in self.validators.items():
+            doc = project(version, {"in_range": {}})
+            node = doc["graph"]["nodes"][0]
+            self.assertFalse(validator.is_valid(doc))
+            for count in range(5):
+                node["inputs"] = ["src"] * count
+                self.assertEqual(validator.is_valid(doc), version == 2 and count == 3)
+            node["inputs"] = ["value", "lower", "upper"]
+            for lower in ({}, {"include_lower": False}, {"include_lower": True}):
+                for upper in ({}, {"include_upper": False}, {"include_upper": True}):
+                    node["op"] = {"in_range": {**lower, **upper}}
+                    self.assertEqual(validator.is_valid(doc), version == 2)
+            for invalid in ("in_range", {"in_range": None}, {"in_range": {"extra": True}}):
+                node["op"] = invalid
+                self.assertFalse(validator.is_valid(doc))
+            for key in ("include_lower", "include_upper"):
+                for invalid in (None, 0, 1, "true", []):
+                    node["op"] = {"in_range": {key: invalid}}
+                    self.assertFalse(validator.is_valid(doc))
 
     def test_v2_fixed_arity_operations(self):
         for op, arity in V2_FIXED_OPS.items():

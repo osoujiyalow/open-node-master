@@ -77,11 +77,19 @@ impl Kind {
         let (a, b) = self.bounds().unwrap_or((-limit, limit));
         lo >= a && hi <= b
     }
-    pub fn common(self, other: Self, division: bool) -> Result<Self> {
+    fn common_for(sources: &[Self], division: bool) -> Result<Self> {
         [I8, U8, I16, U16, I32, U32, I64, U64, F32, F64]
             .into_iter()
-            .find(|k| (!division || *k == F64) && k.fits(self) && k.fits(other))
+            .find(|k| (!division || *k == F64) && sources.iter().all(|&source| k.fits(source)))
             .ok_or("PROMOTION")
+    }
+    pub fn common(self, other: Self, division: bool) -> Result<Self> {
+        Self::common_for(&[self, other], division)
+    }
+    /// Check all three original types together. For example, promoting i16 and
+    /// u16 first would introduce i32 and needlessly widen an f32 bound to f64.
+    pub fn common_three(self, b: Self, c: Self) -> Result<Self> {
+        Self::common_for(&[self, b, c], false)
     }
     pub fn parse(self, text: &str) -> Result<Numeric> {
         if let Some((lo, hi)) = self.bounds() {

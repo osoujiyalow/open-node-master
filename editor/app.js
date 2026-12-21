@@ -44,6 +44,7 @@ const groups = [
   ["同期", "Synchronization", "#0c7363", "pipeline stream_tap", "⇶ ◫"],
   ["時間制御", "Timing", "#98510e", "periodic timing_tap", "◷ Δ"],
   ["基本", "Basics", "#087f74", "constant display case call", "K ◉ ↳ ƒ"],
+  ["範囲と選択", "Range & selection", "#3168c5", "in_range clamp select", "∈ ⊣ ?"],
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
   ["数値", "Math", "#3168c5", "add subtract multiply divide cast", "+ − × ÷ ⇢"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
@@ -440,6 +441,7 @@ function add(k, x, y, definition) {
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
+    if (k === "in_range") value = { in_range: { include_lower: true, include_upper: true } };
     if (k === "reshape" || k === "tensor_fill") value = { [k]: { shape: ["2", "2"] } };
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
     if (k === "tensor_reverse" || k === "tensor_concat") value = { [k]: { axis: "0" } };
@@ -509,6 +511,10 @@ const extremaPorts = new Map([
 const hasRemovedPort = source => source && ["tensor_delete", "tensor_split"].includes(op(source));
 const exactMatchHelp = () => t("格納値の完全一致・許容差なし", "Exact match on stored values, no tolerance");
 function inputCaption(k, index) {
+  if (k === "in_range" || k === "clamp")
+    return [t("値", "Value"), t("下限", "Lower bound"), t("上限", "Upper bound")][index];
+  if (k === "select")
+    return [t("条件 (真偽値)", "Condition (boolean)"), t("真の場合", "If true"), t("偽の場合", "If false")][index];
   if (comparisonOps.has(k)) return [t("左辺", "Left operand"), t("右辺", "Right operand")][index];
   if (k === "tensor_find") return [
     t("1次元の数値配列", "Rank-1 numeric tensor"),
@@ -537,7 +543,8 @@ function inputCaption(k, index) {
 function count(n) {
   const k = op(n),
     size = n.inputs?.length || 0;
-  if (["text_slice", "byte_slice", "text_find", "tensor_find"].includes(k)) return Math.max(size, 3);
+  if (["text_slice", "byte_slice", "text_find", "tensor_find", "in_range", "clamp", "select"].includes(k))
+    return Math.max(size, 3);
   if (comparisonOps.has(k)) return Math.max(size, 2);
   if (k === "array") return size + 1;
   if (k === "call") return Math.max(size, params(lookup(n.op.call)).length);
@@ -774,6 +781,10 @@ function describe(n) {
   }
   if (k === "timing_tap") return timingFields()[n.op.timing_tap.field];
   if (k === "cast") return "→ " + n.op.cast.dtype;
+  if (k === "in_range") {
+    const { include_lower = true, include_upper = true } = n.op.in_range;
+    return (include_lower ? "[" : "(") + t("下限, 上限", "Lower, Upper") + (include_upper ? "]" : ")");
+  }
   if (k === "reshape" || k === "tensor_fill") {
     const { shape } = n.op[k];
     return shape.length > 8 ? brief(shape) : shape.join(" × ");
@@ -1019,7 +1030,19 @@ function inferType(d, n, seen) {
     v = n.op;
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
-  if (comparisonOps.has(k)) return "bool";
+  if (comparisonOps.has(k) || k === "in_range") return "bool";
+  if (k === "clamp") return promotedType(...[0, 1, 2].map(i => typeOf(d, n.inputs?.[i], seen)));
+  if (k === "select") {
+    const [condition, a, b] = [0, 1, 2].map(i => typeOf(d, n.inputs?.[i], seen));
+    if (condition !== "bool")
+      throw Error(t("条件に真偽値を接続してください。", "Connect a boolean condition."));
+    if (scalarKind(a) && scalarKind(b)) return promotedType(a, b);
+    if (a !== "enum" && (a === b || (a.vector && a.vector === b.vector) ||
+        (a.tensor && a.tensor.dtype === b.tensor?.dtype && a.tensor.rank === b.tensor.rank)))
+      return a;
+    throw Error(t("列挙型以外の同じ型か、共通型に変換できる数値を接続してください。",
+      "Use matching non-enum types or numbers with a common type."));
+  }
   if (k === "text_find" || k === "tensor_find") return "index_option";
   if (rankOneOps.has(k)) {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
@@ -1304,6 +1327,24 @@ function tensorAxes(k, raw, counts = false) {
     numericLiteral(unsigned ? "u64" : "i64", value.replace(/^(-?)0+(?=[0-9])/, "$1"));
   }
   return axes;
+}
+
+function rangeForm(config) {
+  function endpoint(id, text, checked) {
+    const label = el(panel, "label");
+    const input = el(label, "input");
+    input.id = id;
+    input.type = "checkbox";
+    input.style.width = "auto";
+    input.checked = checked ?? true;
+    label.append(text);
+    return input;
+  }
+  const lower = endpoint("includeLower", t("下限を含む", "Include lower bound"), config.include_lower);
+  const upper = endpoint("includeUpper", t("上限を含む", "Include upper bound"), config.include_upper);
+  el(panel, "small", t("上下限が同じときは、両端を含めた場合だけその値を範囲内とします。",
+    "If the bounds are equal, that value is in range only when both endpoints are included."));
+  return () => ({ in_range: { ...config, include_lower: lower.checked, include_upper: upper.checked } });
 }
 
 function extremaPortForm(port) {
@@ -1668,6 +1709,12 @@ function inspect() {
     icon(row, k);
     el(row, "b", title(k));
     el(panel, "small", n.id + "  ·  " + items.get(k).sig);
+    if (k === "clamp") el(panel, "p", t(
+      "下限より小さい値は下限に、上限より大きい値は上限に制限します。下限が上限を超えるとエラーになります。",
+      "Values below or above the bounds become the lower or upper bound respectively. A lower bound above the upper bound is an error."));
+    if (k === "select") el(panel, "p", t(
+      "両方の入力値が揃ってから条件に応じて選択します。選ばれなかった側のエラーも伝わります。",
+      "Waits for both values before selecting one. Errors from either input propagate."));
     if (k === "equal" || k === "not_equal")
       el(panel, "p", t(
         "数値は許容差なしで比較します。真偽値、文字列、検索結果も同じ型同士で比較できます。未検出同士は等しく、位置 0 と未検出は異なります。",
@@ -1700,6 +1747,7 @@ function inspect() {
     const label = field(t("ラベル", "Label"), n.label || "");
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
+    else if (k === "in_range") read = rangeForm(n.op.in_range);
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
     else if (k === "enum_case") read = enumCaseForm(n);
     else if (["reshape", "nd_index", "tensor_fill", "tensor_replace", "tensor_reverse",

@@ -1,4 +1,4 @@
-use onm_core::{Kind, Numeric, Op, Rounding, Value, tensor_length};
+use onm_core::{Kind, Numeric, Op, Rounding, Type, Value, tensor_length};
 use std::cmp::Ordering;
 
 fn real(x: Numeric) -> f64 {
@@ -12,7 +12,7 @@ fn common(a: &Value, b: &Value, division: bool) -> Result<Kind, &'static str> {
     a.ty().numeric()?.common(b.ty().numeric()?, division)
 }
 
-// LOG-001..006 allow unordered comparisons of in-memory NaNs. All other
+// LOG-001..008 allow unordered comparisons of in-memory NaNs. All other
 // numeric validation, including rejection of infinities, remains unchanged.
 fn operand(v: &Value) -> Result<Numeric, &'static str> {
     match v.numeric() {
@@ -50,10 +50,7 @@ pub(crate) fn compare(op: &Op, a: &Value, b: &Value) -> Result<Value, &'static s
     // Select by declared domains before inspecting either value. Integer
     // pairs must never be narrowed through f64, even for equality.
     common(a, b, false)?;
-    let order = match (operand(a)?, operand(b)?) {
-        (Numeric::Int(x), Numeric::Int(y)) => Some(x.cmp(&y)),
-        (x, y) => real(x).partial_cmp(&real(y)),
-    };
+    let order = ordering(operand(a)?, operand(b)?);
     Ok(Value::Bool(match op {
         Op::Equal => order == Some(Ordering::Equal),
         Op::NotEqual => order != Some(Ordering::Equal),
@@ -63,6 +60,88 @@ pub(crate) fn compare(op: &Op, a: &Value, b: &Value) -> Result<Value, &'static s
         Op::LessEqual => order.is_some_and(Ordering::is_le),
         _ => return Err("TYPE"),
     }))
+}
+
+// Only call after checking the full declared domains for a lossless promotion.
+fn ordering(a: Numeric, b: Numeric) -> Option<Ordering> {
+    match (a, b) {
+        (Numeric::Int(x), Numeric::Int(y)) => Some(x.cmp(&y)),
+        (x, y) => real(x).partial_cmp(&real(y)),
+    }
+}
+
+fn range_type(x: &Value, lo: &Value, hi: &Value) -> Result<Kind, &'static str> {
+    x.ty()
+        .numeric()?
+        .common_three(lo.ty().numeric()?, hi.ty().numeric()?)
+}
+
+// Account for the canonical output even when an input uses a short exponent.
+fn scalar_bytes(kind: Kind) -> usize {
+    match kind {
+        Kind::F64 => 0,
+        Kind::F32 => 64,
+        _ => 20,
+    }
+}
+
+pub(crate) fn clamp_allocation(x: &Value, lo: &Value, hi: &Value) -> usize {
+    range_type(x, lo, hi).map_or(0, scalar_bytes)
+}
+
+pub(crate) fn range(op: &Op, x: &Value, lo: &Value, hi: &Value) -> Result<Value, &'static str> {
+    let ty = range_type(x, lo, hi)?;
+    // Bounds are configuration. Validate them before inspecting x, including
+    // when an invalid interval and a missing/invalid numeric value coincide.
+    let (lo, hi) = (operand(lo)?, operand(hi)?);
+    if !ordering(lo, hi).is_some_and(Ordering::is_le) {
+        return Err("INVALID_BOUNDS");
+    }
+    let x = operand(x)?;
+    let lower = ordering(x, lo);
+    let upper = ordering(x, hi);
+    match op {
+        Op::InRange {
+            include_lower,
+            include_upper,
+        } => {
+            let above = lower == Some(Ordering::Greater)
+                || (*include_lower && lower == Some(Ordering::Equal));
+            let below =
+                upper == Some(Ordering::Less) || (*include_upper && upper == Some(Ordering::Equal));
+            Ok(Value::Bool(above && below))
+        }
+        Op::Clamp => {
+            let result = match (lower, upper) {
+                (None, _) | (_, None) => return Err("NON_FINITE"),
+                (Some(Ordering::Less), _) => lo,
+                (_, Some(Ordering::Greater)) => hi,
+                _ => x,
+            };
+            ty.convert(result, Rounding::Exact)
+        }
+        _ => Err("TYPE"),
+    }
+}
+
+pub(crate) fn select_allocation(condition: bool, yes: &Value, no: &Value) -> usize {
+    match common(yes, no, false) {
+        Ok(ty) => scalar_bytes(ty),
+        Err(_) if yes.ty() == no.ty() && yes.ty() != Type::Enum => {
+            crate::size(if condition { yes } else { no })
+        }
+        _ => 0,
+    }
+}
+
+/// The evaluator has already checked both inputs, including the unselected
+/// side. Clone only the chosen buffer and convert numbers to the common type.
+pub(crate) fn select(condition: bool, yes: &Value, no: &Value) -> Result<Value, &'static str> {
+    let chosen = if condition { yes } else { no };
+    if yes.ty() == no.ty() && yes.ty() != Type::Enum && yes.ty().numeric().is_err() {
+        return Ok(chosen.clone());
+    }
+    common(yes, no, false)?.convert(chosen.numeric()?, Rounding::Exact)
 }
 
 pub fn binary(op: &Op, a: &Value, b: &Value) -> Result<Value, &'static str> {

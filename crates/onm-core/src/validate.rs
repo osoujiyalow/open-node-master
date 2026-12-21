@@ -524,6 +524,37 @@ fn output_type(
         },
         Op::Acquire { .. } => signature(&[], Type::Array),
         Op::Constant(value) => signature(&[], check_value(value)?),
+        Op::InRange { .. } | Op::Clamp => {
+            let [value, lower, upper] = inputs else {
+                return Err(error("ARITY"));
+            };
+            let common = value
+                .numeric()
+                .map_err(error)?
+                .common_three(
+                    lower.numeric().map_err(error)?,
+                    upper.numeric().map_err(error)?,
+                )
+                .map_err(error)?;
+            Ok(if matches!(node.op, Op::Clamp) {
+                common.scalar()
+            } else {
+                Bool
+            })
+        }
+        Op::Select => match inputs {
+            // Enum is a runtime marker without the definition identity needed
+            // to prove that both choices have the same type.
+            [Bool, a, b] if a == b && *a != Type::Enum => Ok(*a),
+            [Bool, a, b] => Ok(a
+                .numeric()
+                .map_err(error)?
+                .common(b.numeric().map_err(error)?, false)
+                .map_err(error)?
+                .scalar()),
+            [_, _, _] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
         Op::Equal | Op::NotEqual
             if matches!(
                 inputs,

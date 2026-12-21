@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"x","label":"判定値 / Value","op":{"constant":5}},
+    {"id":"lo","label":"下限 / Lower","op":{"constant":2}},
+    {"id":"hi","label":"上限 / Upper","op":{"constant":5}},
+    {"id":"range","label":"範囲判定 / In range","op":{"in_range":{}},"inputs":["x","lo","hi"]},
+    {"id":"inside","label":"範囲内 / Inside","op":"display","inputs":["range"]},
+    {"id":"signal","label":"信号 / Signal","op":{"constant":6}},
+    {"id":"limit","label":"範囲制限 / Clamp","op":"clamp","inputs":["signal","lo","hi"]},
+    {"id":"limited","label":"制限後 / Limited","op":"display","inputs":["limit"]},
+    {"id":"yes","label":"真のとき / If true","op":{"constant":7}},
+    {"id":"no","label":"偽のとき / If false","op":{"constant":9}},
+    {"id":"choose","label":"条件選択 / Select","op":"select","inputs":["range","yes","no"]},
+    {"id":"chosen","label":"選択値 / Selected","op":"display","inputs":["choose"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "x":{"x":20,"y":20}, "lo":{"x":20,"y":160}, "hi":{"x":20,"y":300},
+    "range":{"x":255,"y":90}, "inside":{"x":490,"y":20},
+    "signal":{"x":20,"y":440}, "limit":{"x":255,"y":440}, "limited":{"x":490,"y":440},
+    "yes":{"x":255,"y":220}, "no":{"x":255,"y":330},
+    "choose":{"x":490,"y":230}, "chosen":{"x":725,"y":230}
+  }}}
+}

@@ -36,8 +36,9 @@ function byteVectorLiteral(raw) {
 }
 
 // Mirror TYP-023 for the editor's generated subgraph port declarations.
-function promotedType(a, b) {
-  const types = [a, b].map(x => x === "number" ? "f64" : x.scalar);
+// Test all inputs at once. Pairwise promotion can discard a narrower common float.
+function promotedType(...inputs) {
+  const types = inputs.map(x => x === "number" ? "f64" : x.scalar);
   function fits(target, source) {
     if (target === source) return true;
     const width = Number(source.slice(1));

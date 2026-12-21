@@ -74,6 +74,27 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "T, U → bool",
     ),
     (
+        "LOG-007",
+        "in_range",
+        "範囲判定（両端の包含を指定）",
+        "In range (configurable endpoints)",
+        "x, lower, upper → bool",
+    ),
+    (
+        "LOG-008",
+        "clamp",
+        "範囲制限",
+        "Clamp",
+        "x, lower, upper → common",
+    ),
+    (
+        "LOG-009",
+        "select",
+        "条件選択",
+        "Select",
+        "bool, T, U → common",
+    ),
+    (
         "STR-001",
         "concat",
         "文字列連結",
@@ -398,6 +419,10 @@ impl Lang {
             ),
             "TABLE_ROWS" => ("表の行数が一致しません。", "Table row counts do not match."),
             "TABLE_COLUMN" => ("列番号が範囲外です。", "Column index out of range."),
+            "INVALID_BOUNDS" => (
+                "下限と上限を確認してください。下限は上限以下にしてください。",
+                "Check the bounds. The lower bound must not exceed the upper bound.",
+            ),
             "EMPTY_NEEDLE" => (
                 "空の検索語は使用できません。",
                 "The search text must not be empty.",
@@ -712,6 +737,7 @@ mod tests {
             "TABLE_EOL",
             "TABLE_ROWS",
             "TABLE_COLUMN",
+            "INVALID_BOUNDS",
             "EMPTY_NEEDLE",
             "EMPTY_EXTREMA",
             "NO_SAMPLES",
@@ -755,7 +781,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 61);
+            assert_eq!(lang.search("").len(), 64);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

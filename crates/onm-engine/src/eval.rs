@@ -53,7 +53,13 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::TensorInsert { .. }
         | Op::TensorConcat { .. }
         | Op::Append => 2,
-        Op::TextSlice | Op::ByteSlice | Op::TextFind | Op::TensorFind => 3,
+        Op::InRange { .. }
+        | Op::Clamp
+        | Op::Select
+        | Op::TextSlice
+        | Op::ByteSlice
+        | Op::TextFind
+        | Op::TensorFind => 3,
         Op::Array => {
             if inputs.len() > MAX_ARRAY_LEN {
                 return Err(error("LIMIT"));
@@ -85,6 +91,11 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         return Err(error("ARITY"));
     }
 
+    // The range operation must validate its endpoints before the value.
+    if let (Op::InRange { .. } | Op::Clamp, [x, lo, hi]) = (&node.op, inputs) {
+        return crate::arithmetic::range(&node.op, x, lo, hi).map_err(error);
+    }
+
     let comparison = matches!(
         node.op,
         Op::Equal | Op::NotEqual | Op::Greater | Op::GreaterEqual | Op::Less | Op::LessEqual
@@ -101,13 +112,14 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         // their declared types and handle NaN without admitting NaN literals.
         Number(_) | Value::Typed(_) if comparison => Ok(()),
         // Tensor elements were checked at creation or at the input boundary.
-        // Shape and index operations must not reparse the entire payload.
+        // Select checks both shapes without rescanning the decimal payloads.
         Value::Tensor(t) if t.data.values.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
         Value::Tensor(_) if matches!(node.op, Op::NdIndex { .. }) => Ok(()),
         Value::Tensor(t)
             if matches!(
                 node.op,
-                Op::TensorShape
+                Op::Select
+                    | Op::TensorShape
                     | Op::TensorCount
                     // Parse ordering keys once in the operation so its
                     // diagnostic can identify the first invalid element.
@@ -266,6 +278,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 .convert(v.numeric().map_err(error)?, *rounding)
                 .map_err(error);
         }
+        (Op::Select, [Value::Bool(condition), yes, no]) => {
+            return crate::arithmetic::select(*condition, yes, no).map_err(error);
+        }
         (_, [a, b]) if comparison => {
             return crate::arithmetic::compare(&node.op, a, b).map_err(error);
         }
@@ -399,6 +414,59 @@ mod tests {
             assert_eq!(run(Op::Add, &[&x, &nan]), failure("NON_FINITE"));
             assert_eq!(run(Op::Constant(nan), &[]), failure("NON_FINITE"));
         }
+    }
+
+    #[test]
+    fn invalid_bounds_take_precedence_over_the_value() {
+        let inside = Op::InRange {
+            include_lower: true,
+            include_upper: true,
+        };
+        let (lo, hi) = (Number(0.), Number(2.));
+        for nan in [
+            Number(f64::NAN),
+            Value::Typed(onm_core::Scalar {
+                dtype: Kind::F32,
+                value: "NaN".into(),
+            }),
+            Value::Typed(onm_core::Scalar {
+                dtype: Kind::F64,
+                value: "-NaN".into(),
+            }),
+        ] {
+            for op in [inside.clone(), Op::Clamp] {
+                for args in [
+                    [&lo, &nan, &hi],
+                    [&lo, &lo, &nan],
+                    [&nan, &hi, &lo],
+                    [&nan, &nan, &nan],
+                ] {
+                    assert_eq!(run(op.clone(), &args), failure("INVALID_BOUNDS"));
+                }
+            }
+            assert_eq!(run(inside.clone(), &[&nan, &lo, &hi]), Ok(Bool(false)));
+            assert_eq!(run(Op::Clamp, &[&nan, &lo, &hi]), failure("NON_FINITE"));
+            assert_eq!(
+                run(Op::Select, &[&Bool(true), &lo, &nan]),
+                failure("NON_FINITE")
+            );
+            assert_eq!(
+                run(Op::Select, &[&Bool(false), &nan, &lo]),
+                failure("NON_FINITE")
+            );
+        }
+        let invalid = Value::Typed(onm_core::Scalar {
+            dtype: Kind::I8,
+            value: "999".into(),
+        });
+        assert_eq!(
+            run(inside, &[&invalid, &hi, &lo]),
+            failure("INVALID_BOUNDS")
+        );
+        assert_eq!(
+            run(Op::Select, &[&Bool(false), &invalid, &lo]),
+            failure("NUM_RANGE")
+        );
     }
 
     #[test]

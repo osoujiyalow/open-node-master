@@ -75,7 +75,10 @@
           }
         },
         {
-          "if": {"properties": {"op": {"enum": ["text_slice", "byte_slice", "text_find", "tensor_find"]}}},
+          "if": {"properties": {"op": {"anyOf": [
+            {"enum": ["text_slice", "byte_slice", "text_find", "tensor_find", "clamp", "select"]},
+            {"type": "object", "required": ["in_range"]}
+          ]}}},
           "then": {
             "required": ["inputs"],
             "properties": {"inputs": {"minItems": 3, "maxItems": 3}}
@@ -307,6 +310,8 @@
             "less_equal",
             "greater",
             "greater_equal",
+            "clamp",
+            "select",
             "concat",
             "length",
             "byte_length",
@@ -332,6 +337,14 @@
           "maxProperties": 1,
           "additionalProperties": false,
           "properties": {
+            "in_range": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "include_lower": {"type": "boolean", "default": true},
+                "include_upper": {"type": "boolean", "default": true}
+              }
+            },
             "reshape": {"$ref": "#/$defs/shapeConfig"},
             "tensor_fill": {"$ref": "#/$defs/shapeConfig"},
             "tensor_replace": {

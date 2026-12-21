@@ -307,6 +307,10 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             arms.get(&v.id).or(default.as_ref()).map_or(0, size)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::Clamp, [x, lo, hi]) => arithmetic::clamp_allocation(x, lo, hi),
+        (Op::Select, [Value::Bool(condition), yes, no]) => {
+            arithmetic::select_allocation(*condition, yes, no)
+        }
         (Op::Case { arms, default }, [Value::Text(key)]) => size(arms.get(key).unwrap_or(default)),
         (Op::Concat | Op::Display, _) => args.iter().map(|v| size(v)).sum(),
         (Op::Append, [array, x]) => size(array) + 8 + size(x) + size_of::<String>(),
