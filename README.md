@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Expand a sequence](docs/phase11bd.md) · Open any stage or cleanup directly from the parent graph.
+
 > [Inspect string cases in place](docs/phase11bc.md) · Browse exact keys and values alongside the parent wiring.
 
 > [Collect Boolean values](docs/phase11bb.md) · Keep false samples independently of the acceptance flag.

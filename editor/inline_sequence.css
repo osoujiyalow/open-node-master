@@ -1,0 +1,103 @@
+.nodeTitle .sequenceExpand {
+  margin-left: auto;
+  border-radius: 6px;
+  border: 1px solid #9cb3c9;
+  color: #184371;
+  background: #f6fbff;
+  flex: 0 0 24px;
+  padding: 0;
+  height: 24px;
+  line-height: 20px;
+  font-size: 18px;
+}
+.nodeTitle .sequenceExpand:hover { background: #d6ecff; }
+.node.inlineSequence {
+  background: #f5faff;
+  border-color: #2358ad;
+  box-shadow: inset 0 0 0 2px #2358ad;
+}
+.inlineSequence > .value { display: none; }
+.inlineSequenceBody {
+  position: absolute;
+  inset: 44px 16px 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-x;
+  cursor: default;
+}
+.sequenceArrow {
+  flex: none;
+  color: #466587;
+  font-size: 19px;
+}
+button.sequenceStep {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 176px;
+  gap: 5px;
+  height: 168px;
+  padding: 11px;
+  border-color: #acc3da;
+  text-align: left;
+  font-size: 13px;
+  line-height: 21px;
+}
+.sequenceStep > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sequenceStep > .sequenceHeading {
+  color: #2358ad;
+  font-weight: 650;
+}
+.sequenceStep > strong {
+  font-size: 15px;
+}
+.sequenceStep > span:nth-child(4) {
+  border-top: 1px solid #dbe4ee;
+  margin-top: auto;
+  padding-top: 5px;
+  color: #466587;
+}
+.sequenceStep[data-step="cleanup"] {
+  border: 1px dashed #087f74;
+}
+.sequenceStep[data-step="cleanup"] > .sequenceHeading {
+  color: #087f74;
+}
+.sequenceStep:focus-visible {
+  outline: 2px solid #2358ad;
+  outline-offset: 2px;
+}
+.sequenceStep[data-step="cleanup"] > .sequenceHeading {
+  font-size: 12px;
+}
+.inlineSequenceBody.sequencePaged {
+  bottom: 41px;
+}
+.sequencePaged > .sequenceStep {
+  height: 150px;
+  padding-block: 8px;
+  gap: 3px;
+}
+.sequencePages {
+  position: absolute;
+  inset: auto 16px 9px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+.sequencePages button {
+  padding: 3px 12px;
+}

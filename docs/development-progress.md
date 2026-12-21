@@ -449,3 +449,9 @@ The first simulated IME run failed a combined assertion. Both isolated reruns pa
 [日英の手順](phase11bc.md)。校正の値 10 を表示した状態で、入力「測定開始」の実行結果は 42。ケース切替だけでは保存内容や履歴を変更しない。空キーと既定、合成済み文字と結合文字、101 件の移動、変換取消を確認。Rust 663 件、スキーマ 38 件、ケース表示・キー保持・IME 取消・枠内ループ・全例題の Chromium 試験が合格。実機の Windows IME は未検証。
 
 The selected preview key stays separate from the runtime selector and project data. Browser tests covered Japanese and English, simulated IME cancellation, keyboard navigation and switching pages without splitting a surrogate pair.
+
+## 11BD　順次領域を親画面で展開 / Inline sequence view
+
+[例題と手順](phase11bd.md)。加熱と計測の各段、後始末を直接開ける。模擬加熱の結果は [27.5, 0.5]。同じ定義を 101 回使っても選択した段を編集でき、表示だけでは保存内容を変更しない。Rust 663 件、スキーマ 38 件、順次領域・既存の枠・文字列ケース・全例題の Chromium 試験が合格。
+
+Each step links to its own position even when the same definition appears more than once. Tests covered cleanup, paging, rejected drops, simulated IME, undo and save stability in both languages.

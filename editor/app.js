@@ -3218,7 +3218,7 @@ document.onkeydown = (e) => {
     e.keyCode === 229 ||
     e.defaultPrevented ||
     e.target.isContentEditable ||
-    e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody") ||
+    e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineSequenceBody,.sequencePages") ||
     document.querySelector("dialog[open]")
   )
     return;

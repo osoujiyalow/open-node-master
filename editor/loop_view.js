@@ -16,7 +16,7 @@ function viewPositions() {
   if (!expandedLoop) return m;
   const n = expandedLoop;
   const pivot = m.get(n.id);
-  if (!pivot || node(n.id) !== n || (!n.op.case && (!n.op[op(n)]?.body || !lookup(n.op[op(n)].body)))) {
+  if (!pivot || node(n.id) !== n || (!n.op.case && !n.op.sequence && (!n.op[op(n)]?.body || !lookup(n.op[op(n)].body)))) {
     expandedLoop = null;
     return m;
   }
@@ -33,14 +33,16 @@ function viewPositions() {
 function loopToggle(card, header, n) {
   const k = op(n);
   const isCase = k === "case";
-  if (!isCase && k !== "for_loop" && k !== "while_loop") return;
-  const body = isCase ? null : lookup(n.op[k].body);
-  if (!isCase && !body) return;
+  const isSequence = k === "sequence";
+  if (!isSequence && !isCase && k !== "for_loop" && k !== "while_loop") return;
+  const body = isCase || isSequence ? null : lookup(n.op[k].body);
+  if (!isSequence && !isCase && !body) return;
   const open = loopExpanded(n);
   const toggle = button(header, open ? "−" : "+", () => {
     if (composing || drag) return;
     expandedLoop = open ? null : n;
-    if (expandedLoop && isCase) inlineSize = { w:470, h:246 };
+    if (expandedLoop && isSequence) inlineSize = { w:650, h:270 };
+    else if (expandedLoop && isCase) inlineSize = { w:470, h:246 };
     else if (expandedLoop) {
       const diagram = measureLoopDiagram(body.graph.nodes);
       inlineSize = { w: Math.min(960, diagram.w + 168), h: Math.min(560, diagram.h + 74) };
@@ -52,13 +54,22 @@ function loopToggle(card, header, n) {
     $("nodes").children[index]?.querySelector(".loopExpand")?.focus({preventScroll:true});
   }, "loopExpand");
   if (isCase) toggle.classList.add("caseExpand");
-  toggle.title = isCase
+  if (isSequence) toggle.classList.add("sequenceExpand");
+  toggle.title = isSequence
+    ? (open ? t("順次領域を折り畳む", "Collapse sequence") : t("親画面で順次領域を展開", "Expand sequence here"))
+    : isCase
     ? (open ? t("ケースを折り畳む", "Collapse case") : t("親画面でケースを展開", "Expand case here"))
     : open ? t("ループを折り畳む","Collapse loop") : t("親画面でループを展開","Expand loop here");
   toggle.setAttribute("aria-label", toggle.title);
   toggle.setAttribute("aria-expanded", String(open));
   toggle.onpointerdown = toggle.ondblclick = e => e.stopPropagation();
   if (!open) return;
+  if (isSequence) {
+    card.classList.add("inlineSequence");
+    card.style.width = viewWidth(n) + "px";
+    renderInlineSequence(card, n);
+    return;
+  }
   if (isCase) {
     card.classList.add("inlineCase");
     card.style.width = viewWidth(n) + "px";

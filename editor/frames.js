@@ -26,17 +26,17 @@ function frameTarget(n, step) {
       : config.body,
   );
 }
-function openFrame(n) {
+function openFrame(n, step = 0) {
   const kind = op(n);
   if (!["for_loop", "while_loop", "sequence", "case"].includes(kind))
     return false;
   if (composing) return true;
-  const target = frameTarget(n, 0);
+  const target = frameTarget(n, step);
   if (kind !== "case" && !target) {
     fail(t("参照先が見つかりません", "Missing body definition"));
     return true;
   }
-  frameTrail().push({ parent: scope, id: n.id, kind, step: 0 });
+  frameTrail().push({ parent: scope, id: n.id, kind, step });
   go(target ? defs().indexOf(target) + 1 : scope);
   return true;
 }
