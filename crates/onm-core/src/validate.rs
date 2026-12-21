@@ -210,6 +210,7 @@ fn output_type(
                 | Value::IndexOption { .. }
                 | Value::RngState { .. }
                 | Value::Complex { .. }
+                | Value::Fixed { .. }
                 | Value::BoolTensor { .. }
         ) {
             return Err(error("TYPE"));
@@ -254,7 +255,12 @@ fn output_type(
     match &node.op {
         Op::Param { ty: Type::Enum, .. } => Err(error("ENUM_TYPE")),
         Op::Param {
-            ty: Type::IndexOption | Type::Complex(_) | Type::RngState | Type::BoolTensor { .. },
+            ty:
+                Type::IndexOption
+                | Type::Fixed { .. }
+                | Type::Complex(_)
+                | Type::RngState
+                | Type::BoolTensor { .. },
             ..
         } => Err(error("TYPE")),
         Op::Param {
@@ -315,6 +321,17 @@ fn output_type(
         Op::RandomUniform => match inputs {
             [Type::Scalar(crate::Kind::U64) | Type::RngState] => Ok(Number),
             [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::FixedPoint { fraction_bits } => match inputs {
+            [ty] => {
+                let dtype = ty.numeric().map_err(error)?;
+                dtype.check_fixed_bits(*fraction_bits).map_err(error)?;
+                Ok(Type::Fixed {
+                    dtype,
+                    fraction_bits: *fraction_bits,
+                })
+            }
             _ => Err(error("ARITY")),
         },
         Op::MakeComplex => match inputs {

@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"raw","label":"原値 / Raw i8","op":{"constant":{"dtype":"i8","value":"-5"}}},
+    {"id":"fixed","label":"固定小数点 / Fixed","op":{"fixed_point":{"fraction_bits":2}},"inputs":["raw"]},
+    {"id":"signed","label":"符号付き / Signed","op":"display","inputs":["fixed"]},
+    {"id":"raw_u","label":"原値 / Raw u8","op":{"constant":{"dtype":"u8","value":"255"}}},
+    {"id":"fixed_u","label":"固定小数点 / UFixed","op":{"fixed_point":{"fraction_bits":2}},"inputs":["raw_u"]},
+    {"id":"unsigned","label":"符号なし / Unsigned","op":"display","inputs":["fixed_u"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "raw":{"x":20,"y":75}, "fixed":{"x":245,"y":75}, "signed":{"x":470,"y":75},
+    "raw_u":{"x":20,"y":230}, "fixed_u":{"x":245,"y":230}, "unsigned":{"x":470,"y":230}
+  }}}
+}

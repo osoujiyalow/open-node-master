@@ -127,7 +127,7 @@
           "if": {"properties": {"op": {
             "type": "object",
             "anyOf": [
-              {"required": ["inverse_trig"]}, {"required": ["text_case"]}, {"required": ["text_trim"]},
+              {"required": ["fixed_point"]}, {"required": ["inverse_trig"]}, {"required": ["text_case"]}, {"required": ["text_trim"]},
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
               {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
               {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]},
@@ -414,6 +414,15 @@
           "maxProperties": 1,
           "additionalProperties": false,
           "properties": {
+            "fixed_point": {
+              "$comment": "ONM additionally requires fraction_bits to be less than the width of the integer input.",
+              "type": "object",
+              "required": ["fraction_bits"],
+              "additionalProperties": false,
+              "properties": {
+                "fraction_bits": {"type": "integer", "minimum": 0, "maximum": 63}
+              }
+            },
             "rng_state": {
               "type": "object",
               "required": ["method", "version", "state"],

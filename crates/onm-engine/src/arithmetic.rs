@@ -242,6 +242,23 @@ pub(crate) fn bit_field(op: &Op, inputs: &[&Value]) -> Result<Value, &'static st
     dtype.convert(Numeric::Int(result.into()), Rounding::Exact)
 }
 
+pub(crate) fn fixed_point(value: &Value, fraction_bits: u8) -> Result<Value, &'static str> {
+    let dtype = value.ty().numeric()?;
+    let Numeric::Int(n) = value.numeric()? else {
+        return Err("TYPE");
+    };
+    // Canonicalize signed zero and leading digits in the integer domain.
+    // Use the same exact formatter as validation of stored state.
+    let raw = n.to_string();
+    let decimal = onm_core::fixed_decimal(dtype, fraction_bits, &raw)?;
+    Ok(Value::Fixed {
+        dtype,
+        fraction_bits,
+        raw,
+        decimal,
+    })
+}
+
 /// NUM-010..020 accept f64 only, including typed f64 literals. Reject
 /// non-finite arguments before domain checks, even when a library function
 /// would hide them (e.g. NaN raised to the power zero).

@@ -255,6 +255,9 @@ pub enum Op {
         version: u32,
         state: String,
     },
+    FixedPoint {
+        fraction_bits: u8,
+    },
     MakeComplex,
     SplitComplex,
     Equal,
@@ -411,6 +414,14 @@ pub enum Value {
         version: u32,
         state: String,
     },
+    /// The raw integer and exact decimal share a validated binary scale.
+    #[serde(skip_deserializing)]
+    Fixed {
+        dtype: Kind,
+        fraction_bits: u8,
+        raw: String,
+        decimal: String,
+    },
     /// Runtime-only components retain their original floating precision.
     #[serde(skip_deserializing)]
     Complex {
@@ -442,6 +453,11 @@ pub enum Type {
     #[serde(skip_deserializing)]
     Complex(Kind),
     #[serde(skip_deserializing)]
+    Fixed {
+        dtype: Kind,
+        fraction_bits: u8,
+    },
+    #[serde(skip_deserializing)]
     RngState,
     #[serde(skip_deserializing)]
     BoolTensor {
@@ -469,6 +485,14 @@ impl Value {
             },
             Self::BoolTensor { shape, .. } => Type::BoolTensor { rank: shape.len() },
             Self::RngState { .. } => Type::RngState,
+            Self::Fixed {
+                dtype,
+                fraction_bits,
+                ..
+            } => Type::Fixed {
+                dtype: *dtype,
+                fraction_bits: *fraction_bits,
+            },
             Self::Complex { dtype, .. } => Type::Complex(*dtype),
             Self::Enum(_) => Type::Enum,
             Self::IndexOption { .. } => Type::IndexOption,

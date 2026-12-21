@@ -254,6 +254,7 @@ fn size(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
+        Value::Fixed { raw, decimal, .. } => raw.len() + decimal.len(),
         Value::Complex {
             real, imaginary, ..
         } => real.len() + imaginary.len(),
@@ -404,6 +405,9 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        // Raw integer and decimal integer part each need at most 20 bytes,
+        // plus a decimal point and up to 63 exact fractional digits.
+        (Op::FixedPoint { .. }, _) => 20 + 20 + 1 + 63,
         (Op::TensorStack, _) => tensor::stack::allocation(args, false),
         (Op::TensorStackPadded, _) => tensor::stack::allocation(args, true),
         (Op::MakeComplex, [real, imaginary]) => complex::make_allocation(real, imaginary),

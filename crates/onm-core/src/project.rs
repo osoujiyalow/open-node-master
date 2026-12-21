@@ -62,6 +62,10 @@ fn value_shape(value: &Json) -> bool {
         _ => true,
     }
 }
+// No supported integer can carry 64 fractional bits. The actual raw
+// integer width is checked later, once the input is connected.
+const MAX_FRACTION_BITS: u8 = 63;
+
 fn operation_shape(op: &Json) -> bool {
     let Some(fields) = op.as_object() else {
         return op.is_string();
@@ -69,6 +73,12 @@ fn operation_shape(op: &Json) -> bool {
     fields.iter().all(|(tag, arg)| match tag.as_str() {
         "constant" => value_shape(arg),
         "in_range" | "bool_tensor" | "rng_state" => arg.is_object(),
+        "fixed_point" => {
+            arg.is_object()
+                && arg["fraction_bits"]
+                    .as_u64()
+                    .is_some_and(|f| f <= u64::from(MAX_FRACTION_BITS))
+        }
         "reshape" | "nd_index" | "tensor_fill" | "tensor_replace" | "tensor_reverse"
         | "tensor_slice" | "tensor_insert" | "tensor_concat" | "tensor_rotate" => arg.is_object(),
         "tensor_sort" => arg.is_object() && arg["order"].is_string(),
@@ -215,6 +225,7 @@ pub(crate) fn check_operations(
                     | Value::IndexOption { .. }
                     | Value::RngState { .. }
                     | Value::Complex { .. }
+                    | Value::Fixed { .. }
                     | Value::BoolTensor { .. }
             )
         };
@@ -238,6 +249,7 @@ pub(crate) fn check_operations(
                 | Op::RoundEven
                 | Op::Ceil
                 | Op::Floor
+                | Op::FixedPoint { .. }
                 | Op::MakeComplex
                 | Op::SplitComplex
                 | Op::RandomUniform
@@ -312,6 +324,7 @@ pub(crate) fn check_operations(
                             | Type::IndexOption
                             | Type::RngState
                             | Type::Complex(_)
+                            | Type::Fixed { .. }
                             | Type::BoolTensor { .. }
                     ) || default.as_ref().is_some_and(typed)
                 }
@@ -417,6 +430,14 @@ impl Project {
             std::iter::once(&mut doc.graph).chain(doc.subgraphs.iter_mut().map(|d| &mut d.graph))
         {
             graph.nodes.sort_by(|a, b| a.id.cmp(&b.id));
+            // Reject an invalid programmatic edit before the round-trip guard
+            // below could misreport its decoding failure as NON_FINITE.
+            for node in &graph.nodes {
+                if matches!(node.op, crate::Op::FixedPoint { fraction_bits } if fraction_bits > MAX_FRACTION_BITS)
+                {
+                    return Err(Diagnostic::new("FIXED_BITS", &node.id));
+                }
+            }
         }
         let mut bytes = serde_json::to_vec_pretty(&doc).map_err(|_| json_error("/"))?;
         if bytes.len() >= limit {
@@ -550,6 +571,41 @@ mod tests {
         assert_eq!(q.to_v2_bytes().unwrap(), bytes);
         let serialized = serde_json::to_vec(&q).unwrap();
         assert_eq!(serde_json::from_slice::<Project>(&serialized).unwrap(), q);
+    }
+
+    #[test]
+    fn fixed_point_fraction_bits_follow_the_document_and_input_limits() {
+        let mut doc = serde_json::json!({
+            "schema_version": 2, "subgraphs": [], "layout": {},
+            "graph": {"nodes": [
+                {"id": "a", "op": {"constant": {"dtype": "u8", "value": "1"}}},
+                {"id": "b", "op": {"fixed_point": {"fraction_bits": 0}}, "inputs": ["a"]}
+            ]}
+        });
+        for bits in [0, 7, 8, 63] {
+            doc["graph"]["nodes"][1]["op"]["fixed_point"]["fraction_bits"] = Json::from(bits);
+            let project = Project::read(&serde_json::to_vec(&doc).unwrap()).unwrap();
+            let bytes = project.to_v2_bytes().unwrap();
+            assert_eq!(Project::read(&bytes).unwrap(), project);
+            if bits < 8 {
+                crate::validate_project(&project).unwrap();
+            } else {
+                assert_eq!(
+                    crate::validate_project(&project).unwrap_err().code,
+                    "FIXED_BITS"
+                );
+            }
+        }
+        let mut project = Project::read(&serde_json::to_vec(&doc).unwrap()).unwrap();
+        for fraction_bits in [64, 255] {
+            project.graph.nodes[1].op = crate::Op::FixedPoint { fraction_bits };
+            let issue = Project::read(&serde_json::to_vec(&project).unwrap()).unwrap_err();
+            assert_eq!(
+                (issue.code, issue.node.as_str()),
+                ("JSON", "/graph/nodes/1")
+            );
+            assert_eq!(project.to_v2_bytes().unwrap_err().code, "FIXED_BITS");
+        }
     }
 
     #[test]

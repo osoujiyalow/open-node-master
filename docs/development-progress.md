@@ -311,3 +311,13 @@ The runtime API keeps a finite real component intact when the imaginary componen
 [例題 stack](phase11ai.md) で [1,2] と [3] を積むと、通常の構築は入力 1 で SHAPE。補完値 0 なら第 2 行は [3,0]、有効マスクは [真,偽] になる。日英の画面で補完値の変更と端子追加、取り消しを確認。Rust 570 件、スキーマ 28 件が合格。
 
 Stacking accepts numeric scalars or numeric tensors of one type. The padded operation returns a valid mask. Shape scanning has a separate 64 MiB budget, including repeated empty inputs. The search test now covers both add and tensor_stack_padded for the substring ADD.
+
+## 11AJ　固定小数点 / Fixed-point numbers
+
+[例題 fixed_point](phase11aj.md) の小数部 2 ビットで、i8 の −5 は −1.25、u8 の 255 は 63.75 になった。Rust 579 件とスキーマ 30 件が合格。8、16、32、64 ビットの符号付きと符号なしで、最小値・最大値・符号付きなら −1、符号なしなら 1 の 3 原値について、許される小数部ビット数をすべて試した。
+
+All 720 CLI results matched Python Fraction(raw, 2**f) exactly, including the signed and unsigned 64-bit extremes. Fixed-point construction and selection are supported. Direct fixed-point literals and subgraph parameters remain unsupported.
+
+ブラウザーで文字列の継承メソッド fixed と固定小数点の型を区別し、通常の数値入力を含む部分を「計算」として切り出せるよう修正した。模擬計測 400 標本の配列を渡す試験では再読込後の配線と結果が一致した。
+
+Offline Chromium passed the full example suite, simulated IME input, fixed-point checks, stacking and subgraph extraction after the String.prototype.fixed regression was corrected.

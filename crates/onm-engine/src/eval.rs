@@ -32,6 +32,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Absolute
         | Op::Negate
         | Op::Reciprocal
+        | Op::FixedPoint { .. }
         | Op::BoolAll
         | Op::BitNot
         | Op::TextCase { .. }
@@ -186,6 +187,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Value::Typed(_)
         | Value::Vector(_)
         | Value::Tensor(_)
+        | Value::Fixed { .. }
         | Value::Complex { .. }
         | Value::RngState { .. }
         | Value::BoolTensor { .. }
@@ -379,6 +381,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         (_, [a, b]) if comparison => {
             return crate::arithmetic::compare(&node.op, a, b).map_err(error);
         }
+        (Op::FixedPoint { fraction_bits }, [x]) => {
+            return crate::arithmetic::fixed_point(x, *fraction_bits).map_err(error);
+        }
         (Op::Absolute | Op::Negate | Op::Reciprocal, [x]) => {
             return crate::arithmetic::unary(&node.op, x).map_err(error);
         }
@@ -462,6 +467,49 @@ mod tests {
 
     fn failure(code: &'static str) -> Result<Value, Diagnostic> {
         Err(Diagnostic::new(code, "op"))
+    }
+
+    #[test]
+    fn fixed_point_canonicalizes_raw_and_checks_both_select_inputs() {
+        let fixed = |text: &str| {
+            let x = Value::Typed(onm_core::Scalar {
+                dtype: Kind::I8,
+                value: text.into(),
+            });
+            run(Op::FixedPoint { fraction_bits: 2 }, &[&x])
+        };
+        let zero = fixed("-000").unwrap();
+        assert_eq!(
+            zero,
+            Value::Fixed {
+                dtype: Kind::I8,
+                fraction_bits: 2,
+                raw: "0".into(),
+                decimal: "0".into()
+            }
+        );
+        let valid = fixed("-005").unwrap();
+        assert_eq!(
+            valid,
+            Value::Fixed {
+                dtype: Kind::I8,
+                fraction_bits: 2,
+                raw: "-5".into(),
+                decimal: "-1.25".into()
+            }
+        );
+        assert_eq!(
+            run(Op::Select, &[&Bool(true), &valid, &zero]),
+            Ok(valid.clone())
+        );
+        let mut invalid = zero;
+        if let Value::Fixed { decimal, .. } = &mut invalid {
+            *decimal = "1".into();
+        }
+        assert_eq!(
+            run(Op::Select, &[&Bool(true), &valid, &invalid]),
+            failure("NUM_RANGE")
+        );
     }
 
     #[test]

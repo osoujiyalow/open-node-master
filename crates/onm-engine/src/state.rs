@@ -59,6 +59,7 @@ fn storage(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.capacity(),
         Value::Array(xs) => xs.capacity() * size_of::<f64>(),
         Value::Typed(x) => x.value.capacity(),
+        Value::Fixed { raw, decimal, .. } => raw.capacity().saturating_add(decimal.capacity()),
         Value::Complex {
             real, imaginary, ..
         } => real.capacity().saturating_add(imaginary.capacity()),

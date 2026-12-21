@@ -29,6 +29,13 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Timing monitor",
         "Periodic → Array",
     ),
+    (
+        "TYP-006",
+        "fixed_point",
+        "固定小数点（原値・分数ビット数）",
+        "Fixed-point number (raw integer, fraction bits)",
+        "iw | uw → Fixed<w,f> | UFixed<w,f>",
+    ),
     ("TYP-022", "cast", "数値変換", "Numeric cast", "T → U"),
     (
         "SYN-013",
@@ -685,6 +692,10 @@ impl Lang {
                 "拡張精度の複素数は未対応です。成分には f32 または f64 を指定してください。",
                 "Extended-precision complex numbers are unsupported. Use f32 or f64 components.",
             ),
+            "FIXED_BITS" => (
+                "分数ビット数は0以上で、原値の整数型のビット幅より小さくしてください。",
+                "Fraction bits must be nonnegative and less than the raw integer width.",
+            ),
             "DOMAIN" => (
                 "入力値が関数の定義域外です。",
                 "The input is outside the function's domain.",
@@ -968,6 +979,7 @@ mod tests {
             "DIV_ZERO",
             "RNG_STATE",
             "UNSUPPORTED_TYPE",
+            "FIXED_BITS",
             "DOMAIN",
             "NUM_RANGE",
             "SHAPE",
@@ -1042,7 +1054,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 103);
+            assert_eq!(lang.search("").len(), 104);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

@@ -68,7 +68,7 @@ const groups = [
   ["基本", "Basics", "#087f74", "constant display case call", "K ◉ ↳ ƒ"],
   ["範囲と選択", "Range & selection", "#3168c5", "in_range clamp select", "∈ ⊣ ?"],
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
-  ["数値", "Math", "#3168c5", "add subtract multiply divide div_rem negate absolute reciprocal cast", "+ − × ÷ % ± |x| 1/x ⇢"],
+  ["数値", "Math", "#3168c5", "add subtract multiply divide div_rem negate absolute reciprocal cast fixed_point", "+ − × ÷ % ± |x| 1/x ⇢ Q"],
   ["複素数", "Complex numbers", "#3168c5", "make_complex split_complex", "a+bi ℂ"],
   ["擬似乱数", "Pseudorandom", "#3168c5", "random_uniform rng_state", "⚄ ↻"],
   ["実関数", "Real functions", "#3168c5", [...realFunctions].join(" "), "xʸ √ log eˣ sin cos tan ∠ ≈ ⌈x⌉ ⌊x⌋"],
@@ -472,6 +472,7 @@ function add(k, x, y, definition) {
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
     if (k === "inverse_trig") value = { inverse_trig: { function: "asin" } };
     if (k === "rng_state") value = { rng_state: { method: "splitmix64", version: 1, state: "0" } };
+    if (k === "fixed_point") value = { fixed_point: { fraction_bits: 0 } };
     if (k === "div_rem") value = { div_rem: { rounding: "toward_zero" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
@@ -560,6 +561,7 @@ function stackPort(k, index) {
   return "item" + (k === "tensor_stack" ? index : index - 1);
 }
 const namedPorts = {
+  fixed_point: { inputs: ["raw"], output: "out" },
   make_complex: { inputs: ["real", "imaginary"], output: "out" },
   split_complex: { inputs: ["z"], output: "real" },
   random_uniform: { inputs: ["seed"], output: "out" },
@@ -594,6 +596,7 @@ function inputCaption(k, index) {
   if (k === "tensor_stack") return t("数値または配列", "Number or tensor") + " · input=" + index;
   if (k === "tensor_stack_padded")
     return (index === 0 ? t("補完値 (数値)", "Fill value (number)") : t("配列 ", "Tensor ") + index) + " · input=" + index;
+  if (k === "fixed_point") return t("raw · 原値 (整数)", "raw · Raw integer");
   if (k === "make_complex") return [
     t("実部 (f32 / f64)", "Real part (f32 / f64)"),
     t("虚部 (f32 / f64)", "Imaginary part (f32 / f64)"),
@@ -890,6 +893,8 @@ function brief(value) {
     const shape = value.shape.length > 8 ? brief(value.shape) : value.shape.join(" × ");
     return shape + " · " + (value.data ? brief(value.data) : "bool · " + brief(value.values));
   }
+  if (value?.dtype && typeof value.decimal === "string" && typeof value.raw === "string")
+    return value.decimal + " · " + value.dtype + " · f=" + value.fraction_bits + t(" · 原値 ", " · raw ") + value.raw;
   if (value?.dtype && typeof value.real === "string" && typeof value.imaginary === "string")
     return value.dtype + " · " + t("実部 ", "Real ") + value.real + " · " + t("虚部 ", "Imaginary ") + value.imaginary;
   if (value?.dtype) return value.dtype + " · " + (value.value ?? brief(value.values));
@@ -916,6 +921,7 @@ function describe(n) {
   if (k === "inverse_trig") return n.op.inverse_trig.function + "(x) → rad";
   if (k === "log") return n.inputs?.[1] ? "logᵦ(x)" : "ln(x)";
   if (k === "cast") return "→ " + n.op.cast.dtype;
+  if (k === "fixed_point") return "raw × 2^(−" + n.op.fixed_point.fraction_bits + ")";
   if (k === "div_rem")
     return n.op.div_rem.rounding === "floor" ? t("負の無限大方向", "Floor") : t("ゼロ方向", "Toward zero");
   if (k === "text_case") return t(...caseDirections[n.op.text_case.direction]);
@@ -1207,6 +1213,24 @@ function typeOf(d, id, seen = new Map()) {
 function scalarKind(ty) {
   return ty === "number" ? "f64" : ty.scalar;
 }
+function checkFractionBits(bits, width) {
+  if (!Number.isInteger(bits) || bits < 0 || bits >= width)
+    throw Error(t("小数部ビット数は 0 以上 " + width + " 未満の整数にしてください。",
+      "Fractional bits must be an integer from 0 to " + (width - 1) + "."));
+}
+// String type tags inherit String.prototype.fixed in browsers.
+function isFixedType(ty) {
+  return typeof ty === "object" && ty !== null && Object.hasOwn(ty, "fixed");
+}
+function fixedType(input, bits) {
+  const dtype = scalarKind(input);
+  if (!numericKinds.includes(dtype) || dtype.startsWith("f"))
+    throw Error(t("原値には符号付きまたは符号なし整数を接続してください。",
+      "Connect a signed or unsigned integer as the raw value."));
+  checkFractionBits(bits, Number(dtype.slice(1)));
+  return { fixed: { dtype, fraction_bits: bits } };
+}
+
 function stackType(d, n, seen) {
   const padded = op(n) === "tensor_stack_padded";
   const inputs = n.inputs || [];
@@ -1248,6 +1272,11 @@ function inferType(d, n, seen) {
     return "number";
   }
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "fixed_point") {
+    if (n.inputs?.length !== 1)
+      throw Error(t("原値を1つ接続してください。", "Connect one raw input."));
+    return fixedType(typeOf(d, n.inputs[0], seen), v.fixed_point.fraction_bits);
+  }
   if (isStack(k)) return stackType(d, n, seen);
   if (k === "make_complex") {
     const kinds = [0, 1].map(i => scalarKind(typeOf(d, n.inputs?.[i], seen)));
@@ -1332,6 +1361,7 @@ function inferType(d, n, seen) {
       throw Error(t("条件に真偽値を接続してください。", "Connect a boolean condition."));
     if (scalarKind(a) && scalarKind(b)) return promotedType(a, b);
     if (a !== "enum" && (a === b || (a.vector && a.vector === b.vector) ||
+        (isFixedType(a) && isFixedType(b) && a.fixed.dtype === b.fixed.dtype && a.fixed.fraction_bits === b.fixed.fraction_bits) ||
         (a.complex && a.complex === b.complex) ||
         (a.bool_tensor && a.bool_tensor.rank === b.bool_tensor?.rank) ||
         (a.tensor && a.tensor.dtype === b.tensor?.dtype && a.tensor.rank === b.tensor.rank)))
@@ -1569,6 +1599,9 @@ function extract() {
         if (selected.has(src)) return src;
         if (!mapping.has(src)) {
           const ty = typeOf(current(), src);
+          if (isFixedType(ty))
+            throw Error(t("固定小数点数は引数にできません。固定小数点ノードも選択してください。",
+              "Fixed-point values cannot be parameters. Include the Fixed point node in the selection."));
           if (ty.complex)
             throw Error(t("複素数は引数にできません。複素数の生成元も選択してください。",
               "Complex numbers cannot be parameters. Include the source of the complex number in the selection."));
@@ -1730,6 +1763,23 @@ function rngStateForm(config) {
   return () => {
     const target = replace?.checked ? { method: "splitmix64", version: 1 } : config;
     return { rng_state: { ...target, state: rngStateValue(target, input.value) } };
+  };
+}
+
+function fixedPointForm(n) {
+  const label = t("小数部ビット数 f", "Fractional bits f");
+  const input = field(label, n.op.fixed_point.fraction_bits);
+  input.id = "fixedFractionBits";
+  input.inputMode = "numeric";
+  input.setAttribute("aria-label", label);
+  el(panel, "small", t(
+    "原値 × 2^(−f) を正確な十進数で表示します。f は 0 以上、原値の整数型のビット幅未満です。例 · i8 の −5 と f=2 で −1.25。",
+    "Displays raw × 2^(−f) as an exact decimal. Use 0 ≤ f < the integer width in bits. For example, i8 −5 with f=2 gives −1.25."));
+  return () => {
+    const bits = /^[0-9]+$/.test(input.value) ? Number(input.value) : NaN;
+    if (n.inputs?.[0]) fixedType(typeOf(current(), n.inputs[0]), bits);
+    else checkFractionBits(bits, 64);
+    return { fixed_point: { ...n.op.fixed_point, fraction_bits: bits } };
   };
 }
 
@@ -2365,6 +2415,7 @@ function inspect() {
     else if (k === "in_range") read = rangeForm(n.op.in_range);
     else if (k === "inverse_trig") read = inverseTrigForm(n.op.inverse_trig);
     else if (k === "rng_state") read = rngStateForm(n.op.rng_state);
+    else if (k === "fixed_point") read = fixedPointForm(n);
     else if (k === "div_rem") read = divRemForm(n.op.div_rem);
     else if (k === "bool_tensor") read = booleanTensorForm(n.op.bool_tensor);
     else if (k === "text_case" || k === "text_trim") read = textTransformForm(k, n.op[k]);
@@ -2402,6 +2453,8 @@ function inspect() {
         if (index === byteIndex) return { constant: byteVectorLiteral(f.value) };
         const constant = index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
           : index ? parse(f.value) : f.value;
+        if (constant && Object.hasOwn(constant, "fraction_bits"))
+          throw Error(t("固定小数点ノードを使用してください。", "Use a Fixed point node."));
         if (constant && (Object.hasOwn(constant, "real") || Object.hasOwn(constant, "imaginary")))
           throw Error(t("複素数合成ノードを使用してください。", "Use a Make complex node."));
         if (constant && Object.hasOwn(constant, "state"))
@@ -2485,6 +2538,8 @@ function inspect() {
         const v = parse(f.value);
         if (k === "param" && v?.ty?.bool_tensor)
           throw Error(t("真偽値配列は引数にできません。", "Boolean tensors cannot be parameters."));
+        if (k === "param" && isFixedType(v?.ty))
+          throw Error(t("固定小数点数は引数にできません。", "Fixed-point values cannot be parameters."));
         if (k === "param" && v?.ty?.complex)
           throw Error(t("複素数は引数にできません。", "Complex numbers cannot be parameters."));
         if (k === "param" && v?.ty === "rng_state")

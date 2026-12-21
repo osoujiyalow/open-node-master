@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11AJ fixed-point numbers](docs/phase11aj.md) · Keep fixed-point values exact at their declared width.
+
 > [Phase 11AI stacking and padding](docs/phase11ai.md) · Stack numeric arrays and identify padded cells.
 
 > [Phase 11AH complex numbers](docs/phase11ah.md) · Build a complex number and inspect both components.

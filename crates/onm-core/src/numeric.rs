@@ -52,30 +52,33 @@ impl Kind {
         }
     }
     pub fn is_integer(self) -> bool {
-        self.bounds().is_some()
+        self.integer_width().is_some()
+    }
+    pub fn integer_width(self) -> Option<u8> {
+        match self {
+            I8 | U8 => Some(8),
+            I16 | U16 => Some(16),
+            I32 | U32 => Some(32),
+            I64 | U64 => Some(64),
+            F32 | F64 => None,
+        }
     }
     pub fn unsigned_width(self) -> Option<u32> {
         match self {
-            U8 => Some(u8::BITS),
-            U16 => Some(u16::BITS),
-            U32 => Some(u32::BITS),
-            U64 => Some(u64::BITS),
+            U8 | U16 | U32 | U64 => self.integer_width().map(u32::from),
             _ => None,
         }
     }
+    pub(crate) fn check_fixed_bits(self, fraction_bits: u8) -> Result<()> {
+        if fraction_bits >= self.integer_width().ok_or("TYPE")? {
+            return Err("FIXED_BITS");
+        }
+        Ok(())
+    }
     fn bounds(self) -> Option<(i128, i128)> {
-        let (signed, width) = match self {
-            I8 => (true, 8),
-            I16 => (true, 16),
-            I32 => (true, 32),
-            I64 => (true, 64),
-            U8 => (false, 8),
-            U16 => (false, 16),
-            U32 => (false, 32),
-            U64 => (false, 64),
-            F32 | F64 => return None,
-        };
-        let top = 1i128 << (width - i32::from(signed));
+        let width = self.integer_width()?;
+        let signed = self.unsigned_width().is_none();
+        let top = 1i128 << (width - u8::from(signed));
         Some((if signed { -top } else { 0 }, top - 1))
     }
     fn fits(self, source: Self) -> bool {
@@ -176,6 +179,33 @@ impl Type {
             _ => Err("TYPE"),
         }
     }
+}
+
+/// Format raw / 2^fraction_bits without passing through floating point.
+/// Long division terminates in at most fraction_bits digits. The remainder
+/// is always below 2^63, so multiplying by ten fits safely in u128.
+pub fn fixed_decimal(dtype: Kind, fraction_bits: u8, raw: &str) -> Result<String> {
+    dtype.check_fixed_bits(fraction_bits)?;
+    let Numeric::Int(n) = dtype.parse(raw)? else {
+        return Err("TYPE");
+    };
+    let scale = 1_u128 << fraction_bits;
+    let magnitude = n.unsigned_abs();
+    let mut result = String::with_capacity(20 + 1 + usize::from(fraction_bits));
+    if n < 0 {
+        result.push('-');
+    }
+    result.push_str(&(magnitude / scale).to_string());
+    let mut remainder = magnitude % scale;
+    if remainder != 0 {
+        result.push('.');
+        while remainder != 0 {
+            remainder *= 10;
+            result.push(char::from(b'0' + (remainder / scale) as u8));
+            remainder %= scale;
+        }
+    }
+    Ok(result)
 }
 
 /// Parse at the component precision before widening. Only the runtime
@@ -288,6 +318,16 @@ impl Value {
                 state,
             } => {
                 check_rng_state(method, *version, state)?;
+            }
+            Self::Fixed {
+                dtype,
+                fraction_bits,
+                raw,
+                decimal,
+            } => {
+                if fixed_decimal(*dtype, *fraction_bits, raw)? != *decimal {
+                    return Err("NUM_RANGE");
+                }
             }
             Self::Complex {
                 dtype,
