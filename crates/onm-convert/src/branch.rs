@@ -303,6 +303,7 @@ fn literal(value: &Value, lang: Language) -> Parsed<String> {
         }
         Value::Bool(b) => Ok(b.to_string()),
         Value::Enum(_)
+        | Value::IndexOption { .. }
         | Value::Array(_)
         | Value::Typed(_)
         | Value::Vector(_)
@@ -318,7 +319,15 @@ pub fn emit(p: &Project, lang: Language) -> Parsed<String> {
         (_, Type::Bool) => "bool",
         (Language::Python, Type::Text) => "str",
         (Language::Rust, Type::Text) => "&str",
-        (_, Type::Enum | Type::Array | Type::Scalar(_) | Type::Vector(_) | Type::Tensor { .. }) => {
+        (
+            _,
+            Type::Enum
+            | Type::IndexOption
+            | Type::Array
+            | Type::Scalar(_)
+            | Type::Vector(_)
+            | Type::Tensor { .. },
+        ) => {
             return Err(unsupported("branch"));
         }
     };

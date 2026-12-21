@@ -56,7 +56,7 @@ fn storage(value: &Value) -> usize {
             })
     }
     match value {
-        Value::Text(s) => s.capacity(),
+        Value::Text(s) | Value::IndexOption { index: Some(s) } => s.capacity(),
         Value::Array(xs) => xs.capacity() * size_of::<f64>(),
         Value::Typed(x) => x.value.capacity(),
         Value::Vector(v) => buffers(&v.values),

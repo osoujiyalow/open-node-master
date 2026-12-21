@@ -63,16 +63,16 @@ const groups = [
     "UTF-8 とバイト列",
     "UTF-8 & bytes",
     "#a6550d",
-    "utf8_encode utf8_decode text_slice byte_slice scalar_count utf8_size",
-    "→B B→ a… B… # B",
+    "utf8_encode utf8_decode text_slice byte_slice scalar_count utf8_size text_find",
+    "→B B→ a… B… # B ⌕",
   ],
   ["配列", "Arrays", "#4365af", "array size index append sum", "[] # i + Σ"],
   [
     "多次元配列",
     "Multidimensional arrays",
     "#4365af",
-    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat tensor_sort tensor_rotate tensor_unique tensor_delete tensor_split tensor_extrema",
-    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥ ⇅ ↷ ≠ − ⫶ ↕",
+    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat tensor_sort tensor_rotate tensor_unique tensor_delete tensor_split tensor_extrema tensor_find",
+    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥ ⇅ ↷ ≠ − ⫶ ↕ ⌕",
   ],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
@@ -94,6 +94,8 @@ const title = (k) =>
     scalar_count: t("文字数 (u64)", "Scalar count (u64)"),
     utf8_size: t("UTF-8 バイト数 (u64)", "UTF-8 size (u64)"),
     text_slice: t("部分文字列", "Text slice"),
+    text_find: t("文字列検索", "Find literal text"),
+    tensor_find: t("配列内検索", "Find in tensor"),
     for_loop: "For",
     while_loop: "While",
   })[k] || t(items.get(k).ja, items.get(k).eng);
@@ -509,7 +511,17 @@ const extremaPorts = new Map([
   ["min_index", ["最小値の位置", "Minimum index"]],
 ]);
 const hasRemovedPort = source => source && ["tensor_delete", "tensor_split"].includes(op(source));
+const exactMatchHelp = () => t("格納値の完全一致・許容差なし", "Exact match on stored values, no tolerance");
 function inputCaption(k, index) {
+  if (k === "tensor_find") return [
+    t("1次元の数値配列", "Rank-1 numeric tensor"),
+    t("検索値", "Search value") + " · " + exactMatchHelp(),
+    t("開始位置 (0 起点・i64)", "Start (zero-based i64)"),
+  ][index];
+  if (k === "text_find") return [
+    t("文字列", "Text"), t("検索語 (リテラル)", "Literal search text"),
+    t("開始位置 (0 起点・Unicode スカラー・u64)", "Start (zero-based Unicode scalar index, u64)"),
+  ][index];
   if (k === "tensor_split") return t("2次元の数値配列", "Rank-2 numeric tensor");
   if (rankOneOps.has(k)) return t("1次元の数値配列", "Rank-1 numeric tensor");
   if (k === "tensor_fill") return t("初期値", "Fill value");
@@ -528,7 +540,7 @@ function inputCaption(k, index) {
 function count(n) {
   const k = op(n),
     size = n.inputs?.length || 0;
-  if (k === "text_slice" || k === "byte_slice") return Math.max(size, 3);
+  if (["text_slice", "byte_slice", "text_find", "tensor_find"].includes(k)) return Math.max(size, 3);
   if (k === "array") return size + 1;
   if (k === "call") return Math.max(size, params(lookup(n.op.call)).length);
   if (k.endsWith("_loop"))
@@ -740,6 +752,8 @@ function lines(m) {
   }
 }
 function brief(value) {
+  if (value && Object.hasOwn(value, "index"))
+    return value.index === null ? t("未検出", "Not found") : t("位置 ", "Index ") + value.index;
   if (Array.isArray(value?.shape) && value.data?.dtype)
     return (value.shape.length > 8 ? brief(value.shape) : value.shape.join(" × ")) + " · " + brief(value.data);
   if (value?.dtype) return value.dtype + " · " + (value.value ?? brief(value.values));
@@ -852,6 +866,7 @@ function draw() {
       p.title = out
         ? t("出力", "Output")
         : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
+      if (!out && k === "tensor_find" && i === 0) p.title += " · " + exactMatchHelp();
       p.onpointerdown = (e) => {
         if (e.button !== 0 || composing || e.defaultPrevented) return;
         e.stopPropagation();
@@ -1008,6 +1023,7 @@ function inferType(d, n, seen) {
     v = n.op;
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "text_find" || k === "tensor_find") return "index_option";
   if (rankOneOps.has(k)) {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
     if (tensor?.rank !== 1 || !numericKinds.includes(tensor.dtype))
@@ -1196,6 +1212,9 @@ function extract() {
         if (selected.has(src)) return src;
         if (!mapping.has(src)) {
           const ty = typeOf(current(), src);
+          if (ty === "index_option")
+            throw Error(t("検索結果は引数に指定できません。検索ノードも一緒に選択してください。",
+              "Search results cannot be parameters. Include the search node in the selection."));
           if (ty === "enum") throw Error(t("列挙値は引数に指定できません。", "Enum arguments are unsupported."));
           const arg = uid("arg", body);
           body.push({
@@ -1654,6 +1673,12 @@ function inspect() {
     icon(row, k);
     el(row, "b", title(k));
     el(panel, "small", n.id + "  ·  " + items.get(k).sig);
+    if (k === "tensor_find") el(panel, "p", exactMatchHelp() + t(
+      "。配列と同じ型の検索値を指定します。表示桁に丸めず、開始位置以降で最初に一致した位置を返します。",
+      ". Use the tensor’s element type for the search value. Returns the first match at or after the start without rounding to displayed digits."));
+    if (k === "text_find") el(panel, "p", t(
+      "開始位置以降で最初に一致した位置を Unicode スカラー単位で返します。正規表現は使わず、空の検索語は受け付けません。",
+      "Returns the first literal match at or after the start in Unicode scalar units. The search text must be nonempty."));
     if (k === "tensor_extrema") el(panel, "p", t(
       "主出力は最大値です。追加出力端子を直接つなぐと、最大値の位置・最小値・最小値の位置を選べます。同値では先頭を選び、空配列はエラーになります。",
       "The main output is the maximum. Connect an Output port directly to select its index, the minimum or the minimum’s index. Ties use the first occurrence. Empty tensors cause an error."));
@@ -1706,6 +1731,8 @@ function inspect() {
         if (index === byteIndex) return { constant: byteVectorLiteral(f.value) };
         const constant = index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
           : index ? parse(f.value) : f.value;
+        if (constant && Object.hasOwn(constant, "index"))
+          throw Error(t("検索結果は定数に指定できません。", "Search results cannot be constants."));
         if (constant?.shape && constant?.data)
           throw Error(t("型付きベクトルを形状変更ノードに接続してください。", "Connect a typed vector to Reshape."));
         return { constant };
@@ -1753,6 +1780,8 @@ function inspect() {
       );
       read = () => {
         const v = parse(f.value);
+        if (k === "param" && v?.ty === "index_option")
+          throw Error(t("検索結果は引数に指定できません。", "Search results cannot be parameters."));
         if (
           !v ||
           typeof v !== "object" ||

@@ -31,15 +31,33 @@ fn position(v: &Value) -> Result<usize> {
     usize::try_from(integer(value, Kind::U64)?).map_err(|_| "INDEX")
 }
 
+// One past the last scalar is a valid start for both slicing and search.
+fn offset(s: &str, i: usize) -> Result<usize> {
+    if i > s.len() {
+        return Err("INDEX");
+    }
+    s.char_indices()
+        .map(|(k, _)| k)
+        .chain(std::iter::once(s.len()))
+        .nth(i)
+        .ok_or("INDEX")
+}
+
+pub(super) fn find(s: &str, needle: &str, start: &Value) -> Result<Value> {
+    if needle.is_empty() {
+        return Err("EMPTY_NEEDLE");
+    }
+    let from = position(start)?;
+    let tail = &s[offset(s, from)?..];
+    // str::find uses literal UTF-8 bytes. Convert just the prefix of the
+    // first match back to scalar units, without allocating a character array.
+    let index = tail
+        .find(needle)
+        .map(|byte| (from + tail[..byte].chars().count()).to_string());
+    Ok(Value::IndexOption { index })
+}
+
 pub(super) fn text_slice<'a>(s: &'a str, start: &Value, count: &Value) -> Result<&'a str> {
-    // The one-past-last boundary permits an empty slice at the end.
-    let offset = |s: &str, i| {
-        s.char_indices()
-            .map(|(k, _)| k)
-            .chain(std::iter::once(s.len()))
-            .nth(i)
-            .ok_or("INDEX")
-    };
     let tail = &s[offset(s, position(start)?)?..];
     Ok(&tail[..offset(tail, position(count)?)?])
 }

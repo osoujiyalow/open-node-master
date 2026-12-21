@@ -75,7 +75,7 @@
           }
         },
         {
-          "if": {"properties": {"op": {"enum": ["text_slice", "byte_slice"]}}},
+          "if": {"properties": {"op": {"enum": ["text_slice", "byte_slice", "text_find", "tensor_find"]}}},
           "then": {
             "required": ["inputs"],
             "properties": {"inputs": {"minItems": 3, "maxItems": 3}}
@@ -309,6 +309,7 @@
             "utf8_encode",
             "utf8_decode",
             "text_slice",
+            "text_find",
             "byte_slice",
             "scalar_count",
             "utf8_size",
@@ -317,6 +318,7 @@
             "transpose",
             "tensor_unique",
             "tensor_extrema",
+            "tensor_find",
             "display"
           ]
         },

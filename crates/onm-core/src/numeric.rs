@@ -205,6 +205,9 @@ impl Value {
             Self::Typed(x) => {
                 x.dtype.parse(&x.value)?;
             }
+            Self::IndexOption { index: Some(text) } => {
+                tensor_length(text).map_err(|_| "INDEX")?;
+            }
             Self::Vector(v) | Self::Tensor(Tensor { data: v, .. }) => {
                 if let Self::Tensor(t) = self {
                     if tensor_size(&t.shape)? != v.values.len() as u64 {

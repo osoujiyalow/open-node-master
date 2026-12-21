@@ -247,7 +247,7 @@ fn strings_size(values: &[String]) -> usize {
 fn size(value: &Value) -> usize {
     match value {
         Value::Enum(v) => v.type_id.len(),
-        Value::Text(s) => s.len(),
+        Value::Text(s) | Value::IndexOption { index: Some(s) } => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
         Value::Vector(v) => strings_size(&v.values),
@@ -344,7 +344,8 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
         // Vector<u8> stores decimal strings, at most three digits per byte.
         (Op::Utf8Encode, [Value::Text(s)]) => s.len() * (size_of::<String>() + 3),
         (Op::Utf8Decode, [Value::Vector(v)]) => v.values.len(),
-        (Op::ScalarCount | Op::Utf8Size | Op::TensorCount, _) => 20, // maximum u64 decimal length
+        // Decimal u64 payload, including the Some branch of index options.
+        (Op::ScalarCount | Op::Utf8Size | Op::TensorCount | Op::TextFind | Op::TensorFind, _) => 20,
         // Invalid ranges allocate no output. Evaluation reports the precise
         // error in ordinary graph order, including in detailed parallel runs.
         (Op::TextSlice, [Value::Text(s), start, count]) => {

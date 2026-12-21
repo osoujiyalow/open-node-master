@@ -165,7 +165,12 @@ pub(crate) fn check_operations(
     }
     if schema_version == 1 {
         use crate::{Op, Type, Value};
-        let typed = |v: &Value| matches!(v, Value::Typed(_) | Value::Vector(_) | Value::Tensor(_));
+        let typed = |v: &Value| {
+            matches!(
+                v,
+                Value::Typed(_) | Value::Vector(_) | Value::Tensor(_) | Value::IndexOption { .. }
+            )
+        };
         for n in std::iter::once(graph)
             .chain(subgraphs.iter().map(|s| &s.graph))
             .flat_map(|g| &g.nodes)
@@ -183,6 +188,8 @@ pub(crate) fn check_operations(
                 | Op::TensorDelete { .. }
                 | Op::TensorSplit { .. }
                 | Op::TensorExtrema
+                | Op::TensorFind
+                | Op::TextFind
                 | Op::TensorShape
                 | Op::TensorCount
                 | Op::Transpose
@@ -204,8 +211,10 @@ pub(crate) fn check_operations(
                 | Op::StreamTap { .. } => true,
                 Op::Constant(v) => typed(v),
                 Op::Param { ty, default, .. } => {
-                    matches!(ty, Type::Scalar(_) | Type::Vector(_) | Type::Tensor { .. })
-                        || default.as_ref().is_some_and(typed)
+                    matches!(
+                        ty,
+                        Type::Scalar(_) | Type::Vector(_) | Type::Tensor { .. } | Type::IndexOption
+                    ) || default.as_ref().is_some_and(typed)
                 }
                 Op::Case { arms, default } => typed(default) || arms.values().any(typed),
                 _ => false,

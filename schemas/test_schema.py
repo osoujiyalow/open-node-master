@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
-    "text_slice": 3, "byte_slice": 3, "greater_equal": 2,
+    "text_slice": 3, "byte_slice": 3, "text_find": 3, "tensor_find": 3, "greater_equal": 2,
     "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1, "tensor_extrema": 1,
 }
 
@@ -110,6 +110,21 @@ class SchemaTests(unittest.TestCase):
                 with self.subTest(op=op, value=value):
                     node["op"] = {op: {key: value if scalar else ["0", value]}}
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_find_outputs_are_runtime_only(self):
+        for version, validator in self.validators.items():
+            for ty in ("index_option", {"index_option": "u64"}):
+                param = {"param": {"index": 0, "ty": ty}}
+                self.assertFalse(validator.is_valid(project(version, param)))
+            for index in ("0", None):
+                value = {"index": index}
+                for op in (
+                    {"constant": value},
+                    {"param": {"index": 0, "ty": "number", "default": value}},
+                    {"case": {"arms": {"検索": value}, "default": 0}},
+                ):
+                    with self.subTest(version=version, op=op):
+                        self.assertFalse(validator.is_valid(project(version, op)))
 
     def test_tensor_extrema_ports(self):
         ports = [{"port": {"id": key}} for key in ("max_index", "min", "min_index")]

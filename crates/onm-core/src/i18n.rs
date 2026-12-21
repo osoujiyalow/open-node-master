@@ -211,6 +211,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Tensor<T,1> → T + max_index: u64, min: T, min_index: u64",
     ),
     (
+        "ARR-012",
+        "tensor_find",
+        "配列内検索（格納値の完全一致・許容差なし）",
+        "Find in tensor (exact stored value, no tolerance)",
+        "Tensor<T,1>, T, i64 → Option<u64>",
+    ),
+    (
+        "STR-005",
+        "text_find",
+        "文字列検索（リテラル・Unicodeスカラー位置）",
+        "Find literal text (Unicode scalar position)",
+        "String, String, u64 → Option<u64>",
+    ),
+    (
         "TYP-015",
         "reshape",
         "多次元配列の構築（配列の次元変更・ARR-010）",
@@ -374,6 +388,10 @@ impl Lang {
             ),
             "TABLE_ROWS" => ("表の行数が一致しません。", "Table row counts do not match."),
             "TABLE_COLUMN" => ("列番号が範囲外です。", "Column index out of range."),
+            "EMPTY_NEEDLE" => (
+                "空の検索語は使用できません。",
+                "The search text must not be empty.",
+            ),
             "EMPTY_EXTREMA" => (
                 "空の配列には最大値と最小値がありません。",
                 "An empty array has no maximum or minimum.",
@@ -684,6 +702,7 @@ mod tests {
             "TABLE_EOL",
             "TABLE_ROWS",
             "TABLE_COLUMN",
+            "EMPTY_NEEDLE",
             "EMPTY_EXTREMA",
             "NO_SAMPLES",
             "DISPLAY_DIGITS",
@@ -726,7 +745,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 55);
+            assert_eq!(lang.search("").len(), 57);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

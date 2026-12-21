@@ -37,12 +37,57 @@ fn numeric_key(dtype: Kind, n: Numeric) -> u64 {
     }
 }
 
-fn key(dtype: Kind, text: &str, unique: bool) -> Result<u64, &'static str> {
+fn key(dtype: Kind, text: &str, allow_nan: bool) -> Result<u64, &'static str> {
     match dtype.parse(text) {
         Ok(n) => Ok(numeric_key(dtype, n)),
-        Err("NON_FINITE") if unique && text.parse::<f64>().is_ok_and(f64::is_nan) => Ok(NAN_KEY),
+        Err("NON_FINITE") if allow_nan && text.parse::<f64>().is_ok_and(f64::is_nan) => Ok(NAN_KEY),
         Err(code) => Err(code),
     }
+}
+
+/// ARR-012 uses stored equality, including f32 rounding and equal signed
+/// zeros. A NaN never matches, even if its spelling equals the search value.
+pub(crate) fn find(
+    t: &Tensor,
+    needle: &Value,
+    start: &Value,
+    id: &str,
+) -> Result<Value, Diagnostic> {
+    let error = |code| Diagnostic::new(code, id);
+    let dtype = t.data.dtype;
+    if t.shape.len() != 1 || needle.ty() != dtype.scalar() || start.ty() != Kind::I64.scalar() {
+        return Err(error("TYPE"));
+    }
+    if tensor_size(&t.shape).map_err(error)? != t.data.values.len() as u64 {
+        return Err(error("SHAPE"));
+    }
+    if t.data.values.len() > super::MAX_ARRAY_LEN {
+        return Err(error("LIMIT"));
+    }
+    let Numeric::Int(from) = start.numeric().map_err(error)? else {
+        return Err(error("TYPE"));
+    };
+    let from = usize::try_from(from)
+        .ok()
+        .filter(|&pos| pos <= t.data.values.len())
+        .ok_or_else(|| Diagnostic::new("INDEX", &format!("{id} axis=0")))?;
+    let target = match needle {
+        Value::Typed(x) => key(dtype, &x.value, true).map_err(error)?,
+        Value::Number(x) if x.is_nan() => NAN_KEY,
+        _ => numeric_key(dtype, needle.numeric().map_err(error)?),
+    };
+    if !matches!(dtype, Kind::F32 | Kind::F64) || target != NAN_KEY {
+        for (i, value) in t.data.values.iter().enumerate().skip(from) {
+            let candidate = key(dtype, value, true)
+                .map_err(|code| Diagnostic::new(code, &format!("{id} index={i}")))?;
+            if candidate == target {
+                return Ok(Value::IndexOption {
+                    index: Some(i.to_string()),
+                });
+            }
+        }
+    }
+    Ok(Value::IndexOption { index: None })
 }
 
 pub(crate) fn extrema_allocation(t: &Tensor) -> usize {
@@ -197,6 +242,31 @@ mod tests {
                 .map(|(id, value)| id.len() + crate::size(value))
                 .sum::<usize>();
         assert!(total <= extrema_allocation(&t));
+    }
+
+    #[test]
+    fn search_skips_nan_and_matches_a_later_signed_zero() {
+        let t = Tensor {
+            shape: vec!["2".into()],
+            data: Vector {
+                dtype: Kind::F64,
+                values: vec!["NaN".into(), "-0".into()],
+            },
+        };
+        let start = Value::Typed(onm_core::Scalar {
+            dtype: Kind::I64,
+            value: "0".into(),
+        });
+        assert_eq!(
+            find(&t, &Value::Number(f64::NAN), &start, "find"),
+            Ok(Value::IndexOption { index: None })
+        );
+        assert_eq!(
+            find(&t, &Value::Number(0.), &start, "find"),
+            Ok(Value::IndexOption {
+                index: Some("1".into())
+            })
+        );
     }
 
     #[test]

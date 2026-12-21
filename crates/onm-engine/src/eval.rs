@@ -49,7 +49,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::TensorInsert { .. }
         | Op::TensorConcat { .. }
         | Op::Append => 2,
-        Op::TextSlice | Op::ByteSlice => 3,
+        Op::TextSlice | Op::ByteSlice | Op::TextFind | Op::TensorFind => 3,
         Op::Array => {
             if inputs.len() > MAX_ARRAY_LEN {
                 return Err(error("LIMIT"));
@@ -87,6 +87,12 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         return crate::arithmetic::binary(&node.op, a, b).map_err(error);
     }
 
+    // Search checks the target and the scanned elements at their original
+    // precision. It can stop at the first match without scanning the suffix.
+    if let (Op::TensorFind, [Value::Tensor(t), needle, start]) = (&node.op, inputs) {
+        return crate::tensor::ordering::find(t, needle, start, &node.id);
+    }
+
     let check = |value: &Value| match value {
         // Tensor elements were checked at creation or at the input boundary.
         // Shape and index operations must not reparse the entire payload.
@@ -111,7 +117,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             }
             Ok(())
         }
-        Value::Typed(_) | Value::Vector(_) | Value::Tensor(_) => value.check_typed().map_err(error),
+        Value::Typed(_) | Value::Vector(_) | Value::Tensor(_) | Value::IndexOption { .. } => {
+            value.check_typed().map_err(error)
+        }
         Number(n) if !n.is_finite() => Err(error("NON_FINITE")),
         Array(a) if a.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
         Array(a) if a.iter().any(|n| !n.is_finite()) => Err(error("NON_FINITE")),
@@ -163,6 +171,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             }));
         }
         (Op::Utf8Decode, [Value::Vector(v)]) => return text::decode(v, &node.id),
+        (Op::TextFind, [Text(s), Text(needle), start]) => {
+            return text::find(s, needle, start).map_err(error);
+        }
         (Op::TextSlice, [Text(s), start, count]) => {
             return Ok(Text(
                 text::text_slice(s, start, count).map_err(error)?.to_owned(),

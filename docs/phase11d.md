@@ -2,14 +2,14 @@
 
 ## 操作例
 
-1. `python3 editor/build.py` で作成した `target/ONM-Phase11U.html` を開く。例から [enumeration](../examples/enumeration.onm) を選び、実行する。型 ID は `mode`、選択 ID は 2、分岐結果は 42 になる。
+1. `python3 editor/build.py` で作成した `target/ONM-Phase11V.html` を開く。例から [enumeration](../examples/enumeration.onm) を選び、実行する。型 ID は `mode`、選択 ID は 2、分岐結果は 42 になる。
 2. 列挙選択ノードを選び、ID 2 の日本語欄を「計測中」から「収録中」に変更する。↑ で先頭に移動し、変更を適用する。保存して英語 UI で再び開くと、同じ ID の英語表示は Measuring のままになる。
 3. 操作パネルで ID 0 の Stop に切り替えて実行すると分岐結果は 0。未登録の ID 1 を指定すると検証に失敗する。選択項目を削除した場合は未解決のまま表示されるので、項目を復元するか選択と分岐を修正する。
 4. ダイアグラムで複数のノードを選択し、右クリックの「左揃え」かプロパティの同名ボタンを押す。選択したノードの最小 X 座標にそろい、Y 座標と配線は維持される。元に戻す操作で復元できる。
 
 ## Walkthrough
 
-Build with `python3 editor/build.py`, open `target/ONM-Phase11U.html`, switch to English and choose **enumeration**. Run it to see item 2 of type `mode` produce 42. Edit its Japanese caption and move the item up. Apply, save and reopen to confirm that its ID, English label and wiring stay the same. In the front panel, select Stop (ID 0) and run to get 0. A deleted selection remains unresolved until repaired. To align nodes, select at least two and choose **Align left**. Undo restores the old layout.
+Build with `python3 editor/build.py`, open `target/ONM-Phase11V.html`, switch to English and choose **enumeration**. Run it to see item 2 of type `mode` produce 42. Edit its Japanese caption and move the item up. Apply, save and reopen to confirm that its ID, English label and wiring stay the same. In the front panel, select Stop (ID 0) and run to get 0. A deleted selection remains unresolved until repaired. To align nodes, select at least two and choose **Align left**. Undo restores the old layout.
 
 ```sh
 cargo run --locked -p onm-cli -- run examples/enumeration.onm

@@ -174,7 +174,7 @@ fn output_type(
         if matches!(value, Value::Enum(_)) {
             return Err(error("ENUM_TYPE"));
         }
-        if matches!(value, Value::Tensor(_)) {
+        if matches!(value, Value::Tensor(_) | Value::IndexOption { .. }) {
             return Err(error("TYPE"));
         }
         value.check_typed().map_err(|code| {
@@ -216,6 +216,10 @@ fn output_type(
     };
     match &node.op {
         Op::Param { ty: Type::Enum, .. } => Err(error("ENUM_TYPE")),
+        Op::Param {
+            ty: Type::IndexOption,
+            ..
+        } => Err(error("TYPE")),
         Op::Param {
             ty: Type::Tensor { rank: 0, .. },
             ..
@@ -358,6 +362,15 @@ fn output_type(
                 Ok(*tensor)
             }
             [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorFind => match inputs {
+            [
+                Type::Tensor { dtype, rank: 1 },
+                needle,
+                Type::Scalar(crate::Kind::I64),
+            ] if *needle == dtype.scalar() => Ok(Type::IndexOption),
+            [_, _, _] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
         Op::TensorExtrema => match inputs {
@@ -531,6 +544,7 @@ fn output_type(
         Op::Utf8Encode => signature(&[Text], BYTES),
         Op::Utf8Decode => signature(&[BYTES], Text),
         Op::TextSlice => signature(&[Text, COUNT, COUNT], Text),
+        Op::TextFind => signature(&[Text, Text, COUNT], Type::IndexOption),
         Op::ByteSlice => signature(&[BYTES, COUNT, COUNT], BYTES),
         Op::ScalarCount | Op::Utf8Size => signature(&[Text], COUNT),
         Op::EnumSelect {

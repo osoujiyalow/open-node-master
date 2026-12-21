@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"要素 / Elements","op":{"constant":{"dtype":"u8","values":["4","2","4"]}}},
+    {"id":"array","label":"配列 / Array","op":{"reshape":{"shape":["3"]}},"inputs":["source"]},
+    {"id":"value","label":"検索値 / Value","op":{"constant":{"dtype":"u8","value":"4"}}},
+    {"id":"start","label":"開始位置 / Start","op":{"constant":{"dtype":"i64","value":"1"}}},
+    {"id":"find_array","label":"配列内検索 / Find value","op":"tensor_find","inputs":["array","value","start"]},
+    {"id":"array_index","label":"配列の添字 / Array index","op":"display","inputs":["find_array"]},
+
+    {"id":"text","label":"文字列 / Text","op":{"constant":"😀aあa"}},
+    {"id":"needle","label":"検索語 / Needle","op":{"constant":"a"}},
+    {"id":"from","label":"開始位置 / Start","op":{"constant":{"dtype":"u64","value":"2"}}},
+    {"id":"find_text","label":"文字列検索 / Find text","op":"text_find","inputs":["text","needle","from"]},
+    {"id":"text_index","label":"文字位置 / Text index","op":"display","inputs":["find_text"]},
+    {"id":"from_end","label":"末尾 / End","op":{"constant":{"dtype":"u64","value":"4"}}},
+    {"id":"find_end","label":"末尾から / From end","op":"text_find","inputs":["text","needle","from_end"]},
+    {"id":"missing","label":"未検出 / Not found","op":"display","inputs":["find_end"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":20}, "array":{"x":245,"y":20},
+    "value":{"x":245,"y":145}, "start":{"x":245,"y":270},
+    "find_array":{"x":470,"y":145}, "array_index":{"x":695,"y":145},
+    "text":{"x":20,"y":410}, "needle":{"x":20,"y":535},
+    "from":{"x":245,"y":380}, "from_end":{"x":245,"y":635},
+    "find_text":{"x":470,"y":410}, "text_index":{"x":695,"y":410},
+    "find_end":{"x":470,"y":575}, "missing":{"x":695,"y":575}
+  }}}
+}

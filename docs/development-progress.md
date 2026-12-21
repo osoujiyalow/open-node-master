@@ -205,3 +205,13 @@ Rust 441 件、スキーマ 15 件が合格。CLI で 4 出力を確認。極小
 The example returns four values from a single scan of a rank-one numeric tensor. Tests cover empty input, ties, floating-point precision and unsigned integer limits. Project files reject nonfinite literals before the operation starts.
 
 日英 Chromium で極値と端子切替、空入力、取消、行・列の分離、全例題、IME イベント模擬を確認した。
+
+## 11V　配列と文字列の検索 / Numeric and text search
+
+[例題 find](phase11v.md) で [4,2,4] の位置 1 から 4 を検索すると位置 2、😀aあa の位置 2 から a を検索すると位置 3 になる。文字列末尾の位置 4 からは未検出。配列では格納値を比較し、表示桁で丸めない。文字列では Unicode スカラー位置を使い、正規化を行わない。
+
+Rust 449 件、スキーマ 16 件が合格。CLI で 3 つの結果を照合した。検索結果は実行中にのみ生成する値で、位置 0 と未検出を区別する。
+
+The literal search returns a scalar index. Array lookup compares at stored precision without a tolerance. Optional indices can be returned by a subgraph, but cannot be declared as its input parameters or saved as constants.
+
+日英 Chromium で位置 0 と未検出の表示、端子ヘルプ、検索のサブグラフ化と保存・再読込、極値、全例題と IME 模擬を確認した。

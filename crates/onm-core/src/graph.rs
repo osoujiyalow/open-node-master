@@ -174,6 +174,7 @@ pub enum Op {
     Utf8Encode,
     Utf8Decode,
     TextSlice,
+    TextFind,
     ByteSlice,
     TensorFill {
         shape: Vec<String>,
@@ -211,6 +212,7 @@ pub enum Op {
         position: String,
     },
     TensorExtrema,
+    TensorFind,
     TensorShape,
     TensorCount,
     Transpose,
@@ -261,6 +263,12 @@ pub enum Value {
     /// Constructed by tensor operations, never read as an unchecked constant.
     #[serde(skip_deserializing)]
     Tensor(Tensor),
+    /// Searches distinguish no match from an exact position, including zero.
+    /// Decimal text preserves all u64 indices through JSON and JavaScript.
+    #[serde(skip_deserializing)]
+    IndexOption {
+        index: Option<String>,
+    },
     Number(f64),
     Typed(Scalar),
     Vector(Vector),
@@ -274,6 +282,8 @@ pub enum Value {
 pub enum Type {
     #[serde(skip_deserializing)]
     Enum,
+    #[serde(skip_deserializing)]
+    IndexOption,
     Number,
     Scalar(Kind),
     Vector(Kind),
@@ -295,6 +305,7 @@ impl Value {
                 rank: t.shape.len(),
             },
             Self::Enum(_) => Type::Enum,
+            Self::IndexOption { .. } => Type::IndexOption,
             Self::Number(_) => Type::Number,
             Self::Text(_) => Type::Text,
             Self::Array(_) => Type::Array,

@@ -257,7 +257,7 @@ function dashboard() {
         "output",
         source && value?.type_id === source.definition.type_id
           ? enumCaption(source.definition.items, value.id)
-          : typeof value === "string" ? value || '""' : (value?.dtype || value?.data?.dtype) ? brief(value) : str(value),
+          : typeof value === "string" ? value || '""' : brief(value),
       );
       if (typeof value === "boolean")
         out.className = value ? "dash-on" : "dash-off";
