@@ -75,6 +75,20 @@ pub(super) enum LoopMode {
     While,
 }
 
+// Collection buffers belong to one For invocation and are moved into
+// their consumer nodes. Never retain the body's other outputs between steps.
+#[derive(Default)]
+pub(super) struct LoopOutputs<'a> {
+    pub history: Option<Vec<f64>>,
+    pub collectors: BTreeMap<&'a str, Collector<'a>>,
+}
+
+pub(super) struct Collector<'a> {
+    pub value: Option<&'a str>,
+    pub accept: &'a str,
+    pub samples: Vec<f64>,
+}
+
 pub(super) struct Returned {
     pub output: Value,
     pub exports: std::collections::BTreeMap<String, Value>,
@@ -144,11 +158,11 @@ impl Runtime<'_, '_> {
         args: &[&Value],
         count: u32,
         mode: LoopMode,
-        mut history: Option<&mut Vec<f64>>,
+        outputs: &mut LoopOutputs<'_>,
         site: &str,
     ) -> Result<(Value, u32), Diagnostic> {
         self.reserve(size(args[0]), site)?;
-        if history.is_some() && mode != LoopMode::ForWithStop {
+        if outputs.history.is_some() && mode != LoopMode::ForWithStop {
             self.reserve(count as usize * size_of::<f64>(), site)?;
         }
         let mut state = args[0].clone();
@@ -165,15 +179,43 @@ impl Runtime<'_, '_> {
             let mut inputs = vec![&state, &index];
             inputs.extend_from_slice(&args[1..]);
             let Returned {
-                output: next, stop, ..
+                output: next,
+                stop,
+                exports,
             } = self.call_inner(body, &inputs, &format!("{site}[{i}]"), &indexed)?;
-            if let (Some(values), Value::Number(n)) = (&mut history, &next) {
+            if let (Some(values), Value::Number(n)) = (&mut outputs.history, &next) {
                 // A stopping For may finish long before its upper bound.
                 // Charge each committed sample, including the stopping one.
                 if mode == LoopMode::ForWithStop {
                     self.reserve(size_of::<f64>(), site)?;
                 }
                 values.push(*n);
+            }
+            // Rejected samples still take work. Charge the entire fan-out
+            // before traversal, sharing the node cap across nested frames.
+            if outputs.collectors.len()
+                > super::NODE_BUDGET - self.trace.len() - self.collection_steps
+            {
+                return Err(Diagnostic::new("LIMIT", site));
+            }
+            self.collection_steps += outputs.collectors.len();
+            for collector in outputs.collectors.values_mut() {
+                let Some(Value::Bool(accept)) = exports.get(collector.accept) else {
+                    return Err(Diagnostic::new("COLLECT", site));
+                };
+                if *accept {
+                    let selected = match collector.value {
+                        Some(key) => exports
+                            .get(key)
+                            .ok_or_else(|| Diagnostic::new("COLLECT", site))?,
+                        None => &next,
+                    };
+                    let Value::Number(n) = selected else {
+                        return Err(Diagnostic::new("TYPE", site));
+                    };
+                    self.reserve(size_of::<f64>(), site)?;
+                    collector.samples.push(*n);
+                }
             }
             state = next;
             // Commit both the sample and the state before honoring a stop.
@@ -303,6 +345,7 @@ mod tests {
         let mut rt = Runtime {
             bodies,
             trace: vec![],
+            collection_steps: 0,
             bytes: super::super::BYTE_BUDGET,
             jobs: 1,
             debug: None,

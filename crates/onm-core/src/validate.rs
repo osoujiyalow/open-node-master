@@ -737,6 +737,31 @@ fn output_type(
             }
             check(extra, params, *state)
         }
+        Op::Collect { value, accept } => {
+            if inputs.len() != 1 {
+                return Err(error("ARITY"));
+            }
+            let Some(Op::ForLoop { body, .. }) = producer else {
+                return Err(error("COLLECT"));
+            };
+            let callee = resolve(body)?;
+            let exported = |id: &str| {
+                callee
+                    .exports
+                    .get(id)
+                    .copied()
+                    .ok_or_else(|| error("COLLECT"))
+            };
+            let sample = value
+                .as_deref()
+                .map(exported)
+                .transpose()?
+                .unwrap_or(callee.result);
+            if exported(accept)? != Bool || sample != Number {
+                return Err(error("TYPE"));
+            }
+            Ok(Type::Array)
+        }
         Op::Iterations => match inputs {
             [_] if matches!(producer, Some(Op::ForLoop { .. })) => Ok(Number),
             [_] => Err(error("ITERATIONS")),

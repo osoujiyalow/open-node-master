@@ -72,6 +72,11 @@ fn operation_shape(op: &Json) -> bool {
     };
     fields.iter().all(|(tag, arg)| match tag.as_str() {
         "constant" => value_shape(arg),
+        "collect" => {
+            arg.is_object()
+                && arg["accept"].is_string()
+                && arg.get("value").is_none_or(Json::is_string)
+        }
         "array_trip_count" => arg.is_object() && arg.get("shortest").is_none_or(Json::is_boolean),
         "in_range" | "bool_tensor" | "rng_state" | "bit_set" => arg.is_object(),
         "path" => arg.is_object() && arg["style"].is_string(),
@@ -279,6 +284,7 @@ pub(crate) fn check_operations(
                 | Op::ForLoop {
                     early_exit: true, ..
                 }
+                | Op::Collect { .. }
                 | Op::Iterations
                 | Op::ArrayTripCount { .. }
                 | Op::MakeSet

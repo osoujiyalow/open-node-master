@@ -169,6 +169,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Call(_)
         | Op::ForLoop { .. }
         | Op::WhileLoop { .. }
+        | Op::Collect { .. }
         | Op::Iterations
         | Op::History
         | Op::Sequence { .. } => return Err(error("TYPE")),

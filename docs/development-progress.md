@@ -415,3 +415,9 @@ The generated For reads both arrays at the same index. Changes to lengths are ch
 [早期終了の例題](phase11ax.md)。CTL-007 に沿って、明示設定した For が停止を要求した回の値と回数を含めて終了する。最大 5 回で 3 回目に停止し、最終値 5、履歴 [3,4,5] を CLI と Chromium で確認。未指定の For、While、入れ子、0 回、初回停止、共有本体での変更拒否、保存復元、取り消しを試験した。Rust 646 件、スキーマ 37 件、ブラウザーの早期終了・枠配線・履歴・全例題が合格。
 
 The opt-in stop test preserves legacy behavior. The iteration counter works independently of numeric history. An early-exit loop charges history storage as iterations finish. Browser IME events were simulated. Native Windows IME remains unverified.
+
+## 11AY　条件付き収集 / Conditional collection
+
+[例題と操作](phase11ay.md)。CTL-009 の通常数値を対象に、主出力または追加出力を採用条件に従って収集する。全履歴 [3,4,5]、採用値 [4,5]、反復番号 [1,2] が CLI とブラウザーで一致した。全件不採用、0 回、停止した回、複数の収集、入れ子、作業量上限を確認。Rust 654 件、スキーマ 38 件、Chromium の収集・早期終了・全例題が合格。
+
+The collector stores accepted numeric values independently of the full history. Rejected samples still count toward the work budget. Browser tests covered both languages, undo, reload and simulated IME.

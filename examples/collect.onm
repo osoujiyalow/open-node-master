@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"count","label":"最大回数 / Maximum count","op":{"constant":5}},
+    {"id":"seed","label":"初期値 / Initial","op":{"constant":2}},
+    {"id":"loop","label":"加算 / Increment","op":{"for_loop":{"body":{"id":"step","version":1},"early_exit":true}},"inputs":["count","seed"]},
+    {"id":"selected","label":"採用した値 / Accepted values","op":{"collect":{"accept":"keep"}},"inputs":["loop"]},
+    {"id":"indices","label":"採用した番号 / Accepted indices","op":{"collect":{"accept":"keep","value":"i"}},"inputs":["loop"]},
+    {"id":"values","label":"反復履歴 / History","op":"history","inputs":["loop"]},
+    {"id":"accepted","label":"3 より大きい値 / Values above 3","op":"display","inputs":["selected"]},
+    {"id":"positions","label":"反復番号 / Iteration indices","op":"display","inputs":["indices"]},
+    {"id":"history","label":"各回の値 / Updated values","op":"display","inputs":["values"]}
+  ]},
+  "subgraphs": [{
+    "id":"step","version":1,"output":"next","stop":"done","exports":["i","keep"],
+    "graph":{"nodes":[
+      {"id":"state","op":{"param":{"index":0,"ty":"number"}}},
+      {"id":"i","op":{"param":{"index":1,"ty":"number"}}},
+      {"id":"one","op":{"constant":1}},
+      {"id":"threshold","label":"採用のしきい値 / Acceptance threshold","op":{"constant":3}},
+      {"id":"limit","label":"停止のしきい値 / Stop threshold","op":{"constant":4}},
+      {"id":"next","op":"add","inputs":["state","one"]},
+      {"id":"keep","op":"greater","inputs":["next","threshold"]},
+      {"id":"done","op":"greater","inputs":["next","limit"]}
+    ]}
+  }],
+  "layout":{}
+}

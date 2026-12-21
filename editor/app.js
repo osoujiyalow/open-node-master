@@ -81,8 +81,8 @@ const groups = [
     "制御",
     "Control",
     "#904aba",
-    "for_loop while_loop sequence history iterations",
-    "↻ ⟳ ⇥ ⋯ #",
+    "for_loop while_loop sequence history iterations collect",
+    "↻ ⟳ ⇥ ⋯ # ⊕",
   ],
   ["文字列", "Text", "#b35d18", "concat length byte_length text_replace text_case text_trim path", "ab # B ⇆ Aa ↦ ../"],
   [
@@ -480,6 +480,7 @@ function add(k, x, y, definition) {
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
     if (hasBitDirection(k)) value = { [k]: { direction: "left" } };
+    if (k === "collect") value = { collect: { accept: "" } };
     if (k === "array_trip_count") value = { array_trip_count: { shortest: false } };
     if (k === "in_range") value = { in_range: { include_lower: true, include_upper: true } };
     if (k === "reshape" || k === "tensor_fill") value = { [k]: { shape: ["2", "2"] } };
@@ -569,6 +570,7 @@ function listPort(k, index) {
   return "item" + (k === "tensor_stack" ? index : index - 1);
 }
 const namedPorts = {
+  collect: { inputs: ["loop"], output: "out" },
   iterations: { inputs: ["loop"], output: "out" },
   bit_set: { inputs: ["positions"], output: "out" },
   fixed_point: { inputs: ["raw"], output: "out" },
@@ -611,7 +613,7 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
-  if (k === "iterations") return t("For ループの出力", "For loop output");
+  if (k === "iterations" || k === "collect") return t("For ループの出力", "For loop output");
   if (k === "array_trip_count") return t("数値配列 ", "Number array ") + (index + 1);
   if (k === "tensor_stack") return t("数値または配列", "Number or tensor") + " · input=" + index;
   if (k === "tensor_stack_padded")
@@ -1013,6 +1015,9 @@ function describe(n) {
   if (k === "text_case") return t(...caseDirections[n.op.text_case.direction]);
   if (k === "text_trim") return t(...trimEdges[n.op.text_trim.edge]);
   if (hasBitDirection(k)) return n.op[k].direction === "left" ? t("← 左", "← Left") : t("右 →", "Right →");
+  if (k === "collect") return (n.op.collect.value === "" ? t("未解決", "Unresolved")
+    : n.op.collect.value ?? t("主出力", "Main output")) +
+    " · " + t("条件 ", "If ") + (n.op.collect.accept || "—");
   if (k === "array_trip_count") return n.op.array_trip_count.shortest
     ? t("最短の長さ", "Shortest length") : t("同じ長さのみ", "Equal lengths only");
   if (k === "in_range") {
@@ -1183,7 +1188,7 @@ function disconnectInputs(n, remove) {
 }
 
 function connect(n, i, id) {
-  if (op(n) === "iterations" && id && !node(id)?.op.for_loop)
+  if (["iterations", "collect"].includes(op(n)) && id && !node(id)?.op.for_loop)
     return fail(t("For ループの出力に直接接続してください。", "Connect directly to a For loop output."));
   if (op(n) === "enum_case" && id) {
     const source = node(id)?.op.enum_select;
@@ -1450,6 +1455,10 @@ function inferType(d, n, seen) {
     if (n.inputs?.length !== 1)
       throw Error(t("原値を1つ接続してください。", "Connect one raw input."));
     return fixedType(typeOf(d, n.inputs[0], seen), v.fixed_point.fraction_bits);
+  }
+  if (k === "collect") {
+    checkCollect(collectBody(d, n), v.collect, seen);
+    return "array";
   }
   if (k === "iterations") {
     if (n.inputs?.length !== 1 || !d.graph.nodes.find(source => source.id === n.inputs[0])?.op.for_loop)
@@ -1750,13 +1759,13 @@ function extract() {
     nodes().some(
       (n) =>
         n.after?.some((x) => crosses(n, x)) ||
-        (["port", "history", "iterations"].includes(op(n)) && crosses(n, n.inputs?.[0])),
+        (["port", "history", "iterations", "collect"].includes(op(n)) && crosses(n, n.inputs?.[0])),
     )
   )
     return fail(
       t(
-        "表示・引数・模擬収録は外に残し、順序線・追加出力・履歴・完了回数の接続を分割しないでください。",
-        "Keep Display, parameters and Virtual DAQ outside. Keep order, port, history and iteration count links together.",
+        "表示・引数・模擬収録は外に残し、順序線・追加出力・履歴・完了回数・条件付き収集の接続を分割しないでください。",
+        "Keep Display, parameters and Virtual DAQ outside. Keep order, port, history, iteration count and collection links together.",
       ),
     );
   // A path that exits and re-enters the selection would make the call depend on itself.
@@ -2046,6 +2055,77 @@ function divRemForm(config) {
     if (!["toward_zero", "floor"].includes(pick.value))
       throw Error(t("商の丸め方向を指定してください。", "Choose how to round the quotient."));
     return { div_rem: { ...config, rounding: pick.value } };
+  };
+}
+
+function collectBody(d, n) {
+  if (n.inputs?.length !== 1) return;
+  const source = d.graph.nodes.find(child => child.id === n.inputs[0]);
+  if (source?.op.for_loop) return lookup(source.op.for_loop.body);
+}
+
+function checkCollect(body, config, seen = new Map()) {
+  if (!body)
+    throw Error(t("For ループの出力に直接接続してください。", "Connect directly to a For loop output."));
+  const { value, accept } = config;
+  if ((value != null && (!value || !body.exports?.includes(value))) ||
+      typeOf(body, value ?? body.output, seen) !== "number")
+    throw Error(t("主出力または公開された数値を選んでください。",
+      "Choose a numeric main output or an exported number."));
+  if (!accept || !body.exports?.includes(accept) || typeOf(body, accept, seen) !== "bool")
+    throw Error(t("収集条件には公開された真偽値を選んでください。",
+      "Choose an exported boolean for the collection condition."));
+}
+
+function collectForm(n) {
+  const body = collectBody(current(), n);
+  const config = n.op.collect;
+  const seen = new Map();
+  function kind(id) {
+    try { return typeOf(body, id, seen); }
+    catch { return null; } // A broken draft export must not prevent editing other choices.
+  }
+  function picker(id, caption, ty, saved, first) {
+    const label = el(panel, "label", caption);
+    const pick = el(panel, "select");
+    label.htmlFor = pick.id = id;
+    pick.style.width = "100%";
+    pick.add(new Option(first, ""));
+    if (ty === "number" && body && kind(body.output) !== "number")
+      pick.options[0].disabled = true;
+    const ids = new Set(body?.exports || []);
+    for (const key of ids)
+      if (key && kind(key) === ty) pick.add(new Option(key, key));
+    if (saved && (!ids.has(saved) || kind(saved) !== ty))
+      pick.add(new Option(t("未解決 · ", "Unresolved · ") + saved, saved));
+    pick.value = saved ?? "";
+    return pick;
+  }
+  const value = picker("collectValue", t("収集する数値", "Value to collect"), "number", config.value,
+    t("主出力", "Main output") + (body ? " · " + body.output : ""));
+  // A stored empty ID is invalid. Only an omitted value selects the main output.
+  let unresolved;
+  if (config.value === "") {
+    const reserved = new Set([...(body?.exports || []), ...(body?.graph.nodes || []).map(child => child.id)]);
+    let i = 0;
+    do { unresolved = "__empty_output_" + i++; } while (reserved.has(unresolved));
+    value.add(new Option(t("未解決 · 空の ID", "Unresolved · empty ID"), unresolved));
+    value.value = unresolved;
+  }
+  const accept = picker("collectAccept", t("収集条件 (真偽値)", "Accept if true"), "bool", config.accept,
+    t("条件を選択", "Choose a condition"));
+  el(panel, "small", t(
+    "For ループに直接つなぎます。条件が真の反復だけを順に配列に集めます。追加の数値と条件は、ループ本体の追加出力 ID で公開してください。",
+    "Connect directly to a For loop. Values from accepted iterations form an array in iteration order. Publish the condition and any extra numeric value using the loop body's Exports field."));
+  return () => {
+    if (value.value === unresolved)
+      throw Error(t("COLLECT · 主出力または公開された数値を選び直してください。",
+        "COLLECT · Select the main output or an exported number."));
+    const updated = { ...config, accept: accept.value };
+    if (value.value) updated.value = value.value;
+    else delete updated.value;
+    checkCollect(collectBody(current(), n), updated);
+    return { collect: updated };
   };
 }
 
@@ -2710,6 +2790,7 @@ function inspect() {
     const label = field(t("ラベル", "Label"), n.label || "");
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
+    else if (k === "collect") read = collectForm(n);
     else if (k === "array_trip_count") read = tripCountForm(n.op.array_trip_count);
     else if (k === "in_range") read = rangeForm(n.op.in_range);
     else if (k === "inverse_trig") read = inverseTrigForm(n.op.inverse_trig);

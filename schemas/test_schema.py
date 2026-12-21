@@ -65,7 +65,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS or op in ("log", "tensor_stack", "tensor_stack_padded")
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
-                                  "timestamp", "split_timestamp", "array_trip_count",
+                                  "timestamp", "split_timestamp", "array_trip_count", "collect",
                                   "path", "bit_set", "fixed_point", "rng_state", "div_rem", "inverse_trig",
                                   "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
@@ -459,6 +459,27 @@ class SchemaTests(unittest.TestCase):
                     self.assertEqual(validator.is_valid(str(i)), 0 <= i <= maximum)
         for bad in ("", "01", "00", "+1", "-0", "1.0", "1e0", "２", " 2", "2\n"):
             self.assertFalse(validator.is_valid(bad))
+
+    def test_collect_options_and_arity(self):
+        for version, validator in self.validators.items():
+            for spec in ({"accept": "keep"}, {"accept": "採用", "value": "測定値"}):
+                doc = project(version, {"for_loop": {"body": REF}}, {"collect": spec})
+                node = doc["graph"]["nodes"][1]
+                self.assertFalse(validator.is_valid(doc))
+                for count in (0, 1, 2):
+                    node["inputs"] = ["0"] * count
+                    with self.subTest(version=version, spec=spec, count=count):
+                        self.assertEqual(validator.is_valid(doc), version == 2 and count == 1)
+            node["inputs"] = ["0"]
+            for bad in ("collect", {"collect": None}, {"collect": {}},
+                        {"collect": {"value": "sample"}}, {"collect": {"accept": "keep", "extra": 0}}):
+                node["op"] = bad
+                self.assertFalse(validator.is_valid(doc))
+            for field in ("accept", "value"):
+                for bad in (None, True, 0, [], {}):
+                    node["op"] = {"collect": {"accept": "keep", field: bad}}
+                    with self.subTest(version=version, field=field, invalid=bad):
+                        self.assertFalse(validator.is_valid(doc))
 
     def test_for_loop_early_exit_and_iterations(self):
         for version, validator in self.validators.items():

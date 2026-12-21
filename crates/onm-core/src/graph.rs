@@ -223,6 +223,11 @@ pub enum Op {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         early_exit: bool,
     },
+    Collect {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<String>,
+        accept: String,
+    },
     Iterations,
     History,
     WhileLoop {

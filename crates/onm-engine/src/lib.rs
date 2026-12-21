@@ -164,6 +164,7 @@ struct Debugger<'a> {
 struct Runtime<'a, 'obs> {
     bodies: BTreeMap<GraphRef, (&'a Subgraph, &'a Plan)>,
     trace: Vec<Measurement>,
+    collection_steps: usize,
     bytes: usize,
     jobs: usize,
     related: Option<Vec<Diagnostic>>,
@@ -188,6 +189,7 @@ impl<'a, 'obs> Runtime<'a, 'obs> {
         Self {
             bodies,
             trace: Vec::new(),
+            collection_steps: 0,
             bytes: BYTE_BUDGET,
             related: None,
             jobs,
@@ -608,12 +610,29 @@ impl Runtime<'_, '_> {
             .filter(|n| matches!(n.op, Op::Iterations))
             .map(|n| (n.inputs[0].as_str(), 0))
             .collect();
-        let mut histories: BTreeMap<&str, Vec<f64>> = graph
-            .nodes
-            .iter()
-            .filter(|n| matches!(n.op, Op::History))
-            .map(|n| (n.inputs[0].as_str(), Vec::new()))
-            .collect();
+        let mut loop_outputs: BTreeMap<&str, regions::LoopOutputs<'_>> = BTreeMap::new();
+        for node in &graph.nodes {
+            match &node.op {
+                Op::History => {
+                    loop_outputs.entry(&node.inputs[0]).or_default().history = Some(Vec::new());
+                }
+                Op::Collect { value, accept } => {
+                    loop_outputs
+                        .entry(&node.inputs[0])
+                        .or_default()
+                        .collectors
+                        .insert(
+                            &node.id,
+                            regions::Collector {
+                                value: value.as_deref(),
+                                accept,
+                                samples: Vec::new(),
+                            },
+                        );
+                }
+                _ => {}
+            }
+        }
         for (level, indices) in plan.levels.iter().enumerate() {
             let mut tasks = Vec::with_capacity(indices.len());
             let mut independent = true;
@@ -650,6 +669,7 @@ impl Runtime<'_, '_> {
                         | Op::Sequence { .. }
                         | Op::WhileLoop { .. }
                         | Op::ForLoop { .. }
+                        | Op::Collect { .. }
                         | Op::Iterations
                         | Op::History
                         | Op::Param { .. }
@@ -795,7 +815,7 @@ impl Runtime<'_, '_> {
                                 args,
                                 *max_iterations,
                                 regions::LoopMode::While,
-                                None,
+                                &mut regions::LoopOutputs::default(),
                                 &id,
                             )
                             .map(|(state, _)| Cow::Owned(state)),
@@ -816,7 +836,7 @@ impl Runtime<'_, '_> {
                                 &args[1..],
                                 *n as u32,
                                 mode,
-                                histories.get_mut(node.id.as_str()),
+                                loop_outputs.entry(node.id.as_str()).or_default(),
                                 &id,
                             )?;
                             if let Some(slot) = iterations.get_mut(node.id.as_str()) {
@@ -828,8 +848,18 @@ impl Runtime<'_, '_> {
                             let n = iterations[node.inputs[0].as_str()];
                             Ok(Cow::Owned(Value::Number(f64::from(n))))
                         }
+                        Op::Collect { .. } => {
+                            let collector = loop_outputs
+                                .get_mut(node.inputs[0].as_str())
+                                .and_then(|outputs| outputs.collectors.remove(node.id.as_str()))
+                                .ok_or_else(|| Diagnostic::new("COLLECT", &id))?;
+                            Ok(Cow::Owned(Value::Array(collector.samples)))
+                        }
                         Op::History => {
-                            let a = &histories[node.inputs[0].as_str()];
+                            let a = loop_outputs[node.inputs[0].as_str()]
+                                .history
+                                .as_ref()
+                                .expect("validated history");
                             self.reserve(a.len() * 8, &id)?;
                             Ok(Cow::Owned(Value::Array(a.clone())))
                         }
@@ -868,7 +898,7 @@ impl Runtime<'_, '_> {
             for (&index, result) in indices.iter().zip(results) {
                 let id = &graph.nodes[index].id;
                 let (value, elapsed) = result?;
-                if self.trace.len() >= NODE_BUDGET {
+                if self.trace.len() + self.collection_steps >= NODE_BUDGET {
                     return Err(Diagnostic::new("LIMIT", &format!("{prefix}{id}")));
                 }
                 values.insert(id, value);

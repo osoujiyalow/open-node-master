@@ -136,7 +136,7 @@
             "anyOf": [
               {"required": ["bit_set"]}, {"required": ["fixed_point"]}, {"required": ["inverse_trig"]},
               {"required": ["text_case"]}, {"required": ["text_trim"]}, {"required": ["path"]},
-              {"required": ["split_timestamp"]},
+              {"required": ["split_timestamp"]}, {"required": ["collect"]},
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
               {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
               {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]},
@@ -736,6 +736,22 @@
               "properties": {
                 "id": {
                   "type": "string"
+                }
+              }
+            },
+            "collect": {
+              "type": "object",
+              "description": "Collect numbers from a directly connected For loop into an array, in iteration order.",
+              "additionalProperties": false,
+              "required": ["accept"],
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "description": "Numeric export ID of the loop body. Omit to collect the primary result."
+                },
+                "accept": {
+                  "type": "string",
+                  "description": "Boolean export ID of the loop body. Only true iterations contribute a value."
                 }
               }
             },
