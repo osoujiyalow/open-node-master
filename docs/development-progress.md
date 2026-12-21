@@ -461,3 +461,9 @@ Each step links to its own position even when the same definition appears more t
 [日英の手順](phase11be.md)。展開枠の右側で既存の履歴表示を選び、条件を満たす [5] を別に表示した。配線中は両ボタンを無効にして Esc による取消を維持。Rust 663 件、スキーマ 38 件、出力・収集設定・履歴・ループ表示・全例題のブラウザー試験が合格。
 
 The controls follow the context menu's eligibility rules. Tests covered both languages, the While exclusion, simulated IME, canceling a wire, reusing a history display and selecting samples by condition.
+
+## 11BF　停止条件を枠から開く / Loop stop control
+
+[操作例](phase11bf.md)。While と早期終了を使う For は停止条件に、通常の For は早期終了のチェック欄に移動する。停止条件のない For で条件を指定し、5 回から 3 回に変わることと取り消しを確認。Rust 663 件、スキーマ 38 件、停止条件・出力・早期終了・枠内編集・全例題のブラウザー試験が合格。
+
+Both languages were tested for keyboard focus, simulated IME, pending wires, unchanged save data on navigation, editing a previously unset stop condition, undo and redo.

@@ -412,7 +412,7 @@
         e.keyCode === 229 ||
         !$("dashboard").hidden ||
         e.defaultPrevented ||
-        e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton") ||
+        e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton") ||
         document.querySelector("dialog[open]")
       )
         return;

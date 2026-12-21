@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Open loop stop settings](docs/phase11bf.md) · Jump directly to the While condition or For early exit setting.
+
 > [Add outputs on a For frame](docs/phase11be.md) · Show all iterations or collect selected values.
 
 > [Expand a sequence](docs/phase11bd.md) · Open any stage or cleanup directly from the parent graph.

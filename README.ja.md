@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[枠から停止条件を開く](docs/phase11bf.md)**　While の停止判定や For の早期終了設定へ直接移動できます。
+
 **[For の枠から出力を追加](docs/phase11be.md)**　枠の右側から全履歴や条件付きの出力を作れます。
 
 **[順次領域を横に展開](docs/phase11bd.md)**　親画面から任意の段や後始末を直接開けます。
