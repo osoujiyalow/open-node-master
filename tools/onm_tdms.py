@@ -18,7 +18,7 @@ except ImportError:
     raise SystemExit("TDMS アダプター未導入 / Install npTDMS==1.14.0 and numpy")
 
 HEADER = "task,channel,index,time_ms,value,unit,dtype,start_utc".split(",")
-TYPES = {"i16":"int16", "i32":"int32", "u16":"uint16", "u32":"uint32", "f64":"float64"}
+TYPES = {"i8":"int8", "u8":"uint8", "i64":"int64", "u64":"uint64", "f32":"float32", "i16":"int16", "i32":"int32", "u16":"uint16", "u32":"uint32", "f64":"float64"}
 LIMIT = 8 * 1024 * 1024
 EPOCH = datetime(1904, 1, 1)
 
@@ -129,8 +129,14 @@ def encode(data):
         first, times, values = groups.setdefault((group, name), (meta, [], []))
         if len(groups) > 64 or first != meta or int(index) != len(values):
             raise ValueError(f"inconsistent record {number}")
-        point = precise_float(value, number, "value") if dtype == "f64" else int(value)
-        if dtype != "f64":
+        point = precise_float(value, number, "value") if dtype == "f64" else value
+        if dtype == "f32":
+            with np.errstate(over="ignore"):
+                point = np.float32(value)
+            if not np.isfinite(point):
+                raise ValueError(f"non-finite f32 at record {number}")
+        elif dtype != "f64":
+            point = int(value)
             bounds = np.iinfo(TYPES[dtype])
             if not bounds.min <= point <= bounds.max:
                 raise ValueError(f"out of range for {dtype} at record {number}")

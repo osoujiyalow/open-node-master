@@ -36,12 +36,29 @@ class TdmsTests(unittest.TestCase):
         self.assertEqual(ch.time_track().tolist(),[0.0,0.5])
         self.assertEqual(str(ch.properties["wf_start_time"]),"2026-01-02T03:04:05.000000")
 
+    def test_all_numeric_widths(self):
+        for dtype, value in [("i8",-128), ("u8",255), ("i16",-32768), ("u16",65535),
+                             ("i32",-2**31), ("u32",2**32-1), ("i64",-2**63), ("u64",2**64-1),
+                             ("f32",1.25), ("f64",0.1)]:
+            with self.subTest(dtype=dtype):
+                data = SAMPLE.read_bytes().replace(b"i16",dtype.encode()).replace(b",1,mV",f",{value},mV".encode())
+                work = self.root
+                (work/"in.csv").write_bytes(decode(encode(data)))
+                for a,b in [("in.csv","data.onm"),("data.onm","out.csv")]:
+                    subprocess.run([CLI,"bridge","convert",a.split(".")[1],a,b.split(".")[1],b],
+                                   check=True,cwd=work,capture_output=True)
+                ch=TdmsFile.read(io.BytesIO(encode((work/"out.csv").read_bytes())))["実験A"]["電圧 V"]
+                self.assertEqual(ch.dtype.kind + str(ch.dtype.itemsize*8),dtype)
+                self.assertEqual(ch[:].tolist(),[value,2])
+                for name in ["data.onm","out.csv"]:
+                    (work/name).unlink()
+
     def test_time_precision(self):
         t=timestamp("2026-12-01T01:01:01.123456789Z")
         self.assertEqual(timestamp(utc(t)),t)
 
     def test_unsupported(self):
-        for text in ["i64","string","f32"]:
+        for text in ["i128","string","f16"]:
             with self.assertRaises(ValueError):
                 encode(SAMPLE.read_bytes().replace(b"i16",text.encode()))
         with self.assertRaises((OverflowError,ValueError)):

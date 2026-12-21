@@ -1,5 +1,5 @@
 //! Measurement exchange. Parsing and conversion never execute a project.
-use onm_core::{Diagnostic, Graph, Node, Op, Project, Value};
+use onm_core::{Diagnostic, Graph, Kind, Node, Numeric, Op, Project, Value, Vector};
 use serde::Serialize;
 use serde_json::{Value as Json, json};
 use std::collections::BTreeMap;
@@ -124,24 +124,41 @@ struct Series {
     #[serde(skip)]
     times: Vec<f64>,
     #[serde(skip)]
-    values: Vec<f64>,
+    values: Vec<String>,
+}
+fn kind(s: &str, row: usize) -> Result<Kind> {
+    serde_json::from_value(Json::String(s.into())).map_err(|_| bad(row, "dtype"))
 }
 impl Series {
+    fn payload(&self) -> Result<Value> {
+        let dtype = kind(&self.dtype, 0)?;
+        if dtype == Kind::F64 {
+            return Ok(Value::Array(
+                self.values
+                    .iter()
+                    .map(|s| s.parse().map_err(|_| bad(0, "value")))
+                    .collect::<Result<_>>()?,
+            ));
+        }
+        Ok(Value::Vector(Vector {
+            dtype,
+            values: self.values.clone(),
+        }))
+    }
     fn add(&mut self, row: usize, time: f64, v: &str) -> Result<()> {
         if !time.is_finite() || self.times.last().is_some_and(|last| *last >= time) {
             return Err(bad(row, "time_ms"));
         }
         let v = v.trim();
-        let n = match self.dtype.as_str() {
-            "i16" => v.parse::<i16>().map(f64::from).ok(),
-            "i32" => v.parse::<i32>().map(f64::from).ok(),
-            "u16" => v.parse::<u16>().map(f64::from).ok(),
-            "u32" => v.parse::<u32>().map(f64::from).ok(),
-            "f64" => Some(measurement(v, row, "value", false)?),
-            _ => return Err(bad(row, "dtype")),
-        }
-        .filter(|x| x.is_finite())
-        .ok_or_else(|| bad(row, "value"))?;
+        let kind = kind(&self.dtype, row)?;
+        let n = if kind == Kind::F64 {
+            decimal(measurement(v, row, "value", false)?)
+        } else {
+            match kind.parse(v).map_err(|_| bad(row, "value"))? {
+                Numeric::Int(n) => n.to_string(),
+                Numeric::Float(x) => (x as f32).to_string(),
+            }
+        };
         self.times.push(time);
         self.values.push(n);
         Ok(())
@@ -199,11 +216,27 @@ impl Table {
                 for field in [&s.task, &s.channel, &s.unit, &s.start_utc, &s.dtype] {
                     label(field, 0)?
                 }
-                if !matches!(s.dtype.as_str(), "i16" | "u16" | "i32" | "u32" | "f64") {
-                    return Err(bad(0, "dtype"));
-                }
+                let dtype = kind(&s.dtype, 0)?;
                 s.times = values(format!("time{i}"))?;
-                s.values = values(format!("value{i}"))?;
+                s.values = match arrays.get(&format!("value{i}")) {
+                    Some(Op::Constant(Value::Vector(v))) if v.dtype == dtype => {
+                        // Validate before interpolating numeric fields into CSV.
+                        for raw in &v.values {
+                            dtype.parse(raw).map_err(|_| bad(0, "value"))?;
+                        }
+                        v.values.clone()
+                    }
+                    // Phase 10 wrote narrow integer series as ordinary arrays.
+                    Some(Op::Constant(Value::Array(a)))
+                        if matches!(
+                            dtype,
+                            Kind::F64 | Kind::I16 | Kind::U16 | Kind::I32 | Kind::U32
+                        ) =>
+                    {
+                        a.iter().copied().map(decimal).collect()
+                    }
+                    _ => return Err(bad(0, "dtype")),
+                };
                 if s.times.is_empty() || s.times.len() != s.values.len() {
                     return Err(bad(0, "length"));
                 }
@@ -323,15 +356,15 @@ impl Table {
         let mut nodes = vec![];
         for (i, s) in self.0.iter().enumerate() {
             for (key, unit, values) in [
-                ("time", "ms", &s.times),
-                ("value", s.unit.as_str(), &s.values),
+                ("time", "ms", Value::Array(s.times.clone())),
+                ("value", s.unit.as_str(), s.payload()?),
             ] {
                 let id = format!("{key}{i}");
                 let label = format!("{} · {} [{}]", s.task, s.channel, unit);
                 nodes.push(Node {
                     id: id.clone(),
                     label: label.clone(),
-                    op: Op::Constant(Value::Array(values.clone())),
+                    op: Op::Constant(values),
                     inputs: vec![],
                     after: vec![],
                 });
@@ -381,7 +414,7 @@ impl Table {
             let (task, ch, u) = (quote(&s.task), quote(&s.channel), quote(&s.unit));
             for (i, (t, v)) in s.times.iter().zip(&s.values).enumerate() {
                 use std::fmt::Write;
-                let (t, v) = (decimal(*t), decimal(*v));
+                let t = decimal(*t);
                 write!(
                     text,
                     "{task}{sep}{ch}{sep}{i}{sep}{t}{sep}{v}{sep}{u}{suffix}\r\n"
@@ -462,10 +495,7 @@ mod tests {
         assert_eq!(t.0[1].times.len(), 200);
         let p = t.project().unwrap();
         let r = onm_engine::run_project(&p, 1).unwrap();
-        assert_eq!(
-            r.outputs["show_value0"],
-            Value::Array(t.0[0].values.clone())
-        );
+        assert_eq!(r.outputs["show_value0"], t.0[0].payload().unwrap());
         for fmt in ["csv", "tsv", "onm"] {
             let u = Table::read(fmt, &t.export(fmt).unwrap()).unwrap();
             assert_eq!(t.report(), u.report());
@@ -537,10 +567,10 @@ mod tests {
             18446744073709551616.,
             1.25e-15,
         ];
-        assert_eq!(t.0[0].values, expected);
+        assert_eq!(t.0[0].payload().unwrap(), Value::Array(expected.to_vec()));
         for fmt in ["csv", "tsv", "onm"] {
             let u = Table::read(fmt, &t.export(fmt).unwrap()).unwrap();
-            assert_eq!(u.0[0].values, expected);
+            assert_eq!(u.0[0].payload().unwrap(), Value::Array(expected.to_vec()));
         }
     }
 
