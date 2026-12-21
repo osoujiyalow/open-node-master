@@ -4,6 +4,8 @@ mod bridge;
 mod convert;
 #[cfg(not(target_os = "wasi"))]
 mod stream;
+#[cfg(not(target_os = "wasi"))]
+mod timing;
 use onm_sdk::acquisition::{Batch, materialize};
 mod debug;
 mod plugin;
@@ -109,7 +111,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 10.8\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | daq capabilities | daq simulate FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 10.9\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -142,6 +144,10 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                         "Pass a JSON array. Grant insert or run per call. Use a new output file.",
                 }
             );
+        }
+        #[cfg(not(target_os = "wasi"))]
+        (Some("timing"), Some(action), 4) if matches!(action.as_str(), "run" | "analyze") => {
+            timing::run(&rest)?
         }
         #[cfg(not(target_os = "wasi"))]
         (Some("daq"), Some(action), 6 | 7) if action == "stream" => {

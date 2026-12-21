@@ -1,0 +1,4 @@
+[
+  {"id":"境界","mode":"boundary","period_us":10000,"offset_us":3000,"work_us":[2000,3000,15000,10000,0]},
+  {"id":"相対","mode":"relative","period_us":10000,"offset_us":3000,"work_us":[2000,3000,15000,10000,0]}
+]
