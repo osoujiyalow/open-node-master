@@ -5,12 +5,12 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11E.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11G.html"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     page = browser.new_page(viewport={"width": 1360, "height": 820}, offline=True)
-    page.set_default_timeout(5000)
+    page.set_default_timeout(30000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("dialog", lambda d: d.accept())

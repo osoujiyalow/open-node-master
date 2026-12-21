@@ -1581,3 +1581,4 @@ examples.bilingual.layout.onm3 = {
     }).map(([id, [x, y]]) => [id, { x, y }]),
   ),
 };
+$("measurementOpen").onclick = openMeasurement;

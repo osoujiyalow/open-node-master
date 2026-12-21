@@ -38,12 +38,15 @@ $("libraryFile").onchange = (e) => {
 
 // A library operation validates a detached candidate. It must not cancel
 // or replace the project that is currently being edited.
-async function requestDocument(input, conversion) {
+async function requestDocument(input, conversion, signal) {
+  signal?.throwIfAborted();
   if (input.byteLength > 8388608) throw Error("> 8 MiB");
   const worker = new Worker(workerUrl);
-  let timer;
+  let timer, cancel;
   try {
     const data = await new Promise((resolve, reject) => {
+      cancel = () => reject(signal.reason);
+      signal?.addEventListener("abort", cancel, { once: true });
       timer = setTimeout(() => reject(Error(t("時間切れ", "Timeout"))), 15000);
       worker.onerror = (e) => reject(Error(e.message));
       worker.onmessage = (e) => resolve(e.data);
@@ -63,6 +66,7 @@ async function requestDocument(input, conversion) {
       issue: data.issue,
     };
   } finally {
+    signal?.removeEventListener("abort", cancel);
     clearTimeout(timer);
     worker.terminate();
   }

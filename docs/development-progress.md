@@ -77,3 +77,9 @@ The editor preserves graph-local waypoints and notes across library round trips.
 [実行例](phase11f.md)。CTL-006 に対応する Rust API を追加。状態保持サブグラフの積算結果 42 を受信し、次の待機で 100 ns に仮想時刻を進めると期限切れが 1 回だけ発生する。解除と再登録、同値・抑止、取消と期限の競合、実行終了、複数購読の値共有を含む 8 件を追加し、Rust 合計 302 件が合格した。
 
 The engine exposes one-shot waits for a subscription set. The state example receives 42 and times out once on the next wait. The 302 passing Rust tests include eight new integration cases. No graphical wait node or automatic wall clock is included. Next is scenario 7 for CSV column means.
+
+## 11G　測定表の列平均 / CSV measurements
+
+[操作例](phase11g.md)。受入シナリオ 7 の列平均 1.875 と表示 1.88、同じ形の複数表の行別平均、行・列の不一致、空入力を検証した。UTF-8、引用符と改行、数値の厳密な変換、偶数丸め、日英診断の試験を追加した。入力変更時は実行中の計算を中断して前の結果を消す。11E の操作パネル試験は高負荷時に 5 秒で期限切れとなり、30 秒に変更して同じ HTML で再試験し合格した。
+
+The standalone CSV calculator and CLI share Rust parsing and aggregation. All 312 Rust tests and 9 schema tests passed. Offline Chromium verified the sample, invalid UTF-8, stale results and 201-row pagination. General-purpose table wiring and file handles are still pending. Scenario 8 covers time axes and FFT round trips next.

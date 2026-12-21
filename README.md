@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11G CSV column mean](docs/phase11g.md) · Average a column or combine matching rows across files.
+
 > [Phase 11F one-shot event waits](docs/phase11f.md) · Run the Rust example for state changes and virtual deadlines.
 
 > [Phase 11E wire routes and annotations](docs/phase11e.md) · Save waypoints and notes for each graph.

@@ -13,8 +13,10 @@ pub mod input_events;
 pub mod periodic;
 mod regions;
 pub mod state;
+pub mod statistics;
 #[cfg(not(target_family = "wasm"))]
 pub mod stream;
+pub mod table;
 #[cfg(not(target_family = "wasm"))]
 pub mod task_group;
 mod timeline;
