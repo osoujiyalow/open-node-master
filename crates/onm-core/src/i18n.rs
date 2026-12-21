@@ -230,8 +230,8 @@ impl Lang {
                 "Duplicate event source or subscription.",
             ),
             "EVENT_EMPTY" => (
-                "イベント発行元と受信先のIDを指定してください。",
-                "Event source and target IDs must be nonempty.",
+                "発行元・受信先の ID や待機対象の購読一覧を空にできません。",
+                "Event source IDs, target IDs and wait subscription lists must be nonempty.",
             ),
             "DIAGNOSTIC_EMPTY" => (
                 "診断の分類または識別子が空です。",

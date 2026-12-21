@@ -71,3 +71,9 @@ The v2 direct enum wire preserves IDs through rename, reorder and language chang
 Rust 294 件、スキーマ 9 件が合格。Chromium で日英それぞれ 100 回の疑似 IME 操作、保存・再読込、全サンプルの実行を確認した。言語切り替えを含むブラウザー試験の操作待ちを 5 秒から 30 秒へ延長した。個々の変換操作の 2 秒判定は維持。実機 IME は未確認。
 
 The editor preserves graph-local waypoints and notes across library round trips. Browser checks covered repeated composition in both languages, undo, duplication, extraction and disconnecting timing and stream monitors. The CLI and MCP binaries remain at 11D. The next engine increment covers one-shot waits for subscriptions.
+
+## 11F　購読イベントの待機 / Subscription waits
+
+[実行例](phase11f.md)。CTL-006 に対応する Rust API を追加。状態保持サブグラフの積算結果 42 を受信し、次の待機で 100 ns に仮想時刻を進めると期限切れが 1 回だけ発生する。解除と再登録、同値・抑止、取消と期限の競合、実行終了、複数購読の値共有を含む 8 件を追加し、Rust 合計 302 件が合格した。
+
+The engine exposes one-shot waits for a subscription set. The state example receives 42 and times out once on the next wait. The 302 passing Rust tests include eight new integration cases. No graphical wait node or automatic wall clock is included. Next is scenario 7 for CSV column means.

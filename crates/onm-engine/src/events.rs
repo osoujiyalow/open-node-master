@@ -5,7 +5,7 @@ use onm_core::{Diagnostic, Numeric, Type, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
     panic::{AssertUnwindSafe, catch_unwind, resume_unwind},
-    sync::Arc,
+    sync::{Arc, Mutex, Weak},
 };
 
 type Result<T> = std::result::Result<T, Diagnostic>;
@@ -20,11 +20,90 @@ pub struct Delivery<'a> {
     pub value: &'a Value,
 }
 
+/// Owned snapshot for a wait that may be polled after dispatch returns.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OwnedDelivery {
+    pub id: u64,
+    pub subscription: u64,
+    pub source: String,
+    pub target: String,
+    pub old: Option<Arc<Value>>,
+    pub value: Arc<Value>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum WaitOutcome {
+    Event(Arc<OwnedDelivery>),
+    Timeout,
+    Closed(u64),
+    Cancelled,
+    Exit,
+}
+
+#[derive(Debug)]
+enum Status {
+    Pending,
+    // None after the consumer takes the result.
+    Finished(Option<WaitOutcome>),
+}
+
+#[derive(Debug)]
+struct PendingWait {
+    subscriptions: BTreeSet<u64>,
+    deadline_ns: Option<u64>,
+    status: Mutex<Status>,
+}
+
+impl PendingWait {
+    fn finish(&self, outcome: WaitOutcome) -> bool {
+        let mut status = self.status.lock().unwrap_or_else(|e| e.into_inner());
+        if !matches!(*status, Status::Pending) {
+            return false;
+        }
+        *status = Status::Finished(Some(outcome));
+        true
+    }
+
+    fn pending(&self) -> bool {
+        matches!(
+            *self.status.lock().unwrap_or_else(|e| e.into_inner()),
+            Status::Pending
+        )
+    }
+}
+
+/// One-shot CTL-006 wait. Clones share a single result and cancellation identity.
+/// No worker or timer thread is required, including on WebAssembly.
+#[must_use]
+#[derive(Clone, Debug)]
+pub struct EventWait(Arc<PendingWait>);
+
+impl EventWait {
+    /// Return the result once, or None if pending or already taken.
+    pub fn take(&self) -> Option<WaitOutcome> {
+        let mut status = self.0.status.lock().unwrap_or_else(|e| e.into_inner());
+        match &mut *status {
+            Status::Pending => None,
+            Status::Finished(result) => result.take(),
+        }
+    }
+
+    pub fn cancel(&self) -> bool {
+        self.0.finish(WaitOutcome::Cancelled)
+    }
+
+    pub fn exit(&self) -> bool {
+        self.0.finish(WaitOutcome::Exit)
+    }
+}
+
 #[derive(Default)]
 pub struct EventBus {
     sources: BTreeMap<String, Type>,
     subscriptions: BTreeMap<u64, (String, Arc<str>)>,
     sequence: u64,
+    now_ns: u64,
+    waits: Vec<Weak<PendingWait>>,
     active: BTreeSet<String>,
     suppressed: BTreeSet<String>,
 }
@@ -60,6 +139,14 @@ fn equal(a: &Value, b: &Value) -> bool {
             (Ok(a), Ok(b)) => same(a, b),
             _ => a == b,
         },
+    }
+}
+
+impl Drop for EventBus {
+    fn drop(&mut self) {
+        // A wait may outlive its run. No more dispatch or clock updates
+        // are possible once the bus goes away.
+        self.resolve(|_| Some(WaitOutcome::Exit));
     }
 }
 
@@ -110,7 +197,76 @@ impl EventBus {
     }
 
     pub fn unsubscribe(&mut self, id: u64) -> bool {
-        self.subscriptions.remove(&id).is_some()
+        if self.subscriptions.remove(&id).is_none() {
+            return false;
+        }
+        self.resolve(|wait| {
+            wait.subscriptions
+                .contains(&id)
+                .then_some(WaitOutcome::Closed(id))
+        });
+        true
+    }
+
+    /// Wait for any subscription in this bus. Input order and duplicates do
+    /// not affect dispatch order. An absent or removed member closes the wait.
+    /// Deadlines are absolute nanoseconds on the bus clock, starting at zero.
+    /// Advance the clock before emitting events at a new timestamp.
+    pub fn wait(&mut self, ids: &[u64], deadline_ns: Option<u64>) -> Result<EventWait> {
+        if ids.is_empty() {
+            return Err(Diagnostic::new("EVENT_EMPTY", "subscriptions"));
+        }
+        let wait = Arc::new(PendingWait {
+            subscriptions: ids.iter().copied().collect(),
+            deadline_ns,
+            status: Mutex::new(Status::Pending),
+        });
+        if let Some(&id) = wait
+            .subscriptions
+            .iter()
+            .find(|id| !self.subscriptions.contains_key(id))
+        {
+            wait.finish(WaitOutcome::Closed(id));
+        } else if deadline_ns.is_some_and(|deadline| deadline <= self.now_ns) {
+            wait.finish(WaitOutcome::Timeout);
+        } else {
+            // Reclaim dropped or cancelled waits before growing the registry.
+            if self.waits.len() == self.waits.capacity() {
+                self.resolve(|_| None);
+            }
+            self.waits.push(Arc::downgrade(&wait));
+        }
+        Ok(EventWait(wait))
+    }
+
+    /// Complete all due waits. Moving backwards leaves the clock unchanged.
+    pub fn advance_to(&mut self, now_ns: u64) -> Result<()> {
+        if now_ns < self.now_ns {
+            return Err(Diagnostic::new("TIME_RANGE", "events"));
+        }
+        self.now_ns = now_ns;
+        self.resolve(|wait| {
+            wait.deadline_ns
+                .filter(|&deadline| deadline <= now_ns)
+                .map(|_| WaitOutcome::Timeout)
+        });
+        Ok(())
+    }
+
+    fn resolve(&mut self, mut signal: impl FnMut(&PendingWait) -> Option<WaitOutcome>) {
+        self.waits.retain(|entry| {
+            let Some(wait) = entry.upgrade() else {
+                return false;
+            };
+            if !wait.pending() {
+                return false;
+            }
+            if let Some(outcome) = signal(&wait) {
+                wait.finish(outcome);
+                return false;
+            }
+            true
+        });
     }
 
     pub fn is_suppressed(&self, source: &str) -> bool {
@@ -137,7 +293,7 @@ impl EventBus {
         value: Value,
         receive: impl FnMut(&mut Self, &Delivery<'_>),
     ) -> Result<usize> {
-        self.dispatch(source, None, &value, receive)
+        self.dispatch(source, None, value, receive)
     }
 
     pub fn change(
@@ -147,21 +303,21 @@ impl EventBus {
         new: Value,
         receive: impl FnMut(&mut Self, &Delivery<'_>),
     ) -> Result<usize> {
-        self.dispatch(source, Some(&old), &new, receive)
+        self.dispatch(source, Some(old), new, receive)
     }
 
     fn dispatch(
         &mut self,
         source: &str,
-        old: Option<&Value>,
-        value: &Value,
+        old: Option<Value>,
+        value: Value,
         mut receive: impl FnMut(&mut Self, &Delivery<'_>),
     ) -> Result<usize> {
         let ty = self.lookup(source)?;
-        validate(ty, value, source)?;
-        if let Some(previous) = old {
+        validate(ty, &value, source)?;
+        if let Some(previous) = &old {
             validate(ty, previous, source)?;
-            if equal(previous, value) {
+            if equal(previous, &value) {
                 return Ok(0);
             }
         }
@@ -181,6 +337,31 @@ impl EventBus {
             .filter(|(_, (s, _))| s == source)
             .map(|(&sub, (_, target))| (sub, target.clone()))
             .collect();
+        // Resolve the same registration snapshot before any callback can
+        // unsubscribe, issue a nested fire, or register another wait.
+        // Move each payload once. Distinct subscribers share the old/new
+        // buffers even for large vectors, and identical waits share metadata.
+        let old = old.map(Arc::new);
+        let value = Arc::new(value);
+        let mut snapshots = BTreeMap::new();
+        self.resolve(|wait| {
+            // Both collections are ordered by monotonically allocated IDs.
+            let (subscription, target) = wait.subscriptions.iter().find_map(|sub| {
+                let index = targets.binary_search_by_key(sub, |(id, _)| *id).ok()?;
+                Some(&targets[index])
+            })?;
+            let snapshot = snapshots.entry(*subscription).or_insert_with(|| {
+                Arc::new(OwnedDelivery {
+                    id,
+                    subscription: *subscription,
+                    source: source.into(),
+                    target: target.to_string(),
+                    old: old.clone(),
+                    value: Arc::clone(&value),
+                })
+            });
+            Some(WaitOutcome::Event(Arc::clone(snapshot)))
+        });
         self.active.insert(source.into());
         let result = catch_unwind(AssertUnwindSafe(|| {
             for (subscription, target) in &targets {
@@ -191,8 +372,8 @@ impl EventBus {
                         subscription: *subscription,
                         source,
                         target,
-                        old,
-                        value,
+                        old: old.as_deref(),
+                        value: &value,
                     },
                 );
             }
