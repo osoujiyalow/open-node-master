@@ -194,3 +194,78 @@ fn reset_follows_in_progress_update_and_leaves_other_slots_alone() {
     assert_eq!(*h.read().unwrap().value, Value::Number(0.));
     assert_eq!(*other.read().unwrap().value, Value::Number(3.));
 }
+
+#[test]
+fn seed_is_chronological_and_falls_out_before_live_samples() {
+    use Value::Number;
+    let mut run = StateRun::default();
+    run.define_with_history(
+        Scope::Shared,
+        "履歴",
+        Type::Number,
+        Number(3.),
+        2,
+        vec![Number(0.), Number(1.), Number(2.)],
+    )
+    .unwrap();
+    let h = run.bind(&Scope::Shared, "履歴").unwrap();
+    let sample = |delay| h.delayed(delay).unwrap().unwrap().value.as_ref().clone();
+    assert_eq!(sample(0), Number(3.));
+    assert_eq!(sample(1), Number(2.));
+    assert_eq!(sample(2), Number(1.));
+    assert!(h.delayed(3).unwrap().is_none());
+    h.set(0, Number(4.)).unwrap();
+    assert_eq!(sample(1), Number(3.));
+    assert_eq!(sample(2), Number(2.));
+    h.reset().unwrap();
+    assert_eq!(sample(0), Number(3.));
+    assert!(h.delayed(1).unwrap().is_none());
+}
+
+#[test]
+fn rejected_seed_does_not_install_a_partial_slot() {
+    let mut run = StateRun::default();
+    for (seed, code) in [
+        (Value::Bool(false), "TYPE"),
+        (Value::Number(f64::NAN), "NON_FINITE"),
+    ] {
+        let err = run
+            .define_with_history(
+                Scope::Shared,
+                "x",
+                Type::Number,
+                Value::Number(0.),
+                1,
+                vec![seed, Value::Number(1.)],
+            )
+            .unwrap_err();
+        assert_eq!(err.code, code);
+        assert!(run.bind(&Scope::Shared, "x").is_err());
+    }
+}
+
+#[test]
+fn retained_budget_accounts_for_eviction_and_failed_updates() {
+    // A short string with spare capacity tests retained storage without
+    // writing tens of MiB of sample data.
+    let text = |mib: usize| Value::Text(String::with_capacity(mib * 1024 * 1024));
+    let mut run = StateRun::default();
+    assert_eq!(
+        run.define_with_history(Scope::Shared, "x", Type::Text, text(16), 1, vec![text(49)])
+            .unwrap_err()
+            .code,
+        "LIMIT"
+    );
+    run.define_with_history(Scope::Shared, "x", Type::Text, text(16), 1, vec![text(48)])
+        .unwrap();
+    let h = run.bind(&Scope::Shared, "x").unwrap();
+    // The seed is evicted. The shared initial allocation is counted once.
+    h.set(0, text(24)).unwrap();
+    h.set(1, text(24)).unwrap();
+    assert_eq!(h.set(2, text(25)).unwrap_err().code, "LIMIT");
+    assert_eq!(h.read().unwrap().version, 2);
+    assert_eq!(h.delayed(1).unwrap().unwrap().version, 1);
+    h.set(2, text(24)).unwrap();
+    h.reset().unwrap();
+    h.set(4, text(48)).unwrap();
+}

@@ -5,8 +5,10 @@ mod arithmetic;
 pub mod channel;
 pub mod clock;
 mod eval;
+pub mod events;
 #[cfg(not(target_family = "wasm"))]
 pub mod gates;
+pub mod input_events;
 #[cfg(not(target_family = "wasm"))]
 pub mod periodic;
 mod regions;
@@ -125,6 +127,31 @@ struct Runtime<'a, 'obs> {
     debug: Option<Debugger<'obs>>,
 }
 
+impl<'a, 'obs> Runtime<'a, 'obs> {
+    fn new(
+        defs: &'a [Subgraph],
+        program: &'a Program,
+        jobs: usize,
+        debug: Option<Debugger<'obs>>,
+    ) -> Self {
+        let bodies = defs
+            .iter()
+            .map(|d| {
+                let k = d.key();
+                let plan = &program.bodies[&k];
+                (k, (d, plan))
+            })
+            .collect();
+        Self {
+            bodies,
+            trace: Vec::new(),
+            bytes: BYTE_BUDGET,
+            jobs,
+            debug,
+        }
+    }
+}
+
 fn execute(
     graph: &Graph,
     defs: &[Subgraph],
@@ -136,21 +163,7 @@ fn execute(
         return Err(Diagnostic::new("JOBS", ""));
     }
     let start = Instant::now();
-    let bodies = defs
-        .iter()
-        .map(|d| {
-            let k = d.key();
-            let plan = &program.bodies[&k];
-            (k, (d, plan))
-        })
-        .collect();
-    let mut rt = Runtime {
-        bodies,
-        trace: Vec::new(),
-        bytes: BYTE_BUDGET,
-        jobs,
-        debug,
-    };
+    let mut rt = Runtime::new(defs, &program, jobs, debug);
     let mut values = rt.frame(graph, &program.main, &[], "", None)?;
     let outputs = graph
         .nodes

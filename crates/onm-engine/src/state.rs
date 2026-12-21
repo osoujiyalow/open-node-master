@@ -2,6 +2,7 @@
 //! Each slot serializes its own updates, including reset and retirement.
 //! Update callbacks should be pure. Nested access is rejected to avoid
 //! taking a second slot lock while holding the first.
+use crate::BYTE_BUDGET;
 use onm_core::{Diagnostic, GraphRef, Type, Value};
 use std::{
     cell::Cell,
@@ -39,6 +40,50 @@ struct Slot {
     current: Snapshot,
     previous: VecDeque<Snapshot>,
     depth: usize,
+    retained: usize,
+}
+
+// Per-slot dynamic buffer budget. Count spare capacity too, so a short
+// string backed by a very large allocation cannot bypass the limit.
+// Snapshot metadata is bounded separately by depth. External Arc owners
+// are responsible for any snapshots they keep after eviction.
+fn storage(value: &Value) -> usize {
+    match value {
+        Value::Text(s) => s.capacity(),
+        Value::Array(xs) => xs.capacity() * size_of::<f64>(),
+        Value::Typed(x) => x.value.capacity(),
+        Value::Vector(v) => v
+            .values
+            .iter()
+            .fold(v.values.capacity() * size_of::<String>(), |bytes, s| {
+                bytes.saturating_add(s.capacity())
+            }),
+        _ => 0,
+    }
+}
+
+fn charge(retained: usize, value: &Value, key: &str) -> Result<usize> {
+    retained
+        .checked_add(storage(value))
+        .filter(|bytes| *bytes <= BYTE_BUDGET)
+        .ok_or_else(|| Diagnostic::new("LIMIT", key))
+}
+
+impl Slot {
+    fn after_commit(&self, value: &Value, key: &str) -> Result<usize> {
+        let evicted = if self.depth == 0 {
+            Some(&self.current)
+        } else if self.previous.len() == self.depth {
+            self.previous.back()
+        } else {
+            None
+        };
+        // The original allocation is kept for reset even if evicted.
+        let freed = evicted
+            .filter(|s| !Arc::ptr_eq(&s.value, &self.initial))
+            .map_or(0, |s| storage(&s.value));
+        charge(self.retained - freed, value, key)
+    }
 }
 
 type Entry = Mutex<Option<Slot>>;
@@ -62,7 +107,7 @@ impl Drop for CallbackGuard {
     }
 }
 
-fn validate(ty: Type, value: &Value, key: &str) -> Result<()> {
+pub(crate) fn validate(ty: Type, value: &Value, key: &str) -> Result<()> {
     let err = |code| Diagnostic::new(code, key);
     if value.ty() != ty {
         return Err(err("TYPE"));
@@ -88,6 +133,22 @@ impl StateRun {
         initial: Value,
         depth: usize,
     ) -> Result<()> {
+        self.define_with_history(scope, key, ty, initial, depth, Vec::new())
+    }
+
+    /// Seed delays in chronological order, oldest first. The last seed
+    /// is delay 1. Validate every seed and retain only the newest depth.
+    /// All initial samples have version zero because no write has occurred.
+    /// Reset clears the entire history, including any remaining seed.
+    pub fn define_with_history(
+        &mut self,
+        scope: Scope,
+        key: &str,
+        ty: Type,
+        initial: Value,
+        depth: usize,
+        seed: Vec<Value>,
+    ) -> Result<()> {
         if !scope.valid() || key.trim().is_empty() {
             return Err(Diagnostic::new("EMPTY_ID", key));
         }
@@ -95,21 +156,37 @@ impl StateRun {
             return Err(Diagnostic::new("LIMIT", key));
         }
         validate(ty, &initial, key)?;
-        let slots = self.scopes.entry(scope).or_default();
-        if slots.contains_key(key) {
+        if self
+            .scopes
+            .get(&scope)
+            .is_some_and(|slots| slots.contains_key(key))
+        {
             return Err(Diagnostic::new("DUPLICATE_ID", key));
+        }
+        let mut retained = charge(0, &initial, key)?;
+        let mut previous = VecDeque::new();
+        for value in seed.into_iter().rev() {
+            validate(ty, &value, key)?;
+            if previous.len() < depth {
+                retained = charge(retained, &value, key)?;
+                previous.push_back(Snapshot {
+                    version: 0,
+                    value: Arc::new(value),
+                });
+            }
         }
         let initial = Arc::new(initial);
         let current = Snapshot {
             version: 0,
             value: initial.clone(),
         };
-        slots.insert(
+        self.scopes.entry(scope).or_default().insert(
             key.into(),
             Mutex::new(Some(Slot {
                 initial,
                 current,
-                previous: VecDeque::new(),
+                previous,
+                retained,
                 depth,
             })),
         );
@@ -195,6 +272,7 @@ impl Handle<'_> {
                 f(&s.current.value)?
             };
             validate(s.initial.ty(), &value, self.key)?;
+            let retained = s.after_commit(&value, self.key)?;
             let next = Snapshot {
                 version,
                 value: Arc::new(value),
@@ -205,6 +283,7 @@ impl Handle<'_> {
                 }
                 s.previous.push_front(s.current.clone());
             }
+            s.retained = retained;
             s.current = next.clone();
             Ok(next)
         })
@@ -222,6 +301,7 @@ impl Handle<'_> {
                 value: s.initial.clone(),
             };
             s.previous.clear();
+            s.retained = storage(&s.initial);
             Ok(s.current.clone())
         })
     }
@@ -234,3 +314,6 @@ impl Handle<'_> {
         Ok(())
     }
 }
+
+mod session;
+pub use session::{StateSession, Transition};

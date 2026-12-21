@@ -207,6 +207,24 @@ impl Lang {
                 "Python version outside the requested range.",
             ),
             "UNKNOWN_ENV" => ("未登録の環境です。", "Unknown environment."),
+            "STATE_STEPS" => (
+                "状態操作を1〜256件指定してください。",
+                "Provide 1 to 256 state operations.",
+            ),
+            "STATE_OPERATION" => ("未定義の状態操作です。", "Unknown state operation."),
+            "EVENT_MISSING" => ("イベント発行元が未登録です。", "Unknown event source."),
+            "EVENT_RECURSION" => (
+                "イベント通知の再帰を検出しました。",
+                "Recursive event notification.",
+            ),
+            "EVENT_DUPLICATE" => (
+                "イベント発行元または購読が重複しています。",
+                "Duplicate event source or subscription.",
+            ),
+            "EVENT_EMPTY" => (
+                "イベント発行元と受信先のIDを指定してください。",
+                "Event source and target IDs must be nonempty.",
+            ),
             "STATE_MISSING" => (
                 "この範囲に有効な状態がありません。",
                 "No active state in this scope.",
@@ -385,6 +403,12 @@ mod tests {
             "HISTORY",
             "DEPTH",
             "LIMIT",
+            "STATE_STEPS",
+            "STATE_OPERATION",
+            "EVENT_MISSING",
+            "EVENT_RECURSION",
+            "EVENT_DUPLICATE",
+            "EVENT_EMPTY",
             "STATE_MISSING",
             "STATE_NESTED",
             "TIME_CONFIG",
