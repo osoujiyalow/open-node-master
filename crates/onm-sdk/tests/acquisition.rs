@@ -168,3 +168,78 @@ fn bounded_driver_checks_and_cleanup() {
     );
     assert_eq!(*counts.borrow(), vec![0, 256, 999]);
 }
+
+#[test]
+fn shared_deadline_flushes_all_tasks_through_51_ms_in_either_order() {
+    for reversed in [false, true] {
+        let mut p = sample();
+        plan(&mut p, 2)["deadline_ms"] = 51.into();
+        if reversed {
+            p.graph.nodes.swap(0, 2);
+        }
+        let mut times = [vec![], vec![]];
+        let mut frames = [vec![], vec![]];
+        let error = materialize(&p, |f| {
+            let k = usize::from(f.channels[0] == "di0");
+            assert_eq!(f.offset, times[k].len());
+            assert_eq!(f.rows.len(), f.times_ms.len());
+            times[k].extend(f.times_ms);
+            frames[k].push(f.ms);
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(error, Diagnostic::new("TIMEOUT", "信号"));
+        assert_eq!(
+            times[0],
+            (1..=10).map(|i| f64::from(i * 5)).collect::<Vec<_>>()
+        );
+        assert_eq!(times[1], [10., 20., 30., 40., 50.]);
+        assert_eq!(frames, [vec![25, 50, 51], vec![25, 50, 51]]);
+    }
+}
+
+#[test]
+fn overflow_precedes_a_later_timeout_within_one_frame() {
+    for reversed in [false, true] {
+        let mut p = sample();
+        plan(&mut p, 0)["deadline_ms"] = 72.into();
+        plan(&mut p, 2)["capacity"] = 5.into();
+        if reversed {
+            p.graph.nodes.swap(0, 2);
+        }
+        let mut times = [vec![], vec![]];
+        let error = materialize(&p, |f| {
+            assert!(f.ms <= 60);
+            times[usize::from(f.channels[0] == "di0")].extend(f.times_ms);
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(error, Diagnostic::new("LIMIT", "信号"));
+        assert_eq!(times[0].len(), 12);
+        assert_eq!(times[0].last(), Some(&60.));
+        assert_eq!(times[1], [10., 20., 30., 40., 50.]);
+    }
+}
+
+#[test]
+fn completed_task_is_not_emitted_twice_and_ties_are_stable() {
+    let mut p = sample();
+    plan(&mut p, 0)["samples"] = 3.into();
+    let mut ends = vec![];
+    materialize(&p, |f| {
+        if f.task == 0 {
+            ends.push(f.ms);
+        }
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(ends, [15]);
+    let mut p = sample();
+    plan(&mut p, 0)["deadline_ms"] = 51.into();
+    plan(&mut p, 2)["deadline_ms"] = 51.into();
+    for _ in 0..2 {
+        let error = materialize(&p, |_| Ok(())).unwrap_err();
+        assert_eq!(error, Diagnostic::new("TIMEOUT", "信号"));
+        p.graph.nodes.swap(0, 2);
+    }
+}

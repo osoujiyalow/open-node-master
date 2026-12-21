@@ -76,13 +76,33 @@ impl Batch {
         for g in &mut self.0 {
             g.task.start()?
         }
-        for ms in (25..=60000).step_by(25) {
+        // The clock has 1 ms resolution. The 25 ms reporting cadence must not
+        // allow earlier groups to publish samples beyond a peer's failure.
+        let mut active: Vec<_> = (0..self.0.len()).collect();
+        for ms in 1..=60000 {
             let mut pending = false;
-            for (task, g) in self.0.iter_mut().enumerate() {
-                if g.task.record().status != "pending" {
+            let mut failure: Option<usize> = None;
+            for &idx in &active {
+                let task = &mut self.0[idx].task;
+                if task.record().status != "pending" {
                     continue;
                 }
-                g.task.advance_to(ms)?;
+                match task.advance_to(ms)? {
+                    "pending" => pending = true,
+                    "complete" | "window_end" => {}
+                    // Simultaneous failures are ordered by unique task name.
+                    _ => {
+                        if failure.is_none_or(|k| self.0[idx].plan.name < self.0[k].plan.name) {
+                            failure = Some(idx);
+                        }
+                    }
+                }
+            }
+            if ms % 25 != 0 && pending && failure.is_none() {
+                continue;
+            }
+            for &task in &active {
+                let g = &mut self.0[task];
                 let r = g.task.record();
                 let times_ms = (g.sent..r.rows.len())
                     .map(|i| {
@@ -107,13 +127,17 @@ impl Batch {
                     times_ms,
                 })?;
                 g.sent = r.rows.len();
-                match r.status.as_str() {
-                    "pending" => pending = true,
-                    "complete" | "window_end" => {}
-                    "overflow" => return Err(Diagnostic::new("LIMIT", &g.plan.name)),
-                    _ => return Err(Diagnostic::new("TIMEOUT", &g.plan.name)),
-                }
             }
+            if let Some(idx) = failure {
+                let g = &self.0[idx];
+                let code = if g.task.record().status == "overflow" {
+                    "LIMIT"
+                } else {
+                    "TIMEOUT"
+                };
+                return Err(Diagnostic::new(code, &g.plan.name));
+            }
+            active.retain(|&idx| self.0[idx].task.record().status == "pending");
             if !pending {
                 return Ok(());
             }
