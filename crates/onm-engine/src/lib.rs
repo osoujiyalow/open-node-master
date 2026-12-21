@@ -274,6 +274,18 @@ fn local_value<'g>(
     ports: &mut Ports<'g>,
 ) -> Result<Value, Diagnostic> {
     match &node.op {
+        Op::DivRem { rounding } => {
+            let [a, b] = args else {
+                return Err(Diagnostic::new("ARITY", &node.id));
+            };
+            let (quotient, remainder) = arithmetic::div_rem(a, b, *rounding)
+                .map_err(|code| Diagnostic::new(code, &node.id))?;
+            ports.insert(
+                node.id.as_str(),
+                BTreeMap::from([(onm_core::REMAINDER_PORT.to_owned(), remainder)]),
+            );
+            Ok(quotient)
+        }
         Op::TensorMask => {
             let [Value::Tensor(t), Value::BoolTensor { shape, values }] = args else {
                 return Err(Diagnostic::new("TYPE", &node.id));
@@ -352,6 +364,8 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::DivRem { .. }, _) => 2 * 20 + onm_core::REMAINDER_PORT.len(),
+        (Op::Absolute | Op::Negate | Op::Reciprocal, [x]) => arithmetic::unary_allocation(x),
         (Op::Clamp, [x, lo, hi]) => arithmetic::clamp_allocation(x, lo, hi),
         (Op::Select, [Value::Bool(condition), yes, no]) => {
             arithmetic::select_allocation(*condition, yes, no)
@@ -505,6 +519,7 @@ impl Runtime<'_, '_> {
                     Op::Port { .. }
                         | Op::TensorDelete { .. }
                         | Op::TensorSplit { .. }
+                        | Op::DivRem { .. }
                         | Op::TensorMask
                         | Op::TextReplace
                         | Op::TensorChannels { .. }

@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 HERE = Path(__file__).resolve().parent
 REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
+    "negate": 1, "absolute": 1, "reciprocal": 1,
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "text_find": 3, "text_replace": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
@@ -58,7 +59,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
-                                  "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
+                                  "div_rem", "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse", "tensor_channels",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
@@ -378,6 +379,30 @@ class SchemaTests(unittest.TestCase):
             {"param": {"index": 0, "ty": "number", "default": runtime}},
         ):
             self.assertFalse(validator.is_valid(project(2, op)))
+
+    def test_div_rem_and_remainder_port(self):
+        port = {"port": {"id": "remainder"}}
+        for version, validator in self.validators.items():
+            validator.validate(project(version, port))
+            doc = project(version, {"div_rem": {}}, port)
+            source, remainder = doc["graph"]["nodes"]
+            remainder["inputs"] = [source["id"]]
+            self.assertFalse(validator.is_valid(doc))
+            for count in range(4):
+                source["inputs"] = ["src"] * count
+                self.assertEqual(validator.is_valid(doc), version == 2 and count == 2)
+            source["inputs"] = ["a", "b"]
+            for rounding in ("toward_zero", "floor"):
+                source["op"] = {"div_rem": {"rounding": rounding}}
+                self.assertEqual(validator.is_valid(doc), version == 2)
+            source["op"] = "div_rem"
+            self.assertFalse(validator.is_valid(doc))
+            for invalid in (None, "floor", {"rounding": "floor", "extra": True}):
+                source["op"] = {"div_rem": invalid}
+                self.assertFalse(validator.is_valid(doc))
+            for value in (None, 0, True, "Floor", "floor ", "nearest_even", "towardZero"):
+                source["op"] = {"div_rem": {"rounding": value}}
+                self.assertFalse(validator.is_valid(doc))
 
     def test_text_replace_count_port(self):
         port = {"port": {"id": "count"}}

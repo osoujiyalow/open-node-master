@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"a","label":"被除数 / Dividend","op":{"constant":{"dtype":"i8","value":"-7"}}},
+    {"id":"b","label":"除数 / Divisor","op":{"constant":{"dtype":"i8","value":"3"}}},
+    {"id":"divide","label":"商と余り / DivRem","op":{"div_rem":{}},"inputs":["a","b"]},
+    {"id":"quotient","label":"商 / Quotient","op":"display","inputs":["divide"]},
+    {"id":"remainder_port","label":"余り端子 / Port","op":{"port":{"id":"remainder"}},"inputs":["divide"]},
+    {"id":"remainder","label":"余り / Remainder","op":"display","inputs":["remainder_port"]},
+    {"id":"negate","label":"符号反転 / Negate","op":"negate","inputs":["a"]},
+    {"id":"negated","label":"反転後 / Negated","op":"display","inputs":["negate"]},
+    {"id":"absolute","label":"絶対値 / Absolute","op":"absolute","inputs":["a"]},
+    {"id":"magnitude","label":"大きさ / Magnitude","op":"display","inputs":["absolute"]},
+    {"id":"x","label":"実数 / Real","op":{"constant":-4}},
+    {"id":"reciprocal","label":"逆数 / Reciprocal","op":"reciprocal","inputs":["x"]},
+    {"id":"inverse","label":"計算結果 / Inverse","op":"display","inputs":["reciprocal"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "a":{"x":20,"y":220}, "b":{"x":20,"y":350},
+    "divide":{"x":250,"y":295}, "quotient":{"x":480,"y":280},
+    "remainder_port":{"x":480,"y":410}, "remainder":{"x":710,"y":410},
+    "negate":{"x":250,"y":20}, "negated":{"x":480,"y":20},
+    "absolute":{"x":250,"y":150}, "magnitude":{"x":480,"y":150},
+    "x":{"x":20,"y":540}, "reciprocal":{"x":250,"y":540}, "inverse":{"x":480,"y":540}
+  }}}
+}

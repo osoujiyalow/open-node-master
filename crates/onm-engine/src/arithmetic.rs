@@ -1,4 +1,6 @@
-use onm_core::{BitDirection, Kind, Numeric, Op, Rounding, Type, Value, tensor_length};
+use onm_core::{
+    BitDirection, Kind, Numeric, Op, QuotientRounding, Rounding, Type, Value, tensor_length,
+};
 use std::{
     cmp::Ordering,
     ops::{BitAnd, BitXor, Not},
@@ -238,6 +240,55 @@ pub(crate) fn bit_field(op: &Op, inputs: &[&Value]) -> Result<Value, &'static st
         _ => return Err("ARITY"),
     };
     dtype.convert(Numeric::Int(result.into()), Rounding::Exact)
+}
+
+pub(crate) fn unary_allocation(x: &Value) -> usize {
+    x.ty().numeric().map_or(0, scalar_bytes)
+}
+
+pub(crate) fn unary(op: &Op, x: &Value) -> Result<Value, &'static str> {
+    let ty = x.ty().numeric()?;
+    let result = match (op, x.numeric()?) {
+        (Op::Negate, Numeric::Int(n)) if ty.unsigned_width().is_none() => Numeric::Int(-n),
+        (Op::Absolute, Numeric::Int(n)) => Numeric::Int(n.abs()),
+        (Op::Negate, Numeric::Float(f)) => Numeric::Float(-f),
+        (Op::Absolute, Numeric::Float(f)) => Numeric::Float(f.abs()),
+        (Op::Reciprocal, Numeric::Float(f)) if ty == Kind::F64 => {
+            if f == 0.0 {
+                return Err("DIV_ZERO");
+            }
+            Numeric::Float(f.recip())
+        }
+        _ => return Err("TYPE"),
+    };
+    ty.convert(result, Rounding::Exact)
+}
+
+pub(crate) fn div_rem(
+    a: &Value,
+    b: &Value,
+    rounding: QuotientRounding,
+) -> Result<(Value, Value), &'static str> {
+    let (left, right) = (a.ty().numeric()?, b.ty().numeric()?);
+    if !left.is_integer() || !right.is_integer() {
+        return Err("TYPE");
+    }
+    let ty = left.common(right, false)?;
+    let (Numeric::Int(x), Numeric::Int(y)) = (a.numeric()?, b.numeric()?) else {
+        return Err("TYPE");
+    };
+    if y == 0 {
+        return Err("DIV_ZERO");
+    }
+    // All operand domains fit in 64 bits. Compute even i64::MIN / -1 in
+    // i128 and range-check both outputs in the common type before publishing.
+    let (mut q, mut r) = (x / y, x % y);
+    if matches!(rounding, QuotientRounding::Floor) && r != 0 && (x < 0) != (y < 0) {
+        q -= 1;
+        r += y;
+    }
+    let convert = |n| ty.convert(Numeric::Int(n), Rounding::Exact);
+    Ok((convert(q)?, convert(r)?))
 }
 
 pub fn binary(op: &Op, a: &Value, b: &Value) -> Result<Value, &'static str> {

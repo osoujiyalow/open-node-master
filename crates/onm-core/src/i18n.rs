@@ -49,6 +49,22 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
     ("NUM-003", "subtract", "減算", "Subtract", "T, U → common"),
     ("NUM-004", "multiply", "乗算", "Multiply", "T, U → common"),
     ("NUM-005", "divide", "除算", "Divide", "f64, f64 → f64"),
+    (
+        "NUM-006",
+        "div_rem",
+        "商と余り（ゼロ方向・床方式）",
+        "Quotient and remainder (toward zero or floor)",
+        "integer, integer → T + remainder: T",
+    ),
+    (
+        "NUM-007",
+        "negate",
+        "符号反転",
+        "Negate",
+        "signed integer | float → T",
+    ),
+    ("NUM-008", "absolute", "絶対値", "Absolute value", "T → T"),
+    ("NUM-009", "reciprocal", "逆数", "Reciprocal", "f64 → f64"),
     ("LOG-001", "equal", "一致", "Equal", "T, U → bool"),
     ("LOG-002", "not_equal", "不一致", "Not equal", "T, U → bool"),
     (
@@ -445,7 +461,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "port",
         "追加出力端子",
         "Output port",
-        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask → T",
+        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask | div_rem → T",
     ),
     (
         "SUB-001",
@@ -909,7 +925,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 82);
+            assert_eq!(lang.search("").len(), 86);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

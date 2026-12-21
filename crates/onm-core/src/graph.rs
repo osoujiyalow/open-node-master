@@ -136,6 +136,17 @@ pub const MAX_INDEX_PORT: &str = "max_index";
 pub const MIN_PORT: &str = "min";
 pub const MIN_INDEX_PORT: &str = "min_index";
 
+/// DivRem returns the quotient on its primary output.
+pub const REMAINDER_PORT: &str = "remainder";
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QuotientRounding {
+    #[default]
+    TowardZero,
+    Floor,
+}
+
 /// Number of non-overlapping matches in the original text.
 pub const COUNT_PORT: &str = "count";
 
@@ -198,6 +209,13 @@ pub enum Op {
     Add,
     Multiply,
     Divide,
+    DivRem {
+        #[serde(default)]
+        rounding: QuotientRounding,
+    },
+    Negate,
+    Absolute,
+    Reciprocal,
     Equal,
     NotEqual,
     Greater,

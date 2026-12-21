@@ -1,7 +1,25 @@
 "use strict";
 const $ = (id) => document.getElementById(id),
-  str = JSON.stringify,
   clone = structuredClone;
+// ONM numbers are plain JSON values. Preserve IEEE negative zero even in
+// browsers where JSON.stringify would otherwise turn it into positive zero.
+function str(value, _unused, space) {
+  let fallback = false;
+  const json = JSON.stringify(value, (_, v) => {
+    if (!Object.is(v, -0)) return v;
+    if (typeof JSON.rawJSON === "function") return JSON.rawJSON("-0.0");
+    fallback = true;
+    return v;
+  }, space);
+  if (!fallback) return json;
+  // Pick a quoted token absent from all keys and values, including user text.
+  const used = new Set(json.match(/"~onm\d+~"/g));
+  let i = 0;
+  while (used.has('"~onm' + i + '~"')) i++;
+  const token = "~onm" + i + "~";
+  return JSON.stringify(value, (_, v) => Object.is(v, -0) ? token : v, space)
+    .replaceAll(JSON.stringify(token), "-0.0");
+}
 let en = false,
   project,
   name,
@@ -49,7 +67,7 @@ const groups = [
   ["基本", "Basics", "#087f74", "constant display case call", "K ◉ ↳ ƒ"],
   ["範囲と選択", "Range & selection", "#3168c5", "in_range clamp select", "∈ ⊣ ?"],
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
-  ["数値", "Math", "#3168c5", "add subtract multiply divide cast", "+ − × ÷ ⇢"],
+  ["数値", "Math", "#3168c5", "add subtract multiply divide div_rem negate absolute reciprocal cast", "+ − × ÷ % ± |x| 1/x ⇢"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
   ["論理演算", "Boolean logic", "#087f74", [...booleanOps].join(" "), "∧ ∨ ⊻ ¬"],
   ["真偽値配列", "Boolean tensors", "#087f74", "bool_tensor bool_all tensor_mask", "▦ ∀ ✓"],
@@ -445,6 +463,7 @@ function add(k, x, y, definition) {
     if (k === "periodic")
       value = { periodic: { mode: "boundary", period_us: 10000, offset_us: 3000 } };
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
+    if (k === "div_rem") value = { div_rem: { rounding: "toward_zero" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
     if (hasBitDirection(k)) value = { [k]: { direction: "left" } };
@@ -527,6 +546,10 @@ function logicInputs(k) {
   return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
 }
 const namedPorts = {
+  div_rem: { inputs: ["a", "b"], output: "quotient" },
+  negate: { inputs: ["x"], output: "out" },
+  absolute: { inputs: ["x"], output: "out" },
+  reciprocal: { inputs: ["x"], output: "out" },
   bool_tensor: { inputs: [], output: "out" },
   bool_all: { inputs: ["tensor"], output: "out" },
   tensor_mask: { inputs: ["tensor", "mask"], output: "out" },
@@ -539,6 +562,11 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (k === "div_rem") return [t("a · 被除数 (整数)", "a · Dividend (integer)"),
+    t("b · 除数 (整数)", "b · Divisor (integer)")][index];
+  if (k === "negate") return t("x · 符号付き整数または浮動小数点", "x · Signed integer or float");
+  if (k === "absolute") return t("x · 数値", "x · Number");
+  if (k === "reciprocal") return "x · f64";
   if (k === "bool_all") return t("真偽値配列", "Boolean tensor");
   if (k === "tensor_mask") return [
     t("1次元の数値配列", "Rank-1 numeric tensor"),
@@ -810,6 +838,7 @@ function lines(m) {
   }
 }
 function brief(value) {
+  if (Object.is(value, -0)) return "-0";
   if (value && Object.hasOwn(value, "index"))
     return value.index === null ? t("未検出", "Not found") : t("位置 ", "Index ") + value.index;
   if (Array.isArray(value?.shape) && (value.data?.dtype || Array.isArray(value.values))) {
@@ -818,7 +847,7 @@ function brief(value) {
   }
   if (value?.dtype) return value.dtype + " · " + (value.value ?? brief(value.values));
   if (Array.isArray(value) && value.length > 8)
-    return "[" + value.slice(0, 6).join(", ") + ", …] × " + value.length;
+    return "[" + value.slice(0, 6).map(x => Object.is(x, -0) ? "-0" : x).join(", ") + ", …] × " + value.length;
   return str(value);
 }
 function describe(n) {
@@ -838,6 +867,8 @@ function describe(n) {
   }
   if (k === "timing_tap") return timingFields()[n.op.timing_tap.field];
   if (k === "cast") return "→ " + n.op.cast.dtype;
+  if (k === "div_rem")
+    return n.op.div_rem.rounding === "floor" ? t("負の無限大方向", "Floor") : t("ゼロ方向", "Toward zero");
   if (k === "text_case") return t(...caseDirections[n.op.text_case.direction]);
   if (k === "text_trim") return t(...trimEdges[n.op.text_trim.edge]);
   if (hasBitDirection(k)) return n.op[k].direction === "left" ? t("← 左", "← Left") : t("右 →", "Right →");
@@ -1004,6 +1035,7 @@ function connect(n, i, id) {
       const source = node(id);
       if (hasRemovedPort(source)) n.op.port.id = "removed";
       if (source?.op === "tensor_extrema") n.op.port.id = "max_index";
+      if (source?.op.div_rem) n.op.port.id = "remainder";
       if (source?.op === "text_replace") n.op.port.id = "count";
       if (source?.op === "tensor_mask") n.op.port.id = "indices";
       if (source?.op.tensor_channels && channelCount(source.op.tensor_channels.count) > 1)
@@ -1102,6 +1134,22 @@ function inferType(d, n, seen) {
     v = n.op;
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "div_rem") {
+    const common = promotedType(...[0, 1].map(i => typeOf(d, n.inputs?.[i], seen)));
+    if (!common.scalar || common.scalar.startsWith("f"))
+      throw Error(t("商と余りには共通の整数型が必要です。", "Quotient and remainder require a common integer type."));
+    return common;
+  }
+  if (["negate", "absolute", "reciprocal"].includes(k)) {
+    const dtype = scalarKind(typeOf(d, n.inputs?.[0], seen));
+    if (!numericKinds.includes(dtype))
+      throw Error(t("数値を接続してください。", "Connect a numeric scalar."));
+    if (k === "negate" && dtype.startsWith("u"))
+      throw Error(t("符号付き整数か浮動小数点数を接続してください。", "Connect a signed integer or float."));
+    if (k === "reciprocal" && dtype !== "f64")
+      throw Error(t("逆数には f64 が必要です。", "Reciprocal requires f64."));
+    return scalarType(dtype);
+  }
   if (comparisonOps.has(k) || k === "in_range") return "bool";
   if (k === "bool_tensor") return { bool_tensor: { rank: v.bool_tensor.shape.length } };
   if (k === "bool_all") {
@@ -1248,6 +1296,11 @@ function inferType(d, n, seen) {
     return typeOf(d, n.inputs?.[k === "for_loop" ? 1 : 0], seen);
   if (k === "port") {
     const source = d.graph.nodes.find(x => x.id === n.inputs?.[0]);
+    if (source?.op.div_rem) {
+      if (v.port.id !== "remainder")
+        throw Error(t("余りの出力 ID は remainder です。", "Use remainder for the remainder output."));
+      return typeOf(d, source.id, seen);
+    }
     if (source?.op === "tensor_mask") {
       if (v.port.id !== "indices")
         throw Error(t("元の添字の出力 ID は indices です。", "Use indices for the original positions."));
@@ -1428,7 +1481,7 @@ const panel = $("panel");
 function field(label, value, large = false, parent = panel) {
   if (label) el(parent, "label", label);
   const f = el(parent, large ? "textarea" : "input");
-  f.value = value;
+  f.value = Object.is(value, -0) ? "-0.0" : value;
   if (large) f.rows = 6;
   return f;
 }
@@ -1473,6 +1526,23 @@ function bitDirectionForm(k, config) {
     if (!["left", "right"].includes(direction.value))
       throw Error(t("方向を選択してください。", "Choose a direction."));
     return { [k]: { ...config, direction: direction.value } };
+  };
+}
+
+function divRemForm(config) {
+  const label = el(panel, "label", t("商の丸め方向", "Quotient rounding"));
+  const pick = el(panel, "select");
+  label.htmlFor = pick.id = "divRemRounding";
+  pick.add(new Option(t("ゼロ方向", "Toward zero"), "toward_zero"));
+  pick.add(new Option(t("負の無限大方向", "Floor"), "floor"));
+  pick.value = config.rounding ?? "toward_zero";
+  el(panel, "small", t(
+    "主出力は商です。余りは追加出力端子 remainder で取得します。−7 ÷ 3 の商と余りは、ゼロ方向で (−2, −1)、負の無限大方向で (−3, 2) です。",
+    "The main output is the quotient. Connect an Output port with ID remainder for the remainder. For −7 ÷ 3, rounding toward zero gives (−2, −1) and floor gives (−3, 2)."));
+  return () => {
+    if (!["toward_zero", "floor"].includes(pick.value))
+      throw Error(t("商の丸め方向を指定してください。", "Choose how to round the quotient."));
+    return { div_rem: { ...config, rounding: pick.value } };
   };
 }
 
@@ -1976,6 +2046,12 @@ function inspect() {
             "Flips every bit, including the sign bit, preserving the integer width.")
         : t("ビット幅と符号の有無が同じ整数を接続します。結果も同じ整数型です。",
             "Connect integers of matching width and signedness. The result keeps that integer type."));
+    if (k === "negate" || k === "absolute")
+      el(panel, "p", t("入力の型を保ちます。符号付き整数の最小値は範囲エラーになります。",
+        "Preserves the input type. The minimum signed integer causes a range error."));
+    if (k === "reciprocal")
+      el(panel, "p", t("1 ÷ x を f64 で返します。+0 と −0 はゼロ除算エラーになります。",
+        "Returns 1 ÷ x as f64. Both +0 and −0 cause a division-by-zero error."));
     if (k === "clamp") el(panel, "p", t(
       "下限より小さい値は下限に、上限より大きい値は上限に制限します。下限が上限を超えるとエラーになります。",
       "Values below or above the bounds become the lower or upper bound respectively. A lower bound above the upper bound is an error."));
@@ -2027,6 +2103,7 @@ function inspect() {
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "in_range") read = rangeForm(n.op.in_range);
+    else if (k === "div_rem") read = divRemForm(n.op.div_rem);
     else if (k === "bool_tensor") read = booleanTensorForm(n.op.bool_tensor);
     else if (k === "text_case" || k === "text_trim") read = textTransformForm(k, n.op[k]);
     else if (hasBitDirection(k)) read = bitDirectionForm(k, n.op[k]);
@@ -2092,6 +2169,10 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
+    } else if (k === "port" && node(n.inputs?.[0])?.op.div_rem) {
+      read = outputPortPicker(n.op.port, new Map([["remainder", ["余り", "Remainder"]]]),
+        t("商と同じ整数型で余りを返します。", "Returns the remainder in the same integer type as the quotient."),
+        t("余りの出力 ID は remainder です。", "Use remainder for the remainder output."), "numericPortId");
     } else if (k === "port" && node(n.inputs?.[0])?.op === "tensor_mask") {
       read = outputPortPicker(n.op.port, new Map([["indices", ["元の添字", "Original indices"]]]),
         t("0 起点の位置を1次元の u64 配列で返します。", "Returns zero-based indices as a rank-1 u64 tensor."),

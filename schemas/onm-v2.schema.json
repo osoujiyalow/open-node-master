@@ -54,6 +54,7 @@
       "allOf": [
         {
           "if": {"properties": {"op": {"enum": [
+            "negate", "absolute", "reciprocal",
             "bool_not", "bit_not", "bool_all",
             "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
             "tensor_shape", "tensor_count", "transpose", "tensor_unique", "tensor_extrema"
@@ -70,7 +71,7 @@
               "bool_and", "bool_or", "bool_xor", "bit_and", "bit_xor", "tensor_mask"
             ]},
             {"type": "object", "anyOf": [
-              {"required": ["bit_shift"]}, {"required": ["bit_rotate"]},
+              {"required": ["div_rem"]}, {"required": ["bit_shift"]}, {"required": ["bit_rotate"]},
               {"required": ["tensor_replace"]}, {"required": ["tensor_insert"]}, {"required": ["tensor_concat"]}
             ]}
           ]}}},
@@ -321,6 +322,9 @@
             "add",
             "multiply",
             "divide",
+            "negate",
+            "absolute",
+            "reciprocal",
             "equal",
             "not_equal",
             "less",
@@ -366,6 +370,13 @@
           "maxProperties": 1,
           "additionalProperties": false,
           "properties": {
+            "div_rem": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "rounding": {"enum": ["toward_zero", "floor"], "default": "toward_zero"}
+              }
+            },
             "text_case": {
               "type": "object",
               "required": ["direction"],

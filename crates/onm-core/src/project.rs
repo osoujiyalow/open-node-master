@@ -77,6 +77,7 @@ fn operation_shape(op: &Json) -> bool {
         "tensor_split" | "bit_shift" | "bit_rotate" | "text_case" => {
             arg.is_object() && arg["direction"].is_string()
         }
+        "div_rem" => arg.is_object() && arg.get("rounding").is_none_or(Json::is_string),
         "cast" => {
             arg.is_object()
                 && arg["dtype"].is_string()
@@ -184,7 +185,11 @@ pub(crate) fn check_operations(
             .flat_map(|g| &g.nodes)
         {
             if match &n.op {
-                Op::BoolTensor { .. }
+                Op::DivRem { .. }
+                | Op::Negate
+                | Op::Absolute
+                | Op::Reciprocal
+                | Op::BoolTensor { .. }
                 | Op::BoolAll
                 | Op::TensorMask
                 | Op::TensorFill { .. }

@@ -16,6 +16,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Constant(_) | Op::EnumSelect { .. } | Op::BoolTensor { .. } => 0,
         Op::EnumCase { .. } => 1,
         Op::BoolNot
+        | Op::Absolute
+        | Op::Negate
+        | Op::Reciprocal
         | Op::BoolAll
         | Op::BitNot
         | Op::TextCase { .. }
@@ -92,6 +95,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         Op::Param { .. }
         | Op::Port { .. }
+        | Op::DivRem { .. }
         | Op::TensorMask
         | Op::TextReplace
         | Op::TensorChannels { .. }
@@ -334,6 +338,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         (_, [a, b]) if comparison => {
             return crate::arithmetic::compare(&node.op, a, b).map_err(error);
         }
+        (Op::Absolute | Op::Negate | Op::Reciprocal, [x]) => {
+            return crate::arithmetic::unary(&node.op, x).map_err(error);
+        }
         (Op::Add | Op::Multiply | Op::Subtract | Op::Divide, [a, b]) => {
             return crate::arithmetic::binary(&node.op, a, b).map_err(error);
         }
@@ -471,6 +478,17 @@ mod tests {
         }
         assert_eq!(run(Op::BoolAnd, &[&Bool(false)]), failure("ARITY"));
         assert_eq!(run(Op::BoolOr, &[&Bool(true), &one]), failure("TYPE"));
+    }
+
+    #[test]
+    fn unary_rejects_non_finite_inputs_before_computing_reciprocals() {
+        for op in [Op::Negate, Op::Absolute, Op::Reciprocal] {
+            for input in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                assert_eq!(run(op.clone(), &[&Number(input)]), failure("NON_FINITE"));
+            }
+            assert_eq!(run(op.clone(), &[]), failure("ARITY"));
+            assert_eq!(run(op, &[&Bool(true)]), failure("TYPE"));
+        }
     }
 
     #[test]

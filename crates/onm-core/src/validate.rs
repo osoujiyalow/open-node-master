@@ -488,6 +488,7 @@ fn output_type(
                     dtype: crate::Kind::U64,
                     rank: 1,
                 }),
+                (Some(Op::DivRem { .. }), _) if id == crate::REMAINDER_PORT => Ok(*source),
                 (Some(Op::TextReplace), Text) if id == crate::COUNT_PORT => Ok(COUNT),
                 (Some(Op::TensorChannels { count }), _) => {
                     // Channel zero is the primary output. The remaining ports
@@ -644,6 +645,28 @@ fn output_type(
             [_, _, _] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
+        Op::DivRem { .. } => match inputs {
+            [Type::Scalar(a), Type::Scalar(b)] if a.is_integer() && b.is_integer() => {
+                let common = a.common(*b, false).map_err(error)?;
+                if !common.is_integer() {
+                    return Err(error("PROMOTION"));
+                }
+                Ok(common.scalar())
+            }
+            [_, _] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::Negate | Op::Absolute => match inputs {
+            [ty] => {
+                let kind = ty.numeric().map_err(error)?;
+                if matches!(node.op, Op::Negate) && kind.unsigned_width().is_some() {
+                    return Err(error("TYPE"));
+                }
+                Ok(*ty)
+            }
+            _ => Err(error("ARITY")),
+        },
+        Op::Reciprocal => signature(&[Number], Number),
         Op::Equal | Op::NotEqual
             if matches!(
                 inputs,

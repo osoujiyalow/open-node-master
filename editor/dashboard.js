@@ -128,7 +128,7 @@ function dashboard() {
     const original = enumeration?.selected ?? booleans?.values ?? node.op.constant;
     const typed = original?.dtype;
     const array = Array.isArray(original) || Boolean(typed && original.values);
-    const display = typed ? (original.value ?? str(original.values)) : array ? str(original) : original;
+    const display = typed ? (original.value ?? str(original.values)) : array || typeof original === "number" ? str(original) : original;
     const toggle = typeof original === "boolean";
     const number = typeof original === "number";
     const row = el(controls, "div", undefined, "dash-field");
@@ -144,7 +144,7 @@ function dashboard() {
     field.title = node.id;
     field.setAttribute("aria-describedby", alert.id);
     const draft = dashboardDrafts.get(node);
-    if (draft && draft.original !== original) dashboardDrafts.delete(node);
+    if (draft && !Object.is(draft.original, original)) dashboardDrafts.delete(node);
     const saved = dashboardDrafts.get(node)?.value;
     if (enumeration) {
       field.dataset.enumId = node.id;
@@ -179,7 +179,7 @@ function dashboard() {
           throw Error(
             t("有限の数値を入力してください。", "Enter a finite number."),
           );
-        return field.valueAsNumber;
+        return Number(field.value);
       }
       if (field.value === initial) return original;
       if (booleans) return booleanTensorValues(booleans.shape, field.value);

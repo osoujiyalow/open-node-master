@@ -267,3 +267,11 @@ Replacement counts non-overlapping matches in the original text. Case conversion
 The editor checks the total displayed boolean tensor length before expanding the output JSON. The limit is one million elements. If indentation pushes a saved document past 8 MiB, the encoder retries in compact form with the same canonical node order and final newline.
 
 日英 Chromium で全選択・全解除・元添字の追加端子を確認した。長さが違う入力では両方の長さを表示し、取り消しで再実行できた。
+
+## 11AD　商と余り、単項演算 / Integer division and unary operations
+
+[例題 div_rem](phase11ad.md) の CLI で i8 の −7 を 3 で割ると、既定の丸めは商 −2、余り −1。符号反転と絶対値はどちらも 7、−4 の逆数は −0.25 になった。Rust 523 件とスキーマ 22 件が合格した。
+
+Integer division checks the common integer type and both outputs before publishing a result. The tests cover mixed signs, the smallest signed integer, zero divisors, non-finite values and the sign of floating-point zero.
+
+日英 Chromium で床方式の商 −3・余り 2 とゼロ除算を確認した。負のゼロの保存・再読込・取り消し、JSON.rawJSON がない場合の文字列との区別、選択マスクも確認した。
