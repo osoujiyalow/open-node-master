@@ -195,3 +195,13 @@ Rust 431 件、スキーマ 14 件が合格。実行並列度 1 と 4 の詳細�
 The primary wire carries the remainder. The removed port returns the selected sequence, row or column from that invocation. Budget tests cover both outputs, including an unwired secondary result and explicit port copies.
 
 日英 Chromium で行・列の切替、末尾の 0 個削除、追加出力、取消、既存の範囲操作、全例題、IME 模擬を確認した。
+
+## 11U　最大値・最小値と位置 / Extrema and indices
+
+[例題 tensor_extrema](phase11u.md) の [5,1,5,1] に対し、最大値 5 と位置 0、最小値 1 と位置 1 を取得した。値は u8、位置は u64。最大・最小が複数ある場合は最初の位置を選び、正負のゼロが同値なら最初の符号を保持する。
+
+Rust 441 件、スキーマ 15 件が合格。CLI で 4 出力を確認。極小 f32 の十進文字列が収まるメモリを予約し、2 つの独立した空列を同時に評価したときは両方の診断を記録する。
+
+The example returns four values from a single scan of a rank-one numeric tensor. Tests cover empty input, ties, floating-point precision and unsigned integer limits. Project files reject nonfinite literals before the operation starts.
+
+日英 Chromium で極値と端子切替、空入力、取消、行・列の分離、全例題、IME イベント模擬を確認した。

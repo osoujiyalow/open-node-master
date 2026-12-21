@@ -271,6 +271,14 @@ fn local_value<'g>(
     ports: &mut Ports<'g>,
 ) -> Result<Value, Diagnostic> {
     match &node.op {
+        Op::TensorExtrema => {
+            let [Value::Tensor(t)] = args else {
+                return Err(Diagnostic::new("TYPE", &node.id));
+            };
+            let (maximum, secondary) = tensor::ordering::extrema(t, &node.id)?;
+            ports.insert(node.id.as_str(), secondary);
+            Ok(maximum)
+        }
         Op::TensorDelete { .. } | Op::TensorSplit { .. } => {
             let [Value::Tensor(t)] = args else {
                 return Err(Diagnostic::new("TYPE", &node.id));
@@ -307,6 +315,7 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             strings_size(shape) + strings_size(&data.values)
         }
         (Op::NdIndex { indices }, [Value::Tensor(t)]) => tensor::allocation(t, indices),
+        (Op::TensorExtrema, [Value::Tensor(t)]) => tensor::ordering::extrema_allocation(t),
         (Op::TensorDelete { .. } | Op::TensorSplit { .. }, [Value::Tensor(t)]) => {
             tensor::ranges::removal_allocation(&node.op, t)
         }
@@ -412,7 +421,10 @@ impl Runtime<'_, '_> {
                 let args: Vec<_> = node.inputs.iter().map(|id| &values[id.as_str()]).collect();
                 uses_ports |= matches!(
                     node.op,
-                    Op::Port { .. } | Op::TensorDelete { .. } | Op::TensorSplit { .. }
+                    Op::Port { .. }
+                        | Op::TensorDelete { .. }
+                        | Op::TensorSplit { .. }
+                        | Op::TensorExtrema
                 );
                 independent &= !matches!(
                     node.op,
@@ -446,7 +458,7 @@ impl Runtime<'_, '_> {
             } else if independent && self.related.is_some() && tasks.len() > 1 {
                 // Only the frame owner touches its port map. Evaluate each
                 // independent node once and aggregate errors in plan order,
-                // including levels mixing tensor removals and other operators.
+                // including levels mixing secondary outputs and other operators.
                 for (node, args) in &tasks {
                     let t = Instant::now();
                     results.push(local_value(node, args, &mut ports).map(|v| (v, t.elapsed())));

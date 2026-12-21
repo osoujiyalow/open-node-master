@@ -182,6 +182,7 @@ pub(crate) fn check_operations(
                 | Op::TensorUnique
                 | Op::TensorDelete { .. }
                 | Op::TensorSplit { .. }
+                | Op::TensorExtrema
                 | Op::TensorShape
                 | Op::TensorCount
                 | Op::Transpose

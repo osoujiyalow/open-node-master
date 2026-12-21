@@ -204,6 +204,13 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Tensor<T,2> → Tensor<T,2> + removed: Tensor<T,1>",
     ),
     (
+        "ARR-019",
+        "tensor_extrema",
+        "最大最小（最大値・最小値と先頭の添字）",
+        "Maximum, minimum and first positions",
+        "Tensor<T,1> → T + max_index: u64, min: T, min_index: u64",
+    ),
+    (
         "TYP-015",
         "reshape",
         "多次元配列の構築（配列の次元変更・ARR-010）",
@@ -285,7 +292,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "port",
         "追加出力端子",
         "Output port",
-        "Call | tensor_delete | tensor_split → T",
+        "Call | tensor_delete | tensor_split | tensor_extrema → T",
     ),
     (
         "SUB-001",
@@ -367,6 +374,10 @@ impl Lang {
             ),
             "TABLE_ROWS" => ("表の行数が一致しません。", "Table row counts do not match."),
             "TABLE_COLUMN" => ("列番号が範囲外です。", "Column index out of range."),
+            "EMPTY_EXTREMA" => (
+                "空の配列には最大値と最小値がありません。",
+                "An empty array has no maximum or minimum.",
+            ),
             "NO_SAMPLES" => ("平均を求める標本がありません。", "No samples to average."),
             "DISPLAY_DIGITS" => (
                 "小数桁数は 0〜15 で指定してください。",
@@ -673,6 +684,7 @@ mod tests {
             "TABLE_EOL",
             "TABLE_ROWS",
             "TABLE_COLUMN",
+            "EMPTY_EXTREMA",
             "NO_SAMPLES",
             "DISPLAY_DIGITS",
             "EVENT_EMPTY",
@@ -714,7 +726,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 54);
+            assert_eq!(lang.search("").len(), 55);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

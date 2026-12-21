@@ -1,7 +1,11 @@
 //! Rank-one numeric operations. Parse each ordering key once and carry
 //! the original position so equal values retain their spelling and order.
-use onm_core::{Diagnostic, Kind, Numeric, Op, SortOrder, Tensor, Value, Vector, tensor_index};
+use onm_core::{
+    Diagnostic, Kind, MAX_INDEX_PORT, MIN_INDEX_PORT, MIN_PORT, Numeric, Op, Rounding, SortOrder,
+    Tensor, Value, Vector, tensor_index, tensor_size,
+};
 use std::cmp::Reverse;
+use std::collections::BTreeMap;
 
 type Entry = (u64, usize);
 const SIGN: u64 = 1 << 63;
@@ -14,25 +18,89 @@ pub(crate) fn scratch(t: &Tensor) -> usize {
 
 // All entries of a single tensor have one dtype. Kind::parse checks the
 // integer bounds and performs f32 rounding before we derive the key.
-fn key(dtype: Kind, text: &str, unique: bool) -> Result<u64, &'static str> {
-    match dtype.parse(text) {
-        Ok(Numeric::Int(n)) => {
+fn numeric_key(dtype: Kind, n: Numeric) -> u64 {
+    match n {
+        Numeric::Int(n) => {
             // Only u64 can exceed i64::MAX. Bias signed values into u64 order.
-            Ok(if dtype == Kind::U64 {
+            if dtype == Kind::U64 {
                 n as u64
             } else {
                 (n as u64) ^ SIGN
-            })
+            }
         }
-        Ok(Numeric::Float(x)) => {
+        Numeric::Float(x) => {
             // IEEE magnitudes are reversed for negatives. Treat the two
             // zeros as equal while leaving their source strings untouched.
             let bits = if x == 0.0 { 0 } else { x.to_bits() };
-            Ok(if x < 0.0 { !bits } else { bits | SIGN })
+            if x < 0.0 { !bits } else { bits | SIGN }
         }
+    }
+}
+
+fn key(dtype: Kind, text: &str, unique: bool) -> Result<u64, &'static str> {
+    match dtype.parse(text) {
+        Ok(n) => Ok(numeric_key(dtype, n)),
         Err("NON_FINITE") if unique && text.parse::<f64>().is_ok_and(f64::is_nan) => Ok(NAN_KEY),
         Err(code) => Err(code),
     }
+}
+
+pub(crate) fn extrema_allocation(t: &Tensor) -> usize {
+    if t.data.values.is_empty() {
+        return 0;
+    }
+    // Bound both canonical scalar strings, two u64 indices, and port names.
+    // f64 is stored directly. Tiny f32 values may expand to fixed decimal.
+    let scalar = match t.data.dtype {
+        Kind::F64 => 0,
+        Kind::F32 => 64,
+        _ => 20,
+    };
+    2 * scalar + 2 * 20 + MAX_INDEX_PORT.len() + MIN_PORT.len() + MIN_INDEX_PORT.len()
+}
+
+/// One pass with constant workspace. Strict comparisons keep the first
+/// occurrence of each extremum, including the original sign of a tied zero.
+pub(crate) fn extrema(
+    t: &Tensor,
+    id: &str,
+) -> Result<(Value, BTreeMap<String, Value>), Diagnostic> {
+    let error = |code| Diagnostic::new(code, id);
+    if t.shape.len() != 1 {
+        return Err(error("TYPE"));
+    }
+    if tensor_size(&t.shape).map_err(error)? != t.data.values.len() as u64 {
+        return Err(error("SHAPE"));
+    }
+    if t.data.values.len() > super::MAX_ARRAY_LEN {
+        return Err(error("LIMIT"));
+    }
+    let dtype = t.data.dtype;
+    let mut items = t.data.values.iter().enumerate().map(|(index, value)| {
+        dtype
+            .parse(value)
+            .map(|n| (numeric_key(dtype, n), index, n))
+            .map_err(|code| Diagnostic::new(code, &format!("{id} index={index}")))
+    });
+    let mut max = items.next().ok_or_else(|| error("EMPTY_EXTREMA"))??;
+    let mut min = max;
+    for item in items {
+        let current = item?;
+        if current.0 > max.0 {
+            max = current;
+        } else if current.0 < min.0 {
+            min = current;
+        }
+    }
+    let scalar = |n| dtype.convert(n, Rounding::Exact).map_err(error);
+    Ok((
+        scalar(max.2)?,
+        BTreeMap::from([
+            (MAX_INDEX_PORT.to_owned(), crate::text::length(max.1)),
+            (MIN_PORT.to_owned(), scalar(min.2)?),
+            (MIN_INDEX_PORT.to_owned(), crate::text::length(min.1)),
+        ]),
+    ))
 }
 
 pub(crate) fn apply(op: &Op, t: &Tensor, id: &str) -> Result<Value, Diagnostic> {
@@ -111,6 +179,44 @@ mod tests {
             },
         });
         crate::eval::eval(&node, &[&tensor])
+    }
+
+    #[test]
+    fn extrema_reservation_covers_expanded_decimal_strings() {
+        let t = Tensor {
+            shape: vec!["2".into()],
+            data: Vector {
+                dtype: Kind::F32,
+                values: vec!["1e-45".into(), "-1e-45".into()],
+            },
+        };
+        let (max, ports) = extrema(&t, "rank").unwrap();
+        let total = crate::size(&max)
+            + ports
+                .iter()
+                .map(|(id, value)| id.len() + crate::size(value))
+                .sum::<usize>();
+        assert!(total <= extrema_allocation(&t));
+    }
+
+    #[test]
+    fn extrema_reports_first_nan_before_publishing_any_port() {
+        for dtype in [Kind::F32, Kind::F64] {
+            let t = Tensor {
+                shape: vec!["4".into()],
+                data: Vector {
+                    dtype,
+                    values: ["3", "NaN", "4", "-NaN"]
+                        .into_iter()
+                        .map(String::from)
+                        .collect(),
+                },
+            };
+            assert_eq!(
+                extrema(&t, "rank").unwrap_err(),
+                Diagnostic::new("NON_FINITE", "rank index=1")
+            );
+        }
     }
 
     #[test]

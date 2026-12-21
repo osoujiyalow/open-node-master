@@ -109,6 +109,11 @@ impl SplitDirection {
 /// Secondary output of TensorDelete and TensorSplit. Call exports remain independent.
 pub const REMOVED_PORT: &str = "removed";
 
+/// TensorExtrema returns the maximum on the primary output.
+pub const MAX_INDEX_PORT: &str = "max_index";
+pub const MIN_PORT: &str = "min";
+pub const MIN_INDEX_PORT: &str = "min_index";
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Op {
@@ -205,6 +210,7 @@ pub enum Op {
         direction: SplitDirection,
         position: String,
     },
+    TensorExtrema,
     TensorShape,
     TensorCount,
     Transpose,

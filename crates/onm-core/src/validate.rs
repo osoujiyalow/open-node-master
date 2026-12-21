@@ -360,6 +360,11 @@ fn output_type(
             [_] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
+        Op::TensorExtrema => match inputs {
+            [Type::Tensor { dtype, rank: 1 }] => Ok(dtype.scalar()),
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
         Op::TensorShape | Op::TensorCount | Op::Transpose => match inputs {
             [tensor @ Type::Tensor { rank, .. }] => match node.op {
                 Op::TensorShape => Ok(Type::Vector(crate::Kind::U64)),
@@ -429,6 +434,11 @@ fn output_type(
                     .get(id)
                     .copied()
                     .ok_or_else(|| error("OUTPUT")),
+                (Some(Op::TensorExtrema), _) => match id.as_str() {
+                    crate::MIN_PORT => Ok(*source),
+                    crate::MAX_INDEX_PORT | crate::MIN_INDEX_PORT => Ok(COUNT),
+                    _ => Err(error("OUTPUT")),
+                },
                 (
                     Some(Op::TensorDelete { .. } | Op::TensorSplit { .. }),
                     Type::Tensor { dtype, .. },

@@ -2,7 +2,7 @@
 
 ## 最初の実験
 
-ONM-Phase11T.html の例から **timing** を選んで実行する。[配線図](../examples/timing/timing.onm)の「周期実行」をクリックし、待機方式を「相対待機」に変更して「適用」し、再実行する。入力は各反復の処理時間を表す配列。配線図の単位は **µs**。表は読みやすいように ms へ換算した。
+ONM-Phase11U.html の例から **timing** を選んで実行する。[配線図](../examples/timing/timing.onm)の「周期実行」をクリックし、待機方式を「相対待機」に変更して「適用」し、再実行する。入力は各反復の処理時間を表す配列。配線図の単位は **µs**。表は読みやすいように ms へ換算した。
 
 周期10 ms、初回開始3 ms、処理時間が順に2、3、15、10、0 msの場合、仮想時計の結果は次のようになる。
 
@@ -49,6 +49,6 @@ ONM-Phase11T.html の例から **timing** を選んで実行する。[配線図]
 
 ## English quick start
 
-Open ONM-Phase11T.html, switch to EN, select **timing**, and run. Select Periodic loop, change the wait mode and apply. The graph uses virtual microseconds. Relative waits start at completion. Boundary waits align to a common grid and skip missed ticks. Exact finishes on a boundary need no extra wait. A timing monitor must connect directly to its periodic loop. Jitter is the signed interval minus the target period. Fewer than two starts yield no jitter measurement.
+Open ONM-Phase11U.html, switch to EN, select **timing**, and run. Select Periodic loop, change the wait mode and apply. The graph uses virtual microseconds. Relative waits start at completion. Boundary waits align to a common grid and skip missed ticks. Exact finishes on a boundary need no extra wait. A timing monitor must connect directly to its periodic loop. Jitter is the signed interval minus the target period. Fewer than two starts yield no jitter measurement.
 
 The first command above runs two native threads with a shared monotonic epoch and interruptible simulated work. Open tools/timing-view.html and choose the resulting CSV to compare measured timings. All CSV times are integer nanoseconds, displayed in milliseconds by the viewer. The second command analyzes a JSON array of monotonic start times in nanoseconds. A reversed pair is null without invalidating the next interval. The native API also supports custom callbacks with cooperative cancellation. OS scheduling can delay wakeup. Device sample clocks and software timing must be measured separately.

@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"要素 / Elements","op":{"constant":{"dtype":"u8","values":["5","1","5","1"]}}},
+    {"id":"array","label":"配列 / Array","op":{"reshape":{"shape":["4"]}},"inputs":["source"]},
+    {"id":"extrema","label":"最大・最小 / Extrema","op":"tensor_extrema","inputs":["array"]},
+    {"id":"max","label":"最大値 / Maximum","op":"display","inputs":["extrema"]},
+    {"id":"max_index_port","label":"最大の位置 / Max index","op":{"port":{"id":"max_index"}},"inputs":["extrema"]},
+    {"id":"max_index","label":"最大の添字 / Max index","op":"display","inputs":["max_index_port"]},
+    {"id":"min_port","label":"最小端子 / Minimum","op":{"port":{"id":"min"}},"inputs":["extrema"]},
+    {"id":"min","label":"最小値 / Minimum","op":"display","inputs":["min_port"]},
+    {"id":"min_index_port","label":"最小の位置 / Min index","op":{"port":{"id":"min_index"}},"inputs":["extrema"]},
+    {"id":"min_index","label":"最小の添字 / Min index","op":"display","inputs":["min_index_port"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":215}, "array":{"x":235,"y":215}, "extrema":{"x":450,"y":215},
+    "max":{"x":665,"y":20},
+    "max_index_port":{"x":665,"y":150}, "max_index":{"x":880,"y":150},
+    "min_port":{"x":665,"y":280}, "min":{"x":880,"y":280},
+    "min_index_port":{"x":665,"y":410}, "min_index":{"x":880,"y":410}
+  }}}
+}

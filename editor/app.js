@@ -71,8 +71,8 @@ const groups = [
     "多次元配列",
     "Multidimensional arrays",
     "#4365af",
-    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat tensor_sort tensor_rotate tensor_unique tensor_delete tensor_split",
-    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥ ⇅ ↷ ≠ − ⫶",
+    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat tensor_sort tensor_rotate tensor_unique tensor_delete tensor_split tensor_extrema",
+    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥ ⇅ ↷ ≠ − ⫶ ↕",
   ],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
@@ -502,7 +502,12 @@ const params = (d) =>
   d?.graph.nodes
     .filter((n) => op(n) === "param")
     .sort((a, b) => a.op.param.index - b.op.param.index) || [];
-const rankOneOps = new Set(["tensor_sort", "tensor_rotate", "tensor_unique", "tensor_delete"]);
+const rankOneOps = new Set(["tensor_sort", "tensor_rotate", "tensor_unique", "tensor_delete", "tensor_extrema"]);
+const extremaPorts = new Map([
+  ["max_index", ["最大値の位置", "Maximum index"]],
+  ["min", ["最小値", "Minimum"]],
+  ["min_index", ["最小値の位置", "Minimum index"]],
+]);
 const hasRemovedPort = source => source && ["tensor_delete", "tensor_split"].includes(op(source));
 function inputCaption(k, index) {
   if (k === "tensor_split") return t("2次元の数値配列", "Rank-2 numeric tensor");
@@ -905,8 +910,11 @@ function connect(n, i, id) {
     while (a.length <= i) a.push("");
     a[i] = id;
     // Only initialize a blank port. Rewiring a named subgraph export must preserve its ID.
-    if (i === 0 && id && n.op.port?.id === "" && hasRemovedPort(node(id)))
-      n.op.port.id = "removed";
+    if (i === 0 && id && n.op.port?.id === "") {
+      const source = node(id);
+      if (hasRemovedPort(source)) n.op.port.id = "removed";
+      if (source?.op === "tensor_extrema") n.op.port.id = "max_index";
+    }
     while (a.length && !a.at(-1)) a.pop();
   });
 }
@@ -1004,7 +1012,7 @@ function inferType(d, n, seen) {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
     if (tensor?.rank !== 1 || !numericKinds.includes(tensor.dtype))
       throw Error(t("1次元の数値配列を接続してください。", "Connect a rank-1 numeric tensor."));
-    return { tensor: { ...tensor } };
+    return k === "tensor_extrema" ? scalarType(tensor.dtype) : { tensor: { ...tensor } };
   }
   if (k === "tensor_split") {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
@@ -1091,6 +1099,12 @@ function inferType(d, n, seen) {
     return typeOf(d, n.inputs?.[k === "for_loop" ? 1 : 0], seen);
   if (k === "port") {
     const source = d.graph.nodes.find(x => x.id === n.inputs?.[0]);
+    if (source?.op === "tensor_extrema") {
+      if (!extremaPorts.has(v.port.id))
+        throw Error(t("最大最小の追加出力を選択してください。", "Select an extrema output port."));
+      const maximum = typeOf(d, source.id, seen);
+      return v.port.id === "min" ? maximum : scalarType("u64");
+    }
     if (hasRemovedPort(source)) {
       if (v.port.id !== "removed")
         throw Error(t("追加出力 ID は removed を指定してください。", "Use removed as the output port ID."));
@@ -1276,6 +1290,24 @@ function tensorAxes(k, raw, counts = false) {
     numericLiteral(unsigned ? "u64" : "i64", value.replace(/^(-?)0+(?=[0-9])/, "$1"));
   }
   return axes;
+}
+
+function extremaPortForm(port) {
+  const label = el(panel, "label", t("追加出力", "Output port"));
+  const pick = el(panel, "select");
+  label.htmlFor = pick.id = "tensorPortId";
+  for (const [id, names] of extremaPorts)
+    pick.add(new Option(t(...names) + " · " + id, id));
+  if (!extremaPorts.has(port.id))
+    pick.add(new Option(t("未解決", "Unresolved") + " · " + port.id, port.id));
+  pick.value = port.id;
+  el(panel, "small", t("位置は 0 起点の u64 です。同値のときは最初の位置を返します。",
+    "Indices are zero-based u64 values. Ties use the first occurrence."));
+  return () => {
+    if (!extremaPorts.has(pick.value))
+      throw Error(t("最大最小の追加出力を選択してください。", "Select an extrema output port."));
+    return { port: { ...port, id: pick.value } };
+  };
 }
 
 function tensorIntegerField(id, label, value, dtype) {
@@ -1622,6 +1654,9 @@ function inspect() {
     icon(row, k);
     el(row, "b", title(k));
     el(panel, "small", n.id + "  ·  " + items.get(k).sig);
+    if (k === "tensor_extrema") el(panel, "p", t(
+      "主出力は最大値です。追加出力端子を直接つなぐと、最大値の位置・最小値・最小値の位置を選べます。同値では先頭を選び、空配列はエラーになります。",
+      "The main output is the maximum. Connect an Output port directly to select its index, the minimum or the minimum’s index. Ties use the first occurrence. Empty tensors cause an error."));
     if (hasRemovedPort(n)) el(panel, "p", t(
       "主出力には残りの配列が出ます。取り出した部分を1次元配列で受け取るには、このノードに追加出力端子を直接つなぎ、ID に removed を指定します。",
       "The main output is the remaining tensor. Connect an Output port directly to this node with ID removed to get the extracted elements as a rank-1 tensor."));
@@ -1696,6 +1731,8 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
+    } else if (k === "port" && node(n.inputs?.[0])?.op === "tensor_extrema") {
+      read = extremaPortForm(n.op.port);
     } else if (k === "port" && hasRemovedPort(node(n.inputs?.[0]))) {
       const title = t("追加出力 ID", "Output port ID");
       const id = field(title, n.op.port.id);

@@ -55,7 +55,7 @@
         {
           "if": {"properties": {"op": {"enum": [
             "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
-            "tensor_shape", "tensor_count", "transpose", "tensor_unique"
+            "tensor_shape", "tensor_count", "transpose", "tensor_unique", "tensor_extrema"
           ]}}},
           "then": {
             "required": ["inputs"],
@@ -316,6 +316,7 @@
             "tensor_count",
             "transpose",
             "tensor_unique",
+            "tensor_extrema",
             "display"
           ]
         },

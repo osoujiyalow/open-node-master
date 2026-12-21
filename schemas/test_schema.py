@@ -12,7 +12,7 @@ REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "greater_equal": 2,
-    "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1,
+    "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1, "tensor_extrema": 1,
 }
 
 
@@ -110,6 +110,20 @@ class SchemaTests(unittest.TestCase):
                 with self.subTest(op=op, value=value):
                     node["op"] = {op: {key: value if scalar else ["0", value]}}
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_tensor_extrema_ports(self):
+        ports = [{"port": {"id": key}} for key in ("max_index", "min", "min_index")]
+        for version, validator in self.validators.items():
+            # The existing port names remain usable independently in both versions.
+            validator.validate(project(version, *ports))
+            doc = project(version, "tensor_extrema", *ports)
+            source, *outputs = doc["graph"]["nodes"]
+            source["inputs"] = ["src"]
+            for output in outputs:
+                output["inputs"] = [source["id"]]
+            self.assertEqual(validator.is_valid(doc), version == 2)
+            source["op"] = {"tensor_extrema": {"ports": ports}}
+            self.assertFalse(validator.is_valid(doc))
 
     def test_tensor_delete_and_split(self):
         port = {"port": {"id": "removed"}}
