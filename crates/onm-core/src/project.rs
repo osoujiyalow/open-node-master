@@ -195,7 +195,11 @@ pub(crate) fn check_operations(
                 | Op::Transpose
                 | Op::Reshape { .. }
                 | Op::NdIndex { .. }
+                | Op::Equal
+                | Op::NotEqual
+                | Op::Less
                 | Op::GreaterEqual
+                | Op::LessEqual
                 | Op::Utf8Encode
                 | Op::Utf8Decode
                 | Op::TextSlice

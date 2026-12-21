@@ -41,6 +41,10 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Subtract
         | Op::Multiply
         | Op::Divide
+        | Op::Equal
+        | Op::NotEqual
+        | Op::Less
+        | Op::LessEqual
         | Op::Greater
         | Op::GreaterEqual
         | Op::Concat
@@ -81,11 +85,10 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         return Err(error("ARITY"));
     }
 
-    // LOG-005 handles NaN as unordered. Let the common numeric path check
-    // both types and values before the generic finite-only input guard.
-    if let (Op::GreaterEqual, [a, b]) = (&node.op, inputs) {
-        return crate::arithmetic::binary(&node.op, a, b).map_err(error);
-    }
+    let comparison = matches!(
+        node.op,
+        Op::Equal | Op::NotEqual | Op::Greater | Op::GreaterEqual | Op::Less | Op::LessEqual
+    );
 
     // Search checks the target and the scanned elements at their original
     // precision. It can stop at the first match without scanning the suffix.
@@ -94,6 +97,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
     }
 
     let check = |value: &Value| match value {
+        // Numeric comparisons validate both typed operands after promoting
+        // their declared types and handle NaN without admitting NaN literals.
+        Number(_) | Value::Typed(_) if comparison => Ok(()),
         // Tensor elements were checked at creation or at the input boundary.
         // Shape and index operations must not reparse the entire payload.
         Value::Tensor(t) if t.data.values.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
@@ -260,7 +266,10 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 .convert(v.numeric().map_err(error)?, *rounding)
                 .map_err(error);
         }
-        (Op::Add | Op::Multiply | Op::Subtract | Op::Greater | Op::Divide, [a, b]) => {
+        (_, [a, b]) if comparison => {
+            return crate::arithmetic::compare(&node.op, a, b).map_err(error);
+        }
+        (Op::Add | Op::Multiply | Op::Subtract | Op::Divide, [a, b]) => {
             return crate::arithmetic::binary(&node.op, a, b).map_err(error);
         }
         (Op::Size, [Value::Vector(v)]) => return Ok(Number(v.values.len() as f64)),
@@ -354,7 +363,7 @@ mod tests {
     }
 
     #[test]
-    fn greater_equal_treats_nan_as_unordered_only_for_this_comparison() {
+    fn comparisons_treat_nan_as_unordered_and_literals_remain_finite_only() {
         let x = Number(1.0);
         for nan in [
             Number(f64::NAN),
@@ -367,19 +376,51 @@ mod tests {
                 value: "-NaN".into(),
             }),
         ] {
-            for inputs in [[&nan, &x], [&x, &nan], [&nan, &nan]] {
-                assert_eq!(run(Op::GreaterEqual, &inputs), Ok(Bool(false)));
-                assert_eq!(run(Op::Greater, &inputs), failure("NON_FINITE"));
+            for op in [
+                Op::Equal,
+                Op::NotEqual,
+                Op::Greater,
+                Op::GreaterEqual,
+                Op::Less,
+                Op::LessEqual,
+            ] {
+                for inputs in [[&nan, &x], [&x, &nan], [&nan, &nan]] {
+                    assert_eq!(
+                        run(op.clone(), &inputs),
+                        Ok(Bool(matches!(op, Op::NotEqual)))
+                    );
+                }
+                assert_eq!(run(op.clone(), &[&nan, &Bool(false)]), failure("TYPE"));
+                assert_eq!(
+                    run(op, &[&x, &Number(f64::INFINITY)]),
+                    failure("NON_FINITE")
+                );
             }
-            assert_eq!(
-                run(Op::GreaterEqual, &[&nan, &Bool(false)]),
-                failure("TYPE")
-            );
+            assert_eq!(run(Op::Add, &[&x, &nan]), failure("NON_FINITE"));
+            assert_eq!(run(Op::Constant(nan), &[]), failure("NON_FINITE"));
         }
+    }
+
+    #[test]
+    fn equality_compares_optional_indices_as_checked_numbers() {
+        let index = |s: Option<&str>| Value::IndexOption {
+            index: s.map(str::to_owned),
+        };
+        let a = index(Some("0001"));
+        let b = index(Some("1"));
+        let none = index(None);
+        assert_eq!(run(Op::Equal, &[&a, &b]), Ok(Bool(true)));
+        assert_eq!(run(Op::NotEqual, &[&none, &a]), Ok(Bool(true)));
+        assert_eq!(run(Op::Less, &[&none, &b]), failure("TYPE"));
         assert_eq!(
-            run(Op::GreaterEqual, &[&x, &Number(f64::INFINITY)]),
-            failure("NON_FINITE")
+            run(Op::NotEqual, &[&none, &index(Some("-1"))]),
+            failure("INDEX")
         );
+        let bad = Value::Typed(onm_core::Scalar {
+            dtype: Kind::I8,
+            value: "NaN".into(),
+        });
+        assert_eq!(run(Op::NotEqual, &[&bad, &bad]), failure("NUM_RANGE"));
     }
 
     #[test]
@@ -402,7 +443,7 @@ mod tests {
             failure("NON_FINITE")
         );
         assert_eq!(
-            run(Op::Greater, &[&Number(f64::NAN), &max]),
+            run(Op::Add, &[&Number(f64::NAN), &max]),
             failure("NON_FINITE")
         );
         assert_eq!(

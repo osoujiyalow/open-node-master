@@ -1,0 +1,29 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"left","label":"左辺 / Left (i8)","op":{"constant":{"dtype":"i8","value":"7"}}},
+    {"id":"right","label":"右辺 / Right (u8)","op":{"constant":{"dtype":"u8","value":"7"}}},
+    {"id":"eq","op":"equal","inputs":["left","right"]},
+    {"id":"same","label":"一致 / Equal","op":"display","inputs":["eq"]},
+    {"id":"ne","op":"not_equal","inputs":["left","right"]},
+    {"id":"different","label":"不一致 / Not equal","op":"display","inputs":["ne"]},
+    {"id":"lt","op":"less","inputs":["left","right"]},
+    {"id":"below","label":"未満 / Less than","op":"display","inputs":["lt"]},
+    {"id":"le","op":"less_equal","inputs":["left","right"]},
+    {"id":"at_most","label":"以下 / At most","op":"display","inputs":["le"]},
+    {"id":"gt","op":"greater","inputs":["left","right"]},
+    {"id":"above","label":"超過 / Greater than","op":"display","inputs":["gt"]},
+    {"id":"ge","op":"greater_equal","inputs":["left","right"]},
+    {"id":"at_least","label":"以上 / At least","op":"display","inputs":["ge"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "left":{"x":25,"y":230}, "right":{"x":25,"y":375},
+    "eq":{"x":325,"y":20}, "same":{"x":585,"y":20},
+    "ne":{"x":325,"y":135}, "different":{"x":585,"y":135},
+    "lt":{"x":325,"y":250}, "below":{"x":585,"y":250},
+    "le":{"x":325,"y":365}, "at_most":{"x":585,"y":365},
+    "gt":{"x":325,"y":480}, "above":{"x":585,"y":480},
+    "ge":{"x":325,"y":595}, "at_least":{"x":585,"y":595}
+  }}}
+}

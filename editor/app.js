@@ -38,19 +38,15 @@ const items = new Map(
       return [id, { ja: ja.split("（")[0], eng, sig, line }];
     }),
 );
+const comparisonOps = new Set(["equal", "not_equal", "greater", "less", "greater_equal", "less_equal"]);
 const groups = [
   ["計測", "Acquisition", "#057a89", "acquire", "∿"],
   ["同期", "Synchronization", "#0c7363", "pipeline stream_tap", "⇶ ◫"],
   ["時間制御", "Timing", "#98510e", "periodic timing_tap", "◷ Δ"],
   ["基本", "Basics", "#087f74", "constant display case call", "K ◉ ↳ ƒ"],
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
-  [
-    "数値と比較",
-    "Math & logic",
-    "#3168c5",
-    "add subtract multiply divide greater greater_equal cast",
-    "+ − × ÷ > ≥ ⇢",
-  ],
+  ["数値", "Math", "#3168c5", "add subtract multiply divide cast", "+ − × ÷ ⇢"],
+  ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
   [
     "制御",
     "Control",
@@ -513,6 +509,7 @@ const extremaPorts = new Map([
 const hasRemovedPort = source => source && ["tensor_delete", "tensor_split"].includes(op(source));
 const exactMatchHelp = () => t("格納値の完全一致・許容差なし", "Exact match on stored values, no tolerance");
 function inputCaption(k, index) {
+  if (comparisonOps.has(k)) return [t("左辺", "Left operand"), t("右辺", "Right operand")][index];
   if (k === "tensor_find") return [
     t("1次元の数値配列", "Rank-1 numeric tensor"),
     t("検索値", "Search value") + " · " + exactMatchHelp(),
@@ -541,6 +538,7 @@ function count(n) {
   const k = op(n),
     size = n.inputs?.length || 0;
   if (["text_slice", "byte_slice", "text_find", "tensor_find"].includes(k)) return Math.max(size, 3);
+  if (comparisonOps.has(k)) return Math.max(size, 2);
   if (k === "array") return size + 1;
   if (k === "call") return Math.max(size, params(lookup(n.op.call)).length);
   if (k.endsWith("_loop"))
@@ -557,8 +555,6 @@ function count(n) {
             "multiply",
             "divide",
             "subtract",
-            "greater",
-            "greater_equal",
             "tensor_replace",
             "tensor_insert",
             "tensor_concat",
@@ -1023,6 +1019,7 @@ function inferType(d, n, seen) {
     v = n.op;
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (comparisonOps.has(k)) return "bool";
   if (k === "text_find" || k === "tensor_find") return "index_option";
   if (rankOneOps.has(k)) {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
@@ -1135,11 +1132,9 @@ function inferType(d, n, seen) {
   }
   return ["acquire", "array", "append", "history", "pipeline", "stream_tap", "periodic", "timing_tap"].includes(k)
     ? "array"
-    : k === "greater" || k === "greater_equal"
-      ? "bool"
-      : k === "concat"
-        ? "text"
-        : "number";
+    : k === "concat"
+      ? "text"
+      : "number";
 }
 function extract() {
   $("menu").hidden = true;
@@ -1673,6 +1668,13 @@ function inspect() {
     icon(row, k);
     el(row, "b", title(k));
     el(panel, "small", n.id + "  ·  " + items.get(k).sig);
+    if (k === "equal" || k === "not_equal")
+      el(panel, "p", t(
+        "数値は許容差なしで比較します。真偽値、文字列、検索結果も同じ型同士で比較できます。未検出同士は等しく、位置 0 と未検出は異なります。",
+        "Numbers are compared without tolerance. You can also compare two booleans, two strings or two search results. Two missing results are equal. Index 0 differs from a missing result."));
+    else if (comparisonOps.has(k))
+      el(panel, "p", t("左辺と右辺の数値を比較します。両方の型を正確に表せる共通型がない場合は明示的に変換してください。",
+        "Compares the left and right numbers. Use an explicit cast if no common type can represent both types exactly."));
     if (k === "tensor_find") el(panel, "p", exactMatchHelp() + t(
       "。配列と同じ型の検索値を指定します。表示桁に丸めず、開始位置以降で最初に一致した位置を返します。",
       ". Use the tensor’s element type for the search value. Returns the first match at or after the start without rounding to displayed digits."));

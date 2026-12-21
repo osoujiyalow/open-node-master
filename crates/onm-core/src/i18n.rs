@@ -49,18 +49,28 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
     ("NUM-003", "subtract", "減算", "Subtract", "T, U → common"),
     ("NUM-004", "multiply", "乗算", "Multiply", "T, U → common"),
     ("NUM-005", "divide", "除算", "Divide", "f64, f64 → f64"),
+    ("LOG-001", "equal", "一致", "Equal", "T, U → bool"),
+    ("LOG-002", "not_equal", "不一致", "Not equal", "T, U → bool"),
     (
         "LOG-003",
         "greater",
         "より大きい",
         "Greater than",
-        "f64, f64 → bool",
+        "T, U → bool",
     ),
+    ("LOG-004", "less", "より小さい", "Less than", "T, U → bool"),
     (
         "LOG-005",
         "greater_equal",
         "以上",
         "Greater than or equal",
+        "T, U → bool",
+    ),
+    (
+        "LOG-006",
+        "less_equal",
+        "以下",
+        "Less than or equal",
         "T, U → bool",
     ),
     (
@@ -745,7 +755,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 57);
+            assert_eq!(lang.search("").len(), 61);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

@@ -215,3 +215,9 @@ Rust 449 件、スキーマ 16 件が合格。CLI で 3 つの結果を照合し
 The literal search returns a scalar index. Array lookup compares at stored precision without a tolerance. Optional indices can be returned by a subgraph, but cannot be declared as its input parameters or saved as constants.
 
 日英 Chromium で位置 0 と未検出の表示、端子ヘルプ、検索のサブグラフ化と保存・再読込、極値、全例題と IME 模擬を確認した。
+
+## 11W　値の比較 / Comparing values
+
+[例題 relations](phase11w.md) で i8 と u8 の 7 を比較し、CLI で一致・以上・以下だけが true になることを確認した。日英 Chromium では左辺を −1、8 に変更し、i64 と u64 の混在を拒否した後の取り消しも確認した。Rust 456 件、スキーマ 16 件が合格。
+
+All six comparisons preserve integer precision. Text equality compares the original Unicode sequence. Optional indices distinguish no match from position zero. Enum and array comparisons remain outside this implementation.

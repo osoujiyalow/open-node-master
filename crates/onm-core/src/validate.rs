@@ -524,7 +524,24 @@ fn output_type(
         },
         Op::Acquire { .. } => signature(&[], Type::Array),
         Op::Constant(value) => signature(&[], check_value(value)?),
-        Op::Add | Op::Subtract | Op::Multiply | Op::Divide | Op::Greater | Op::GreaterEqual => {
+        Op::Equal | Op::NotEqual
+            if matches!(
+                inputs,
+                [Bool, Bool] | [Text, Text] | [Type::IndexOption, Type::IndexOption]
+            ) =>
+        {
+            Ok(Bool)
+        }
+        Op::Add
+        | Op::Subtract
+        | Op::Multiply
+        | Op::Divide
+        | Op::Equal
+        | Op::NotEqual
+        | Op::Greater
+        | Op::Less
+        | Op::GreaterEqual
+        | Op::LessEqual => {
             let [a, b] = inputs else {
                 return Err(error("ARITY"));
             };
@@ -533,10 +550,9 @@ fn output_type(
                 .map_err(error)?
                 .common(b.numeric().map_err(error)?, matches!(node.op, Op::Divide))
                 .map_err(error)?;
-            Ok(if matches!(node.op, Op::Greater | Op::GreaterEqual) {
-                Bool
-            } else {
-                ty.scalar()
+            Ok(match node.op {
+                Op::Add | Op::Subtract | Op::Multiply | Op::Divide => ty.scalar(),
+                _ => Bool,
             })
         }
         Op::Concat => signature(&[Text, Text], Text),

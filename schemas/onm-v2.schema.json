@@ -64,7 +64,7 @@
         },
         {
           "if": {"properties": {"op": {"anyOf": [
-            {"const": "greater_equal"},
+            {"enum": ["equal", "not_equal", "less", "less_equal", "greater_equal"]},
             {"type": "object", "anyOf": [
               {"required": ["tensor_replace"]}, {"required": ["tensor_insert"]}, {"required": ["tensor_concat"]}
             ]}
@@ -301,6 +301,10 @@
             "add",
             "multiply",
             "divide",
+            "equal",
+            "not_equal",
+            "less",
+            "less_equal",
             "greater",
             "greater_equal",
             "concat",

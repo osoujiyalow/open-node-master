@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11W comparisons](docs/phase11w.md) · Compare numbers, text, booleans and optional indices.
+
 > [Phase 11V numeric and text search](docs/phase11v.md) · Distinguish the first match at zero from no match.
 
 > [Phase 11U extrema and indices](docs/phase11u.md) · Read minimum and maximum values and the index of their first occurrence.

@@ -11,7 +11,8 @@ HERE = Path(__file__).resolve().parent
 REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
-    "text_slice": 3, "byte_slice": 3, "text_find": 3, "tensor_find": 3, "greater_equal": 2,
+    "text_slice": 3, "byte_slice": 3, "text_find": 3, "tensor_find": 3,
+    "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
     "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1, "tensor_extrema": 1,
 }
 
