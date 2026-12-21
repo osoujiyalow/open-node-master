@@ -1,5 +1,9 @@
 # Open Node Master（ONM・仮称）
 
+**[既存の処理を For・While で囲む](docs/phase11ao.md)**　例題 wrap_loop で、加算と停止判定をループにまとめられます。
+
+**[フェーズ11AO　集合](docs/phase11ao.md)**　整数・真偽値の重複を除き、集合の要素数と指定した値の有無を確認できます。
+
 **[親画面でループを展開](docs/phase11an.md)**　For・While の ＋ で内部の処理と親の配線を一緒に確認できます。
 
 **[フェーズ11AN　バイト列の往復](docs/phase11an.md)**　ゼロや非 UTF-8 データを含むバイト列をそのまま配列に戻せます。

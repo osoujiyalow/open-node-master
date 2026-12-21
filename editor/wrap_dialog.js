@@ -1,0 +1,137 @@
+// Keep the selection and graph untouched until the user confirms the feedback edge.
+function openLoopWrap(kind) {
+  if (composing || drag || document.querySelector("dialog[open]")) return;
+  const isFor = kind === "for_loop";
+  if (!isFor && kind !== "while_loop") return;
+  let plan;
+  try {
+    plan = loopWrapPlan();
+  } catch (error) {
+    fail(error.message);
+    return;
+  }
+  const original = project, graph = current(), before = str(project);
+  const selection = new Set(selected);
+  const byId = new Map(nodes().map(n => [n.id, n]));
+  const dialog = el(document.body, "dialog");
+  dialog.id = "loopWrapDialog";
+  dialog.setAttribute("aria-labelledby", "loopWrapTitle");
+  dialog.setAttribute("aria-describedby", "loopWrapIntro");
+  dialog.onclose = () => dialog.remove();
+  dialog.oncancel = e => { if (composing) e.preventDefault(); };
+  el(dialog, "h2", isFor
+    ? t("選択した処理を For ループで囲む", "Wrap selection in a For loop")
+    : t("選択した処理を While ループで囲む", "Wrap selection in a While loop")).id = "loopWrapTitle";
+  el(dialog, "p", t(
+    "最初の反復では初期値を使います。次の反復からは、下の出力を前回値として使います。ループの外には最後の値を1つ返します。",
+    "The first iteration uses the initial value. Each later iteration uses the previous output. The loop returns one final value."
+  )).id = "loopWrapIntro";
+
+  function caption(id) {
+    const n = byId.get(id);
+    const labels = n?.label?.split(" / ");
+    const label = labels?.length === 2 ? t(...labels) : n?.label;
+    const value = typeof n?.op.constant === "number" ? brief(n.op.constant) : "";
+    return [id, label, value].filter(Boolean).join(" · ");
+  }
+  const choices = [];
+  function pick(id, text, candidates, missing) {
+    const row = el(dialog, "div", undefined, "wrapField");
+    const label = el(row, "label", text);
+    const select = el(row, "select");
+    label.htmlFor = select.id = id;
+    select.required = true;
+    if (candidates.length !== 1)
+      select.add(new Option(candidates.length ? t("選択してください", "Choose a node") : missing, ""));
+    for (const candidate of candidates)
+      select.add(new Option(caption(candidate), candidate));
+    select.setAttribute("aria-describedby", "loopWrapError");
+    choices.push({ select, candidates, text, missing });
+    return select;
+  }
+  const state = pick("loopWrapState", t("初期値の入力", "Initial value"), plan.states,
+    t("初期値に使える数値入力がありません。", "No numeric input is available for the initial value."));
+  const summary = el(dialog, "dl");
+  el(summary, "dt", t("次回値・最終出力", "Next and final value"));
+  el(summary, "dd", caption(plan.output)).id = "loopWrapOutput";
+  el(summary, "dt", t("全反復で共通の入力", "Inputs shared across iterations"));
+  const extras = el(summary, "dd");
+  extras.id = "loopWrapExtras";
+  extras.setAttribute("aria-live", "polite");
+  function updateExtras() {
+    const shared = plan.inputs.filter(id => id !== state.value);
+    extras.textContent = !state.value
+      ? t("初期値を選ぶと表示されます。", "Choose an initial value to see shared inputs.")
+      : shared.length ? shared.map(caption).join(" / ") : t("なし", "None");
+  }
+  state.onchange = updateExtras;
+  updateExtras();
+  let count, stop, limit;
+  if (isFor) {
+    count = pick("loopWrapCount", t("反復回数の入力", "Iteration count"), plan.counts,
+      t("選択範囲の外に回数用の数値ノードが必要です。", "Add a numeric count node outside the selection."));
+    el(dialog, "p", t("回数は 0～100000 の整数です。0 回なら初期値を返します。",
+      "Use an integer count from 0 to 100,000. Zero iterations return the initial value."));
+  } else {
+    stop = pick("loopWrapStop", t("真なら停止", "Stop if true"), plan.stops,
+      t("選択範囲に停止条件となる真偽値ノードが必要です。", "Include a boolean stop condition in the selection."));
+    const row = el(dialog, "div", undefined, "wrapField");
+    const label = el(row, "label", t("反復上限 (1～100000)", "Iteration limit (1–100,000)"));
+    limit = el(row, "input");
+    label.htmlFor = limit.id = "loopWrapLimit";
+    limit.inputMode = "numeric";
+    limit.required = true;
+    limit.value = "100";
+    limit.setAttribute("aria-describedby", "loopWrapError");
+  }
+  const alert = el(dialog, "div");
+  alert.id = "loopWrapError";
+  alert.setAttribute("role", "alert");
+  function invalid(message, field) {
+    alert.textContent = message;
+    if (field) {
+      field.setAttribute("aria-invalid", "true");
+      field.focus();
+    }
+  }
+  dialog.oninput = e => {
+    e.target.removeAttribute("aria-invalid");
+    alert.textContent = "";
+  };
+  const actions = el(dialog, "div", undefined, "wrapActions");
+  button(actions, t("取消", "Cancel"), () => {
+    if (!composing) dialog.close();
+  }).id = "loopWrapCancel";
+  button(actions, t("ループを作成", "Create loop"), () => {
+    if (composing || !dialog.open) return;
+    if (project !== original || current() !== graph || selection.size !== selected.size ||
+        [...selection].some(id => !selected.has(id)) || str(project) !== before) {
+      invalid(t("グラフまたは選択範囲が変わりました。閉じて選択し直してください。",
+        "The graph or selection changed. Close this dialog and select the nodes again."));
+      return;
+    }
+    for (const {select, candidates, text, missing} of choices) {
+      if (!candidates.includes(select.value)) {
+        invalid(candidates.length ? t(text + "を選択してください。", "Choose a node for " + text + ".") : missing, select);
+        return;
+      }
+    }
+    const maximum = limit ? Number(limit.value) : undefined;
+    if (limit && (!/^[0-9]+$/.test(limit.value) || maximum < 1 || maximum > 100000)) {
+      invalid(t("反復上限は 1～100000 の整数で指定してください。",
+        "Enter an integer limit from 1 to 100,000."), limit);
+      return;
+    }
+    try {
+      const applied = wrapLoopSelection(kind, {
+        state: state.value, count: count?.value, stop: stop?.value, limit: maximum,
+      });
+      if (applied) dialog.close();
+      else invalid(t("ループを作成できませんでした。", "Could not create the loop."));
+    } catch (error) {
+      invalid(error.message);
+    }
+  }, "primary").id = "loopWrapApply";
+  dialog.showModal();
+  (choices.find(({select}) => !select.value)?.select ?? state).focus();
+}

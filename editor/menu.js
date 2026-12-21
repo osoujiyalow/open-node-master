@@ -168,6 +168,8 @@
       modifier + "D",
     );
     action("extract", t("サブグラフ化", "Extract subgraph"), extract);
+    action("wrap-for", t("For ループで囲む", "Wrap in For loop"), () => openLoopWrap("for_loop"));
+    action("wrap-while", t("While ループで囲む", "Wrap in While loop"), () => openLoopWrap("while_loop"));
     divider();
     action("delete", t("削除", "Delete"), remove, "Del");
   }

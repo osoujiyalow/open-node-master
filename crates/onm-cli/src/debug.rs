@@ -1,6 +1,6 @@
 //! Line protocol shared by the native CLI and the offline editor worker.
 use super::{LIMIT, Lang};
-use onm_core::{Diagnostic, Project, Value};
+use onm_core::{Diagnostic, Project, Value, Vector};
 use onm_engine::DebugEvent;
 use serde_json::{Value as Json, json};
 use std::io::{self, BufRead, Read, Write};
@@ -10,8 +10,7 @@ const ARRAY_PREVIEW: usize = 64;
 const TEXT_PREVIEW: usize = 256;
 const BIT_EDGE: usize = 32;
 
-fn edges<T>(items: &[T]) -> impl Iterator<Item = &T> {
-    let half = ARRAY_PREVIEW / 2;
+fn edges<T>(items: &[T], half: usize) -> impl Iterator<Item = &T> {
     let first = half.min(items.len());
     let last = first.max(items.len().saturating_sub(half));
     items[..first].iter().chain(&items[last..])
@@ -28,10 +27,26 @@ fn octet_preview(value: &Value, kind: &str, values: &[String], axis_bytes: usize
     {
         return json!(value);
     }
-    let short: Vec<_> = edges(values)
+    let short: Vec<_> = edges(values, ARRAY_PREVIEW / 2)
         .map(|s| s.parse::<i128>().ok().and_then(|n| u8::try_from(n).ok()))
         .collect();
     json!({"kind":kind,"dtype":"u8","preview":short,"length":values.len()})
+}
+
+// Keep wide integer previews lossless for JavaScript by emitting decimal
+// strings, including when the original tensor uses padded spellings.
+fn integer_preview(value: &Value, kind: &str, v: &Vector, axis_bytes: usize) -> Json {
+    let edges_per_side = if kind == "set" { 8 } else { ARRAY_PREVIEW / 2 };
+    if v.values.len() <= 2 * edges_per_side
+        && axis_bytes <= 20
+        && v.values.iter().all(|s| s.len() <= 20)
+    {
+        return json!(value);
+    }
+    let short: Vec<_> = edges(&v.values, edges_per_side)
+        .map(|s| s.parse::<i128>().ok().map(|n| n.to_string()))
+        .collect();
+    json!({"kind":kind,"dtype":v.dtype,"preview":short,"length":v.values.len()})
 }
 
 fn preview(value: &Value) -> Json {
@@ -49,13 +64,23 @@ fn preview(value: &Value) -> Json {
             _ => json!(value),
         },
         Value::Bytes { bytes } if bytes.len() > ARRAY_PREVIEW => {
-            json!({"kind":"bytes", "preview":edges(bytes).collect::<Vec<_>>(), "length":bytes.len()})
+            json!({"kind":"bytes", "preview":edges(bytes,ARRAY_PREVIEW/2).collect::<Vec<_>>(), "length":bytes.len()})
         }
         Value::Tensor(t) if t.shape.len() == 1 && t.data.dtype == onm_core::Kind::U8 => {
             octet_preview(value, "tensor", &t.data.values, t.shape[0].len())
         }
         Value::Vector(v) if v.dtype == onm_core::Kind::U8 => {
             octet_preview(value, "vector", &v.values, 0)
+        }
+        Value::Set { set } => integer_preview(value, "set", set, 0),
+        Value::Tensor(t) if t.shape.len() == 1 && t.data.dtype.is_integer() => {
+            integer_preview(value, "tensor", &t.data, t.shape[0].len())
+        }
+        Value::Vector(v) if v.dtype.is_integer() => integer_preview(value, "vector", v, 0),
+        Value::BoolTensor { shape, values }
+            if shape.len() == 1 && (values.len() > ARRAY_PREVIEW || shape[0].len() > 20) =>
+        {
+            json!({"kind":"tensor","dtype":"bool","preview":edges(values,ARRAY_PREVIEW/2).collect::<Vec<_>>(),"length":values.len()})
         }
         Value::Array(a) if a.len() > ARRAY_PREVIEW => {
             json!({"preview": &a[..ARRAY_PREVIEW], "length": a.len()})
@@ -152,11 +177,12 @@ fn exchange(input: &mut impl BufRead, out: &mut impl Write) -> Result<(), Diagno
         }
         Ok(())
     })?;
-    if report
-        .outputs
-        .values()
-        .any(|v| matches!(v, Value::Bytes {bytes} if !bytes.is_empty()))
-    {
+    if report.outputs.values().any(|v| match v {
+        Value::Bytes { bytes } => !bytes.is_empty(),
+        Value::Set { set } => !set.values.is_empty(),
+        Value::BoolSet { bool_set } => !bool_set.is_empty(),
+        _ => false,
+    }) {
         crate::check_editor_outputs(report.outputs.values())?;
     }
     let trace: Vec<_> = report
@@ -370,6 +396,36 @@ mod tests {
         assert_eq!(
             preview(&long),
             json!({"kind":"vector","dtype":"u8","preview":expected,"length":65})
+        );
+    }
+
+    #[test]
+    fn set_preview_shortens_only_long_sets_and_preserves_u64_digits() {
+        let set = |n: u64| Value::Set {
+            set: Vector {
+                dtype: onm_core::Kind::U64,
+                values: (0..n).rev().map(|i| (u64::MAX - i).to_string()).collect(),
+            },
+        };
+        assert_eq!(preview(&set(16)), json!(set(16)));
+        let short = preview(&set(17));
+        assert_eq!(short["kind"], "set");
+        assert_eq!(short["length"], 17);
+        assert_eq!(short["preview"].as_array().unwrap().len(), 16);
+        assert_eq!(short["preview"][7], (u64::MAX - 9).to_string());
+        assert_eq!(short["preview"][8], (u64::MAX - 7).to_string());
+        assert_eq!(short["preview"][15], u64::MAX.to_string());
+        let booleans = Value::BoolSet {
+            bool_set: vec![false, true],
+        };
+        assert_eq!(preview(&booleans), json!(booleans));
+        let mask = Value::BoolTensor {
+            shape: vec!["65".into()],
+            values: vec![true; 65],
+        };
+        assert_eq!(
+            preview(&mask),
+            json!({"kind":"tensor","dtype":"bool","preview":vec![true;64],"length":65})
         );
     }
 

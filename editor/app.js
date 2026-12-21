@@ -74,6 +74,7 @@ const groups = [
   ["実関数", "Real functions", "#3168c5", [...realFunctions].join(" "), "xʸ √ log eˣ sin cos tan ∠ ≈ ⌈x⌉ ⌊x⌋"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
   ["論理演算", "Boolean logic", "#087f74", [...booleanOps].join(" "), "∧ ∨ ⊻ ¬"],
+  ["集合", "Sets", "#087f74", "make_set set_count set_contains", "∪ # ∈"],
   ["真偽値配列", "Boolean tensors", "#087f74", "bool_tensor bool_all tensor_mask", "▦ ∀ ✓"],
   ["ビット演算", "Bitwise operations", "#3168c5", [...bitwiseOps, "bit_set"].join(" "), "& ^ ~ ⇥ ↻ ⌗ 01"],
   [
@@ -595,6 +596,9 @@ const namedPorts = {
   tensor_channels: { inputs: ["tensor"], output: "ch0" },
   text_replace: { inputs: ["text", "needle", "replacement"], output: "text" },
   path: { inputs: ["input"], output: "out" },
+  make_set: { inputs: ["tensor"], output: "out" },
+  set_count: { inputs: ["set"], output: "out" },
+  set_contains: { inputs: ["set", "value"], output: "out" },
   to_bytes: { inputs: ["tensor"], output: "out" },
   from_bytes: { inputs: ["bytes"], output: "out" },
   text_case: { inputs: ["text"], output: "text" },
@@ -633,6 +637,9 @@ function inputCaption(k, index) {
     t("1次元の数値配列", "Rank-1 numeric tensor"),
     t("1次元の真偽値配列", "Rank-1 boolean mask"),
   ][index];
+  if (k === "make_set") return t("1次元の整数または真偽値配列", "Rank-1 integer or boolean tensor");
+  if (k === "set_count" || k === "set_contains")
+    return index === 0 ? t("集合", "Set") : t("検索値 (要素と同じ型)", "Value (same type as elements)");
   if (k === "to_bytes") return t("1次元の u8 配列", "Rank-1 u8 tensor");
   if (k === "from_bytes") return t("バイト列 (Bytes)", "Byte sequence (Bytes)");
   if (k === "path") return t("パス文字列", "Path text");
@@ -924,7 +931,20 @@ function bytesPreview(bytes, length = bytes.length) {
     : str(bytes);
   return preview + " · " + length + t(" バイト", length === 1 ? " byte" : " bytes");
 }
+function isSetValue(value) {
+  return value !== null && typeof value === "object" &&
+    ((Object.hasOwn(value, "set") && Array.isArray(value.set?.values)) ||
+     (Object.hasOwn(value, "bool_set") && Array.isArray(value.bool_set)));
+}
+function setPreview(dtype, values, length = values.length) {
+  const entries = length > 16 ? [...values.slice(0, 8), "…", ...values.slice(-8)] : values;
+  return "Set<" + dtype + "> {" + entries.join(", ") + "} · " + length +
+    t(" 要素", length === 1 ? " element" : " elements");
+}
 function brief(value) {
+  if (isSetValue(value))
+    return Object.hasOwn(value, "bool_set") ? setPreview("bool", value.bool_set)
+      : setPreview(value.set.dtype, value.set.values);
   if (Array.isArray(value?.bytes)) return bytesPreview(value.bytes);
   // Seconds are a signed i64 string. Keep the nonnegative fraction separate, even before 1970.
   if (typeof value?.seconds === "string" && Number.isInteger(value.nanos))
@@ -1289,6 +1309,10 @@ function typeOf(d, id, seen = new Map()) {
 function scalarKind(ty) {
   return ty === "number" ? "f64" : ty.scalar;
 }
+function isSetType(ty) {
+  return ty === "bool_set" || (typeof ty === "object" && ty !== null && Object.hasOwn(ty, "set") &&
+    numericKinds.includes(ty.set) && !ty.set.startsWith("f"));
+}
 function bitSetWidth(width) {
   if (!Number.isInteger(width) || width < 1 || width > 1000000)
     throw Error(t("ビット幅は 1～1000000 の整数で指定してください。",
@@ -1368,6 +1392,26 @@ function inferType(d, n, seen) {
     if (n.inputs?.length !== 1 || typeOf(d, n.inputs[0], seen) !== "timestamp")
       throw Error(t("時刻を1つ接続してください。", "Connect one timestamp."));
     return scalarType("i64");
+  }
+  if (k === "make_set") {
+    const ty = typeOf(d, n.inputs?.[0], seen);
+    if (n.inputs.length === 1) {
+      if (ty.bool_tensor?.rank === 1) return "bool_set";
+      if (ty.tensor?.rank === 1 && isSetType({ set: ty.tensor.dtype })) return { set: ty.tensor.dtype };
+    }
+    throw Error(t("1次元の整数または真偽値配列を接続してください。",
+      "Connect a rank-1 integer or boolean tensor."));
+  }
+  if (k === "set_count" || k === "set_contains") {
+    const ty = typeOf(d, n.inputs?.[0], seen);
+    if (!isSetType(ty) || n.inputs.length !== namedPorts[k].inputs.length)
+      throw Error(t("集合と入力数を確認してください。", "Check the set and number of inputs."));
+    if (k === "set_count") return scalarType("u64");
+    const value = typeOf(d, n.inputs[1], seen);
+    if (ty === "bool_set" ? value !== "bool" : scalarKind(value) !== ty.set)
+      throw Error(t("検索値には集合の要素と同じ型を接続してください。",
+        "Connect a value of the same type as the set elements."));
+    return "bool";
   }
   if (k === "to_bytes") {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
@@ -1481,6 +1525,7 @@ function inferType(d, n, seen) {
       throw Error(t("条件に真偽値を接続してください。", "Connect a boolean condition."));
     if (scalarKind(a) && scalarKind(b)) return promotedType(a, b);
     if (a !== "enum" && (a === b || (a.vector && a.vector === b.vector) ||
+        (isSetType(a) && isSetType(b) && a !== "bool_set" && b !== "bool_set" && a.set === b.set) ||
         (a.bit_set && a.bit_set.width === b.bit_set?.width) ||
         (isFixedType(a) && isFixedType(b) && a.fixed.dtype === b.fixed.dtype && a.fixed.fraction_bits === b.fixed.fraction_bits) ||
         (a.complex && a.complex === b.complex) ||
@@ -1729,6 +1774,9 @@ function extract() {
           if (ty === "timestamp")
             throw Error(t("時刻は引数にできません。時刻の生成元も選択してください。",
               "Timestamps cannot be parameters. Include the source of the timestamp in the selection."));
+          if (isSetType(ty))
+            throw Error(t("集合は引数にできません。集合の生成元も選択してください。",
+              "Sets cannot be parameters. Include the source of the set in the selection."));
           if (ty === "bytes")
             throw Error(t("バイト列 (Bytes) は引数にできません。生成元も選択してください。",
               "Bytes cannot be parameters. Include the source of the byte sequence in the selection."));
@@ -2539,6 +2587,15 @@ function inspect() {
     if (k === "tensor_stack_padded") el(panel, "p", t(
       "先頭は補完値です。以降に同じ要素型・次元数の配列を1個以上つなぎます。各軸の末尾を最大長まで補い、入力順に積みます。追加出力 valid は元の要素が真、補完箇所が偽の同形マスクです。",
       "Connect the fill value first, then one or more tensors with matching element type and rank. Each axis is padded at the end to its maximum length before stacking in input order. The valid output is a mask of the same shape, true for original elements and false for padding."));
+    if (k === "make_set") el(panel, "p", t(
+      "1次元の整数または真偽値配列から重複を除き、昇順に表示します。空配列も使えます。浮動小数点数は対象外です。16 要素を超えると先頭と末尾の 8 要素ずつを表示します。",
+      "Removes duplicates from a rank-1 integer or boolean tensor and displays the elements in ascending order. Empty inputs are allowed. Floats are unsupported. Above 16 elements, only the first and last 8 are shown."));
+    if (k === "set_count") el(panel, "p", t(
+      "異なる要素の数を u64 で返します。空集合は 0 です。",
+      "Returns the number of distinct elements as u64. An empty set returns 0."));
+    if (k === "set_contains") el(panel, "p", t(
+      "検索値が集合に含まれると真を返します。型変換は行いません。空集合では常に偽です。",
+      "Returns true when the set contains the value. Types must match exactly. An empty set always returns false."));
     if (k === "to_bytes") el(panel, "p", t(
       "1次元の u8 配列を順番どおりにバイト列 (Bytes) にします。u8 ベクトルは先に形状変更で1次元配列にします。空列、0、UTF-8 として無効な値も保持します。",
       "Converts a rank-1 u8 tensor to Bytes in order. For a u8 vector, first use Reshape to make a rank-1 tensor. Empty sequences, zeros and invalid UTF-8 are preserved."));
@@ -2653,6 +2710,8 @@ function inspect() {
           : index ? parse(f.value) : f.value;
         if (constant && (Object.hasOwn(constant, "seconds") || Object.hasOwn(constant, "nanos")))
           throw Error(t("時刻の合成ノードを使用してください。", "Use a Timestamp node."));
+        if (constant && (Object.hasOwn(constant, "set") || Object.hasOwn(constant, "bool_set")))
+          throw Error(t("集合生成ノードを使用してください。", "Use a Make set node."));
         if (constant && Object.hasOwn(constant, "bytes"))
           throw Error(t("バイト列への変換ノードを使用してください。", "Use a To bytes node."));
         if (constant && Object.hasOwn(constant, "absolute"))
@@ -2750,6 +2809,8 @@ function inspect() {
           throw Error(t("真偽値配列は引数にできません。", "Boolean tensors cannot be parameters."));
         if (k === "param" && v?.ty === "timestamp")
           throw Error(t("時刻は引数にできません。", "Timestamps cannot be parameters."));
+        if (k === "param" && (v?.ty === "bool_set" || (v?.ty && Object.hasOwn(v.ty, "set"))))
+          throw Error(t("集合は引数にできません。", "Sets cannot be parameters."));
         if (k === "param" && v?.ty === "bytes")
           throw Error(t("バイト列 (Bytes) は引数にできません。", "Bytes cannot be parameters."));
         if (k === "param" && v?.ty === "path")

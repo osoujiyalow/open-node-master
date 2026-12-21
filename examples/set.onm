@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"入力 / Input","op":{"constant":{"dtype":"i32","values":["2","1","2"]}}},
+    {"id":"array","label":"配列 / Array","op":{"reshape":{"shape":["3"]}},"inputs":["source"]},
+    {"id":"make","label":"集合を作成 / Set","op":"make_set","inputs":["array"]},
+    {"id":"set","label":"集合 / Members","op":"display","inputs":["make"]},
+    {"id":"count","label":"要素数 / Count","op":"set_count","inputs":["make"]},
+    {"id":"size","label":"集合の大きさ / Size","op":"display","inputs":["count"]},
+    {"id":"one","label":"値 1 / Value 1","op":{"constant":{"dtype":"i32","value":"1"}}},
+    {"id":"two","label":"値 2 / Value 2","op":{"constant":{"dtype":"i32","value":"2"}}},
+    {"id":"three","label":"値 3 / Value 3","op":{"constant":{"dtype":"i32","value":"3"}}},
+    {"id":"check1","label":"判定 1 / Check 1","op":"set_contains","inputs":["make","one"]},
+    {"id":"check2","label":"判定 2 / Check 2","op":"set_contains","inputs":["make","two"]},
+    {"id":"check3","label":"判定 3 / Check 3","op":"set_contains","inputs":["make","three"]},
+    {"id":"has1","label":"1 を含む / Has 1","op":"display","inputs":["check1"]},
+    {"id":"has2","label":"2 を含む / Has 2","op":"display","inputs":["check2"]},
+    {"id":"has3","label":"3 を含む / Has 3","op":"display","inputs":["check3"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":100}, "array":{"x":235,"y":100}, "make":{"x":450,"y":100},
+    "set":{"x":665,"y":20}, "count":{"x":665,"y":150}, "size":{"x":880,"y":150},
+    "one":{"x":235,"y":280}, "two":{"x":235,"y":410}, "three":{"x":235,"y":540},
+    "check1":{"x":665,"y":280}, "check2":{"x":665,"y":410}, "check3":{"x":665,"y":540},
+    "has1":{"x":880,"y":280}, "has2":{"x":880,"y":410}, "has3":{"x":880,"y":540}
+  }}}
+}

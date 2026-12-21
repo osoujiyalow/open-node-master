@@ -22,6 +22,7 @@ V2_FIXED_OPS = {
     "bool_and": 2, "bool_or": 2, "bool_xor": 2, "bool_not": 1, "bool_all": 1,
     "bit_and": 2, "bit_xor": 2, "bit_not": 1, "bit_extract": 3,
     "tensor_stride": 3, "tensor_mask": 2,
+    "make_set": 1, "set_count": 1, "set_contains": 2,
     "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1, "tensor_extrema": 1,
 }
 
@@ -272,6 +273,32 @@ class SchemaTests(unittest.TestCase):
                 for bad in (op, {op: None}, {op: {}}, {op: {key: 2, "dtype": "i8"}}):
                     node["op"] = bad
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_set_graphs_and_runtime_only_values(self):
+        for data in ([], ["2", "1", "2"]):
+            shape = [str(len(data))]
+            numbers = [{"constant": {"dtype": "u8", "values": data}}, {"reshape": {"shape": shape}}]
+            flags = [{"bool_tensor": {"shape": shape, "values": [n == "1" for n in data]}}]
+            for inputs, needle in ((numbers, {"dtype": "u8", "value": "1"}), (flags, True)):
+                doc = project(2, *inputs, {"constant": needle}, "make_set", "set_count", "set_contains")
+                nodes = doc["graph"]["nodes"]
+                if len(inputs) == 2:
+                    nodes[1]["inputs"] = [nodes[0]["id"]]
+                source, item, make, count, contains = nodes[-5:]
+                make["inputs"] = [source["id"]]
+                count["inputs"] = [make["id"]]
+                contains["inputs"] = [make["id"], item["id"]]
+                self.validators[2].validate(doc)
+        for ty, value in (
+            ({"set": "u8"}, {"set": {"dtype": "u8", "values": ["2", "1"]}}),
+            ("bool_set", {"bool_set": [True, False]}),
+        ):
+            for version, validator in self.validators.items():
+                for op in (
+                    {"constant": value}, {"param": {"index": 0, "ty": ty}},
+                    {"param": {"index": 0, "ty": "array", "default": value}},
+                ):
+                    self.assertFalse(validator.is_valid(project(version, op)))
 
     def test_bytes_round_trip_graph_and_runtime_only_values(self):
         for data in ([], [0, 255, 0]):

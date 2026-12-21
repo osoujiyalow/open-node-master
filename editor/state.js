@@ -79,7 +79,7 @@
         el(tr, "td", version);
         const change = el(tr, "td", event ?? "—");
         if (event !== null) change.dataset.event = event;
-        el(tr, "td", isBitSetValue(value) || isPathValue(value) || Array.isArray(value?.bytes) ? brief(value) : str(value));
+        el(tr, "td", isSetValue(value) || isBitSetValue(value) || isPathValue(value) || Array.isArray(value?.bytes) ? brief(value) : str(value));
       }
       $("stateStatus").textContent = rows.length + t(" 操作完了", " steps completed");
       $("stateTable").hidden = false;

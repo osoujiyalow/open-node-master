@@ -311,6 +311,8 @@ fn literal(value: &Value, lang: Language) -> Parsed<String> {
         | Value::Path { .. }
         | Value::Timestamp { .. }
         | Value::Bytes { .. }
+        | Value::Set { .. }
+        | Value::BoolSet { .. }
         | Value::BoolTensor { .. }
         | Value::Array(_)
         | Value::Typed(_)
@@ -338,6 +340,8 @@ pub fn emit(p: &Project, lang: Language) -> Parsed<String> {
             | Type::Path
             | Type::Timestamp
             | Type::Bytes
+            | Type::Set(_)
+            | Type::BoolSet
             | Type::BoolTensor { .. }
             | Type::Array
             | Type::Scalar(_)

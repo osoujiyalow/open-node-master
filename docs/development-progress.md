@@ -355,3 +355,9 @@ Offline Chromium passed the loop wiring, nested structure, simulated Case IME, t
 Rust 616 件、スキーマ 34 件が合格。CLI で [0,255,0] の 3 バイトを復元し、ブラウザーでは空配列と全 256 種類の値も往復できた。
 
 The expanded body uses automatic dependency layout. Parent terminals stay editable. Selecting a child opens focused editing. Changes to a shared definition affect all callers. The editor tests cover inline inspection, byte round trips and exact preservation of binary data.
+
+## 11AO　既存の処理を囲む / Wrap existing operations
+
+[例題と操作手順](phase11ao.md)。wrap_loop は元の 3 から For 3 回と While の両方で 5 になる。日英で 0 回、上限の誤り、取り消しと再実行、保存後の再読込、配線上限超過時の変更防止を Chromium で確認した。状態と外向き出力は各一つの数値に限定。集合は整数と真偽値の一次元配列に対応。Rust 627 件、スキーマ 35 件、集合・バイト列・親画面の展開と全例題のブラウザー試験が合格。
+
+The editor preserves downstream IDs when wrapping supported operations in a For or While loop. The offline tests cover both languages and simulated IME events. Native Windows IME input remains unverified.

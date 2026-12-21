@@ -332,6 +332,9 @@ pub enum Op {
         shape: Vec<String>,
         values: Vec<bool>,
     },
+    MakeSet,
+    SetCount,
+    SetContains,
     BoolAll,
     TensorMask,
     TensorStack,
@@ -472,6 +475,16 @@ pub enum Value {
     Bytes {
         bytes: Vec<u8>,
     },
+    /// Set members are strictly increasing in numeric order. Integer
+    /// spellings are canonical decimal, and false precedes true.
+    #[serde(skip_deserializing)]
+    Set {
+        set: Vector,
+    },
+    #[serde(skip_deserializing)]
+    BoolSet {
+        bool_set: Vec<bool>,
+    },
     /// Runtime-only components retain their original floating precision.
     #[serde(skip_deserializing)]
     Complex {
@@ -502,6 +515,10 @@ pub enum Type {
     IndexOption,
     #[serde(skip_deserializing)]
     Complex(Kind),
+    #[serde(skip_deserializing)]
+    Set(Kind),
+    #[serde(skip_deserializing)]
+    BoolSet,
     #[serde(skip_deserializing)]
     Bytes,
     #[serde(skip_deserializing)]
@@ -557,6 +574,8 @@ impl Value {
             Self::Path { .. } => Type::Path,
             Self::Timestamp { .. } => Type::Timestamp,
             Self::Bytes { .. } => Type::Bytes,
+            Self::Set { set } => Type::Set(set.dtype),
+            Self::BoolSet { .. } => Type::BoolSet,
             Self::Complex { dtype, .. } => Type::Complex(*dtype),
             Self::Enum(_) => Type::Enum,
             Self::IndexOption { .. } => Type::IndexOption,

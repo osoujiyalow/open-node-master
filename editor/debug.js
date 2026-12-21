@@ -18,9 +18,18 @@ function debugKey(graph, id) {
   return str([graph?.id, graph?.version, id]);
 }
 function debugValue(value) {
+  if (isSetValue(value)) return brief(value);
+  if (value?.kind === "set" && Array.isArray(value.preview))
+    return setPreview(value.dtype, value.preview, value.length);
   if (Array.isArray(value?.bytes)) return brief(value);
   if (["tensor", "vector"].includes(value?.kind) && value.dtype === "u8" && Array.isArray(value.preview))
     return (value.kind === "tensor" ? "Tensor<u8,1> " : "Vector<u8> ") + bytesPreview(value.preview, value.length);
+  if (["tensor", "vector"].includes(value?.kind) && Array.isArray(value.preview)) {
+    const type = value.kind === "tensor" ? "Tensor<" + value.dtype + ",1>" : "Vector<" + value.dtype + ">";
+    const entries = value.length > 64
+      ? [...value.preview.slice(0, 32), "…", ...value.preview.slice(-32)] : value.preview;
+    return type + " [" + entries.join(", ") + "] × " + value.length;
+  }
   if (value?.kind === "bytes" && Array.isArray(value.preview))
     return bytesPreview(value.preview, value.length);
   if (isBitSetValue(value) || isPathValue(value)) return brief(value);

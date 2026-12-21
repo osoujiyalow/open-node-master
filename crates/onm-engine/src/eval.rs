@@ -55,6 +55,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::ByteLength
         | Op::ScalarCount
         | Op::Utf8Size
+        | Op::MakeSet
+        | Op::SetCount
         | Op::ToBytes
         | Op::FromBytes
         | Op::Utf8Encode
@@ -65,6 +67,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Sum => 1,
         Op::Timestamp { .. }
         | Op::MakeComplex
+        | Op::SetContains
         | Op::BoolAnd
         | Op::BoolOr
         | Op::BoolXor
@@ -176,6 +179,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 Op::Select
                     | Op::TensorShape
                     | Op::TensorCount
+                    | Op::MakeSet
                     | Op::ToBytes
                     | Op::BitSet { .. }
                     // Parse ordering keys once in the operation so its
@@ -192,7 +196,15 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             }
             Ok(())
         }
-        Value::Typed(_)
+        // Immutable sets are constructed in canonical order or validated
+        // at the state boundary. Count and membership need no full scan.
+        Value::Set { set } if set.values.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
+        Value::Set { .. } if matches!(node.op, Op::SetCount | Op::SetContains | Op::Select) => {
+            Ok(())
+        }
+        Value::Set { .. }
+        | Value::BoolSet { .. }
+        | Value::Typed(_)
         | Value::Vector(_)
         | Value::Tensor(_)
         | Value::Bytes { .. }
@@ -281,6 +293,12 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         (Op::ByteLength, [Text(s)]) => return Ok(Number(s.len() as f64)),
         (Op::ScalarCount, [Text(s)]) => return Ok(text::length(s.chars().count())),
         (Op::Utf8Size, [Text(s)]) => return Ok(text::length(s.len())),
+        (Op::MakeSet, [input]) => return crate::sets::make(input).map_err(error),
+        (Op::SetCount, [Value::Set { set }]) => return Ok(text::length(set.values.len())),
+        (Op::SetCount, [Value::BoolSet { bool_set }]) => return Ok(text::length(bool_set.len())),
+        (Op::SetContains, [set, needle]) => {
+            return crate::sets::contains(set, needle).map_err(error);
+        }
         (Op::ToBytes, [Value::Tensor(t)]) => return crate::tensor::to_bytes(t).map_err(error),
         (Op::FromBytes, [Value::Bytes { bytes }]) => return Ok(crate::tensor::from_bytes(bytes)),
         (Op::Utf8Encode, [Text(s)]) => {
@@ -495,6 +513,44 @@ mod tests {
 
     fn failure(code: &'static str) -> Result<Value, Diagnostic> {
         Err(Diagnostic::new(code, "op"))
+    }
+
+    #[test]
+    fn sets_compare_numeric_keys_and_reserve_sort_storage() {
+        let input = Value::Tensor(Tensor {
+            shape: vec!["5".into()],
+            data: Vector {
+                dtype: Kind::I64,
+                values: ["-0", "+2", "10", "002", "-9"].map(String::from).to_vec(),
+            },
+        });
+        let set = run(Op::MakeSet, &[&input]).unwrap();
+        assert_eq!(
+            set,
+            Value::Set {
+                set: Vector {
+                    dtype: Kind::I64,
+                    values: ["-9", "0", "2", "10"].map(String::from).to_vec()
+                }
+            }
+        );
+        assert!(crate::sets::allocation(&input) >= crate::size(&set) + 5 * size_of::<i128>());
+        let two = Value::Typed(onm_core::Scalar {
+            dtype: Kind::I64,
+            value: "02".into(),
+        });
+        assert_eq!(run(Op::SetContains, &[&set, &two]), Ok(Bool(true)));
+        assert_eq!(run(Op::SetContains, &[&set, &Number(2.)]), failure("TYPE"));
+        let input = Value::BoolTensor {
+            shape: vec!["3".into()],
+            values: vec![true, false, true],
+        };
+        assert_eq!(
+            run(Op::MakeSet, &[&input]),
+            Ok(Value::BoolSet {
+                bool_set: vec![false, true]
+            })
+        );
     }
 
     #[test]

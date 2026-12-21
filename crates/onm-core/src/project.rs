@@ -232,6 +232,8 @@ pub(crate) fn check_operations(
                     | Value::Path { .. }
                     | Value::Timestamp { .. }
                     | Value::Bytes { .. }
+                    | Value::Set { .. }
+                    | Value::BoolSet { .. }
                     | Value::BoolTensor { .. }
             )
         };
@@ -265,6 +267,9 @@ pub(crate) fn check_operations(
                 | Op::RandomUniform
                 | Op::RngState { .. }
                 | Op::BoolTensor { .. }
+                | Op::MakeSet
+                | Op::SetCount
+                | Op::SetContains
                 | Op::BoolAll
                 | Op::TensorMask
                 | Op::TensorStack
@@ -341,6 +346,8 @@ pub(crate) fn check_operations(
                             | Type::Path
                             | Type::Timestamp
                             | Type::Bytes
+                            | Type::Set(_)
+                            | Type::BoolSet
                             | Type::BoolTensor { .. }
                     ) || default.as_ref().is_some_and(typed)
                 }

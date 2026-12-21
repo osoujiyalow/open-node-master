@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"initial","label":"初期値 / Initial","op":{"constant":2}},
+    {"id":"one","label":"増分 / Increment","op":{"constant":1}},
+    {"id":"count","label":"回数 / Count","op":{"constant":3}},
+    {"id":"limit","label":"しきい値 / Threshold","op":{"constant":4}},
+    {"id":"next","label":"次の値 / Next","op":"add","inputs":["initial","one"]},
+    {"id":"done","label":"停止判定 / Stop test","op":"greater","inputs":["next","limit"]},
+    {"id":"out","label":"結果 / Result","op":"display","inputs":["next"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "initial":{"x":0,"y":0}, "one":{"x":0,"y":130},
+    "limit":{"x":0,"y":260}, "count":{"x":0,"y":390},
+    "next":{"x":260,"y":70}, "done":{"x":510,"y":205},
+    "out":{"x":780,"y":70}
+  }}}
+}

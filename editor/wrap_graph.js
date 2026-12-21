@@ -1,0 +1,191 @@
+// Only move operations whose behavior can safely repeat. Type inference alone
+// is insufficient here: a draft comparison can report bool despite missing pins.
+function checkWrapOperation(n, type) {
+  const k = op(n), inputs = n.inputs || [];
+  const types = inputs.map(type);
+  const matches = (...expected) => types.length === expected.length &&
+    types.every((ty, i) => ty === expected[i]);
+  let ok;
+  if (k === "constant") ok = matches();
+  else if (realFunctions.has(k))
+    ok = k === "power" ? matches("number", "number") :
+      matches("number") || (k === "log" && matches("number", "number"));
+  else if (["negate", "absolute", "reciprocal"].includes(k)) ok = matches("number");
+  else if (["add", "subtract", "multiply", "divide"].includes(k) || comparisonOps.has(k))
+    ok = matches("number", "number") || (["equal", "not_equal"].includes(k) &&
+      (matches("bool", "bool") || matches("text", "text")));
+  else if (booleanOps.has(k)) ok = k === "bool_not" ? matches("bool") : matches("bool", "bool");
+  else if (k === "in_range" || k === "clamp") ok = matches("number", "number", "number");
+  else if (k === "select") ok = types.length === 3 && types[0] === "bool" && types[1] === types[2];
+  else if (k === "array") ok = types.every(ty => ty === "number");
+  else if (k === "index" || k === "append") ok = matches("array", "number");
+  else if (k === "size" || k === "sum") ok = matches("array");
+  else if (k === "concat") ok = matches("text", "text");
+  else if (k === "length" || k === "byte_length") ok = matches("text");
+  else if (k === "case") {
+    checkCaseTypes(n.op.case.arms, n.op.case.default);
+    ok = matches("text");
+  } else {
+    throw Error(t("この処理はループにまとめられません。", "Cannot wrap this operation in a loop.") + " " + n.id);
+  }
+  if (!ok) throw Error(t("入力数と型を確認してください。", "Check input count and types.") + " " + n.id);
+}
+
+function loopWrapPlan() {
+  const graph = current(), list = nodes();
+  const inside = list.filter(n => selected.has(n.id));
+  const outside = list.filter(n => !selected.has(n.id));
+  if (!inside.length || inside.length !== selected.size)
+    throw Error(t("まとめる処理を選択してください。", "Select the operations to wrap."));
+  const byId = new Map(list.map(n => [n.id, n]));
+  const inputs = [...new Set(inside.flatMap(n => n.inputs || []).filter(id => !selected.has(id)))];
+  if (byId.size !== list.length || inputs.some(id => !id || !byId.has(id)))
+    throw Error(t("未接続の入力または重複した ID を確認してください。", "Check unwired inputs or duplicate IDs."));
+  if (defs().length >= 256 || inside.length + inputs.length + 1 > 1024)
+    throw Error(t("サブグラフまたはノード数の上限を超えます。", "Too many subgraphs or nodes."));
+
+  const users = new Map(list.map(n => [n.id, []]));
+  const pending = new Map();
+  const special = new Set(["port", "history", "timing_tap", "stream_tap", "enum_case"]);
+  for (const n of list) {
+    const crosses = id => selected.has(id) !== selected.has(n.id);
+    const restricted = id => {
+      const source = byId.get(id);
+      return crosses(id) && (special.has(op(n)) || (source && ["port", "history"].includes(op(source))));
+    };
+    if (n.after?.some(crosses) || n.inputs?.some(restricted))
+      throw Error(t("順序線・追加出力・履歴・専用端子を分割できません。",
+        "Keep order, port, history and dedicated connections together."));
+    const dependencies = [...(n.inputs || []), ...(n.after || [])];
+    pending.set(n.id, dependencies.length);
+    for (const id of dependencies) users.get(id)?.push(n.id);
+  }
+  // Comparisons and order links can form cycles that type inference does
+  // not follow. Check the dependencies of the selection and count candidates
+  // without rejecting an unrelated, disconnected draft.
+  const ready = new Set(list.filter(n => pending.get(n.id) === 0).map(n => n.id));
+  for (const id of ready) {
+    for (const next of users.get(id)) {
+      pending.set(next, pending.get(next) - 1);
+      if (!pending.get(next)) ready.add(next);
+    }
+  }
+  if (inside.some(n => !ready.has(n.id)))
+    throw Error(t("循環または未接続の入力を確認してください。",
+      "Check the selection for cycles or missing inputs."));
+  // Count and state cannot come from anything scheduled after this loop.
+  const downstream = new Set(selected);
+  for (const id of downstream)
+    for (const next of users.get(id)) downstream.add(next);
+  if (inputs.some(id => downstream.has(id)))
+    throw Error(t("循環を避けるため、途中のノードも選択してください。",
+      "Include intermediate nodes to avoid a dependency cycle."));
+
+  const used = new Set([...outside.flatMap(n => n.inputs || []),
+    graph.output, graph.stop, ...(graph.exports || [])]);
+  const outputs = inside.filter(n => used.has(n.id));
+  if (outputs.length !== 1)
+    throw Error(t("選択範囲の外へ渡す出力を1つにしてください。",
+      "Select a region with exactly one output used outside it."));
+  const output = outputs[0].id;
+  const seen = new Map();
+  const type = id => typeOf(graph, id, seen);
+  for (const id of [...inputs, ...selected]) {
+    if (!["number", "bool", "text", "array"].includes(type(id)))
+      throw Error(t("数値・真偽値・文字列・数値配列のみ対応しています。",
+        "Use numbers, booleans, text or number arrays.") + " " + id);
+  }
+  for (const n of inside) checkWrapOperation(n, type);
+  const states = inputs.filter(id => type(id) === "number");
+  if (type(output) !== "number" || !states.length)
+    throw Error(t("初期値と最終値には数値が必要です。",
+      "A numeric initial input and numeric output are required."));
+  const stops = inside.filter(n => type(n.id) === "bool").map(n => n.id);
+  const counts = outside.filter(n => {
+    if (!ready.has(n.id) || downstream.has(n.id) || ["port", "history", "display"].includes(op(n))) return false;
+    if (op(n) === "constant") {
+      const raw = n.op.constant;
+      let v = raw;
+      if (raw?.dtype === "f64" && typeof raw.value === "string") {
+        try { v = Number(numericLiteral("f64", raw.value).value); }
+        catch { return false; }
+      }
+      return Number.isInteger(v) && v >= 0 && v <= 100000;
+    }
+    // An unrelated unfinished draft cannot supply a count.
+    try { return type(n.id) === "number"; } catch { return false; }
+  }).map(n => n.id);
+  return { inputs, output, states, stops, counts };
+}
+
+function wrapLoopSelection(kind, {state, count, stop, limit} = {}) {
+  if (composing) return false;
+  const plan = loopWrapPlan(), isFor = kind === "for_loop";
+  if ((!isFor && kind !== "while_loop") || !plan.states.includes(state))
+    throw Error(t("ループの種類と初期値を確認してください。", "Check the loop kind and initial input."));
+  if (isFor && !plan.counts.includes(count))
+    throw Error(t("有効な回数入力を選択してください。", "Choose a valid count input."));
+  if (!isFor && (!plan.stops.includes(stop) || !Number.isInteger(limit) || limit < 1 || limit > 100000))
+    throw Error(t("真偽値の停止条件と1～100000の整数の上限が必要です。",
+      "Select a Boolean stop and an integer limit from 1 to 100000."));
+
+  const parent = current(), inside = nodes().filter(n => selected.has(n.id));
+  const extra = plan.inputs.filter(id => id !== state);
+  const body = clone(inside);
+  // Reuse source IDs locally so repeated uses, input order and routed wires
+  // require no rewriting. Only the iteration index needs a fresh local ID.
+  const args = [state, ...extra].map((id, i) => ({
+    id, op: {param: {index: i ? i + 1 : 0, ty: typeOf(parent, id)}}
+  }));
+  body.push(...args);
+  const index = uid("iteration", body);
+  body.push({id:index, op:{param:{index:1, ty:"number"}}});
+  const def = {id:uid("step", defs()), version:1, output:plan.output,
+    graph:{nodes:body}, ...(!isFor && {stop})};
+  const loop = {id:plan.output, op:{[kind]:{body:ref(def), ...(!isFor && {max_iterations:limit})}},
+    inputs:[...(isFor ? [count] : []), state, ...extra]};
+  // The editor-draft reader budgets each graph independently.
+  const links = list => list.reduce((sum, n) =>
+    sum + (n.inputs?.length || 0) + (n.after?.length || 0), 0);
+  if (links(body) > 4096 ||
+      links(nodes().filter(n => !selected.has(n.id))) + loop.inputs.length > 4096)
+    throw Error(t("配線数が 4096 本を超えるため囲めません。",
+      "Wrapping would exceed the 4096-link limit."));
+  const original = node(plan.output);
+  if (original.label !== undefined) loop.label = original.label;
+  const raw = positions(), key = str(ref(def));
+  const saved = project.layout.onm3?.[layoutKey()] || {};
+  const layout = new Map([...inside, ...args].map(({id}) =>
+    [id, {...saved[id], ...raw.get(id)}]));
+  const left = Math.min(...[...layout.values()].map(p => p.x));
+  const bottom = Math.max(...[...layout].map(([id,p]) => p.y + height(node(id))));
+  layout.set(index, {x:left, y:bottom + 40});
+  const diagram = measureLoopDiagram(body);
+  change(() => {
+    const mapping = new Map([...inside, ...args].map(({id}) => [id,id]));
+    copyWireRoutes(inside, key, mapping);
+    const parentLayout = new Map(Object.entries(saved));
+    const anchor = raw.get(original.id);
+    // count(loop) resolves the new body, so register it before measuring.
+    defs().push(def);
+    const growth = Math.max(0, height(loop) - height(original));
+    for (const n of nodes()) {
+      if (selected.has(n.id) && n.id !== plan.output) parentLayout.delete(n.id);
+      else {
+        const point = {...saved[n.id], ...raw.get(n.id)};
+        if (point.y > anchor.y && Math.abs(point.x - anchor.x) < 174) point.y += growth;
+        parentLayout.set(n.id, point);
+      }
+    }
+    storePositions(parentLayout);
+    project.layout.onm3[key] = Object.fromEntries(layout);
+    parent.graph.nodes = nodes().flatMap(n =>
+      n === original ? [loop] : selected.has(n.id) ? [] : [n]);
+    selected = new Set([loop.id]);
+    expandedLoop = loop;
+    inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
+  });
+  if (node(loop.id) !== loop) return false;
+  fit();
+  return true;
+}

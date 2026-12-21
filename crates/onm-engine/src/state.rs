@@ -59,6 +59,8 @@ fn storage(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.capacity(),
         Value::Array(xs) => xs.capacity() * size_of::<f64>(),
         Value::Typed(x) => x.value.capacity(),
+        Value::Set { set } => buffers(&set.values),
+        Value::BoolSet { bool_set } => bool_set.capacity() * size_of::<bool>(),
         Value::Bytes { bytes } => bytes.capacity(),
         Value::Timestamp { seconds, .. } => seconds.capacity(),
         Value::Path { text, .. } => text.capacity(),

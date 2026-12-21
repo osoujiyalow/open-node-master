@@ -1,5 +1,9 @@
 # Open Node Master (ONM)
 
+> [Wrap existing nodes in For or While loops](docs/phase11ao.md) · Try the wrap_loop example.
+
+> [Phase 11AO sets](docs/phase11ao.md) · Deduplicate integer and Boolean arrays and check membership.
+
 > [Expand a loop in its parent graph](docs/phase11an.md) · Inspect the body alongside parent wiring.
 
 > [Phase 11AN byte sequences](docs/phase11an.md) · Pack and unpack u8 arrays without text decoding.

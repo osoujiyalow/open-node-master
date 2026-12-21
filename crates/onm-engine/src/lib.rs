@@ -16,6 +16,7 @@ pub mod periodic;
 mod regions;
 mod rng;
 pub use rng::random_uniform;
+mod sets;
 pub mod spectrum;
 pub mod state;
 pub mod statistics;
@@ -254,6 +255,8 @@ fn size(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
+        Value::Set { set } => strings_size(&set.values),
+        Value::BoolSet { bool_set } => std::mem::size_of_val(bool_set.as_slice()),
         Value::Bytes { bytes } => bytes.len(),
         Value::Timestamp { seconds, .. } => seconds.len(),
         Value::Path { text, .. } => text.len(),
@@ -421,6 +424,7 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::MakeSet, [input]) => sets::allocation(input),
         (Op::ToBytes, [Value::Tensor(t)]) => t.data.values.len(),
         (Op::FromBytes, [Value::Bytes { bytes }]) => tensor::from_bytes_allocation(bytes),
         (Op::Timestamp { .. }, _) => 20,
@@ -511,6 +515,7 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             | Op::BitExtract
             | Op::ScalarCount
             | Op::Utf8Size
+            | Op::SetCount
             | Op::TensorCount
             | Op::TextFind
             | Op::TensorFind,

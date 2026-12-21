@@ -306,6 +306,32 @@ pub fn tensor_index(text: &str) -> Result<i64> {
     text.parse().map_err(|_| "INDEX")
 }
 
+// Runtime set membership uses binary search. Validate strict numeric order
+// and canonical integer spelling before accepting externally supplied state.
+fn check_integer_set(set: &Vector) -> Result<()> {
+    if !set.dtype.is_integer() {
+        return Err("TYPE");
+    }
+    if set.values.len() > 1_000_000 {
+        return Err("LIMIT");
+    }
+    let mut previous = None;
+    for raw in &set.values {
+        let Numeric::Int(value) = set.dtype.parse(raw)? else {
+            return Err("TYPE");
+        };
+        if raw.starts_with('+')
+            || raw.starts_with("-0")
+            || (raw.starts_with('0') && raw.len() > 1)
+            || previous.is_some_and(|prior| prior >= value)
+        {
+            return Err("SET_INVALID");
+        }
+        previous = Some(value);
+    }
+    Ok(())
+}
+
 impl Value {
     pub fn numeric(&self) -> Result<Numeric> {
         match self {
@@ -365,6 +391,12 @@ impl Value {
                 }
             }
             Self::Bytes { bytes } if bytes.len() > 1_000_000 => return Err("LIMIT"),
+            Self::Set { set } => check_integer_set(set)?,
+            Self::BoolSet { bool_set }
+                if !matches!(bool_set.as_slice(), [] | [_] | [false, true]) =>
+            {
+                return Err("SET_INVALID");
+            }
             Self::Complex {
                 dtype,
                 real,
@@ -392,5 +424,54 @@ impl Value {
             _ => {}
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod set_tests {
+    use super::*;
+
+    #[test]
+    fn stored_sets_require_canonical_strict_numeric_order() {
+        let check = |dtype, input: &[&str]| {
+            Value::Set {
+                set: Vector {
+                    dtype,
+                    values: input.iter().map(|s| s.to_string()).collect(),
+                },
+            }
+            .check_typed()
+        };
+        assert_eq!(check(U64, &[]), Ok(()));
+        assert_eq!(check(I8, &["-10", "-2", "0", "10"]), Ok(()));
+        assert_eq!(check(U64, &["2", "10", "18446744073709551615"]), Ok(()));
+        for input in [
+            &["01"][..],
+            &["+1"],
+            &["-0"],
+            &["-01"],
+            &["2", "2"],
+            &["10", "2"],
+        ] {
+            assert_eq!(check(I8, input), Err("SET_INVALID"));
+        }
+        assert_eq!(check(U8, &["256"]), Err("NUM_RANGE"));
+        assert_eq!(check(F64, &[]), Err("TYPE"));
+    }
+
+    #[test]
+    fn stored_boolean_sets_have_only_four_valid_forms() {
+        let check = |bool_set| Value::BoolSet { bool_set }.check_typed();
+        for valid in [vec![], vec![false], vec![true], vec![false, true]] {
+            assert_eq!(check(valid), Ok(()));
+        }
+        for invalid in [
+            vec![true, false],
+            vec![false, false],
+            vec![true, true],
+            vec![false, true, true],
+        ] {
+            assert_eq!(check(invalid), Err("SET_INVALID"));
+        }
     }
 }

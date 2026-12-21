@@ -369,6 +369,27 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "→ Tensor<bool,N>",
     ),
     (
+        "TYP-016",
+        "make_set",
+        "集合を作成（整数・真偽値）",
+        "Make set (integers or booleans)",
+        "Tensor<T,1> → Set<T>",
+    ),
+    (
+        "TYP-016",
+        "set_count",
+        "集合の要素数",
+        "Set element count",
+        "Set<T> → u64",
+    ),
+    (
+        "TYP-016",
+        "set_contains",
+        "集合の所属判定",
+        "Set contains element",
+        "Set<T>, T → bool",
+    ),
+    (
         "LOG-017",
         "bool_all",
         "全要素判定",
@@ -704,6 +725,10 @@ impl Lang {
             "PATH_INVALID" => (
                 "パスには空文字列や NUL 文字を使用できません。",
                 "A path must be nonempty and must not contain NUL.",
+            ),
+            "SET_INVALID" => (
+                "集合は重複のない昇順で保存し、整数には正規の十進表記を使用してください。",
+                "Store unique set members in ascending order using canonical decimal integers.",
             ),
             "BIT_WIDTH" => (
                 "ビット幅は1〜1,000,000で指定し、ビット列の長さと一致させてください。",
@@ -1059,6 +1084,7 @@ mod tests {
             "STEP_ZERO",
             "CHANNEL_COUNT",
             "PATH_INVALID",
+            "SET_INVALID",
             "BIT_WIDTH",
             "BIT_RANGE",
             "INVALID_BOUNDS",
@@ -1106,7 +1132,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 110);
+            assert_eq!(lang.search("").len(), 113);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
@@ -1141,6 +1167,11 @@ mod tests {
         assert_eq!(Lang::Ja.search("str-002").len(), 4);
         assert_eq!(Lang::Ja.search("TYP-009").len(), 2);
         assert_eq!(Lang::En.search("TYP-009"), Lang::En.search("raw bytes"));
+        assert_eq!(Lang::Ja.search("TYP-016").len(), 3);
+        assert_eq!(
+            Lang::En.search("set_contains"),
+            Lang::En.search("集合の所属判定")
+        );
         let mut byte_counts = Lang::Ja.search("BYTE_LENGTH");
         byte_counts.extend(Lang::Ja.search("UTF8_SIZE"));
         assert_eq!(Lang::Ja.search("バイト数"), byte_counts);

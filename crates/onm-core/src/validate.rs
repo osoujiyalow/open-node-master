@@ -221,6 +221,8 @@ fn output_type(
                 | Value::Path { .. }
                 | Value::Timestamp { .. }
                 | Value::Bytes { .. }
+                | Value::Set { .. }
+                | Value::BoolSet { .. }
                 | Value::BoolTensor { .. }
         ) {
             return Err(error("TYPE"));
@@ -272,6 +274,8 @@ fn output_type(
                 | Type::Path
                 | Type::Timestamp
                 | Type::Bytes
+                | Type::Set(_)
+                | Type::BoolSet
                 | Type::Complex(_)
                 | Type::RngState
                 | Type::BoolTensor { .. },
@@ -387,6 +391,23 @@ fn output_type(
             crate::check_bool_tensor(shape, values).map_err(error)?;
             signature(&[], Type::BoolTensor { rank: shape.len() })
         }
+        Op::MakeSet => match inputs {
+            [Type::Tensor { dtype, rank: 1 }] if dtype.is_integer() => Ok(Type::Set(*dtype)),
+            [Type::BoolTensor { rank: 1 }] => Ok(Type::BoolSet),
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::SetCount => match inputs {
+            [Type::Set(_) | Type::BoolSet] => Ok(COUNT),
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::SetContains => match inputs {
+            [Type::Set(dtype), Type::Scalar(query)] if dtype == query => Ok(Bool),
+            [Type::BoolSet, Bool] => Ok(Bool),
+            [_, _] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
         Op::BoolAll => match inputs {
             [Type::BoolTensor { .. }] => Ok(Bool),
             [_] => Err(error("TYPE")),
