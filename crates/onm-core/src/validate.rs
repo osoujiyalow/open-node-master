@@ -159,6 +159,36 @@ pub fn public_types(
     Ok(result)
 }
 
+// Keep input positions in the original order, including the optional pad
+// at input 0. Axis lengths are only known when the tensors are evaluated.
+fn stack_type(node: &Node, inputs: &[Type]) -> Result<Type, Diagnostic> {
+    let padded = matches!(node.op, Op::TensorStackPadded);
+    let first = usize::from(padded);
+    let Some(&expected) = inputs.get(first) else {
+        return Err(Diagnostic::new("ARITY", &node.id));
+    };
+    let issue = |code, index: usize| Diagnostic::new(code, &format!("{} input={index}", node.id));
+    if padded {
+        let pad = inputs[0].numeric().map_err(|code| issue(code, 0))?;
+        if !matches!(expected, Type::Tensor { dtype, .. } if dtype == pad) {
+            return Err(issue("TYPE", first));
+        }
+    }
+    let (dtype, rank) = match expected {
+        Type::Tensor { dtype, rank } => (
+            dtype,
+            rank.checked_add(1).ok_or_else(|| issue("SHAPE", first))?,
+        ),
+        scalar => (scalar.numeric().map_err(|code| issue(code, first))?, 1),
+    };
+    for (index, &ty) in inputs.iter().enumerate().skip(first + 1) {
+        if ty != expected {
+            return Err(issue("TYPE", index));
+        }
+    }
+    Ok(Type::Tensor { dtype, rank })
+}
+
 fn output_type(
     producer: Option<&Op>,
     node: &Node,
@@ -312,6 +342,7 @@ fn output_type(
             [_] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
+        Op::TensorStack | Op::TensorStackPadded => stack_type(node, inputs),
         Op::TensorMask => match inputs {
             [
                 tensor @ Type::Tensor { rank: 1, .. },
@@ -517,6 +548,11 @@ fn output_type(
                     .get(id)
                     .copied()
                     .ok_or_else(|| error("OUTPUT")),
+                (Some(Op::TensorStackPadded), Type::Tensor { rank, .. })
+                    if id == crate::VALID_PORT =>
+                {
+                    Ok(Type::BoolTensor { rank: *rank })
+                }
                 (Some(Op::TensorMask), _) if id == crate::INDICES_PORT => Ok(Type::Tensor {
                     dtype: crate::Kind::U64,
                     rank: 1,

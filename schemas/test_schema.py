@@ -59,7 +59,7 @@ class SchemaTests(unittest.TestCase):
                     def requires_v2(node):
                         op = node["op"]
                         if isinstance(op, str):
-                            return op in V2_FIXED_OPS or op == "log"
+                            return op in V2_FIXED_OPS or op in ("log", "tensor_stack", "tensor_stack_padded")
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
                                   "rng_state", "div_rem", "inverse_trig", "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
@@ -313,6 +313,35 @@ class SchemaTests(unittest.TestCase):
                     self.assertEqual(validator.is_valid(str(i)), 0 <= i <= maximum)
         for bad in ("", "01", "00", "+1", "-0", "1.0", "1e0", "２", " 2", "2\n"):
             self.assertFalse(validator.is_valid(bad))
+
+    def test_tensor_stack_variable_arity(self):
+        for version, validator in self.validators.items():
+            for op, minimum in (("tensor_stack", 1), ("tensor_stack_padded", 2)):
+                doc = project(version, op)
+                node = doc["graph"]["nodes"][0]
+                self.assertFalse(validator.is_valid(doc))
+                for count in (0, 1, 2, 3, 4, 32):
+                    node["inputs"] = [str(i + 1) for i in range(count)]
+                    with self.subTest(version=version, op=op, count=count):
+                        self.assertEqual(validator.is_valid(doc), version == 2 and count >= minimum)
+                node["inputs"] = ["src"] * minimum
+                for config in (None, {}, {"fill": 0}):
+                    node["op"] = {op: config}
+                    self.assertFalse(validator.is_valid(doc))
+
+    def test_padded_stack_valid_port(self):
+        port = {"port": {"id": "valid"}}
+        for version, validator in self.validators.items():
+            validator.validate(project(version, port))
+            doc = project(version, {"constant": 0}, {"constant": 1}, {"constant": 2},
+                          "tensor_stack", "tensor_stack", "tensor_stack_padded", port, "bool_all")
+            zero, one, two, pair, single, stack, valid, check = doc["graph"]["nodes"]
+            pair["inputs"] = [one["id"], two["id"]]
+            single["inputs"] = [one["id"]]
+            stack["inputs"] = [zero["id"], pair["id"], single["id"]]
+            valid["inputs"] = [stack["id"]]
+            check["inputs"] = [valid["id"]]
+            self.assertEqual(validator.is_valid(doc), version == 2)
 
     def test_bool_tensor_source_and_mask_port(self):
         validator = self.validators[2]

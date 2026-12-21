@@ -305,3 +305,9 @@ The offline editor test now checks explicit replacement of an unsupported RNG ve
 The runtime API keeps a finite real component intact when the imaginary component is NaN. Project literals remain finite. Extended complex precision is diagnosed on load. Complex subgraph parameters are not yet supported.
 
 日英の複素数操作、乱数再開、全例題、UTF-8 保存と模擬 IME の確認も通過。Offline Chromium passed the complex, RNG and general browser suites.
+
+## 11AI　配列の構築と補完 / Stacking and padding arrays
+
+[例題 stack](phase11ai.md) で [1,2] と [3] を積むと、通常の構築は入力 1 で SHAPE。補完値 0 なら第 2 行は [3,0]、有効マスクは [真,偽] になる。日英の画面で補完値の変更と端子追加、取り消しを確認。Rust 570 件、スキーマ 28 件が合格。
+
+Stacking accepts numeric scalars or numeric tensors of one type. The padded operation returns a valid mask. Shape scanning has a separate 64 MiB budget, including repeated empty inputs. The search test now covers both add and tensor_stack_padded for the substring ADD.

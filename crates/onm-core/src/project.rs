@@ -245,6 +245,8 @@ pub(crate) fn check_operations(
                 | Op::BoolTensor { .. }
                 | Op::BoolAll
                 | Op::TensorMask
+                | Op::TensorStack
+                | Op::TensorStackPadded
                 | Op::TensorFill { .. }
                 | Op::TensorReplace { .. }
                 | Op::TensorReverse { .. }

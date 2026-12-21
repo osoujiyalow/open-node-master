@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11AI stacking and padding](docs/phase11ai.md) · Stack numeric arrays and identify padded cells.
+
 > [Phase 11AH complex numbers](docs/phase11ah.md) · Build a complex number and inspect both components.
 
 > [Phase 11AG reproducible simulation](docs/phase11ag.md) · Resume a simulation from an explicit generator state.

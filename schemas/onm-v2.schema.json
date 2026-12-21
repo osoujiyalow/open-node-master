@@ -66,6 +66,21 @@
           }
         },
         {
+          "if": {"properties": {"op": {"const": "tensor_stack"}}},
+          "then": {
+            "required": ["inputs"],
+            "properties": {"inputs": {"minItems": 1}}
+          }
+        },
+        {
+          "if": {"properties": {"op": {"const": "tensor_stack_padded"}}},
+          "then": {
+            "$comment": "The first input is a scalar fill value, followed by at least one tensor.",
+            "required": ["inputs"],
+            "properties": {"inputs": {"minItems": 2}}
+          }
+        },
+        {
           "if": {"properties": {"op": {"const": "log"}}},
           "then": {
             "required": ["inputs"],
@@ -388,6 +403,8 @@
             "tensor_find",
             "tensor_stride",
             "tensor_mask",
+            "tensor_stack",
+            "tensor_stack_padded",
             "display"
           ]
         },

@@ -91,6 +91,7 @@ const groups = [
     "utf8_encode utf8_decode text_slice byte_slice scalar_count utf8_size text_find",
     "→B B→ a… B… # B ⌕",
   ],
+  ["配列構築", "Stack arrays", "#4365af", "tensor_stack tensor_stack_padded", "⊞ ▤"],
   ["配列", "Arrays", "#4365af", "array size index append sum", "[] # i + Σ"],
   [
     "多次元配列",
@@ -121,6 +122,8 @@ const title = (k) =>
     text_slice: t("部分文字列", "Text slice"),
     text_find: t("文字列検索", "Find literal text"),
     tensor_find: t("配列内検索", "Find in tensor"),
+    tensor_stack: t("配列構築（新しい軸）", "Stack along a new axis"),
+    tensor_stack_padded: t("補完付き配列構築", "Stack with padding"),
     for_loop: "For",
     while_loop: "While",
   })[k] || t(items.get(k).ja, items.get(k).eng);
@@ -551,6 +554,11 @@ function logicInputs(k) {
   if (k === "bit_extract") return ["x", "p", "n"];
   return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
 }
+const isStack = k => k === "tensor_stack" || k === "tensor_stack_padded";
+function stackPort(k, index) {
+  if (k === "tensor_stack_padded" && index === 0) return "fill";
+  return "item" + (k === "tensor_stack" ? index : index - 1);
+}
 const namedPorts = {
   make_complex: { inputs: ["real", "imaginary"], output: "out" },
   split_complex: { inputs: ["z"], output: "real" },
@@ -583,6 +591,9 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (k === "tensor_stack") return t("数値または配列", "Number or tensor") + " · input=" + index;
+  if (k === "tensor_stack_padded")
+    return (index === 0 ? t("補完値 (数値)", "Fill value (number)") : t("配列 ", "Tensor ") + index) + " · input=" + index;
   if (k === "make_complex") return [
     t("実部 (f32 / f64)", "Real part (f32 / f64)"),
     t("虚部 (f32 / f64)", "Imaginary part (f32 / f64)"),
@@ -660,6 +671,7 @@ function count(n) {
   if (namedPorts[k]) return Math.max(size, namedPorts[k].inputs.length);
   if (comparisonOps.has(k)) return Math.max(size, 2);
   if (booleanOps.has(k) || bitwiseOps.has(k)) return Math.max(size, logicInputs(k).length);
+  if (isStack(k)) return Math.max(size + 1, k === "tensor_stack" ? 1 : 2);
   if (k === "array") return size + 1;
   if (k === "call") return Math.max(size, params(lookup(n.op.call)).length);
   if (k.endsWith("_loop"))
@@ -1005,8 +1017,9 @@ function draw() {
       p.title = out
         ? t("出力", "Output")
         : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
-      if (booleanOps.has(k) || bitwiseOps.has(k) || namedPorts[k]) {
-        const id = out ? (namedPorts[k]?.output ?? "out") : (namedPorts[k]?.inputs ?? logicInputs(k))[i];
+      if (booleanOps.has(k) || bitwiseOps.has(k) || namedPorts[k] || isStack(k)) {
+        const id = out ? (namedPorts[k]?.output ?? "out")
+          : isStack(k) ? stackPort(k, i) : (namedPorts[k]?.inputs ?? logicInputs(k))[i];
         if (id) p.dataset.port = id;
         if (out) p.title = id + " · " + p.title;
         p.setAttribute("aria-label", p.title);
@@ -1051,6 +1064,28 @@ function draw() {
   renderAnnotations();
   paintDebug();
 }
+// Compact only removed stack items. The fill pin is fixed, even when unwired.
+// Shift each surviving route with its item, including repeated source IDs.
+function disconnectInputs(n, remove) {
+  const k = op(n);
+  const inputs = [];
+  const routes = isStack(k) && project.layout.wireRoutes?.[layoutKey()];
+  for (const [index, source] of (n.inputs || []).entries()) {
+    if (remove(source, index)) {
+      if (!isStack(k) || (k === "tensor_stack_padded" && index === 0)) inputs.push("");
+      continue;
+    }
+    if (routes && index !== inputs.length && source) {
+      const from = str([source, n.id, index]), to = str([source, n.id, inputs.length]);
+      if (Object.hasOwn(routes, from)) routes[to] = routes[from];
+      else delete routes[to];
+    }
+    inputs.push(source);
+  }
+  while (inputs.length && !inputs.at(-1)) inputs.pop();
+  n.inputs = inputs;
+}
+
 function connect(n, i, id) {
   if (op(n) === "enum_case" && id) {
     const source = node(id)?.op.enum_select;
@@ -1066,6 +1101,7 @@ function connect(n, i, id) {
   if (id === n.id)
     return fail(t("自己接続はできません", "Cannot wire to itself"));
   change(() => {
+    if (!id) return disconnectInputs(n, (_, index) => index === i);
     const a = (n.inputs ??= []);
     while (a.length <= i) a.push("");
     a[i] = id;
@@ -1074,6 +1110,7 @@ function connect(n, i, id) {
       const source = node(id);
       if (hasRemovedPort(source)) n.op.port.id = "removed";
       if (source?.op === "tensor_extrema") n.op.port.id = "max_index";
+      if (source?.op === "tensor_stack_padded") n.op.port.id = "valid";
       if (source?.op === "split_complex") n.op.port.id = "imaginary";
       if (source?.op === "random_uniform") n.op.port.id = "state";
       if (source?.op.div_rem) n.op.port.id = "remainder";
@@ -1170,6 +1207,33 @@ function typeOf(d, id, seen = new Map()) {
 function scalarKind(ty) {
   return ty === "number" ? "f64" : ty.scalar;
 }
+function stackType(d, n, seen) {
+  const padded = op(n) === "tensor_stack_padded";
+  const inputs = n.inputs || [];
+  const invalid = i => Error("#" + (i + 1) + " · " + (padded
+    ? t("補完値と同型で次元数の揃った配列を接続してください。",
+        "Connect tensors with matching ranks and the fill value’s element type.")
+    : t("同型の数値列または同型・同形の配列列を接続してください。",
+        "Connect matching numeric scalars or tensors of the same type and shape.")));
+  if (!inputs[0]) throw invalid(0);
+  const first = typeOf(d, inputs[0], seen);
+  const dtype = scalarKind(first) ?? first.tensor?.dtype;
+  if (!numericKinds.includes(dtype) || (padded && first.tensor)) throw invalid(0);
+  if (padded && !inputs[1]) throw invalid(1);
+  let rank = first.tensor?.rank ?? 0;
+  for (let i = 1; i < inputs.length; i++) {
+    if (!inputs[i]) throw invalid(i);
+    const ty = typeOf(d, inputs[i], seen);
+    if (padded && i === 1) {
+      if (!ty.tensor) throw invalid(i);
+      rank = ty.tensor.rank;
+    }
+    if (rank ? ty.tensor?.dtype !== dtype || ty.tensor.rank !== rank : scalarKind(ty) !== dtype)
+      throw invalid(i);
+  }
+  return { tensor: { dtype, rank: rank + 1 } };
+}
+
 function inferType(d, n, seen) {
   const k = op(n),
     v = n.op;
@@ -1184,6 +1248,7 @@ function inferType(d, n, seen) {
     return "number";
   }
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (isStack(k)) return stackType(d, n, seen);
   if (k === "make_complex") {
     const kinds = [0, 1].map(i => scalarKind(typeOf(d, n.inputs?.[i], seen)));
     if (n.inputs.length !== 2 || !kinds.every(dtype => dtype === "f32" || dtype === "f64"))
@@ -1371,6 +1436,11 @@ function inferType(d, n, seen) {
     return typeOf(d, n.inputs?.[k === "for_loop" ? 1 : 0], seen);
   if (k === "port") {
     const source = d.graph.nodes.find(x => x.id === n.inputs?.[0]);
+    if (source?.op === "tensor_stack_padded") {
+      if (v.port.id !== "valid")
+        throw Error(t("有効マスクの出力 ID は valid です。", "Use valid for the validity mask."));
+      return { bool_tensor: { rank: typeOf(d, source.id, seen).tensor.rank } };
+    }
     if (source?.op === "split_complex") {
       if (v.port.id !== "imaginary")
         throw Error(t("虚部の出力 ID は imaginary です。", "Use imaginary for the imaginary part."));
@@ -1562,8 +1632,7 @@ function remove() {
       for (const id of selected) delete saved[id];
     current().graph.nodes = nodes().filter((n) => !selected.has(n.id));
     for (const n of nodes()) {
-      n.inputs = (n.inputs || []).map((x) => (selected.has(x) ? "" : x));
-      while (n.inputs.length && !n.inputs.at(-1)) n.inputs.pop();
+      disconnectInputs(n, source => selected.has(source));
       n.after = n.after?.filter((x) => !selected.has(x));
     }
     selected.clear();
@@ -2225,6 +2294,12 @@ function inspect() {
     if (k === "floor") el(panel, "p", t(
       "x 以下の最大の整数値を f64 で返します。1.2 → 1、−1.2 → −2、−2 → −2。",
       "Returns the largest integer less than or equal to x as f64. 1.2 → 1, −1.2 → −2, −2 → −2."));
+    if (k === "tensor_stack") el(panel, "p", t(
+      "同型の数値を1個以上つなぐと1次元配列になります。同型・同形の配列をつなぐと先頭に新しい軸を加え、入力順に積みます。末尾の空き端子で入力を追加できます。",
+      "Connect one or more numbers of the same type for a rank-1 tensor, or stack tensors of the same type and shape along a new first axis in input order. Use the last free pin to add an input."));
+    if (k === "tensor_stack_padded") el(panel, "p", t(
+      "先頭は補完値です。以降に同じ要素型・次元数の配列を1個以上つなぎます。各軸の末尾を最大長まで補い、入力順に積みます。追加出力 valid は元の要素が真、補完箇所が偽の同形マスクです。",
+      "Connect the fill value first, then one or more tensors with matching element type and rank. Each axis is padded at the end to its maximum length before stacking in input order. The valid output is a mask of the same shape, true for original elements and false for padding."));
     if (k === "make_complex") el(panel, "p", t(
       "実部と虚部から複素数を作ります。両方が f32 なら f32、それ以外は f64 で両成分を保持します。整数には明示的な変換が必要です。",
       "Combines the real and imaginary parts. Both components use f32 if both inputs are f32, otherwise f64. Cast integer inputs explicitly."));
@@ -2360,6 +2435,10 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
+    } else if (k === "port" && node(n.inputs?.[0])?.op === "tensor_stack_padded") {
+      read = outputPortPicker(n.op.port, new Map([["valid", ["有効マスク", "Validity mask"]]]),
+        t("元の要素は真、補完箇所は偽です。", "True for original elements and false for padding."),
+        t("有効マスクの出力 ID は valid です。", "Use valid for the validity mask."), "stackPortId");
     } else if (k === "port" && node(n.inputs?.[0])?.op === "split_complex") {
       read = outputPortPicker(n.op.port, new Map([["imaginary", ["虚部", "Imaginary part"]]]),
         t("実部と同じ精度で虚部を返します。", "Returns the imaginary part at the same precision as the real part."),
@@ -2480,6 +2559,10 @@ function inspect() {
       if (id && node(id)) routeButton(r,n,i);
       if (id) {
         const disconnect = button(r, "×", () => connect(n, i, ""));
+        if (isStack(k)) {
+          disconnect.dataset.disconnect = stackPort(k, i);
+          disconnect.setAttribute("aria-label", t("配線を外す · ", "Disconnect · ") + caption);
+        }
         if (k === "log" && i === 1) {
           disconnect.id = "disconnectLogBase";
           disconnect.setAttribute("aria-label", t("底の配線を外す", "Disconnect base"));

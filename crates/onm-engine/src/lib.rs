@@ -318,6 +318,14 @@ fn local_value<'g>(
             );
             Ok(quotient)
         }
+        Op::TensorStackPadded => {
+            let (output, valid) = tensor::stack::padded(args, &node.id)?;
+            ports.insert(
+                node.id.as_str(),
+                BTreeMap::from([(onm_core::VALID_PORT.to_owned(), valid)]),
+            );
+            Ok(output)
+        }
         Op::TensorMask => {
             let [Value::Tensor(t), Value::BoolTensor { shape, values }] = args else {
                 return Err(Diagnostic::new("TYPE", &node.id));
@@ -396,6 +404,8 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::TensorStack, _) => tensor::stack::allocation(args, false),
+        (Op::TensorStackPadded, _) => tensor::stack::allocation(args, true),
         (Op::MakeComplex, [real, imaginary]) => complex::make_allocation(real, imaginary),
         (Op::SplitComplex, [Value::Complex { dtype, .. }]) => complex::split_allocation(*dtype),
         (Op::RngState { method, state, .. }, _) => method.len() + state.len(),
@@ -558,6 +568,7 @@ impl Runtime<'_, '_> {
                         | Op::SplitComplex
                         | Op::RandomUniform
                         | Op::DivRem { .. }
+                        | Op::TensorStackPadded
                         | Op::TensorMask
                         | Op::TextReplace
                         | Op::TensorChannels { .. }

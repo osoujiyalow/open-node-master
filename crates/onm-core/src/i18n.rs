@@ -503,6 +503,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
     ),
     (
         "ARR-004",
+        "tensor_stack",
+        "配列構築（先頭に軸を追加）",
+        "Stack scalars or tensors along a new first axis",
+        "T… → Tensor<T,1> | Tensor<T,N>… → Tensor<T,N+1>",
+    ),
+    (
+        "ARR-004",
+        "tensor_stack_padded",
+        "補完付き配列構築（有効マスク付き）",
+        "Stack tensors with padding and validity mask",
+        "T, Tensor<T,N>… → Tensor<T,N+1> + valid: Tensor<bool,N+1>",
+    ),
+    (
+        "ARR-004",
         "array",
         "配列構築",
         "Build array",
@@ -548,7 +562,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "port",
         "追加出力端子",
         "Output port",
-        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask | div_rem | random_uniform | split_complex → T",
+        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask | div_rem | random_uniform | split_complex | tensor_stack_padded → T",
     ),
     (
         "SUB-001",
@@ -1028,7 +1042,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 101);
+            assert_eq!(lang.search("").len(), 103);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
@@ -1044,7 +1058,11 @@ mod tests {
                 }
             }
         }
-        assert_eq!(Lang::En.search(" 加算 "), Lang::En.search("ADD"));
+        // Substring search also matches "ADD" inside "padded".
+        let matches = Lang::En.search(" ADD ");
+        assert_eq!(matches, Lang::En.search("add"));
+        assert_eq!(Lang::En.search(" 加算 "), matches[..1]);
+        assert!(matches.iter().any(|s| s.contains("tensor_stack_padded")));
         assert_eq!(
             Lang::En.search("回数指定ループ"),
             Lang::En.search("For loop")

@@ -222,9 +222,7 @@
       () => {
         change(() => {
           for (const other of consumers) {
-            other.inputs = other.inputs.map((id) => (id === n.id ? "" : id));
-            while (other.inputs.length && !other.inputs.at(-1))
-              other.inputs.pop();
+            disconnectInputs(other, id => id === n.id);
           }
         });
       },

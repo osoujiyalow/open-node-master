@@ -7,6 +7,7 @@ use std::borrow::Cow;
 pub(super) mod ordering;
 pub(super) mod ranges;
 pub(super) mod sampling;
+pub(super) mod stack;
 
 pub(super) fn reshape(shape: &[String], data: &Vector, id: &str) -> Result<Value, Diagnostic> {
     let count = tensor_size(shape).map_err(|code| Diagnostic::new(code, id))?;

@@ -91,6 +91,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::TextFind
         | Op::TensorStride
         | Op::TensorFind => 3,
+        Op::TensorStack => return crate::tensor::stack::stack(inputs, &node.id),
         Op::Array => {
             if inputs.len() > MAX_ARRAY_LEN {
                 return Err(error("LIMIT"));
@@ -112,6 +113,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::SplitComplex
         | Op::RandomUniform
         | Op::DivRem { .. }
+        | Op::TensorStackPadded
         | Op::TensorMask
         | Op::TextReplace
         | Op::TensorChannels { .. }

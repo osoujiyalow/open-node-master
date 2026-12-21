@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"one","label":"要素 / 1","op":{"constant":{"dtype":"u8","value":"1"}}},
+    {"id":"two","label":"要素 / 2","op":{"constant":{"dtype":"u8","value":"2"}}},
+    {"id":"three","label":"要素 / 3","op":{"constant":{"dtype":"u8","value":"3"}}},
+    {"id":"four","label":"要素 / 4","op":{"constant":{"dtype":"u8","value":"4"}}},
+    {"id":"pad","label":"補完値 / Padding","op":{"constant":{"dtype":"u8","value":"0"}}},
+    {"id":"first","label":"1行目 / First row","op":"tensor_stack","inputs":["one","two"]},
+    {"id":"second","label":"2行目 / Second row","op":"tensor_stack","inputs":["three","four"]},
+    {"id":"short","label":"短い行 / Short row","op":"tensor_stack","inputs":["three"]},
+    {"id":"stack","label":"配列構築 / Stack","op":"tensor_stack","inputs":["first","second"]},
+    {"id":"stacked","label":"同形の入力 / Stacked","op":"display","inputs":["stack"]},
+    {"id":"padded","label":"補完付き / Pad and stack","op":"tensor_stack_padded","inputs":["pad","first","short"]},
+    {"id":"filled","label":"補完結果 / Padded","op":"display","inputs":["padded"]},
+    {"id":"valid_port","label":"有効端子 / Valid port","op":{"port":{"id":"valid"}},"inputs":["padded"]},
+    {"id":"valid","label":"有効マスク / Validity","op":"display","inputs":["valid_port"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "one":{"x":20,"y":20}, "two":{"x":20,"y":145},
+    "three":{"x":20,"y":275}, "four":{"x":20,"y":405},
+    "first":{"x":245,"y":85}, "second":{"x":245,"y":275}, "short":{"x":245,"y":415},
+    "pad":{"x":245,"y":545}, "stack":{"x":470,"y":165}, "stacked":{"x":695,"y":165},
+    "padded":{"x":470,"y":430}, "filled":{"x":695,"y":355},
+    "valid_port":{"x":695,"y":500}, "valid":{"x":920,"y":500}
+  }}}
+}

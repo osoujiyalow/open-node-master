@@ -166,6 +166,9 @@ pub enum QuotientRounding {
 /// Number of non-overlapping matches in the original text.
 pub const COUNT_PORT: &str = "count";
 
+/// True at original elements and false at positions supplied by padding.
+pub const VALID_PORT: &str = "valid";
+
 /// Original positions of the elements selected by TensorMask.
 pub const INDICES_PORT: &str = "indices";
 
@@ -303,6 +306,8 @@ pub enum Op {
     },
     BoolAll,
     TensorMask,
+    TensorStack,
+    TensorStackPadded,
     TensorFill {
         shape: Vec<String>,
     },
