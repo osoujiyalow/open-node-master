@@ -92,6 +92,13 @@ pub enum SortOrder {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum BitDirection {
+    Left,
+    Right,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum SplitDirection {
     Row,
     Column,
@@ -191,6 +198,13 @@ pub enum Op {
     BitAnd,
     BitXor,
     BitNot,
+    BitShift {
+        direction: BitDirection,
+    },
+    BitRotate {
+        direction: BitDirection,
+    },
+    BitExtract,
     Concat,
     Length,
     ByteLength,

@@ -126,6 +126,27 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
     ("LOG-013", "bool_not", "否定", "Boolean NOT", "bool → bool"),
     ("LOG-013", "bit_not", "ビット反転", "Bitwise NOT", "I → I"),
     (
+        "LOG-014",
+        "bit_shift",
+        "ビットシフト（ゼロ埋め）",
+        "Logical bit shift",
+        "U, u64 → U",
+    ),
+    (
+        "LOG-015",
+        "bit_rotate",
+        "ビット回転",
+        "Rotate bits",
+        "U, u64 → U",
+    ),
+    (
+        "LOG-016",
+        "bit_extract",
+        "ビット抽出（最下位が位置0）",
+        "Extract bits (least significant bit at 0)",
+        "U, u64, u64 → U",
+    ),
+    (
         "STR-001",
         "concat",
         "文字列連結",
@@ -450,6 +471,10 @@ impl Lang {
             ),
             "TABLE_ROWS" => ("表の行数が一致しません。", "Table row counts do not match."),
             "TABLE_COLUMN" => ("列番号が範囲外です。", "Column index out of range."),
+            "BIT_RANGE" => (
+                "シフト量または抽出範囲が無効です。入力のビット幅を確認してください。",
+                "Invalid shift amount or extraction range. Check the input bit width.",
+            ),
             "INVALID_BOUNDS" => (
                 "下限と上限を確認してください。下限は上限以下にしてください。",
                 "Check the bounds. The lower bound must not exceed the upper bound.",
@@ -768,6 +793,7 @@ mod tests {
             "TABLE_EOL",
             "TABLE_ROWS",
             "TABLE_COLUMN",
+            "BIT_RANGE",
             "INVALID_BOUNDS",
             "EMPTY_NEEDLE",
             "EMPTY_EXTREMA",
@@ -812,7 +838,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 71);
+            assert_eq!(lang.search("").len(), 74);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

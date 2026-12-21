@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"x","label":"入力 / 0x81","op":{"constant":{"dtype":"u8","value":"129"}}},
+    {"id":"k","label":"移動量 / Distance","op":{"constant":{"dtype":"u64","value":"1"}}},
+    {"id":"shift","label":"シフト / Shift","op":{"bit_shift":{"direction":"left"}},"inputs":["x","k"]},
+    {"id":"shifted","label":"シフト後 / Shifted","op":"display","inputs":["shift"]},
+    {"id":"rotate","label":"回転 / Rotate","op":{"bit_rotate":{"direction":"right"}},"inputs":["x","k"]},
+    {"id":"rotated","label":"回転後 / Rotated","op":"display","inputs":["rotate"]},
+    {"id":"byte","label":"入力 / 0xB6","op":{"constant":{"dtype":"u8","value":"182"}}},
+    {"id":"p","label":"開始位置 / Position","op":{"constant":{"dtype":"u64","value":"2"}}},
+    {"id":"n","label":"長さ / Bit count","op":{"constant":{"dtype":"u64","value":"3"}}},
+    {"id":"extract","label":"ビット抽出 / Extract","op":"bit_extract","inputs":["byte","p","n"]},
+    {"id":"extracted","label":"抽出値 / Extracted","op":"display","inputs":["extract"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "x":{"x":20,"y":20}, "k":{"x":20,"y":145},
+    "shift":{"x":285,"y":20}, "shifted":{"x":535,"y":20},
+    "rotate":{"x":285,"y":145}, "rotated":{"x":535,"y":145},
+    "byte":{"x":20,"y":290}, "p":{"x":20,"y":415}, "n":{"x":20,"y":540},
+    "extract":{"x":285,"y":415}, "extracted":{"x":535,"y":415}
+  }}}
+}

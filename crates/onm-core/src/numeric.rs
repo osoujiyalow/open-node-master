@@ -54,6 +54,15 @@ impl Kind {
     pub fn is_integer(self) -> bool {
         self.bounds().is_some()
     }
+    pub fn unsigned_width(self) -> Option<u32> {
+        match self {
+            U8 => Some(u8::BITS),
+            U16 => Some(u16::BITS),
+            U32 => Some(u32::BITS),
+            U64 => Some(u64::BITS),
+            _ => None,
+        }
+    }
     fn bounds(self) -> Option<(i128, i128)> {
         let (signed, width) = match self {
             I8 => (true, 8),

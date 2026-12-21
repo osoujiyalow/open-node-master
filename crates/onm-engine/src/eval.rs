@@ -44,6 +44,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::BoolXor
         | Op::BitAnd
         | Op::BitXor
+        | Op::BitShift { .. }
+        | Op::BitRotate { .. }
         | Op::Add
         | Op::Subtract
         | Op::Multiply
@@ -62,6 +64,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Append => 2,
         Op::InRange { .. }
         | Op::Clamp
+        | Op::BitExtract
         | Op::Select
         | Op::TextSlice
         | Op::ByteSlice
@@ -291,6 +294,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         (Op::BoolOr, [Value::Bool(a), Value::Bool(b)]) => return Ok(Value::Bool(*a | *b)),
         (Op::BoolXor, [Value::Bool(a), Value::Bool(b)]) => return Ok(Value::Bool(*a ^ *b)),
         (Op::BoolNot, [Value::Bool(a)]) => return Ok(Value::Bool(!*a)),
+        (Op::BitShift { .. } | Op::BitRotate { .. } | Op::BitExtract, _) => {
+            return crate::arithmetic::bit_field(&node.op, inputs).map_err(error);
+        }
         (Op::BitAnd | Op::BitXor | Op::BitNot, _) => {
             return crate::arithmetic::bitwise(&node.op, inputs).map_err(error);
         }
@@ -380,6 +386,34 @@ mod tests {
 
     fn failure(code: &'static str) -> Result<Value, Diagnostic> {
         Err(Diagnostic::new(code, "op"))
+    }
+
+    #[test]
+    fn bit_fields_validate_counts_before_native_shifts() {
+        use onm_core::BitDirection::Left;
+        let u = |n: u64| {
+            Value::Typed(onm_core::Scalar {
+                dtype: Kind::U64,
+                value: n.to_string(),
+            })
+        };
+        let x = u(u64::MAX);
+        assert_eq!(run(Op::BitExtract, &[&x, &u(0), &u(64)]), Ok(x.clone()));
+        assert_eq!(run(Op::BitExtract, &[&x, &x, &x]), failure("BIT_RANGE"));
+        assert_eq!(run(Op::BitExtract, &[&x, &u(1), &x]), failure("BIT_RANGE"));
+        assert_eq!(
+            run(Op::BitRotate { direction: Left }, &[&x, &u(64)]),
+            Ok(x.clone())
+        );
+        assert_eq!(
+            run(Op::BitShift { direction: Left }, &[&x, &x]),
+            failure("BIT_RANGE")
+        );
+        assert_eq!(
+            run(Op::BitShift { direction: Left }, &[&x, &Number(1.)]),
+            failure("TYPE")
+        );
+        assert_eq!(run(Op::BitExtract, &[&x, &x]), failure("ARITY"));
     }
 
     #[test]

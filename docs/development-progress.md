@@ -235,3 +235,11 @@ Bounds use the common type of all three original inputs. The range test has inde
 [例題 logic](phase11y.md) で true と false の論理積は false、論理和と排他的論理和は true、true の否定は false。CLI で u8 のビット積 12、排他的論理和 165、反転 254 も確認した。Rust 475 件、スキーマ 17 件が合格。日英 Chromium で入力端子数、型の推定、数値と真偽値の混在拒否、異なる整数幅の拒否と取り消しを確認した。
 
 Both inputs must arrive even if one boolean determines the outcome. Tests cover all eight signed and unsigned integer types. The warning-only test extracts a failure flag via the Rust API. Extracting this flag inside a graph remains pending.
+
+## 11Z　ビットシフト・回転・抽出 / Unsigned bit operations
+
+[例題 bits](phase11z.md) の CLI 結果は u8 の 129 から左シフト 2、右回転 192、182 から位置 2、長さ 3 の抽出で 5。Rust 483 件、スキーマ 18 件が合格。最大の u64 を回転量にした場合、64 ビット全幅の抽出、範囲外の失敗も確認した。
+
+Unsigned inputs retain their original width. Shifts reject distances at least as large as the width, while rotations take the distance modulo the width. The example uses direction-neutral labels so changing a direction keeps the diagram accurate.
+
+日英 Chromium で回転・シフト方向の切り替え、範囲外の BIT_RANGE と取り消しを確認した。

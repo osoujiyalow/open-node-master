@@ -15,7 +15,7 @@ V2_FIXED_OPS = {
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
     "clamp": 3, "select": 3,
     "bool_and": 2, "bool_or": 2, "bool_xor": 2, "bool_not": 1,
-    "bit_and": 2, "bit_xor": 2, "bit_not": 1,
+    "bit_and": 2, "bit_xor": 2, "bit_not": 1, "bit_extract": 3,
     "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1, "tensor_extrema": 1,
 }
 
@@ -57,6 +57,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
+                                  "bit_shift", "bit_rotate",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
@@ -317,6 +318,28 @@ class SchemaTests(unittest.TestCase):
             {"param": {"index": 0, "ty": "number", "default": runtime}},
         ):
             self.assertFalse(validator.is_valid(project(2, op)))
+
+    def test_bit_direction_and_arity(self):
+        for op in ("bit_shift", "bit_rotate"):
+            for version, validator in self.validators.items():
+                doc = project(version, {op: {"direction": "left"}})
+                node = doc["graph"]["nodes"][0]
+                self.assertFalse(validator.is_valid(doc))
+                for count in range(4):
+                    node["inputs"] = ["src"] * count
+                    self.assertEqual(validator.is_valid(doc), version == 2 and count == 2)
+                node["inputs"] = ["x", "k"]
+                for direction in ("left", "right"):
+                    node["op"] = {op: {"direction": direction}}
+                    self.assertEqual(validator.is_valid(doc), version == 2)
+                node["op"] = op
+                self.assertFalse(validator.is_valid(doc))
+                for bad in (None, {}, "left", {"direction": "left", "k": 1}):
+                    node["op"] = {op: bad}
+                    self.assertFalse(validator.is_valid(doc))
+                for value in (None, -1, True, "Left", "right ", "左", "", ["right"]):
+                    node["op"] = {op: {"direction": value}}
+                    self.assertFalse(validator.is_valid(doc))
 
     def test_in_range_options_and_arity(self):
         for version, validator in self.validators.items():

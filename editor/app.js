@@ -40,7 +40,8 @@ const items = new Map(
 );
 const comparisonOps = new Set(["equal", "not_equal", "greater", "less", "greater_equal", "less_equal"]);
 const booleanOps = new Set(["bool_and", "bool_or", "bool_xor", "bool_not"]);
-const bitwiseOps = new Set(["bit_and", "bit_xor", "bit_not"]);
+const bitwiseOps = new Set(["bit_and", "bit_xor", "bit_not", "bit_shift", "bit_rotate", "bit_extract"]);
+const hasBitDirection = k => k === "bit_shift" || k === "bit_rotate";
 const groups = [
   ["計測", "Acquisition", "#057a89", "acquire", "∿"],
   ["同期", "Synchronization", "#0c7363", "pipeline stream_tap", "⇶ ◫"],
@@ -51,7 +52,7 @@ const groups = [
   ["数値", "Math", "#3168c5", "add subtract multiply divide cast", "+ − × ÷ ⇢"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
   ["論理演算", "Boolean logic", "#087f74", [...booleanOps].join(" "), "∧ ∨ ⊻ ¬"],
-  ["ビット演算", "Bitwise operations", "#3168c5", [...bitwiseOps].join(" "), "& ^ ~"],
+  ["ビット演算", "Bitwise operations", "#3168c5", [...bitwiseOps].join(" "), "& ^ ~ ⇥ ↻ ⌗"],
   [
     "制御",
     "Control",
@@ -445,6 +446,7 @@ function add(k, x, y, definition) {
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
+    if (hasBitDirection(k)) value = { [k]: { direction: "left" } };
     if (k === "in_range") value = { in_range: { include_lower: true, include_upper: true } };
     if (k === "reshape" || k === "tensor_fill") value = { [k]: { shape: ["2", "2"] } };
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
@@ -515,12 +517,19 @@ const extremaPorts = new Map([
 const hasRemovedPort = source => source && ["tensor_delete", "tensor_split"].includes(op(source));
 const exactMatchHelp = () => t("格納値の完全一致・許容差なし", "Exact match on stored values, no tolerance");
 function logicInputs(k) {
+  if (hasBitDirection(k)) return ["x", "k"];
+  if (k === "bit_extract") return ["x", "p", "n"];
   return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
 }
 function inputCaption(k, index) {
   if (booleanOps.has(k) || bitwiseOps.has(k)) {
     const id = logicInputs(k)[index];
     if (!id) return "";
+    if (id === "x") return t("x · 符号なし整数", "x · Unsigned integer");
+    if (id === "k") return k === "bit_shift" ? t("k · 移動量 (u64)", "k · Shift (u64)")
+      : t("k · 回転量 (u64)", "k · Rotation (u64)");
+    if (id === "p") return t("p · 開始位置 (u64)", "p · Start bit (u64)");
+    if (id === "n") return t("n · ビット数 (u64)", "n · Bit count (u64)");
     return id + " · " + (booleanOps.has(k) ? t("真偽値", "Boolean") : t("整数", "Integer"));
   }
   if (k === "in_range" || k === "clamp")
@@ -794,6 +803,7 @@ function describe(n) {
   }
   if (k === "timing_tap") return timingFields()[n.op.timing_tap.field];
   if (k === "cast") return "→ " + n.op.cast.dtype;
+  if (hasBitDirection(k)) return n.op[k].direction === "left" ? t("← 左", "← Left") : t("右 →", "Right →");
   if (k === "in_range") {
     const { include_lower = true, include_upper = true } = n.op.in_range;
     return (include_lower ? "[" : "(") + t("下限, 上限", "Lower, Upper") + (include_upper ? "]" : ")");
@@ -1058,6 +1068,14 @@ function inferType(d, n, seen) {
       return "bool";
     }
     const kind = scalarKind(types[0]);
+    if (hasBitDirection(k) || k === "bit_extract") {
+      if (!numericKinds.includes(kind) || !kind.startsWith("u"))
+        throw Error(t("x に符号なし整数を接続してください。", "Connect an unsigned integer to x."));
+      if (types.slice(1).some(ty => scalarKind(ty) !== "u64"))
+        throw Error(k === "bit_extract" ? t("p と n には u64 が必要です。", "Both p and n require u64.")
+          : t("k には u64 が必要です。", "k requires u64."));
+      return scalarType(kind);
+    }
     if (!numericKinds.includes(kind) || kind.startsWith("f") || types.some(ty => scalarKind(ty) !== kind))
       throw Error(t("ビット演算には同じ型の整数を接続してください。",
         "Bitwise operations require integers of the same width and signedness."));
@@ -1359,6 +1377,20 @@ function tensorAxes(k, raw, counts = false) {
     numericLiteral(unsigned ? "u64" : "i64", value.replace(/^(-?)0+(?=[0-9])/, "$1"));
   }
   return axes;
+}
+
+function bitDirectionForm(k, config) {
+  const label = el(panel, "label", t("方向", "Direction"));
+  const direction = el(panel, "select");
+  label.htmlFor = direction.id = "bitDirection";
+  direction.add(new Option(t("左", "Left"), "left"));
+  direction.add(new Option(t("右", "Right"), "right"));
+  direction.value = config.direction;
+  return () => {
+    if (!["left", "right"].includes(direction.value))
+      throw Error(t("方向を選択してください。", "Choose a direction."));
+    return { [k]: { ...config, direction: direction.value } };
+  };
 }
 
 function rangeForm(config) {
@@ -1747,7 +1779,16 @@ function inspect() {
             "Inverts a boolean. Numeric 0 and 1 are not accepted.")
         : t("両方の真偽値が揃うまで待ちます。どちらの入力のエラーも伝わります。",
             "Waits for both boolean inputs. Errors from either input propagate."));
-    if (bitwiseOps.has(k))
+    if (k === "bit_shift") el(panel, "p", t(
+      "空いた位置を 0 で埋め、幅を超えたビットを捨てます。移動量 k が入力のビット幅以上なら BIT_RANGE になります。",
+      "Vacated bits are zero-filled and shifted-out bits are discarded. A shift k at least as large as the input width gives BIT_RANGE."));
+    else if (k === "bit_rotate") el(panel, "p", t(
+      "端から出たビットを反対側に戻します。回転量 k を入力のビット幅で割った余りだけ回転します。",
+      "Bits wrap to the opposite end. The rotation amount is k modulo the input width."));
+    else if (k === "bit_extract") el(panel, "p", t(
+      "最下位ビットを 0 として、位置 p から上位へ n ビットを取り出し、右詰めします。n が 0 または範囲が入力幅を超えると BIT_RANGE になります。",
+      "Bit 0 is the least significant. Extract n bits starting at p toward higher bits and align them to the right. A zero count or a range outside the input width gives BIT_RANGE."));
+    else if (bitwiseOps.has(k))
       el(panel, "p", k === "bit_not"
         ? t("整数のビット幅を保ち、符号ビットを含む全ビットを反転します。",
             "Flips every bit, including the sign bit, preserving the integer width.")
@@ -1792,6 +1833,7 @@ function inspect() {
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "in_range") read = rangeForm(n.op.in_range);
+    else if (hasBitDirection(k)) read = bitDirectionForm(k, n.op[k]);
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
     else if (k === "enum_case") read = enumCaseForm(n);
     else if (["reshape", "nd_index", "tensor_fill", "tensor_replace", "tensor_reverse",

@@ -1,4 +1,4 @@
-use onm_core::{Kind, Numeric, Op, Rounding, Type, Value, tensor_length};
+use onm_core::{BitDirection, Kind, Numeric, Op, Rounding, Type, Value, tensor_length};
 use std::{
     cmp::Ordering,
     ops::{BitAnd, BitXor, Not},
@@ -186,6 +186,58 @@ pub(crate) fn bitwise(op: &Op, inputs: &[&Value]) -> Result<Value, &'static str>
         Kind::F32 | Kind::F64 => Err("TYPE"),
     }?;
     dtype.convert(Numeric::Int(result), Rounding::Exact)
+}
+
+pub(crate) fn bit_field(op: &Op, inputs: &[&Value]) -> Result<Value, &'static str> {
+    let [Value::Typed(first), rest @ ..] = inputs else {
+        return Err("TYPE");
+    };
+    let dtype = first.dtype;
+    let width = u64::from(dtype.unsigned_width().ok_or("TYPE")?);
+    let mask = u64::MAX >> (64 - width);
+    let Numeric::Int(x) = first.dtype.parse(&first.value)? else {
+        return Err("TYPE");
+    };
+    let x = u64::try_from(x).map_err(|_| "NUM_RANGE")?;
+    let count = |v: &Value| {
+        if v.ty() != Kind::U64.scalar() {
+            return Err("TYPE");
+        }
+        let Numeric::Int(n) = v.numeric()? else {
+            return Err("TYPE");
+        };
+        u64::try_from(n).map_err(|_| "NUM_RANGE")
+    };
+    let result = match (op, rest) {
+        (Op::BitShift { direction }, [k]) => {
+            let k = count(k)?;
+            if k >= width {
+                return Err("BIT_RANGE");
+            }
+            match direction {
+                BitDirection::Left => (x << k) & mask,
+                BitDirection::Right => x >> k,
+            }
+        }
+        (Op::BitRotate { direction }, [k]) => {
+            let k = count(k)? % width;
+            // A zero rotation must not shift the complementary half by 64.
+            match direction {
+                _ if k == 0 => x,
+                BitDirection::Left => ((x << k) | (x >> (width - k))) & mask,
+                BitDirection::Right => ((x >> k) | (x << (width - k))) & mask,
+            }
+        }
+        (Op::BitExtract, [p, n]) => {
+            let (p, n) = (count(p)?, count(n)?);
+            if p >= width || n == 0 || n > width - p {
+                return Err("BIT_RANGE");
+            }
+            (x >> p) & (u64::MAX >> (64 - n))
+        }
+        _ => return Err("ARITY"),
+    };
+    dtype.convert(Numeric::Int(result.into()), Rounding::Exact)
 }
 
 pub fn binary(op: &Op, a: &Value, b: &Value) -> Result<Value, &'static str> {

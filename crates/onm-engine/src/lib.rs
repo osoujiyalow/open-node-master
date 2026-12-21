@@ -353,6 +353,9 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             Op::BitAnd
             | Op::BitXor
             | Op::BitNot
+            | Op::BitShift { .. }
+            | Op::BitRotate { .. }
+            | Op::BitExtract
             | Op::ScalarCount
             | Op::Utf8Size
             | Op::TensorCount

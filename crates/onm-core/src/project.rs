@@ -73,7 +73,9 @@ fn operation_shape(op: &Json) -> bool {
         | "tensor_slice" | "tensor_insert" | "tensor_concat" | "tensor_rotate" => arg.is_object(),
         "tensor_sort" => arg.is_object() && arg["order"].is_string(),
         "tensor_delete" => arg.is_object(),
-        "tensor_split" => arg.is_object() && arg["direction"].is_string(),
+        "tensor_split" | "bit_shift" | "bit_rotate" => {
+            arg.is_object() && arg["direction"].is_string()
+        }
         "cast" => {
             arg.is_object()
                 && arg["dtype"].is_string()
@@ -211,6 +213,9 @@ pub(crate) fn check_operations(
                 | Op::BitAnd
                 | Op::BitXor
                 | Op::BitNot
+                | Op::BitShift { .. }
+                | Op::BitRotate { .. }
+                | Op::BitExtract
                 | Op::Utf8Encode
                 | Op::Utf8Decode
                 | Op::TextSlice

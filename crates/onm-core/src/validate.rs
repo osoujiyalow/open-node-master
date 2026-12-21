@@ -557,6 +557,25 @@ fn output_type(
             [_] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
+        Op::BitShift { .. } | Op::BitRotate { .. } | Op::BitExtract => {
+            let arity = if matches!(node.op, Op::BitExtract) {
+                3
+            } else {
+                2
+            };
+            if inputs.len() != arity {
+                return Err(error("ARITY"));
+            }
+            match inputs {
+                [Type::Scalar(kind), controls @ ..]
+                    if kind.unsigned_width().is_some()
+                        && controls.iter().all(|ty| *ty == COUNT) =>
+                {
+                    Ok(kind.scalar())
+                }
+                _ => Err(error("TYPE")),
+            }
+        }
         Op::Select => match inputs {
             // Enum is a runtime marker without the definition identity needed
             // to prove that both choices have the same type.
