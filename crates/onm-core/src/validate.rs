@@ -464,6 +464,7 @@ fn output_type(
                     .get(id)
                     .copied()
                     .ok_or_else(|| error("OUTPUT")),
+                (Some(Op::TextReplace), Text) if id == crate::COUNT_PORT => Ok(COUNT),
                 (Some(Op::TensorChannels { count }), _) => {
                     // Channel zero is the primary output. The remaining ports
                     // use the exact positive decimal suffix, with no aliases.
@@ -656,6 +657,8 @@ fn output_type(
         Op::Utf8Decode => signature(&[BYTES], Text),
         Op::TextSlice => signature(&[Text, COUNT, COUNT], Text),
         Op::TextFind => signature(&[Text, Text, COUNT], Type::IndexOption),
+        Op::TextReplace => signature(&[Text, Text, Text], Text),
+        Op::TextCase { .. } | Op::TextTrim { .. } => signature(&[Text], Text),
         Op::ByteSlice => signature(&[BYTES, COUNT, COUNT], BYTES),
         Op::ScalarCount | Op::Utf8Size => signature(&[Text], COUNT),
         Op::EnumSelect {

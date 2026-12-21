@@ -251,3 +251,11 @@ Unsigned inputs retain their original width. Shifts reject distances at least as
 Stride accepts a signed start and an unsigned step. Channel separation preserves the final partial group. The count is a saved setting capped at 1,024 channels. Both operations currently accept rank-one numeric tensors.
 
 日英 Chromium で 3 チャネルへ変更し、追加出力を ch1 から ch2 に切り替えると [2] が得られた。取り消し、間隔 0 の診断、既存の行列分離も確認した。
+
+## 11AB　文字列の編集 / Text editing
+
+[例題 text_edit](phase11ab.md) は先頭の全角空白と末尾の半角空白を除去して「測定」を 2 件置換する。CLI の大文字化結果は「STRASSE ABC測 ABC測」。Rust 500 件、スキーマ 20 件が合格。結合濁点のある文字と合成済みの文字、語末のギリシャ文字、空の検索語、16 MiB の境界も試験した。
+
+Replacement counts non-overlapping matches in the original text. Case conversion follows Unicode rules independent of the UI language. Only the selected ends are trimmed, so internal whitespace is preserved.
+
+日英 Chromium の入力欄で「か＋結合濁点」と「が」を続けて入力し、合成済みの「が」だけが置換されること、件数 1 と取り消しを確認した。

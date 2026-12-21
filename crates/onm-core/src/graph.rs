@@ -92,6 +92,21 @@ pub enum SortOrder {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum CaseDirection {
+    Upper,
+    Lower,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrimEdge {
+    Start,
+    End,
+    Both,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum BitDirection {
     Left,
     Right,
@@ -120,6 +135,9 @@ pub const REMOVED_PORT: &str = "removed";
 pub const MAX_INDEX_PORT: &str = "max_index";
 pub const MIN_PORT: &str = "min";
 pub const MIN_INDEX_PORT: &str = "min_index";
+
+/// Number of non-overlapping matches in the original text.
+pub const COUNT_PORT: &str = "count";
 
 fn include_endpoint() -> bool {
     true
@@ -212,6 +230,13 @@ pub enum Op {
     Utf8Decode,
     TextSlice,
     TextFind,
+    TextReplace,
+    TextCase {
+        direction: CaseDirection,
+    },
+    TextTrim {
+        edge: TrimEdge,
+    },
     ByteSlice,
     TensorFill {
         shape: Vec<String>,

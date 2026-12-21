@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"原文 / Text","op":{"constant":"　Straße 測定 測定 "}},
+    {"id":"trim","label":"空白除去 / Trim","op":{"text_trim":{"edge":"both"}},"inputs":["source"]},
+    {"id":"trimmed","label":"空白除去後 / Trimmed","op":"display","inputs":["trim"]},
+    {"id":"needle","label":"検索語 / Find","op":{"constant":"測定"}},
+    {"id":"replacement","label":"置換語 / Replacement","op":{"constant":"ABC測"}},
+    {"id":"replace","label":"置換 / Replace","op":"text_replace","inputs":["trim","needle","replacement"]},
+    {"id":"replaced","label":"置換後 / Replaced","op":"display","inputs":["replace"]},
+    {"id":"count_port","label":"件数端子 / Count port","op":{"port":{"id":"count"}},"inputs":["replace"]},
+    {"id":"count","label":"置換件数 / Count","op":"display","inputs":["count_port"]},
+    {"id":"upper","label":"変換 A / Convert A","op":{"text_case":{"direction":"upper"}},"inputs":["replace"]},
+    {"id":"uppercase","label":"結果 A / Result A","op":"display","inputs":["upper"]},
+    {"id":"lower","label":"変換 B / Convert B","op":{"text_case":{"direction":"lower"}},"inputs":["replace"]},
+    {"id":"lowercase","label":"結果 B / Result B","op":"display","inputs":["lower"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":75}, "trim":{"x":240,"y":75}, "trimmed":{"x":460,"y":20},
+    "needle":{"x":240,"y":210}, "replacement":{"x":240,"y":345}, "replace":{"x":460,"y":230},
+    "replaced":{"x":680,"y":85}, "count_port":{"x":680,"y":220}, "count":{"x":900,"y":220},
+    "upper":{"x":680,"y":355}, "uppercase":{"x":900,"y":355},
+    "lower":{"x":680,"y":490}, "lowercase":{"x":900,"y":490}
+  }}}
+}

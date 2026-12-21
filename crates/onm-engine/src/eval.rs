@@ -1,7 +1,7 @@
 use crate::text;
 use onm_core::{Diagnostic, Kind, Node, Op, Tensor, Value, Vector, tensor_size};
 
-const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
+pub(super) const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
 pub(super) const MAX_ARRAY_LEN: usize = 1_000_000;
 
 /// Evaluate one node from its ordered data inputs, without performing any I/O.
@@ -17,6 +17,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::EnumCase { .. } => 1,
         Op::BoolNot
         | Op::BitNot
+        | Op::TextCase { .. }
+        | Op::TextTrim { .. }
         | Op::Cast { .. }
         | Op::Reshape { .. }
         | Op::NdIndex { .. }
@@ -89,6 +91,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         Op::Param { .. }
         | Op::Port { .. }
+        | Op::TextReplace
         | Op::TensorChannels { .. }
         | Op::TensorExtrema
         | Op::TensorDelete { .. }
@@ -204,6 +207,12 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             }));
         }
         (Op::Utf8Decode, [Value::Vector(v)]) => return text::decode(v, &node.id),
+        (Op::TextCase { direction }, [Text(s)]) => {
+            return text::change_case(s, direction).map_err(error);
+        }
+        (Op::TextTrim { edge }, [Text(s)]) => {
+            return Ok(Text(text::trim(s, edge).to_owned()));
+        }
         (Op::TextFind, [Text(s), Text(needle), start]) => {
             return text::find(s, needle, start).map_err(error);
         }

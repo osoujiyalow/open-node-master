@@ -73,7 +73,8 @@ fn operation_shape(op: &Json) -> bool {
         | "tensor_slice" | "tensor_insert" | "tensor_concat" | "tensor_rotate" => arg.is_object(),
         "tensor_sort" => arg.is_object() && arg["order"].is_string(),
         "tensor_delete" | "tensor_channels" => arg.is_object(),
-        "tensor_split" | "bit_shift" | "bit_rotate" => {
+        "text_trim" => arg.is_object() && arg["edge"].is_string(),
+        "tensor_split" | "bit_shift" | "bit_rotate" | "text_case" => {
             arg.is_object() && arg["direction"].is_string()
         }
         "cast" => {
@@ -195,6 +196,9 @@ pub(crate) fn check_operations(
                 | Op::TensorExtrema
                 | Op::TensorFind
                 | Op::TextFind
+                | Op::TextReplace
+                | Op::TextCase { .. }
+                | Op::TextTrim { .. }
                 | Op::TensorShape
                 | Op::TensorCount
                 | Op::Transpose

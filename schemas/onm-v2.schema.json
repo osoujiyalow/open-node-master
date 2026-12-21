@@ -82,7 +82,7 @@
         {
           "if": {"properties": {"op": {"anyOf": [
             {"enum": [
-              "text_slice", "byte_slice", "text_find", "tensor_find",
+              "text_slice", "byte_slice", "text_find", "text_replace", "tensor_find",
               "clamp", "select", "bit_extract", "tensor_stride"
             ]},
             {"type": "object", "required": ["in_range"]}
@@ -100,6 +100,7 @@
           "if": {"properties": {"op": {
             "type": "object",
             "anyOf": [
+              {"required": ["text_case"]}, {"required": ["text_trim"]},
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
               {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
               {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]},
@@ -341,6 +342,7 @@
             "utf8_decode",
             "text_slice",
             "text_find",
+            "text_replace",
             "byte_slice",
             "scalar_count",
             "utf8_size",
@@ -360,6 +362,18 @@
           "maxProperties": 1,
           "additionalProperties": false,
           "properties": {
+            "text_case": {
+              "type": "object",
+              "required": ["direction"],
+              "additionalProperties": false,
+              "properties": {"direction": {"enum": ["upper", "lower"]}}
+            },
+            "text_trim": {
+              "type": "object",
+              "required": ["edge"],
+              "additionalProperties": false,
+              "properties": {"edge": {"enum": ["start", "end", "both"]}}
+            },
             "bit_shift": {"$ref": "#/$defs/bitDirectionConfig"},
             "bit_rotate": {"$ref": "#/$defs/bitDirectionConfig"},
             "in_range": {

@@ -271,6 +271,23 @@ fn local_value<'g>(
     ports: &mut Ports<'g>,
 ) -> Result<Value, Diagnostic> {
     match &node.op {
+        Op::TextReplace => {
+            let [
+                Value::Text(s),
+                Value::Text(needle),
+                Value::Text(replacement),
+            ] = args
+            else {
+                return Err(Diagnostic::new("TYPE", &node.id));
+            };
+            let (output, count) = text::replace(s, needle, replacement)
+                .map_err(|code| Diagnostic::new(code, &node.id))?;
+            ports.insert(
+                node.id.as_str(),
+                BTreeMap::from([(onm_core::COUNT_PORT.to_owned(), count)]),
+            );
+            Ok(output)
+        }
         Op::TensorChannels { count } => {
             let [Value::Tensor(t)] = args else {
                 return Err(Diagnostic::new("TYPE", &node.id));
@@ -320,6 +337,18 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             arithmetic::select_allocation(*condition, yes, no)
         }
         (Op::Case { arms, default }, [Value::Text(key)]) => size(arms.get(key).unwrap_or(default)),
+        (
+            Op::TextReplace,
+            [
+                Value::Text(s),
+                Value::Text(needle),
+                Value::Text(replacement),
+            ],
+        ) => text::replace_allocation(s, needle, replacement),
+        (Op::TextCase { direction }, [Value::Text(s)]) => {
+            text::case_size(s, direction).unwrap_or(BYTE_BUDGET + 1)
+        }
+        (Op::TextTrim { edge }, [Value::Text(s)]) => text::trim(s, edge).len(),
         (Op::Concat | Op::Display, _) => args.iter().map(|v| size(v)).sum(),
         (Op::Append, [array, x]) => size(array) + 8 + size(x) + size_of::<String>(),
         (Op::Array, _) => args.len() * 8,
@@ -456,6 +485,7 @@ impl Runtime<'_, '_> {
                     Op::Port { .. }
                         | Op::TensorDelete { .. }
                         | Op::TensorSplit { .. }
+                        | Op::TextReplace
                         | Op::TensorChannels { .. }
                         | Op::TensorExtrema
                 );

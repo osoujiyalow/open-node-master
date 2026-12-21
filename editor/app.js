@@ -60,7 +60,7 @@ const groups = [
     "for_loop while_loop sequence history",
     "↻ ⟳ ⇥ ⋯",
   ],
-  ["文字列", "Text", "#b35d18", "concat length byte_length", "ab # B"],
+  ["文字列", "Text", "#b35d18", "concat length byte_length text_replace text_case text_trim", "ab # B ⇆ Aa ↦"],
   [
     "UTF-8 とバイト列",
     "UTF-8 & bytes",
@@ -452,6 +452,8 @@ function add(k, x, y, definition) {
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
     if (k === "tensor_reverse" || k === "tensor_concat") value = { [k]: { axis: "0" } };
     if (k === "tensor_insert") value = { tensor_insert: { position: "1" } };
+    if (k === "text_case") value = { text_case: { direction: "upper" } };
+    if (k === "text_trim") value = { text_trim: { edge: "both" } };
     if (k === "tensor_channels") value = { tensor_channels: { count: "2" } };
     if (k === "tensor_delete") value = { tensor_delete: { start: "1", count: "2" } };
     if (k === "tensor_split") value = { tensor_split: { direction: "row", position: "0" } };
@@ -522,8 +524,21 @@ function logicInputs(k) {
   if (k === "bit_extract") return ["x", "p", "n"];
   return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
 }
-const channelInputs = { tensor_stride: ["tensor", "start", "step"], tensor_channels: ["tensor"] };
+const namedPorts = {
+  tensor_stride: { inputs: ["tensor", "start", "step"], output: "out" },
+  tensor_channels: { inputs: ["tensor"], output: "ch0" },
+  text_replace: { inputs: ["text", "needle", "replacement"], output: "text" },
+  text_case: { inputs: ["text"], output: "text" },
+  text_trim: { inputs: ["text"], output: "text" },
+};
+const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
+const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (k === "text_case" || k === "text_trim") return t("文字列", "Text");
+  if (k === "text_replace") return [
+    t("原文", "Original text"), t("検索語 (空文字不可)", "Nonempty search text"),
+    t("置換語 (空文字で削除)", "Replacement (empty to delete)"),
+  ][index];
   if (k === "tensor_stride") return [
     t("1次元の数値配列", "Rank-1 numeric tensor"),
     t("開始位置 (0 起点・i64)", "Start (zero-based i64)"),
@@ -573,7 +588,7 @@ function count(n) {
     size = n.inputs?.length || 0;
   if (["text_slice", "byte_slice", "text_find", "tensor_find", "in_range", "clamp", "select"].includes(k))
     return Math.max(size, 3);
-  if (channelInputs[k]) return Math.max(size, channelInputs[k].length);
+  if (namedPorts[k]) return Math.max(size, namedPorts[k].inputs.length);
   if (comparisonOps.has(k)) return Math.max(size, 2);
   if (booleanOps.has(k) || bitwiseOps.has(k)) return Math.max(size, logicInputs(k).length);
   if (k === "array") return size + 1;
@@ -811,6 +826,8 @@ function describe(n) {
   }
   if (k === "timing_tap") return timingFields()[n.op.timing_tap.field];
   if (k === "cast") return "→ " + n.op.cast.dtype;
+  if (k === "text_case") return t(...caseDirections[n.op.text_case.direction]);
+  if (k === "text_trim") return t(...trimEdges[n.op.text_trim.edge]);
   if (hasBitDirection(k)) return n.op[k].direction === "left" ? t("← 左", "← Left") : t("右 →", "Right →");
   if (k === "in_range") {
     const { include_lower = true, include_upper = true } = n.op.in_range;
@@ -905,8 +922,8 @@ function draw() {
       p.title = out
         ? t("出力", "Output")
         : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
-      if (booleanOps.has(k) || bitwiseOps.has(k) || channelInputs[k]) {
-        const id = out ? (k === "tensor_channels" ? "ch0" : "out") : (channelInputs[k] || logicInputs(k))[i];
+      if (booleanOps.has(k) || bitwiseOps.has(k) || namedPorts[k]) {
+        const id = out ? (namedPorts[k]?.output ?? "out") : (namedPorts[k]?.inputs ?? logicInputs(k))[i];
         if (id) p.dataset.port = id;
         if (out) p.title = id + " · " + p.title;
         p.setAttribute("aria-label", p.title);
@@ -974,6 +991,7 @@ function connect(n, i, id) {
       const source = node(id);
       if (hasRemovedPort(source)) n.op.port.id = "removed";
       if (source?.op === "tensor_extrema") n.op.port.id = "max_index";
+      if (source?.op === "text_replace") n.op.port.id = "count";
       if (source?.op.tensor_channels && channelCount(source.op.tensor_channels.count) > 1)
         n.op.port.id = "ch1";
     }
@@ -1105,6 +1123,7 @@ function inferType(d, n, seen) {
       "Use matching non-enum types or numbers with a common type."));
   }
   if (k === "text_find" || k === "tensor_find") return "index_option";
+  if (k === "text_replace" || k === "text_case" || k === "text_trim") return "text";
   if (rankOneOps.has(k)) {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
     if (tensor?.rank !== 1 || !numericKinds.includes(tensor.dtype))
@@ -1200,6 +1219,11 @@ function inferType(d, n, seen) {
     return typeOf(d, n.inputs?.[k === "for_loop" ? 1 : 0], seen);
   if (k === "port") {
     const source = d.graph.nodes.find(x => x.id === n.inputs?.[0]);
+    if (source?.op === "text_replace") {
+      if (v.port.id !== "count")
+        throw Error(t("置換回数の出力 ID は count です。", "Use count for the replacement count."));
+      return scalarType("u64");
+    }
     if (source?.op.tensor_channels) {
       const count = channelCount(source.op.tensor_channels.count);
       if (!/^ch[1-9][0-9]{0,3}$/.test(v.port.id) || Number(v.port.id.slice(2)) >= count)
@@ -1432,6 +1456,26 @@ function rangeForm(config) {
   return () => ({ in_range: { ...config, include_lower: lower.checked, include_upper: upper.checked } });
 }
 
+function textTransformForm(k, config) {
+  const changeCase = k === "text_case";
+  const key = changeCase ? "direction" : "edge";
+  const choices = changeCase ? caseDirections : trimEdges;
+  const label = el(panel, "label", changeCase ? t("変換方向", "Case") : t("空白を除く位置", "Trim whitespace from"));
+  const pick = el(panel, "select");
+  label.htmlFor = pick.id = changeCase ? "textCaseDirection" : "textTrimEdge";
+  for (const [id, names] of Object.entries(choices)) pick.add(new Option(t(...names), id));
+  pick.value = config[key];
+  el(panel, "small", changeCase
+    ? t("言語設定によらず Unicode の規則で変換します。変換後の長さが上限を超えると LIMIT になります。",
+        "Uses Unicode case mapping regardless of language. Results exceeding the output limit give LIMIT.")
+    : t("指定した端から Unicode の空白文字を取り除きます。途中の空白は保持します。",
+        "Removes Unicode whitespace at the selected ends and preserves interior whitespace."));
+  return () => {
+    if (!Object.hasOwn(choices, pick.value)) throw Error(t("設定を選択してください。", "Select an option."));
+    return { [k]: { ...config, [key]: pick.value } };
+  };
+}
+
 function channelCount(text) {
   if (typeof text !== "string" || !/^[1-9][0-9]{0,3}$/.test(text) || Number(text) > 1024)
     throw Error("CHANNEL_COUNT · " + t("先頭に 0 を付けず 1～1024 の整数を入力してください。",
@@ -1448,21 +1492,21 @@ function channelPortForm(port, source) {
   const help = count > 1 ? t("ch0 は主出力です。", "Use the main output for ch0.")
     : t("追加出力にはチャネル数を 2～1024 に設定してください。",
       "Set the source channel count to 2–1024 to use an additional output.");
-  return tensorPortPicker(port, choices, help,
+  return outputPortPicker(port, choices, help,
     t("有効な追加チャネルを選択してください。", "Select an available additional channel."));
 }
 
 function extremaPortForm(port) {
-  return tensorPortPicker(port, extremaPorts,
+  return outputPortPicker(port, extremaPorts,
     t("位置は 0 起点の u64 です。同値のときは最初の位置を返します。",
       "Indices are zero-based u64 values. Ties use the first occurrence."),
     t("最大最小の追加出力を選択してください。", "Select an extrema output port."));
 }
 
-function tensorPortPicker(port, choices, help, error) {
+function outputPortPicker(port, choices, help, error, fieldId = "tensorPortId") {
   const label = el(panel, "label", t("追加出力", "Output port"));
   const pick = el(panel, "select");
-  label.htmlFor = pick.id = "tensorPortId";
+  label.htmlFor = pick.id = fieldId;
   for (const [id, names] of choices)
     pick.add(new Option(t(...names) + " · " + id, id));
   if (!choices.has(port.id))
@@ -1870,6 +1914,9 @@ function inspect() {
     if (k === "tensor_find") el(panel, "p", exactMatchHelp() + t(
       "。配列と同じ型の検索値を指定します。表示桁に丸めず、開始位置以降で最初に一致した位置を返します。",
       ". Use the tensor’s element type for the search value. Returns the first match at or after the start without rounding to displayed digits."));
+    if (k === "text_replace") el(panel, "p", t(
+      "原文を左から検索し、重ならない一致をすべて置換します。置換後の語は再検索しません。検索語が空なら EMPTY_NEEDLE になります。主出力は置換後の文字列です。置換回数は追加出力端子 count で取得します。",
+      "Replaces all non-overlapping matches from left to right without searching inserted text. An empty search gives EMPTY_NEEDLE. The main output is the resulting text. Connect an Output port with ID count for the number of replacements."));
     if (k === "text_find") el(panel, "p", t(
       "開始位置以降で最初に一致した位置を Unicode スカラー単位で返します。正規表現は使わず、空の検索語は受け付けません。",
       "Returns the first literal match at or after the start in Unicode scalar units. The search text must be nonempty."));
@@ -1896,6 +1943,7 @@ function inspect() {
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "in_range") read = rangeForm(n.op.in_range);
+    else if (k === "text_case" || k === "text_trim") read = textTransformForm(k, n.op[k]);
     else if (hasBitDirection(k)) read = bitDirectionForm(k, n.op[k]);
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
     else if (k === "enum_case") read = enumCaseForm(n);
@@ -1957,6 +2005,10 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
+    } else if (k === "port" && node(n.inputs?.[0])?.op === "text_replace") {
+      read = outputPortPicker(n.op.port, new Map([["count", ["置換回数", "Replacement count"]]]),
+        t("置換回数を u64 で返します。", "Returns the replacement count as u64."),
+        t("置換回数の出力 ID は count です。", "Use count for the replacement count."), "textPortId");
     } else if (k === "port" && node(n.inputs?.[0])?.op.tensor_channels) {
       read = channelPortForm(n.op.port, node(n.inputs[0]).op.tensor_channels);
     } else if (k === "port" && node(n.inputs?.[0])?.op === "tensor_extrema") {

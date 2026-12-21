@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
-    "text_slice": 3, "byte_slice": 3, "text_find": 3, "tensor_find": 3,
+    "text_slice": 3, "byte_slice": 3, "text_find": 3, "text_replace": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
     "clamp": 3, "select": 3,
     "bool_and": 2, "bool_or": 2, "bool_xor": 2, "bool_not": 1,
@@ -58,7 +58,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
-                                  "bit_shift", "bit_rotate",
+                                  "bit_shift", "bit_rotate", "text_case", "text_trim",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse", "tensor_channels",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
@@ -345,26 +345,41 @@ class SchemaTests(unittest.TestCase):
         ):
             self.assertFalse(validator.is_valid(project(2, op)))
 
-    def test_bit_direction_and_arity(self):
-        for op in ("bit_shift", "bit_rotate"):
+    def test_text_replace_count_port(self):
+        port = {"port": {"id": "count"}}
+        for version, validator in self.validators.items():
+            validator.validate(project(version, port))
+            doc = project(version, "text_replace", port)
+            source, count = doc["graph"]["nodes"]
+            source["inputs"] = ["text", "needle", "replacement"]
+            count["inputs"] = [source["id"]]
+            self.assertEqual(validator.is_valid(doc), version == 2)
+
+    def test_required_choice_and_arity(self):
+        for op, key, options, arity in (
+            ("bit_shift", "direction", ["left", "right"], 2),
+            ("bit_rotate", "direction", ["left", "right"], 2),
+            ("text_case", "direction", ["upper", "lower"], 1),
+            ("text_trim", "edge", ["start", "end", "both"], 1),
+        ):
             for version, validator in self.validators.items():
-                doc = project(version, {op: {"direction": "left"}})
+                doc = project(version, {op: {key: options[0]}})
                 node = doc["graph"]["nodes"][0]
                 self.assertFalse(validator.is_valid(doc))
                 for count in range(4):
                     node["inputs"] = ["src"] * count
-                    self.assertEqual(validator.is_valid(doc), version == 2 and count == 2)
-                node["inputs"] = ["x", "k"]
-                for direction in ("left", "right"):
-                    node["op"] = {op: {"direction": direction}}
+                    self.assertEqual(validator.is_valid(doc), version == 2 and count == arity)
+                node["inputs"] = ["src"] * arity
+                for option in options:
+                    node["op"] = {op: {key: option}}
                     self.assertEqual(validator.is_valid(doc), version == 2)
                 node["op"] = op
                 self.assertFalse(validator.is_valid(doc))
-                for bad in (None, {}, "left", {"direction": "left", "k": 1}):
+                for bad in (None, {}, options[0], {key: options[0], "extra": 1}):
                     node["op"] = {op: bad}
                     self.assertFalse(validator.is_valid(doc))
-                for value in (None, -1, True, "Left", "right ", "左", "", ["right"]):
-                    node["op"] = {op: {"direction": value}}
+                for value in (None, -1, True, options[0].title(), options[-1] + " ", "左", "", [options[-1]]):
+                    node["op"] = {op: {key: value}}
                     self.assertFalse(validator.is_valid(doc))
 
     def test_in_range_options_and_arity(self):

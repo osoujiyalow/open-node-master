@@ -322,6 +322,27 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "String, String, u64 → Option<u64>",
     ),
     (
+        "STR-006",
+        "text_replace",
+        "文字列の置換（重ならない一致を全置換）",
+        "Replace all non-overlapping matches",
+        "String, String, String → String + count: u64",
+    ),
+    (
+        "STR-008",
+        "text_case",
+        "大小変換（Unicode）",
+        "Change Unicode case",
+        "String → String",
+    ),
+    (
+        "STR-009",
+        "text_trim",
+        "空白除去（先頭・末尾・両端）",
+        "Trim Unicode whitespace",
+        "String → String",
+    ),
+    (
         "TYP-015",
         "reshape",
         "多次元配列の構築（配列の次元変更・ARR-010）",
@@ -403,7 +424,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "port",
         "追加出力端子",
         "Output port",
-        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels → T",
+        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace → T",
     ),
     (
         "SUB-001",
@@ -862,7 +883,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 76);
+            assert_eq!(lang.search("").len(), 79);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
