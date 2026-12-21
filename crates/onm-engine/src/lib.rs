@@ -236,6 +236,7 @@ fn execute_inner(
 
 fn size(value: &Value) -> usize {
     match value {
+        Value::Enum(v) => v.type_id.len(),
         Value::Text(s) => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
@@ -247,6 +248,10 @@ fn size(value: &Value) -> usize {
 // Reserve dynamic result storage before parallel fan-out.
 fn allocation(node: &Node, args: &[&Value]) -> usize {
     match (&node.op, args) {
+        (Op::EnumSelect { definition, .. }, _) => definition.type_id.len(),
+        (Op::EnumCase { arms, default, .. }, [Value::Enum(v)]) => {
+            arms.get(&v.id).or(default.as_ref()).map_or(0, size)
+        }
         (Op::Constant(v), _) => size(v),
         (Op::Case { arms, default }, [Value::Text(key)]) => size(arms.get(key).unwrap_or(default)),
         (Op::Concat | Op::Display, _) => args.iter().map(|v| size(v)).sum(),
@@ -373,7 +378,7 @@ impl Runtime<'_, '_> {
                     notify(self, None, Duration::ZERO)?;
                     let copy = |rt: &mut Self, v: &Value| {
                         rt.reserve(size(v), &id)?;
-                        Ok(v.clone())
+                        eval::copy_value(v, &id)
                     };
                     let result = match &node.op {
                         Op::Periodic(config) => {
@@ -452,7 +457,7 @@ impl Runtime<'_, '_> {
                         } => self.repeat(body, args, *max_iterations, true, None, &id),
                         Op::ForLoop { body } => {
                             let Value::Number(n) = args[0] else {
-                                unreachable!()
+                                return Err(Diagnostic::new("TYPE", &id));
                             };
                             if !(0.0..=100_000.0).contains(n) || n.fract() != 0.0 {
                                 return Err(Diagnostic::new("COUNT", &id));

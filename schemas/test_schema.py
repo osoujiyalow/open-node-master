@@ -45,14 +45,97 @@ class SchemaTests(unittest.TestCase):
                     def requires_v2(node):
                         op = node["op"]
                         return isinstance(op, dict) and (
-                            bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "timing_tap"} & op.keys())
+                            bool({"acquire", "cast", "pipeline", "stream_tap", "periodic",
+                                  "timing_tap", "enum_select", "enum_case"} & op.keys())
                             or isinstance(op.get("constant"), dict)
                         )
 
-                    if version == 1 and any(map(requires_v2, data["graph"]["nodes"])):
+                    graphs = [data["graph"], *(sub["graph"] for sub in data.get("subgraphs", []))]
+                    if version == 1 and any(requires_v2(n) for g in graphs for n in g["nodes"]):
                         self.assertFalse(validator.is_valid(converted))
                     else:
                         validator.validate(converted)
+
+    def test_enum_selection_and_case_are_v2_only(self):
+        items = [
+            {"id": 0, "name": "停止", "ja": "停止", "en": "Stop"},
+            {"id": 2, "name": "計測中", "en": "Measuring"},
+        ]
+        select = {"definition": {"type_id": "mode", "items": items}, "selected": 2}
+        case = {"type_id": "mode", "arms": {"0": 0, "2": 42}}
+        doc = project(2, {"enum_select": select}, {"enum_case": case})
+        source, branch = doc["graph"]["nodes"]
+        branch["inputs"] = ["0"]
+        validator = self.validators[2]
+        validator.validate(doc)
+        self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
+        source["inputs"] = []
+        items.reverse()
+        items[0]["ja"] = "収録中"
+        case["default"] = 0
+        validator.validate(doc)
+        source["inputs"] = ["1"]
+        self.assertFalse(validator.is_valid(doc))
+        source["inputs"] = []
+        for inputs in ([], ["0", "0"]):
+            branch["inputs"] = inputs
+            self.assertFalse(validator.is_valid(doc))
+        del branch["inputs"]
+        self.assertFalse(validator.is_valid(doc))
+
+    def test_enum_key_boundaries(self):
+        validator = self.validators[2]
+        case = {"type_id": "mode", "arms": {}}
+        doc = project(2, {"enum_case": case})
+        doc["graph"]["nodes"][0]["inputs"] = ["select"]
+        # Probe every prefix boundary of the maximum ten-digit u32.
+        maximum = 2**32 - 1
+        for n in range(11):
+            boundary = maximum // (10**n) * (10**n)
+            for i in (boundary - 1, boundary, boundary + 1, boundary + 10**n):
+                with self.subTest(key=i):
+                    case["arms"] = {str(i): True}
+                    self.assertEqual(validator.is_valid(doc), 0 <= i <= maximum)
+        for key in ("", "02", "00", "+1", "-0", "1.0", "1e0", "２", " 2", "2\n"):
+            with self.subTest(key=key):
+                case["arms"] = {key: True}
+                self.assertFalse(validator.is_valid(doc))
+
+    def test_enum_shape_errors_and_runtime_only_values(self):
+        validator = self.validators[2]
+        item = {"id": 0, "name": "停止"}
+        definition = {"type_id": "mode", "items": [item]}
+        select = {"definition": definition, "selected": 0}
+        runtime = {"type_id": "mode", "id": 0}
+        for invalid in (
+            {"definition": definition}, {"selected": 0}, dict(select, extra=True),
+            dict(select, selected=-1), dict(select, selected=2**32),
+            dict(select, definition={"items": [item]}),
+            dict(select, definition=dict(definition, type_id=" ")),
+            dict(select, definition=dict(definition, extra=1)),
+        ):
+            self.assertFalse(validator.is_valid(project(2, {"enum_select": invalid})))
+        for invalid in (
+            {"id": 0}, {"name": "停止"}, dict(item, id="0"), dict(item, id=2**32),
+            dict(item, id=-1), dict(item, ja=0), dict(item, en=[]), dict(item, extra=0),
+        ):
+            definition["items"] = [invalid]
+            self.assertFalse(validator.is_valid(project(2, {"enum_select": select})))
+        case = {"type_id": "mode", "arms": {"0": 0}}
+        for invalid in (
+            {"type_id": "mode"}, {"arms": {}}, dict(case, extra=True),
+            dict(case, default=runtime), dict(case, arms={"0": runtime}),
+        ):
+            doc = project(2, {"enum_case": invalid})
+            doc["graph"]["nodes"][0]["inputs"] = ["select"]
+            self.assertFalse(validator.is_valid(doc))
+        for op in (
+            {"constant": runtime},
+            {"param": {"index": 0, "ty": "enum"}},
+            {"param": {"index": 0, "ty": {"enum": "mode"}}},
+            {"param": {"index": 0, "ty": "number", "default": runtime}},
+        ):
+            self.assertFalse(validator.is_valid(project(2, op)))
 
     def test_version_and_required_sections(self):
         for version, validator in self.validators.items():

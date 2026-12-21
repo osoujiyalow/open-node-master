@@ -302,7 +302,9 @@ fn literal(value: &Value, lang: Language) -> Parsed<String> {
             Ok(if *b { "True" } else { "False" }.to_owned())
         }
         Value::Bool(b) => Ok(b.to_string()),
-        Value::Array(_) | Value::Typed(_) | Value::Vector(_) => Err(unsupported("branch")),
+        Value::Enum(_) | Value::Array(_) | Value::Typed(_) | Value::Vector(_) => {
+            Err(unsupported("branch"))
+        }
     }
 }
 
@@ -314,7 +316,9 @@ pub fn emit(p: &Project, lang: Language) -> Parsed<String> {
         (_, Type::Bool) => "bool",
         (Language::Python, Type::Text) => "str",
         (Language::Rust, Type::Text) => "&str",
-        (_, Type::Array | Type::Scalar(_) | Type::Vector(_)) => return Err(unsupported("branch")),
+        (_, Type::Enum | Type::Array | Type::Scalar(_) | Type::Vector(_)) => {
+            return Err(unsupported("branch"));
+        }
     };
     let mut src = match lang {
         Language::Python => format!("def calculate(arg0: str) -> {ty}:\n"),

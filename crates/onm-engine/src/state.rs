@@ -109,6 +109,9 @@ impl Drop for CallbackGuard {
 
 pub(crate) fn validate(ty: Type, value: &Value, key: &str) -> Result<()> {
     let err = |code| Diagnostic::new(code, key);
+    if ty == Type::Enum {
+        return Err(err("ENUM_TYPE"));
+    }
     if value.ty() != ty {
         return Err(err("TYPE"));
     }

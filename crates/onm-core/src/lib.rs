@@ -26,6 +26,7 @@ mod tests {
 }
 
 pub mod diagnostics;
+pub mod enumeration;
 mod graph;
 pub mod i18n;
 pub mod recovery;

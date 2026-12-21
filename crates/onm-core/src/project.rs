@@ -73,7 +73,14 @@ fn operation_shape(op: &Json) -> bool {
                 && arg["dtype"].is_string()
                 && arg.get("rounding").is_none_or(Json::is_string)
         }
-        "case" => {
+        "enum_select" => {
+            arg.is_object()
+                && arg["definition"].is_object()
+                && arg["definition"]["items"]
+                    .as_array()
+                    .is_some_and(|items| items.iter().all(Json::is_object))
+        }
+        "case" | "enum_case" => {
             arg.is_object()
                 && value_shape(&arg["default"])
                 && arg["arms"]
@@ -204,7 +211,9 @@ impl Project {
                 .flat_map(|g| &g.nodes)
             {
                 if match &n.op {
-                    Op::Periodic(_)
+                    Op::EnumCase { .. }
+                    | Op::EnumSelect { .. }
+                    | Op::Periodic(_)
                     | Op::TimingTap { .. }
                     | Op::Cast { .. }
                     | Op::Pipeline(_)

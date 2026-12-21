@@ -149,6 +149,14 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Iteration history",
         "for_loop<f64> → [f64]",
     ),
+    (
+        "UI-006",
+        "enum_select",
+        "列挙選択",
+        "Enum selection",
+        "∅ → Enum",
+    ),
+    ("CTL-004", "enum_case", "列挙分岐", "Enum case", "Enum → T"),
     ("CTL-003", "case", "条件分岐", "Case", "String → T"),
     (
         "DBG-009",
@@ -233,6 +241,17 @@ impl Lang {
                 "応答待ちがタイムアウトしました。再接続して機器の状態を確認してください。",
                 "Reply timed out. Reconnect and check the device state.",
             ),
+            "ENUM_EMPTY" => (
+                "型IDと元の名前を指定してください。",
+                "Specify a type ID and original name.",
+            ),
+            "ENUM_DUPLICATE" => ("列挙項目IDが重複しています。", "Duplicate enum item ID."),
+            "ENUM_UNKNOWN" => ("未登録の列挙項目IDです。", "Unresolved enum item ID."),
+            "ENUM_TYPE" => (
+                "同じ型IDの列挙選択を直接接続してください。",
+                "Connect an enum selection of the same type directly.",
+            ),
+            "ENUM_MISSING" => ("列挙分岐が不足しています。", "Missing enum case."),
             "STATE_MISSING" => (
                 "この範囲に有効な状態がありません。",
                 "No active state in this scope.",
@@ -448,6 +467,11 @@ mod tests {
             "EVENT_EMPTY",
             "DIAGNOSTIC_EMPTY",
             "READ_TIMEOUT",
+            "ENUM_EMPTY",
+            "ENUM_DUPLICATE",
+            "ENUM_UNKNOWN",
+            "ENUM_TYPE",
+            "ENUM_MISSING",
             "STATE_MISSING",
             "STATE_NESTED",
             "TIME_CONFIG",
@@ -477,7 +501,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 29);
+            assert_eq!(lang.search("").len(), 31);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

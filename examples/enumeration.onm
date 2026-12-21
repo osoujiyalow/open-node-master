@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {"id":"mode","label":"動作モード / Mode","op":{"enum_select":{
+        "definition":{"type_id":"mode","items":[
+          {"id":0,"name":"停止","ja":"停止","en":"Stop"},
+          {"id":2,"name":"計測中","ja":"計測中","en":"Measuring"}
+        ]},
+        "selected":2
+      }}},
+      {"id":"branch","label":"項目別の値 / Value by mode","op":{"enum_case":{
+        "type_id":"mode","arms":{"0":0,"2":42}
+      }},"inputs":["mode"]},
+      {"id":"output","label":"分岐結果 / Result","op":"display","inputs":["branch"]},
+      {"id":"selected","label":"選択項目 / Selection","op":"display","inputs":["mode"]}
+    ]
+  },
+  "subgraphs": [],
+  "layout": {"onm3":{"main":{
+    "mode":{"x":20,"y":145}, "branch":{"x":260,"y":70},
+    "output":{"x":500,"y":70}, "selected":{"x":260,"y":220}
+  }}}
+}

@@ -139,6 +139,21 @@ pub enum Op {
     Concat,
     Length,
     ByteLength,
+    EnumSelect {
+        definition: crate::enumeration::EnumDefinition,
+        selected: u32,
+    },
+    EnumCase {
+        type_id: String,
+        #[serde(deserialize_with = "crate::enumeration::read_arms")]
+        arms: BTreeMap<u32, Value>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "crate::enumeration::read_default"
+        )]
+        default: Option<Value>,
+    },
     Case {
         #[serde(deserialize_with = "crate::project::unique_map")]
         arms: BTreeMap<String, Value>,
@@ -150,6 +165,9 @@ pub enum Op {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Value {
+    /// Only a checked EnumSelect constructs a runtime enum, never a raw constant.
+    #[serde(skip_deserializing)]
+    Enum(crate::enumeration::EnumValue),
     Number(f64),
     Typed(Scalar),
     Vector(Vector),
@@ -161,6 +179,8 @@ pub enum Value {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Type {
+    #[serde(skip_deserializing)]
+    Enum,
     Number,
     Scalar(Kind),
     Vector(Kind),
@@ -173,6 +193,7 @@ impl Value {
         match self {
             Self::Typed(s) => s.dtype.scalar(),
             Self::Vector(v) => Type::Vector(v.dtype),
+            Self::Enum(_) => Type::Enum,
             Self::Number(_) => Type::Number,
             Self::Text(_) => Type::Text,
             Self::Array(_) => Type::Array,

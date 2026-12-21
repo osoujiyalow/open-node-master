@@ -12,7 +12,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Periodic(_) | Op::TimingTap { .. } => return Err(error("TIME_SOURCE")),
         Op::Pipeline(_) | Op::StreamTap { .. } => return Err(error("SYNC_SOURCE")),
         Op::Acquire { .. } => return Err(error("DAQ")),
-        Op::Constant(_) => 0,
+        Op::Constant(_) | Op::EnumSelect { .. } => 0,
+        Op::EnumCase { .. } => 1,
         Op::Cast { .. }
         | Op::Length
         | Op::ByteLength
@@ -69,15 +70,29 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
     }
 
     let value = match (&node.op, inputs) {
-        (Op::Constant(Value::Typed(x)), []) => {
-            return x
-                .dtype
-                .convert(
-                    x.dtype.parse(&x.value).map_err(error)?,
-                    onm_core::Rounding::Exact,
-                )
-                .map_err(error);
+        (
+            Op::EnumSelect {
+                definition,
+                selected,
+            },
+            [],
+        ) => {
+            return Ok(Value::Enum(onm_core::enumeration::EnumValue {
+                type_id: definition.type_id.clone(),
+                id: *selected,
+            }));
         }
+        (
+            Op::EnumCase {
+                type_id,
+                arms,
+                default,
+            },
+            [Value::Enum(v)],
+        ) if *type_id == v.type_id => arms
+            .get(&v.id)
+            .or(default.as_ref())
+            .ok_or_else(|| error("ENUM_MISSING"))?,
         (Op::Constant(value), []) => value,
         (Op::Display, [value]) => *value,
         (Op::Case { arms, default }, [Text(key)]) => arms.get(key).unwrap_or(default),
@@ -158,6 +173,22 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         _ => return Err(error("TYPE")),
     };
     check(value)?;
+    copy_value(value, &node.id)
+}
+
+// Typed f64 literals share Type::Number with native numbers. Normalize
+// constants, case outputs and default arguments at their point of use.
+pub(crate) fn copy_value(value: &Value, id: &str) -> Result<Value, Diagnostic> {
+    if let Value::Typed(x) = value {
+        let error = |code| Diagnostic::new(code, id);
+        return x
+            .dtype
+            .convert(
+                x.dtype.parse(&x.value).map_err(error)?,
+                onm_core::Rounding::Exact,
+            )
+            .map_err(error);
+    }
     Ok(value.clone())
 }
 

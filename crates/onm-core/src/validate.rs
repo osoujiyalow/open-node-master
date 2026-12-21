@@ -169,6 +169,9 @@ fn output_type(
 
     let error = |code| Diagnostic::new(code, &node.id);
     let check_value = |value: &Value| {
+        if matches!(value, Value::Enum(_)) {
+            return Err(error("ENUM_TYPE"));
+        }
         value.check_typed().map_err(error)?;
         if matches!(value, Value::Number(n) if !n.is_finite())
             || matches!(value, Value::Array(values) if values.iter().any(|n| !n.is_finite()))
@@ -191,6 +194,7 @@ fn output_type(
 
     let signature = |expected: &[Type], output| check(inputs, expected, output);
     match &node.op {
+        Op::Param { ty: Type::Enum, .. } => Err(error("ENUM_TYPE")),
         Op::Param { ty, default, .. } => {
             if let Some(value) = default {
                 if check_value(value)? != *ty {
@@ -337,6 +341,41 @@ fn output_type(
         }
         Op::Concat => signature(&[Text, Text], Text),
         Op::Length | Op::ByteLength => signature(&[Text], Number),
+        Op::EnumSelect {
+            definition,
+            selected,
+        } => {
+            definition.lookup(*selected).map_err(|e| error(e.code))?;
+            signature(&[], Type::Enum)
+        }
+        Op::EnumCase {
+            type_id,
+            arms,
+            default,
+        } => {
+            signature(&[Type::Enum], Type::Enum)?;
+            let Some(Op::EnumSelect {
+                definition,
+                selected,
+            }) = producer
+            else {
+                return Err(error("ENUM_TYPE"));
+            };
+            if definition.type_id != *type_id {
+                return Err(error("ENUM_TYPE"));
+            }
+            let selection = definition.select(*selected)?;
+            let result = definition
+                .dispatch(&selection, arms, default.as_ref())
+                .map_err(|e| Diagnostic::new(e.code, &format!("{} ({})", node.id, e.node)))?;
+            let ty = check_value(result)?;
+            for value in arms.values().chain(default.iter()) {
+                if check_value(value)? != ty {
+                    return Err(error("TYPE"));
+                }
+            }
+            Ok(ty)
+        }
         Op::Case { arms, default } => {
             let output = signature(&[Text], check_value(default)?)?;
             for value in arms.values() {
