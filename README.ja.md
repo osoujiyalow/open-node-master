@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[フェーズ11AL　パスの判定](docs/phase11al.md)**　ファイルを開かずに POSIX と Windows の絶対・相対パスを判定できます。
+
 **[フェーズ11AK　ビット集合](docs/phase11ak.md)**　指定した位置のビットを立て、幅と先頭のゼロを保ちます。
 
 **[フェーズ11AJ　固定小数点](docs/phase11aj.md)**　整数の符号と幅を保ち、固定小数点の値を正確に表示します。

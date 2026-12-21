@@ -346,6 +346,15 @@ impl Value {
                     return Err("BIT_RANGE");
                 }
             }
+            Self::Path {
+                text,
+                style,
+                absolute,
+            } => {
+                if style.is_absolute(text)? != *absolute {
+                    return Err("PATH_INVALID");
+                }
+            }
             Self::Complex {
                 dtype,
                 real,

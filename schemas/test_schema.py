@@ -62,7 +62,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS or op in ("log", "tensor_stack", "tensor_stack_padded")
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
-                                  "bit_set", "fixed_point", "rng_state", "div_rem", "inverse_trig",
+                                  "path", "bit_set", "fixed_point", "rng_state", "div_rem", "inverse_trig",
                                   "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse", "tensor_channels",
@@ -270,6 +270,24 @@ class SchemaTests(unittest.TestCase):
                 for bad in (op, {op: None}, {op: {}}, {op: {key: 2, "dtype": "i8"}}):
                     node["op"] = bad
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_path_uses_text_input_and_runtime_only_output(self):
+        validator = self.validators[2]
+        for style, text in (("posix", "../計測"), ("windows", r"C:\計測\..\data")):
+            spec = {"style": style}
+            doc = project(2, {"constant": text}, {"path": spec})
+            source, path = doc["graph"]["nodes"]
+            path["inputs"] = [source["id"]]
+            validator.validate(doc)
+            spec["input"] = text
+            self.assertFalse(validator.is_valid(doc))
+            result = {"text": text, "style": style, "absolute": style == "windows"}
+            for op in (
+                {"constant": result}, {"constant": {"path": result}},
+                {"param": {"index": 0, "ty": "path"}},
+                {"param": {"index": 0, "ty": "text", "default": result}},
+            ):
+                self.assertFalse(validator.is_valid(project(2, op)))
 
     def test_bit_set_runtime_only_values(self):
         validator = self.validators[2]
@@ -593,6 +611,7 @@ class SchemaTests(unittest.TestCase):
         for op, key, options, arity in (
             ("bit_shift", "direction", ["left", "right"], 2),
             ("bit_rotate", "direction", ["left", "right"], 2),
+            ("path", "style", ["posix", "windows"], 1),
             ("text_case", "direction", ["upper", "lower"], 1),
             ("text_trim", "edge", ["start", "end", "both"], 1),
             ("inverse_trig", "function", ["asin", "acos", "atan"], 1),

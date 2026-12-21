@@ -254,6 +254,7 @@ fn size(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
+        Value::Path { text, .. } => text.len(),
         Value::BitSet { bits, .. } => bits.len(),
         Value::Fixed { raw, decimal, .. } => raw.len() + decimal.len(),
         Value::Complex {
@@ -406,6 +407,7 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::Path { .. }, [Value::Text(input)]) => input.len(),
         (Op::BitSet { width }, _) => match onm_core::check_bit_width(*width) {
             Ok(bytes) => bytes,
             Err("LIMIT") => BYTE_BUDGET + 1,

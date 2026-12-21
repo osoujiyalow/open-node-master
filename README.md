@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11AL path classification](docs/phase11al.md) · Classify POSIX and Windows paths without filesystem access.
+
 > [Phase 11AK bit sets](docs/phase11ak.md) · Build a bit set from a list of positions.
 
 > [Phase 11AJ fixed-point numbers](docs/phase11aj.md) · Keep fixed-point values exact at their declared width.

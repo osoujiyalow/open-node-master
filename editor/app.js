@@ -83,7 +83,7 @@ const groups = [
     "for_loop while_loop sequence history",
     "↻ ⟳ ⇥ ⋯",
   ],
-  ["文字列", "Text", "#b35d18", "concat length byte_length text_replace text_case text_trim", "ab # B ⇆ Aa ↦"],
+  ["文字列", "Text", "#b35d18", "concat length byte_length text_replace text_case text_trim path", "ab # B ⇆ Aa ↦ ../"],
   [
     "UTF-8 とバイト列",
     "UTF-8 & bytes",
@@ -483,6 +483,7 @@ function add(k, x, y, definition) {
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
     if (k === "tensor_reverse" || k === "tensor_concat") value = { [k]: { axis: "0" } };
     if (k === "tensor_insert") value = { tensor_insert: { position: "1" } };
+    if (k === "path") value = { path: { style: "posix" } };
     if (k === "text_case") value = { text_case: { direction: "upper" } };
     if (k === "text_trim") value = { text_trim: { edge: "both" } };
     if (k === "bool_tensor") value = { bool_tensor: { shape: ["3"], values: [true, false, true] } };
@@ -589,6 +590,7 @@ const namedPorts = {
   tensor_stride: { inputs: ["tensor", "start", "step"], output: "out" },
   tensor_channels: { inputs: ["tensor"], output: "ch0" },
   text_replace: { inputs: ["text", "needle", "replacement"], output: "text" },
+  path: { inputs: ["input"], output: "out" },
   text_case: { inputs: ["text"], output: "text" },
   text_trim: { inputs: ["text"], output: "text" },
 };
@@ -620,6 +622,7 @@ function inputCaption(k, index) {
     t("1次元の数値配列", "Rank-1 numeric tensor"),
     t("1次元の真偽値配列", "Rank-1 boolean mask"),
   ][index];
+  if (k === "path") return t("パス文字列", "Path text");
   if (k === "text_case" || k === "text_trim") return t("文字列", "Text");
   if (k === "text_replace") return [
     t("原文", "Original text"), t("検索語 (空文字不可)", "Nonempty search text"),
@@ -889,7 +892,17 @@ function lines(m) {
 function isBitSetValue(value) {
   return Number.isInteger(value?.width) && typeof value.bits === "string";
 }
+const pathStyles = new Map([["posix", "POSIX"], ["windows", "Windows"]]);
+function isPathValue(value) {
+  return pathStyles.has(value?.style) && typeof value.text === "string" && typeof value.absolute === "boolean";
+}
 function brief(value) {
+  if (isPathValue(value)) {
+    const kind = value.absolute ? t("絶対パス", "Absolute path") : t("相対パス", "Relative path");
+    const chars = Array.from(value.text.slice(0, 513));
+    const preview = chars.length > 256 ? chars.slice(0, 256).join("") + "…" : value.text;
+    return pathStyles.get(value.style) + " · " + kind + " · " + preview;
+  }
   if (isBitSetValue(value)) {
     const bits = value.bits;
     const preview = bits.length > 64 ? bits.slice(0, 32) + "…" + bits.slice(-32) : bits;
@@ -936,6 +949,7 @@ function describe(n) {
   if (k === "fixed_point") return "raw × 2^(−" + n.op.fixed_point.fraction_bits + ")";
   if (k === "div_rem")
     return n.op.div_rem.rounding === "floor" ? t("負の無限大方向", "Floor") : t("ゼロ方向", "Toward zero");
+  if (k === "path") return pathStyles.get(n.op.path.style) ?? t("未対応の書式", "Unsupported style");
   if (k === "text_case") return t(...caseDirections[n.op.text_case.direction]);
   if (k === "text_trim") return t(...trimEdges[n.op.text_trim.edge]);
   if (hasBitDirection(k)) return n.op[k].direction === "left" ? t("← 左", "← Left") : t("右 →", "Right →");
@@ -1291,6 +1305,11 @@ function inferType(d, n, seen) {
     return "number";
   }
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "path") {
+    if (n.inputs?.length !== 1 || typeOf(d, n.inputs[0], seen) !== "text")
+      throw Error(t("パス文字列を1つ接続してください。", "Connect one text input for the path."));
+    return "path";
+  }
   if (k === "bit_set") {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
     if (n.inputs.length !== 1 || tensor?.rank !== 1 || tensor.dtype !== "u32")
@@ -1626,6 +1645,9 @@ function extract() {
         if (selected.has(src)) return src;
         if (!mapping.has(src)) {
           const ty = typeOf(current(), src);
+          if (ty === "path")
+            throw Error(t("パスは引数にできません。パスノードも選択してください。",
+              "Paths cannot be parameters. Include the Path node in the selection."));
           if (ty.bit_set)
             throw Error(t("ビット集合は引数にできません。ビット集合ノードも選択してください。",
               "Bit sets cannot be parameters. Include the Bit set node in the selection."));
@@ -1879,6 +1901,22 @@ function rangeForm(config) {
   el(panel, "small", t("上下限が同じときは、両端を含めた場合だけその値を範囲内とします。",
     "If the bounds are equal, that value is in range only when both endpoints are included."));
   return () => ({ in_range: { ...config, include_lower: lower.checked, include_upper: upper.checked } });
+}
+
+function pathForm(config) {
+  const label = el(panel, "label", t("パスの書式", "Path style"));
+  const pick = el(panel, "select");
+  label.htmlFor = pick.id = "pathStyle";
+  for (const [style, name] of pathStyles) pick.add(new Option(name, style));
+  pick.value = config.style;
+  el(panel, "small", t(
+    "指定の書式で絶対パスと相対パスを判定します。.. を含め元の表記を保持し、ファイルにはアクセスしません。空文字列と NUL を含む文字列は PATH_INVALID になります。",
+    "Classifies the path as absolute or relative using the selected style. Keeps the original text, including .., without accessing files. Empty text or a NUL character gives PATH_INVALID."));
+  return () => {
+    if (!pathStyles.has(pick.value))
+      throw Error(t("パスの書式を選択してください。", "Select a path style."));
+    return { path: { ...config, style: pick.value } };
+  };
 }
 
 function textTransformForm(k, config) {
@@ -2464,6 +2502,7 @@ function inspect() {
     else if (k === "fixed_point") read = fixedPointForm(n);
     else if (k === "div_rem") read = divRemForm(n.op.div_rem);
     else if (k === "bool_tensor") read = booleanTensorForm(n.op.bool_tensor);
+    else if (k === "path") read = pathForm(n.op.path);
     else if (k === "text_case" || k === "text_trim") read = textTransformForm(k, n.op[k]);
     else if (hasBitDirection(k)) read = bitDirectionForm(k, n.op[k]);
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
@@ -2499,6 +2538,8 @@ function inspect() {
         if (index === byteIndex) return { constant: byteVectorLiteral(f.value) };
         const constant = index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
           : index ? parse(f.value) : f.value;
+        if (constant && Object.hasOwn(constant, "absolute"))
+          throw Error(t("パスノードを使用してください。", "Use a Path node."));
         if (constant && Object.hasOwn(constant, "bits"))
           throw Error(t("ビット集合ノードを使用してください。", "Use a Bit set node."));
         if (constant && Object.hasOwn(constant, "fraction_bits"))
@@ -2586,6 +2627,8 @@ function inspect() {
         const v = parse(f.value);
         if (k === "param" && v?.ty?.bool_tensor)
           throw Error(t("真偽値配列は引数にできません。", "Boolean tensors cannot be parameters."));
+        if (k === "param" && v?.ty === "path")
+          throw Error(t("パスは引数にできません。", "Paths cannot be parameters."));
         if (k === "param" && v?.ty?.bit_set)
           throw Error(t("ビット集合は引数にできません。", "Bit sets cannot be parameters."));
         if (k === "param" && isFixedType(v?.ty))

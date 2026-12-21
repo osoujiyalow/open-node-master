@@ -1,4 +1,4 @@
-use crate::{Kind, Rounding, Scalar, Vector};
+use crate::{Kind, PathStyle, Rounding, Scalar, Vector};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -261,6 +261,9 @@ pub enum Op {
     BitSet {
         width: u32,
     },
+    Path {
+        style: PathStyle,
+    },
     MakeComplex,
     SplitComplex,
     Equal,
@@ -431,6 +434,13 @@ pub enum Value {
         width: u32,
         bits: String,
     },
+    /// The original text is retained, including parent segments.
+    #[serde(skip_deserializing)]
+    Path {
+        text: String,
+        style: PathStyle,
+        absolute: bool,
+    },
     /// Runtime-only components retain their original floating precision.
     #[serde(skip_deserializing)]
     Complex {
@@ -461,6 +471,8 @@ pub enum Type {
     IndexOption,
     #[serde(skip_deserializing)]
     Complex(Kind),
+    #[serde(skip_deserializing)]
+    Path,
     #[serde(skip_deserializing)]
     BitSet {
         width: u32,
@@ -507,6 +519,7 @@ impl Value {
                 fraction_bits: *fraction_bits,
             },
             Self::BitSet { width, .. } => Type::BitSet { width: *width },
+            Self::Path { .. } => Type::Path,
             Self::Complex { dtype, .. } => Type::Complex(*dtype),
             Self::Enum(_) => Type::Enum,
             Self::IndexOption { .. } => Type::IndexOption,

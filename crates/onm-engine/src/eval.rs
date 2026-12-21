@@ -29,6 +29,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             return crate::arithmetic::math(&node.op, inputs).map_err(error);
         }
         Op::BoolNot
+        | Op::Path { .. }
         | Op::Absolute
         | Op::Negate
         | Op::Reciprocal
@@ -189,6 +190,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Value::Typed(_)
         | Value::Vector(_)
         | Value::Tensor(_)
+        | Value::Path { .. }
         | Value::BitSet { .. }
         | Value::Fixed { .. }
         | Value::Complex { .. }
@@ -253,6 +255,14 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         (Op::BoolAll, [Value::BoolTensor { values, .. }]) => {
             return Ok(Value::Bool(values.iter().all(|&v| v)));
+        }
+        (Op::Path { style }, [Text(input)]) => {
+            let absolute = style.is_absolute(input).map_err(error)?;
+            return Ok(Value::Path {
+                text: input.clone(),
+                style: *style,
+                absolute,
+            });
         }
         (Op::Constant(value), []) => value,
         (Op::Display, [value]) => *value,
@@ -473,6 +483,48 @@ mod tests {
 
     fn failure(code: &'static str) -> Result<Value, Diagnostic> {
         Err(Diagnostic::new(code, "op"))
+    }
+
+    #[test]
+    fn path_classification_depends_only_on_the_declared_style() {
+        use onm_core::PathStyle::{Posix, Windows};
+        let path = |style, input: &str| run(Op::Path { style }, &[&Text(input.into())]);
+        assert_eq!(run(Op::Path { style: Posix }, &[]), failure("ARITY"));
+        assert_eq!(
+            run(Op::Path { style: Windows }, &[&Bool(false)]),
+            failure("TYPE")
+        );
+        for (style, text, absolute) in [
+            (Posix, "../data", false),
+            (Posix, "/測定/../data", true),
+            (Posix, r"C:\data", false),
+            (Posix, r"\root", false),
+            (Windows, r"C:\測定\..\data", true),
+            (Windows, "z:/tmp", true),
+            (Windows, r"C:..\data", false),
+            (Windows, "C:", false),
+            (Windows, r"\data", false),
+            (Windows, "/data", false),
+            (Windows, r"\\server\share", true),
+            (Windows, "//server/share/../data", true),
+            (Windows, r"\\server", false),
+            (Windows, r"\\?\C:\tmp", true),
+            (Windows, r"\\?\UNC\server\share", true),
+        ] {
+            assert_eq!(
+                path(style, text),
+                Ok(Value::Path {
+                    text: text.into(),
+                    style,
+                    absolute
+                })
+            );
+        }
+        for style in [Posix, Windows] {
+            for input in ["", "a\0b"] {
+                assert_eq!(path(style, input), failure("PATH_INVALID"));
+            }
+        }
     }
 
     #[test]

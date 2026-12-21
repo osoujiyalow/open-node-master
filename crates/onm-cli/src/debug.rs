@@ -27,12 +27,23 @@ fn preview(value: &Value) -> Json {
         Value::Array(a) if a.len() > ARRAY_PREVIEW => {
             json!({"preview": &a[..ARRAY_PREVIEW], "length": a.len()})
         }
-        Value::Text(s) => match s.char_indices().nth(TEXT_PREVIEW) {
-            Some((end, _)) => json!({
-                "preview": &s[..end],
-                "length": TEXT_PREVIEW + s[end..].chars().count()
-            }),
-            None => json!(s),
+        Value::Text(s) | Value::Path { text: s, .. } => match s.char_indices().nth(TEXT_PREVIEW) {
+            Some((end, _)) => {
+                let mut short = json!({
+                    "preview": &s[..end],
+                    "length": TEXT_PREVIEW + s[end..].chars().count()
+                });
+                if let Value::Path {
+                    style, absolute, ..
+                } = value
+                {
+                    short["kind"] = json!("path");
+                    short["style"] = json!(style);
+                    short["absolute"] = json!(absolute);
+                }
+                short
+            }
+            None => json!(value),
         },
         _ => json!(value),
     }
@@ -220,6 +231,41 @@ mod tests {
         assert_eq!(
             events[8]["outputs"]["out"],
             json!({"width":65, "bits":format!("{}101", "0".repeat(62))})
+        );
+    }
+
+    #[test]
+    fn path_previews_keep_style_and_the_final_result_keeps_all_characters() {
+        let prefix = format!("/../{}", "測😀".repeat(126));
+        let full = Value::Path {
+            text: prefix.clone(),
+            style: onm_core::PathStyle::Posix,
+            absolute: true,
+        };
+        assert_eq!(preview(&full), json!(full));
+
+        let path = format!("{prefix}あ");
+        let input = json!({"schema_version":2, "subgraphs":[], "layout":{}, "graph":{"nodes":[
+            {"id":"in","op":{"constant":path}},
+            {"id":"p","op":{"path":{"style":"posix"}},"inputs":["in"]},
+            {"id":"out","op":"display","inputs":["p"]}
+        ]}});
+        let request = format!("{input}\ngo\ngo\ngo\n");
+        let mut bytes = Vec::new();
+        exchange(&mut request.as_bytes(), &mut bytes).unwrap();
+        let events: Vec<Json> = serde_json::Deserializer::from_slice(&bytes)
+            .into_iter()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        let short =
+            json!({"kind":"path","style":"posix","absolute":true,"preview":prefix,"length":257});
+        assert_eq!(events[3]["value"], short);
+        assert_eq!(events[4]["inputs"][0], short);
+        assert_eq!(events[5]["value"], short);
+        assert_eq!(events[6]["kind"], "done");
+        assert_eq!(
+            events[6]["outputs"]["out"],
+            json!({"style":"posix","absolute":true,"text":path})
         );
     }
 

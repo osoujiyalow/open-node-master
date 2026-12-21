@@ -128,7 +128,7 @@
             "type": "object",
             "anyOf": [
               {"required": ["bit_set"]}, {"required": ["fixed_point"]}, {"required": ["inverse_trig"]},
-              {"required": ["text_case"]}, {"required": ["text_trim"]},
+              {"required": ["text_case"]}, {"required": ["text_trim"]}, {"required": ["path"]},
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
               {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
               {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]},
@@ -453,6 +453,12 @@
               "required": ["function"],
               "additionalProperties": false,
               "properties": {"function": {"enum": ["asin", "acos", "atan"]}}
+            },
+            "path": {
+              "type": "object",
+              "required": ["style"],
+              "additionalProperties": false,
+              "properties": {"style": {"enum": ["posix", "windows"]}}
             },
             "text_case": {
               "type": "object",

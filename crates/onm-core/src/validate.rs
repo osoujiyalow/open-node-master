@@ -212,6 +212,7 @@ fn output_type(
                 | Value::Complex { .. }
                 | Value::Fixed { .. }
                 | Value::BitSet { .. }
+                | Value::Path { .. }
                 | Value::BoolTensor { .. }
         ) {
             return Err(error("TYPE"));
@@ -260,6 +261,7 @@ fn output_type(
                 Type::IndexOption
                 | Type::Fixed { .. }
                 | Type::BitSet { .. }
+                | Type::Path
                 | Type::Complex(_)
                 | Type::RngState
                 | Type::BoolTensor { .. },
@@ -346,6 +348,7 @@ fn output_type(
                 Type::BitSet { width: *width },
             )
         }
+        Op::Path { .. } => signature(&[Text], Type::Path),
         Op::MakeComplex => match inputs {
             [real, imaginary] => {
                 let a = real.numeric().map_err(error)?;

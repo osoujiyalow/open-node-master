@@ -28,6 +28,8 @@ mod tests {
 pub mod diagnostics;
 pub mod enumeration;
 mod graph;
+mod path;
+pub use path::PathStyle;
 pub mod i18n;
 pub mod recovery;
 pub use graph::*;

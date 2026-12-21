@@ -1,0 +1,20 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"rel_text","label":"入力 A / Text A","op":{"constant":"../data"}},
+    {"id":"rel","label":"パス A / POSIX A","op":{"path":{"style":"posix"}},"inputs":["rel_text"]},
+    {"id":"relative","label":"相対 / Relative","op":"display","inputs":["rel"]},
+    {"id":"abs_text","label":"入力 B / Text B","op":{"constant":"/data"}},
+    {"id":"abs","label":"パス B / POSIX B","op":{"path":{"style":"posix"}},"inputs":["abs_text"]},
+    {"id":"absolute","label":"絶対 / Absolute","op":"display","inputs":["abs"]},
+    {"id":"win_text","label":"入力 C / Text C","op":{"constant":"C:\\計測\\..\\data"}},
+    {"id":"win","label":"パス C / Windows","op":{"path":{"style":"windows"}},"inputs":["win_text"]},
+    {"id":"windows","label":"結果 / Windows","op":"display","inputs":["win"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "rel_text":{"x":20,"y":45}, "rel":{"x":245,"y":45}, "relative":{"x":470,"y":45},
+    "abs_text":{"x":20,"y":195}, "abs":{"x":245,"y":195}, "absolute":{"x":470,"y":195},
+    "win_text":{"x":20,"y":345}, "win":{"x":245,"y":345}, "windows":{"x":470,"y":345}
+  }}}
+}

@@ -308,6 +308,7 @@ fn literal(value: &Value, lang: Language) -> Parsed<String> {
         | Value::Complex { .. }
         | Value::Fixed { .. }
         | Value::BitSet { .. }
+        | Value::Path { .. }
         | Value::BoolTensor { .. }
         | Value::Array(_)
         | Value::Typed(_)
@@ -332,6 +333,7 @@ pub fn emit(p: &Project, lang: Language) -> Parsed<String> {
             | Type::Complex(_)
             | Type::Fixed { .. }
             | Type::BitSet { .. }
+            | Type::Path
             | Type::BoolTensor { .. }
             | Type::Array
             | Type::Scalar(_)
