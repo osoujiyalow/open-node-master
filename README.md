@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 10.9 timing](docs/phase109.md) · Compare virtual wait modes, measure parallel loops and inspect jitter in a local CSV viewer.
+
 > [Phase 10.8 concurrency](docs/phase108.md) · Run the pipeline example or stream virtual DAQ frames through a bounded recorder with independent preview.
 
 > [Phase 10.7 numeric types](docs/phase107.md) · Checked integer arithmetic, mixed types, explicit conversion and typed measurement files.

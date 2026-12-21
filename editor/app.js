@@ -41,6 +41,7 @@ const items = new Map(
 const groups = [
   ["計測", "Acquisition", "#057a89", "acquire", "∿"],
   ["同期", "Synchronization", "#0c7363", "pipeline stream_tap", "⇶ ◫"],
+  ["時間制御", "Timing", "#98510e", "periodic timing_tap", "◷ Δ"],
   ["基本", "Basics", "#087f74", "constant display case call", "K ◉ ↳ ƒ"],
   [
     "数値と比較",
@@ -417,6 +418,9 @@ function add(k, x, y, definition) {
     if (k === "pipeline")
       value = { pipeline: { capacity: 2, period_ms: 1, service_ms: 2, timeout_ms: 10, display_every: 3 } };
     if (k === "stream_tap") value = { stream_tap: { field: "latest" } };
+    if (k === "periodic")
+      value = { periodic: { mode: "boundary", period_us: 10000, offset_us: 3000 } };
+    if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
     if (k === "case")
@@ -658,6 +662,11 @@ function describe(n) {
     return t("容量 ", "Capacity ") + capacity + " · " + period_ms + " → " + service_ms + " ms";
   }
   if (k === "stream_tap") return tapFields()[n.op.stream_tap.field];
+  if (k === "periodic") {
+    const { mode, period_us } = n.op.periodic;
+    return waitModes()[mode] + " · " + period_us + " µs";
+  }
+  if (k === "timing_tap") return timingFields()[n.op.timing_tap.field];
   if (k === "cast") return "→ " + n.op.cast.dtype;
   if (k === "constant") return brief(n.op.constant);
   if (k === "display" && !scope && result?.outputs)
@@ -755,6 +764,8 @@ function draw() {
   paintDebug();
 }
 function connect(n, i, id) {
+  if (op(n) === "timing_tap" && !node(id)?.op.periodic)
+    return fail(t("周期実行ノードの出力に直接接続してください。", "Connect directly to a Periodic loop output."));
   if (op(n) === "stream_tap" && !node(id)?.op.pipeline)
     return fail(t("生産者・消費者ノードの出力に直接接続してください。", "Connect directly to a Producer–Consumer output."));
   if (id === n.id)
@@ -875,7 +886,7 @@ function inferType(d, n, seen) {
     const sub = lookup(v.call || v.sequence.steps.at(-1));
     return typeOf(sub, sub?.output, seen);
   }
-  return ["acquire", "array", "append", "history", "pipeline", "stream_tap"].includes(k)
+  return ["acquire", "array", "append", "history", "pipeline", "stream_tap", "periodic", "timing_tap"].includes(k)
     ? "array"
     : k === "greater"
       ? "bool"
@@ -888,6 +899,11 @@ function extract() {
   const inside = nodes().filter((n) => selected.has(n.id)),
     outside = nodes().filter((n) => !selected.has(n.id));
   const crosses = (n, id) => selected.has(n.id) !== selected.has(id);
+  if (nodes().some(n => op(n) === "timing_tap" && crosses(n, n.inputs?.[0])))
+    return fail(t(
+      "周期実行ノードと接続されたすべての時間モニターを一緒に選択してください。",
+      "Select the Periodic loop node and all connected timing monitors together.",
+    ));
   if (nodes().some(n => op(n) === "stream_tap" && crosses(n, n.inputs?.[0])))
     return fail(t(
       "生産者・消費者ノードと接続されたすべてのモニターを一緒に選択してください。",
@@ -1012,32 +1028,52 @@ function tapFields() {
     wait_ms: t("送信待ち時間 (ms)", "Send wait (ms)"),
   };
 }
-function tapForm(spec) {
-  const fields = tapFields();
-  const caption = el(panel, "label", t("観測項目", "Monitor output"));
-  const pick = el(panel, "select");
-  caption.htmlFor = pick.id = "tapField";
-  for (const [key, label] of Object.entries(fields)) pick.add(new Option(label, key));
-  pick.value = spec.field;
-  pick.title = t("生産者・消費者ノードの出力に直接接続します。", "Wire directly to a Producer–Consumer output.");
-  el(panel, "small", pick.title);
-  return () => ({ stream_tap: { field: pick.value } });
+function timingFields() {
+  return {
+    intervals: t("開始間隔 (µs)", "Start intervals (µs)"),
+    jitter: t("ジッター (µs)", "Signed jitter (µs)"),
+    max_jitter: t("最大絶対偏差 (µs)", "Max absolute jitter (µs)"),
+    overrun: t("期限超過時間 (µs)", "Overrun (µs)"),
+    skipped: t("飛ばした周期数", "Skipped periods"),
+  };
 }
-function pipelineForm(spec) {
-  el(panel, "p", t(
-    "仮想時間で配列を順番に記録します。キューが満杯で待機期限を超えると実行を中止します。",
-    "Record the array in order using virtual time. If the queue stays full past the deadline, the run stops.",
+function waitModes() {
+  return {
+    boundary: t("周期境界待機", "Boundary wait"),
+    relative: t("相対待機", "Relative wait"),
+  };
+}
+function choiceField(id, caption, labels, selected) {
+  const label = el(panel, "label", caption);
+  const pick = el(panel, "select");
+  label.htmlFor = pick.id = id;
+  for (const [key, value] of Object.entries(labels)) pick.add(new Option(value, key));
+  pick.value = selected;
+  return pick;
+}
+function tapForm(k, spec) {
+  const timing = k === "timing_tap";
+  const pick = choiceField(
+    timing ? "timingField" : "tapField",
+    t("観測項目", "Monitor output"),
+    timing ? timingFields() : tapFields(),
+    spec.field,
+  );
+  pick.title = timing
+    ? t("周期実行ノードの出力に直接接続します。", "Wire directly to a Periodic loop output.")
+    : t("生産者・消費者ノードの出力に直接接続します。", "Wire directly to a Producer–Consumer output.");
+  el(panel, "small", pick.title);
+  if (timing) el(panel, "small", t(
+    "ジッターは開始間隔から設定周期を引いた値です。開始が2回未満なら間隔と偏差は空になります。",
+    "Jitter is start interval minus period. Fewer than two starts give empty intervals and jitter.",
   ));
-  const controls = [
-    ["capacity", 1, 65536, t("キュー容量", "Queue capacity")],
-    ["period_ms", 1, 60000, t("生成周期 (ms)", "Producer period (ms)")],
-    ["service_ms", 0, 60000, t("記録処理時間 (ms)", "Recorder service time (ms)")],
-    ["timeout_ms", 0, 60000, t("送信待機期限 (ms)", "Send timeout (ms)")],
-    ["display_every", 0, 1000000, t("最新値の通知間隔 (件)", "Preview every N samples")],
-  ].map(([key, min, max, label]) => {
+  return () => ({ [k]: { field: pick.value } });
+}
+function integerFields(prefix, spec, fields) {
+  const controls = fields.map(([key, min, max, label]) => {
     const caption = el(panel, "label", label);
     const input = el(panel, "input");
-    caption.htmlFor = input.id = "pipe_" + key;
+    caption.htmlFor = input.id = prefix + key;
     input.type = "number";
     input.min = min;
     input.max = max;
@@ -1046,21 +1082,56 @@ function pipelineForm(spec) {
     input.title = label + " · " + min + " – " + max + t(" の整数", " (integer)");
     return { key, input };
   });
-  el(panel, "small", t(
-    "0 で通知を停止します。1 以上の場合は最後の値も通知します。記録は全件残ります。",
-    "Zero disables preview. Otherwise the last value is always included. Recording keeps every sample.",
-  ));
   return () => {
-    const pipeline = {};
+    const values = {};
     for (const { key, input } of controls) {
       if (!Number.isInteger(input.valueAsNumber) || !input.validity.valid) {
         input.focus();
         throw Error(input.title);
       }
-      pipeline[key] = input.valueAsNumber;
+      values[key] = input.valueAsNumber;
     }
-    return { pipeline };
+    return values;
   };
+}
+function periodicForm(spec) {
+  el(panel, "p", t(
+    "仮想時計で各回の処理時間の配列から開始時刻を求めます。入力は 0～60000000 µs の整数で、最大10万件です。",
+    "Simulate start times on a virtual clock. Supply up to 100,000 integer work durations of 0–60000000 µs.",
+  ));
+  const mode = choiceField("waitMode", t("待機方式", "Wait mode"), waitModes(), spec.mode);
+  const hint = el(panel, "small");
+  mode.onchange = () => {
+    hint.textContent = mode.value === "boundary"
+      ? t("時刻0を基準に、過ぎた境界を飛ばして次の周期に合わせます。",
+          "Align to period boundaries from time zero and skip missed boundaries.")
+      : t("各回の処理完了から指定した周期だけ待ちます。",
+          "Wait one full period after each iteration finishes.");
+  };
+  mode.onchange();
+  const read = integerFields("timing_", spec, [
+    ["period_us", 1, 60000000, t("設定周期 (µs)", "Period (µs)")],
+    ["offset_us", 0, 60000000, t("初回開始時刻 (µs)", "First start (µs)")],
+  ]);
+  return () => ({ periodic: { mode: mode.value, ...read() } });
+}
+function pipelineForm(spec) {
+  el(panel, "p", t(
+    "仮想時間で配列を順番に記録します。キューが満杯で待機期限を超えると実行を中止します。",
+    "Record the array in order using virtual time. If the queue stays full past the deadline, the run stops.",
+  ));
+  const read = integerFields("pipe_", spec, [
+    ["capacity", 1, 65536, t("キュー容量", "Queue capacity")],
+    ["period_ms", 1, 60000, t("生成周期 (ms)", "Producer period (ms)")],
+    ["service_ms", 0, 60000, t("記録処理時間 (ms)", "Recorder service time (ms)")],
+    ["timeout_ms", 0, 60000, t("送信待機期限 (ms)", "Send timeout (ms)")],
+    ["display_every", 0, 1000000, t("最新値の通知間隔 (件)", "Preview every N samples")],
+  ]);
+  el(panel, "small", t(
+    "0 で通知を停止します。1 以上の場合は最後の値も通知します。記録は全件残ります。",
+    "Zero disables preview. Otherwise the last value is always included. Recording keeps every sample.",
+  ));
+  return () => ({ pipeline: read() });
 }
 function caseForm(c) {
   el(panel, "label", t("キー  /  値（JSON）", "Key  /  Value (JSON)"));
@@ -1145,7 +1216,8 @@ function inspect() {
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "pipeline") read = pipelineForm(n.op.pipeline);
-    else if (k === "stream_tap") read = tapForm(n.op.stream_tap);
+    else if (k === "periodic") read = periodicForm(n.op.periodic);
+    else if (k === "stream_tap" || k === "timing_tap") read = tapForm(k, n.op[k]);
     else if (k === "constant") {
       const c = n.op.constant;
       const text = typeof c === "string";

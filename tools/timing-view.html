@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>ONM 10.9 · Timing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f7;color:#153244;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102e40;color:white}
+nav,main{max-width:1120px;margin:auto;padding:18px 4vw}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav strong{letter-spacing:.13em}nav span{color:#8ae1d1;margin-left:15px}
+button,select,label{font:inherit;font-weight:600;border-radius:7px;border:1px solid #b3c9ce;padding:8px 15px;background:white;color:inherit;cursor:pointer}
+nav button{color:white;border-color:#758d9a;background:transparent;padding:4px 13px}
+label{color:white;background:#006c64;border-color:#006c64}
+label:focus-within{outline:3px solid #57a1df}
+input{position:absolute;width:1px;height:1px;opacity:0}
+h1{font-size:clamp(24px,3vw,32px);margin:6px 0}
+p{margin:5px 0 15px;color:#476371;overflow-wrap:anywhere}
+section{background:white;border:1px solid #d4e0e3;border-radius:12px;padding:18px 22px;margin:14px 0}
+h2{font-size:17px;margin:0;overflow-wrap:anywhere}
+.wrap{overflow:auto;max-height:360px}
+table{border-collapse:collapse;min-width:100%;text-align:right;white-space:nowrap}
+th,td{border-bottom:1px solid #dee9ec;padding:9px 12px}
+th{font-size:13px;color:#426375;position:sticky;top:0;background:#f7fafb}
+td:first-child,th:first-child{text-align:left;padding-left:5px}
+td:first-child{font-weight:600}
+tbody tr:hover{background:#f0f9f7}
+#legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+canvas{display:block;width:100%;height:285px;touch-action:pan-y}
+#point{display:block;color:#284d60;min-height:26px}
+#message{color:#a43519}
+small{color:#587582}
+[hidden]{display:none!important}
+@media(max-width:620px){main{padding:12px}section{padding:13px}nav span{margin-left:6px}td,th{padding:8px}}
+</style>
+<header><nav><div><strong>ONM</strong><span>10.9　/　TIMING</span></div><button id="lang">EN</button></nav></header>
+<main>
+<div class="row"><h1 id="title"></h1><label><span id="open"></span><input id="file" type="file" accept=".csv,text/csv"></label></div>
+<p id="hint"></p><div id="message" role="alert"></div>
+<div id="report" hidden>
+<section><div class="row"><h2 id="filename"></h2><small id="source"></small></div><div class="wrap"><table id="summary"></table></div></section>
+<section><div class="row"><h2 id="compare"></h2><select id="metric"></select></div>
+<div id="legend"></div><canvas id="chart" tabindex="0"></canvas><output id="point"></output></section>
+<section><div class="row"><h2 id="details"></h2><select id="lane"></select></div><div class="wrap"><table id="rows"></table></div></section>
+</div>
+<small id="note"></small>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const header="id,iteration,start_ns,finish_ns,deadline_ns,interval_ns,jitter_ns,overrun_ns,skipped";
+const abs = x => x<0n ? -x : x;
+const ms = n => n===null ? "—" : (n<0n?"−":"")+abs(n)/1000000n+"."+(abs(n)%1000000n).toString().padStart(6,"0");
+const color = i => ["#00766e","#bd5214","#4156a8","#922979"][i] || ("hsl("+i*137.5+" 68% 34%)");
+let en=false, data=new Map(), filename="", point=0, metric="jitter", selected="", error=false;
+const t = (ja, eng) => en ? eng : ja;
+const metrics = () => ({
+ jitter:t("周期偏差","Jitter"),interval:t("開始間隔","Start interval"),
+ overrun:t("期限超過","Overrun"),work:t("処理時間","Work duration")
+});
+function parse(text){
+ const lines=text.trimEnd().split(/\r?\n/);
+ if(lines.shift()!==header || !lines.length)throw Error();
+ const map=new Map();
+ for(const line of lines){
+  const cells=line.split(","), id=cells.shift();
+  if(!id || cells.length!==8 || !cells.every((v,i)=>/^-?\d{1,20}$/.test(v)||(!v&&(i===4||i===5))))throw Error();
+  const [index,start,end,deadline,interval,jitter,overrun,skipped]=cells.map(x=>x===""?null:BigInt(x));
+  if(!map.has(id))map.set(id,[]);
+  const a=map.get(id);
+  if(map.size>16 || a.length>=10000 || index!==BigInt(a.length) || start<0n || end<start || deadline<=start || skipped<0n ||
+    overrun!==(end>deadline?end-deadline:0n) ||
+    (a.length ? (start<a.at(-1).end || interval!==start-a.at(-1).start || jitter===null || jitter>=interval) : (interval!==null||jitter!==null)))throw Error();
+  a.push({index,start,end,deadline,interval,jitter,overrun,skipped,work:end-start});
+ }
+ return map;
+}
+function table(id,heads,rows){
+ const grid=$(id);
+ grid.replaceChildren();
+ const h=grid.createTHead().insertRow();
+ for(const text of heads){const th=document.createElement("th");th.textContent=text;h.append(th)}
+ const b=grid.createTBody();
+ for(const row of rows){const tr=b.insertRow();for(const value of row)tr.insertCell().textContent=String(value)}
+}
+function detail(){
+ const a=data.get(selected);
+ table("rows",["#",t("開始","Start"),t("完了","Finish"),t("期限","Deadline"),...Object.values(metrics()),t("スキップ","Skipped")],
+   a.map(r=>[r.index,...[r.start,r.end,r.deadline,r.jitter,r.interval,r.overrun,r.work].map(ms),r.skipped]));
+}
+function draw(){
+ if(!data.size)return;
+ const c=$("chart"),w=c.clientWidth,h=c.clientHeight,ratio=window.devicePixelRatio||1;
+ c.width=w*ratio;c.height=h*ratio;
+ const g=c.getContext("2d");g.scale(ratio,ratio);
+ let min=0,max=0,n=1;
+ for(const a of data.values()){
+  n=Math.max(n,a.length);
+  for(const row of a){const value=Number(row[metric])/1e6;min=Math.min(min,value);max=Math.max(max,value)}
+ }
+ if(max===min)max=min+1;
+ const x=i=>70+(w-90)*i/Math.max(1,n-1),y=v=>24+(h-62)*(max-v)/(max-min);
+ g.font="12px system-ui";g.textAlign="right";g.fillStyle="#476371";
+ for(let i=0;i<=4;i++){
+  const value=min+(max-min)*i/4;
+  g.fillText(Number(value.toPrecision(4))+"",63,y(value)+4);
+  g.strokeStyle="#dce6e8";g.beginPath();g.moveTo(70,y(value));g.lineTo(w-20,y(value));g.stroke()
+ }
+ g.fillText("ms",63,12);
+ g.strokeStyle="#819ba4";g.beginPath();g.moveTo(70,y(0));g.lineTo(w-20,y(0));g.stroke();
+ g.textAlign="center";
+ const stride=Math.max(1,Math.ceil(n/Math.max(2,Math.floor((w-90)/57))));
+ for(let i=0;i<n;i+=stride)g.fillText("#"+i,x(i),h-13);
+ point=Math.max(0,Math.min(n-1,point));
+ g.setLineDash([4,4]);g.beginPath();g.moveTo(x(point),18);g.lineTo(x(point),h-32);g.stroke();g.setLineDash([]);
+ const readout=["#"+point];let i=0;
+ for(const [id,a] of data){
+  g.fillStyle=g.strokeStyle=color(i++);g.lineWidth=2;g.beginPath();
+  for(const row of a)if(row[metric]!==null)g.lineTo(x(Number(row.index)),y(Number(row[metric])/1e6));
+  g.stroke();
+  for(const row of a)if(row[metric]!==null&&(a.length<=80||Number(row.index)===point)){
+   g.beginPath();g.arc(x(Number(row.index)),y(Number(row[metric])/1e6),Number(row.index)===point?5:3,0,2*Math.PI);g.fill()
+  }
+  const value=a[point]?.[metric]??null;
+  readout.push(id+"  "+ms(value)+(value===null?"":" ms"))
+ }
+ $("point").textContent=readout.join("　·　");
+ c.onpointermove=e=>{const next=Math.round((e.offsetX-70)*(n-1)/Math.max(1,w-90));if(next!==point){point=next;draw()}};
+}
+function render(){
+ document.documentElement.lang=en?"en":"ja";
+ $("lang").textContent=en?"日本語":"EN";
+ $("title").textContent=t("周期とジッターの比較","Period and jitter");
+ $("open").textContent=t("実測CSVを開く","Open timing CSV");
+ $("hint").textContent=t("timing run の CSV をこの画面で比較します。グラフはポインターまたは左右キーで確認できます。","Load CSV from timing run. Use the pointer or arrow keys to inspect a cycle.");
+ $("note").textContent=t("単位はミリ秒。先頭の周期と偏差は未計測です。ファイルはブラウザ内で処理します。","Times in ms. The first interval and jitter are unmeasured. Files stay in the browser.");
+ $("message").textContent=error?t("形式またはサイズを確認してください。ONM 10.9 の実測CSV（8 MiB以下）が必要です。","Expected ONM 10.9 timing CSV up to 8 MiB."):"";
+ $("report").hidden=!data.size;
+ if(!data.size)return;
+ $("filename").textContent=filename;
+ $("source").textContent=t("単調時計 · 実測","Monotonic clock · Measured");
+ $("compare").textContent=t("反復ごとの変化","By iteration");
+ $("details").textContent=t("記録明細（ms）","Observations (ms)");
+ $("metric").replaceChildren(...Object.entries(metrics()).map(([k,v])=>new Option(v,k)));
+ $("metric").value=metric;
+ $("lane").replaceChildren(...[...data.keys()].map(id=>new Option(id,id)));
+ $("lane").value=selected;
+ for(const key of ["metric","chart","lane"])$(key).setAttribute("aria-label",key==="lane"?t("ループ","Loop"):metrics()[metric]);
+ $("legend").replaceChildren();
+ const rows=[];
+ for(const [id,a] of data){
+  const item=document.createElement("span"),dot=document.createElement("i");
+  dot.style.backgroundColor=color(rows.length);item.append(dot,id);$("legend").append(item);
+  const peak=a.reduce((m,r)=>r.jitter!==null&&(m===null||abs(r.jitter)>m)?abs(r.jitter):m,null);
+  rows.push([id,a.length,ms(peak),a.filter(r=>r.overrun>0n).length,a.reduce((s,r)=>s+r.skipped,0n)]);
+ }
+ table("summary",[t("ループ","Loop"),t("反復数","Cycles"),t("最大絶対偏差 (ms)","Peak |jitter| (ms)"),t("超過回数","Overruns"),t("スキップ数","Skipped")],rows);
+ detail();draw()
+}
+function load(text,name){
+ try{data=parse(text);selected=data.keys().next().value;filename=name;point=1;error=false}
+ catch{data.clear();error=true}
+ render()
+}
+$("chart").onkeydown=e=>{if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();point+=e.key==="ArrowRight"?1:-1;draw()}};
+$("lang").onclick=()=>{en=!en;render()};
+$("lane").onchange=e=>{selected=e.target.value;detail()};
+$("metric").onchange=e=>{metric=e.target.value;draw()};
+$("file").onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{load(f.size>8388608?"":new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()),f.name)}
+ catch{load("","")}
+ e.target.value=""
+};
+window.onresize=draw;
+const sample = null;
+if(sample)load(sample,"ONM-Phase10.9-measured.csv");else render();
+</script></html>
