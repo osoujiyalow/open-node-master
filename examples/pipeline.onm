@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {"id":"source","label":"入力 / Input","op":{"constant":[0,1,2,3,4,5]}},
+      {"id":"pipe","op":{"pipeline":{"capacity":2,"period_ms":1,"service_ms":2,"timeout_ms":10,"display_every":3}},"inputs":["source"]},
+      {"id":"recorded","label":"全件記録 / Recording","op":"display","inputs":["pipe"]},
+      {"id":"view","op":{"stream_tap":{"field":"latest"}},"inputs":["pipe"]},
+      {"id":"preview","label":"最新値 / Latest","op":"display","inputs":["view"]},
+      {"id":"version","op":{"stream_tap":{"field":"versions"}},"inputs":["pipe"]},
+      {"id":"versions","label":"通知の版 / Versions","op":"display","inputs":["version"]},
+      {"id":"queued","op":{"stream_tap":{"field":"depth"}},"inputs":["pipe"]},
+      {"id":"depth","label":"待ち行列の長さ / Queue depth","op":"display","inputs":["queued"]},
+      {"id":"wait","op":{"stream_tap":{"field":"wait_ms"}},"inputs":["pipe"]},
+      {"id":"waits","label":"送信待ち時間 / Wait (ms)","op":"display","inputs":["wait"]}
+    ]
+  },
+  "subgraphs": [],
+  "layout": {"onm3":{"main":{
+    "source":{"x":20,"y":255}, "pipe":{"x":260,"y":255},
+    "recorded":{"x":740,"y":10},
+    "view":{"x":500,"y":135}, "preview":{"x":740,"y":135},
+    "version":{"x":500,"y":260}, "versions":{"x":740,"y":260},
+    "queued":{"x":500,"y":385}, "depth":{"x":740,"y":385},
+    "wait":{"x":500,"y":510}, "waits":{"x":740,"y":510}
+  }}}
+}

@@ -23,10 +23,43 @@ pub struct Node {
     pub after: Vec<String>,
 }
 
+/// Deterministic, virtual-clock model of a bounded recorder and latest-value display.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pipeline {
+    pub capacity: u32,
+    pub period_ms: u32,
+    pub service_ms: u32,
+    pub timeout_ms: u32,
+    pub display_every: u32,
+}
+impl Pipeline {
+    pub fn valid(&self) -> bool {
+        (1..=65_536).contains(&self.capacity)
+            && (1..=60_000).contains(&self.period_ms)
+            && self.service_ms <= 60_000
+            && self.timeout_ms <= 60_000
+            && self.display_every <= 1_000_000
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StreamField {
+    Latest,
+    Versions,
+    Depth,
+    WaitMs,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Op {
     Constant(Value),
+    Pipeline(Pipeline),
+    StreamTap {
+        field: StreamField,
+    },
     Cast {
         dtype: Kind,
         #[serde(default)]

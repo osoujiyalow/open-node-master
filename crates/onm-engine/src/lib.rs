@@ -1,8 +1,17 @@
 //! Pure, level-synchronous dataflow execution.
 #![forbid(unsafe_code)]
 mod arithmetic;
+#[cfg(not(target_family = "wasm"))]
+pub mod channel;
 mod eval;
+#[cfg(not(target_family = "wasm"))]
+pub mod gates;
 mod regions;
+#[cfg(not(target_family = "wasm"))]
+pub mod stream;
+#[cfg(not(target_family = "wasm"))]
+pub mod task_group;
+mod timeline;
 
 use onm_core::{
     Diagnostic, Graph, GraphRef, Node, Op, Plan, Program, Project, Subgraph, Value, plan_all,
@@ -226,6 +235,7 @@ impl Runtime<'_, '_> {
         });
         let mut values = Values::new();
         let mut ports = BTreeMap::new();
+        let mut snapshots: BTreeMap<&str, timeline::Snapshot> = BTreeMap::new();
         let mut histories: BTreeMap<&str, Vec<f64>> = graph
             .nodes
             .iter()
@@ -240,7 +250,9 @@ impl Runtime<'_, '_> {
                 let args: Vec<_> = node.inputs.iter().map(|id| &values[id.as_str()]).collect();
                 pure &= !matches!(
                     node.op,
-                    Op::Port { .. }
+                    Op::Pipeline(_)
+                        | Op::StreamTap { .. }
+                        | Op::Port { .. }
                         | Op::Call(_)
                         | Op::Sequence { .. }
                         | Op::WhileLoop { .. }
@@ -292,6 +304,31 @@ impl Runtime<'_, '_> {
                         Ok(v.clone())
                     };
                     let result = match &node.op {
+                        Op::Pipeline(config) => {
+                            let Value::Array(samples) = args[0] else {
+                                return Err(Diagnostic::new("TYPE", &id));
+                            };
+                            // Charge four monitor arrays and the recorded result before allocation.
+                            self.reserve(samples.len() * 5 * size_of::<f64>(), &id)?;
+                            let snapshot = timeline::simulate(samples, config)
+                                .map_err(|code| Diagnostic::new(code, &id))?;
+                            snapshots.insert(node.id.as_str(), snapshot);
+                            Ok(Value::Array(samples.clone()))
+                        }
+                        Op::StreamTap { field } => {
+                            use onm_core::StreamField::*;
+                            let snap = snapshots
+                                .get(node.inputs[0].as_str())
+                                .ok_or_else(|| Diagnostic::new("SYNC_SOURCE", &id))?;
+                            let data = match field {
+                                Latest => &snap.latest,
+                                Versions => &snap.versions,
+                                Depth => &snap.depth,
+                                WaitMs => &snap.wait_ms,
+                            };
+                            self.reserve(data.len() * size_of::<f64>(), &id)?;
+                            Ok(Value::Array(data.clone()))
+                        }
                         Op::Param { index, default, .. } => {
                             let value = params
                                 .get(*index)

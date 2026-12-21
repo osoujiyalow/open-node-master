@@ -42,7 +42,14 @@ class SchemaTests(unittest.TestCase):
                 self.validators[data["schema_version"]].validate(data)
                 for version, validator in self.validators.items():
                     converted = {**project(version), **data, "schema_version": version}
-                    if version == 1 and any("acquire" in n["op"] or "cast" in n["op"] or (isinstance(n["op"],dict) and isinstance(n["op"].get("constant"),dict)) for n in data["graph"]["nodes"]):
+                    def requires_v2(node):
+                        op = node["op"]
+                        return isinstance(op, dict) and (
+                            bool({"acquire", "cast", "pipeline", "stream_tap"} & op.keys())
+                            or isinstance(op.get("constant"), dict)
+                        )
+
+                    if version == 1 and any(map(requires_v2, data["graph"]["nodes"])):
                         self.assertFalse(validator.is_valid(converted))
                     else:
                         validator.validate(converted)

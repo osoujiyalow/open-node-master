@@ -80,6 +80,8 @@ fn operation_shape(op: &Json) -> bool {
                     .as_object()
                     .is_some_and(|a| a.values().all(value_shape))
         }
+        "pipeline" => arg.is_object(),
+        "stream_tap" => arg.is_object() && arg["field"].is_string(),
         "acquire" => arg.is_object() && arg["plan"].is_object(),
         "param" => {
             arg.is_object()
@@ -201,7 +203,7 @@ impl Project {
                 .flat_map(|g| &g.nodes)
             {
                 if match &n.op {
-                    Op::Cast { .. } => true,
+                    Op::Cast { .. } | Op::Pipeline(_) | Op::StreamTap { .. } => true,
                     Op::Constant(v) => typed(v),
                     Op::Param { ty, default, .. } => {
                         matches!(ty, Type::Scalar(_) | Type::Vector(_))

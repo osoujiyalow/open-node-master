@@ -201,6 +201,19 @@ fn output_type(
         }
         Op::Array if inputs.iter().all(|ty| *ty == Number) => Ok(Type::Array),
         Op::Array => Err(error("TYPE")),
+        Op::Pipeline(config) => {
+            if !config.valid() {
+                return Err(error("SYNC_CONFIG"));
+            }
+            signature(&[Type::Array], Type::Array)
+        }
+        Op::StreamTap { .. } => {
+            signature(&[Type::Array], Type::Array)?;
+            if !matches!(producer, Some(Op::Pipeline(_))) {
+                return Err(error("SYNC_SOURCE"));
+            }
+            Ok(Type::Array)
+        }
         Op::Cast { dtype, .. } => match inputs {
             [ty] => {
                 ty.numeric().map_err(error)?;

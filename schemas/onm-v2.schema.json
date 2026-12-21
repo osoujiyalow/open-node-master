@@ -209,6 +209,24 @@
                 "rounding": {"enum": ["exact", "nearest_even"]}
               }
             },
+            "pipeline": {
+              "type": "object",
+              "required": ["capacity", "period_ms", "service_ms", "timeout_ms", "display_every"],
+              "additionalProperties": false,
+              "properties": {
+                "capacity": {"type": "integer", "minimum": 1, "maximum": 65536},
+                "period_ms": {"type": "integer", "minimum": 1, "maximum": 60000},
+                "service_ms": {"type": "integer", "minimum": 0, "maximum": 60000},
+                "timeout_ms": {"type": "integer", "minimum": 0, "maximum": 60000},
+                "display_every": {"type": "integer", "minimum": 0, "maximum": 1000000}
+              }
+            },
+            "stream_tap": {
+              "type": "object",
+              "required": ["field"],
+              "additionalProperties": false,
+              "properties": {"field": {"enum": ["latest", "versions", "depth", "wait_ms"]}}
+            },
             "acquire": {
               "type": "object",
               "required": ["plan", "channel"],

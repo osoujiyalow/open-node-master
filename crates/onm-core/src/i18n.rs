@@ -16,6 +16,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "∅ → T",
     ),
     ("TYP-022", "cast", "数値変換", "Numeric cast", "T → U"),
+    (
+        "SYN-013",
+        "pipeline",
+        "生産者・消費者",
+        "Producer–Consumer",
+        "Array → Array",
+    ),
+    (
+        "SYN-009",
+        "stream_tap",
+        "同期モニター",
+        "Stream monitor",
+        "Pipeline → Array",
+    ),
     ("DAQ-017", "acquire", "模擬収録", "Virtual DAQ", "∅ → Array"),
     ("NUM-002", "add", "加算", "Add", "T, U → common"),
     ("NUM-003", "subtract", "減算", "Subtract", "T, U → common"),
@@ -179,6 +193,14 @@ impl Lang {
                 "Python version outside the requested range.",
             ),
             "UNKNOWN_ENV" => ("未登録の環境です。", "Unknown environment."),
+            "SYNC_CONFIG" => (
+                "容量・周期・処理時間・期限・表示間隔を確認してください。",
+                "Check capacity, period, service time, timeout and display interval.",
+            ),
+            "SYNC_SOURCE" => (
+                "同期モニターを生産者・消費者ノードに直接接続してください。",
+                "Connect the stream monitor directly to a producer–consumer node.",
+            ),
             "TIMEOUT" => ("処理が制限時間を超えました。", "Execution timed out."),
             "SYNTAX" => ("構文を確認してください。", "Check the source syntax."),
             "UNSUPPORTED" => (
@@ -329,6 +351,8 @@ mod tests {
             "HISTORY",
             "DEPTH",
             "LIMIT",
+            "SYNC_CONFIG",
+            "SYNC_SOURCE",
             "WORKER",
             "EXISTS",
             "MIGRATED",
@@ -351,7 +375,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 25);
+            assert_eq!(lang.search("").len(), 27);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
