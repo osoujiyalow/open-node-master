@@ -225,6 +225,14 @@ impl Lang {
                 "イベント発行元と受信先のIDを指定してください。",
                 "Event source and target IDs must be nonempty.",
             ),
+            "DIAGNOSTIC_EMPTY" => (
+                "診断の分類または識別子が空です。",
+                "A diagnostic category or identifier is empty.",
+            ),
+            "READ_TIMEOUT" => (
+                "応答待ちがタイムアウトしました。再接続して機器の状態を確認してください。",
+                "Reply timed out. Reconnect and check the device state.",
+            ),
             "STATE_MISSING" => (
                 "この範囲に有効な状態がありません。",
                 "No active state in this scope.",
@@ -357,6 +365,35 @@ impl Lang {
         self.localized(ja, en)
     }
 
+    /// Shareable explanation. Do not interpolate a node name, path, device
+    /// reply or other caller-supplied context into this text.
+    pub fn explain(self, diagnostic: &crate::Diagnostic) -> String {
+        let code = diagnostic.code;
+        let (ja, en) = match code {
+            "IO" | "READ_TIMEOUT" => (
+                "接続と入出力先を確認し、未確認の書き込みは再送しないでください。",
+                "Check the connection and destination. Do not resend an unconfirmed write.",
+            ),
+            "TYPE" | "ARITY" | "PARAM" => (
+                "入力端子の型と引数の数を確認してください。",
+                "Check input types and argument count.",
+            ),
+            "STATE_MISSING" | "STATE_OPERATION" => (
+                "インスタンスの有効期限と操作名を確認してください。",
+                "Check the instance lifetime and operation name.",
+            ),
+            "UTF8" | "JSON" => (
+                "入力形式と文字コードを確認してください。",
+                "Check the data format and character encoding.",
+            ),
+            _ => (
+                "診断コードを記録して、入力と設定を確認してください。",
+                "Record the code and check the inputs and settings.",
+            ),
+        };
+        format!("[{code}] {} {}", self.message(code), self.localized(ja, en))
+    }
+
     pub fn search(self, query: &str) -> Vec<String> {
         let query = query.trim().to_ascii_lowercase();
         CATALOG
@@ -409,6 +446,8 @@ mod tests {
             "EVENT_RECURSION",
             "EVENT_DUPLICATE",
             "EVENT_EMPTY",
+            "DIAGNOSTIC_EMPTY",
+            "READ_TIMEOUT",
             "STATE_MISSING",
             "STATE_NESTED",
             "TIME_CONFIG",
@@ -466,5 +505,23 @@ mod tests {
         assert_eq!(Lang::Ja.search("バイト数"), Lang::Ja.search("BYTE_LENGTH"));
         assert!(Lang::Ja.search("add")[0].contains("加算 / Add"));
         assert!(Lang::En.search("add")[0].contains("Add / 加算"));
+    }
+}
+
+#[test]
+fn explanation_retains_unknown_codes_but_no_raw_context() {
+    for lang in [Lang::Ja, Lang::En] {
+        for code in [
+            "UNKNOWN_VENDOR_CODE",
+            "TYPE",
+            "IO",
+            "UTF8",
+            "STATE_OPERATION",
+        ] {
+            let message = lang.explain(&crate::Diagnostic::new(code, "private-value"));
+            assert!(message.contains(code));
+            assert!(!message.contains("private-value"));
+            assert!(message.len() > lang.message(code).len() + code.len() + 3);
+        }
     }
 }

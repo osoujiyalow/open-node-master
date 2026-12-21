@@ -32,8 +32,18 @@ Rust 258 件合格。シナリオ 4 の並行更新、失敗、再読出、初�
 
 All 258 Rust tests passed. The accumulator emitted four notifications over seven steps. Chromium tests passed in isolation after timeouts during parallel builds. Windows IME and enum cases still require verification.
 
-## 次の作業 / Next steps
+## 11　OS 別検証 / Platform checks
 
-11 の OS 別検証を進める。Linux 上で CLI の日英診断と日本語パスを確認。Windows x64 GNU 向け CLI はクロスビルド済み。Windows・macOS のネイティブ実行結果は未取得。配布前に各環境の結果を区別して記録する。
+[2ff3f1c の GitHub Actions](https://github.com/osoujiyalow/open-node-master/actions/runs/50754616331) で Ubuntu・macOS・Windows の全 3 ジョブが成功。Rust の整形、静的検査、テスト、CLI 起動、日本語パスと日英診断を確認した。Windows GNU クロスビルドは別途 Linux 上で生成した。実機の日本語 IME・実機器・モバイル OS の確認はこの結果に含まれない。
 
-Continue platform checks. Linux passed the bilingual CLI test with Japanese paths. The Windows x64 CLI cross-compiled. Native Windows and macOS runs remain unverified.
+All three native CI jobs passed on commit 2ff3f1c, including the CLI test with Japanese paths. This does not verify desktop IMEs, physical devices, mobile platforms or the separate Windows GNU cross-build.
+
+## 11B　診断と通信の回復 / Diagnostics and recovery
+
+[仕様と使い方](phase11b.md)。ERR-001・003〜009 の API と模擬通信試験を追加。読取の再試行は明示指定時に限り、送信の再実行を防止する。次の作業は複数診断をグラフ実行側と日英表示に接続し、後始末失敗を主原因とともに検証すること。
+
+Added diagnostic and recovery APIs with simulated instrument tests. Next, connect multi-error reporting to graph execution and bilingual presentation, and test failures during cleanup.
+
+11B のローカル検証は Rust 275 件合格、失敗・除外なし。整形と Clippy も通過。模擬ストリームで部分書込み、タイムアウト、分割された UTF-8、改行を含む上限を試験した。
+
+All 275 local Rust tests passed with no ignored tests. Formatting and Clippy passed. The simulated stream covered partial writes, timeouts, split UTF-8 and the newline-inclusive frame limit.

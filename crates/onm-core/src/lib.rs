@@ -25,8 +25,10 @@ mod tests {
     }
 }
 
+pub mod diagnostics;
 mod graph;
 pub mod i18n;
+pub mod recovery;
 pub use graph::*;
 mod validate;
 pub use validate::{plan_all, public_types, validate};
