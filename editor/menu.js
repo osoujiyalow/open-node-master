@@ -140,6 +140,22 @@
     b.setAttribute("aria-checked", String(active));
   }
 
+  function arrayLoopAction(n) {
+    // An incomplete draft can have no inferred type. Keep its other actions available.
+    try {
+      if (typeOf(current(), n.id) !== "array") return;
+    } catch {
+      return;
+    }
+    action("array-loop", t("配列を For で積算", "Sum array in For loop"), () => {
+      try {
+        addArraySumLoop(n.id);
+      } catch (error) {
+        fail(error.message);
+      }
+    });
+  }
+
   function nodeMenu(n) {
     if (!selected.has(n.id)) select([n.id]);
     if (selected.size === 1) {
@@ -154,6 +170,7 @@
           else openFrame(n);
         });
       }
+      arrayLoopAction(n);
       action("rename", t("ラベルを編集", "Edit label"), rename, "F2");
     }
     debugAction("breakpoint", n);
@@ -175,6 +192,7 @@
   }
 
   function outputMenu(n) {
+    arrayLoopAction(n);
     const consumers = nodes().filter((other) => other.inputs?.includes(n.id));
     const armed = wire === n.id;
     debugAction("probe", n);

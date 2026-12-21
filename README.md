@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Sum an array in a For loop](docs/phase11ar.md) · Generate an editable loop from a numeric array.
+
 > [Add fixed loop inputs](docs/phase11aq.md) · Wire a parent value to the frame and reuse it across iterations.
 
 > [Shift-drag to select nodes](docs/phase11ap.md) · Right-click the selection to wrap it in a loop.

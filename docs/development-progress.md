@@ -373,3 +373,9 @@ Both worker decoding paths returned the same UTF-8 byte count, character count a
 [固定入力の操作](phase11aq.md)。親の出力を展開した枠に接続し、本体の端子と親の配線を同時に追加する。For と While の双方で追加後に保存・再読込し、本体の加算入力をつなぎ替えて 14 と 5 を確認。循環・重複・共有・型不一致の拒否、未解決の配線との ID 衝突回避、取り消しとやり直しを試験。Rust 627 件、スキーマ 35 件、Chromium の固定入力・範囲選択・展開・全例題が合格。IME は模擬試験。
 
 Fixed inputs preserve parent wiring and existing parameter indices. Click and drag wiring both passed in the offline browser. The user still chooses the consuming operation inside the loop.
+
+## 11AR　数値配列から積算ループを作成 / Array sum template
+
+[操作例](phase11ar.md)。CTL-008 のうち単一の数値配列について、要素数を回数に接続し、反復番号で値を取り出して累積する For を作れる。空配列で 0、[2,3,4] で 9。日英、保存再読込、既存配線・未解決参照の維持、取り消しと再実行、誤操作の拒否を確認。Rust 627 件、スキーマ 35 件、Chromium の積算・固定入力・全例題に合格。回数上限の指定と複数配列は未対応。
+
+The template generates ordinary editable nodes. Existing displays remain connected. A new display is a separate action. Browser tests include simulated IME events. Native Windows IME remains unverified.
