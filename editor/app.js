@@ -40,6 +40,7 @@ const items = new Map(
 );
 const groups = [
   ["計測", "Acquisition", "#057a89", "acquire", "∿"],
+  ["同期", "Synchronization", "#0c7363", "pipeline stream_tap", "⇶ ◫"],
   ["基本", "Basics", "#087f74", "constant display case call", "K ◉ ↳ ƒ"],
   [
     "数値と比較",
@@ -413,6 +414,9 @@ function add(k, x, y, definition) {
   change(() => {
     const id = uid(k);
     let value = k;
+    if (k === "pipeline")
+      value = { pipeline: { capacity: 2, period_ms: 1, service_ms: 2, timeout_ms: 10, display_every: 3 } };
+    if (k === "stream_tap") value = { stream_tap: { field: "latest" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
     if (k === "case")
@@ -649,6 +653,11 @@ function describe(n) {
     const a=n.op.acquire;
     return (a?.plan?.channels?.[a.channel]||"?")+" · "+(a?.plan?.hz||"?")+" Hz";
   }
+  if (k === "pipeline") {
+    const { capacity, period_ms, service_ms } = n.op.pipeline;
+    return t("容量 ", "Capacity ") + capacity + " · " + period_ms + " → " + service_ms + " ms";
+  }
+  if (k === "stream_tap") return tapFields()[n.op.stream_tap.field];
   if (k === "cast") return "→ " + n.op.cast.dtype;
   if (k === "constant") return brief(n.op.constant);
   if (k === "display" && !scope && result?.outputs)
@@ -746,6 +755,8 @@ function draw() {
   paintDebug();
 }
 function connect(n, i, id) {
+  if (op(n) === "stream_tap" && !node(id)?.op.pipeline)
+    return fail(t("生産者・消費者ノードの出力に直接接続してください。", "Connect directly to a Producer–Consumer output."));
   if (id === n.id)
     return fail(t("自己接続はできません", "Cannot wire to itself"));
   change(() => {
@@ -864,7 +875,7 @@ function inferType(d, n, seen) {
     const sub = lookup(v.call || v.sequence.steps.at(-1));
     return typeOf(sub, sub?.output, seen);
   }
-  return ["acquire", "array", "append", "history"].includes(k)
+  return ["acquire", "array", "append", "history", "pipeline", "stream_tap"].includes(k)
     ? "array"
     : k === "greater"
       ? "bool"
@@ -877,6 +888,11 @@ function extract() {
   const inside = nodes().filter((n) => selected.has(n.id)),
     outside = nodes().filter((n) => !selected.has(n.id));
   const crosses = (n, id) => selected.has(n.id) !== selected.has(id);
+  if (nodes().some(n => op(n) === "stream_tap" && crosses(n, n.inputs?.[0])))
+    return fail(t(
+      "生産者・消費者ノードと接続されたすべてのモニターを一緒に選択してください。",
+      "Select the Producer–Consumer node and all its connected monitors together.",
+    ));
   if (
     !inside.length ||
     inside.some((n) => ["display", "param", "acquire"].includes(op(n))) ||
@@ -988,6 +1004,64 @@ function parse(s) {
     return v;
   });
 }
+function tapFields() {
+  return {
+    latest: t("最新値", "Latest values"),
+    versions: t("通知の版番号", "Notification versions"),
+    depth: t("キュー残数", "Queue depth"),
+    wait_ms: t("送信待ち時間 (ms)", "Send wait (ms)"),
+  };
+}
+function tapForm(spec) {
+  const fields = tapFields();
+  const caption = el(panel, "label", t("観測項目", "Monitor output"));
+  const pick = el(panel, "select");
+  caption.htmlFor = pick.id = "tapField";
+  for (const [key, label] of Object.entries(fields)) pick.add(new Option(label, key));
+  pick.value = spec.field;
+  pick.title = t("生産者・消費者ノードの出力に直接接続します。", "Wire directly to a Producer–Consumer output.");
+  el(panel, "small", pick.title);
+  return () => ({ stream_tap: { field: pick.value } });
+}
+function pipelineForm(spec) {
+  el(panel, "p", t(
+    "仮想時間で配列を順番に記録します。キューが満杯で待機期限を超えると実行を中止します。",
+    "Record the array in order using virtual time. If the queue stays full past the deadline, the run stops.",
+  ));
+  const controls = [
+    ["capacity", 1, 65536, t("キュー容量", "Queue capacity")],
+    ["period_ms", 1, 60000, t("生成周期 (ms)", "Producer period (ms)")],
+    ["service_ms", 0, 60000, t("記録処理時間 (ms)", "Recorder service time (ms)")],
+    ["timeout_ms", 0, 60000, t("送信待機期限 (ms)", "Send timeout (ms)")],
+    ["display_every", 0, 1000000, t("最新値の通知間隔 (件)", "Preview every N samples")],
+  ].map(([key, min, max, label]) => {
+    const caption = el(panel, "label", label);
+    const input = el(panel, "input");
+    caption.htmlFor = input.id = "pipe_" + key;
+    input.type = "number";
+    input.min = min;
+    input.max = max;
+    input.step = 1;
+    input.value = spec[key];
+    input.title = label + " · " + min + " – " + max + t(" の整数", " (integer)");
+    return { key, input };
+  });
+  el(panel, "small", t(
+    "0 で通知を停止します。1 以上の場合は最後の値も通知します。記録は全件残ります。",
+    "Zero disables preview. Otherwise the last value is always included. Recording keeps every sample.",
+  ));
+  return () => {
+    const pipeline = {};
+    for (const { key, input } of controls) {
+      if (!Number.isInteger(input.valueAsNumber) || !input.validity.valid) {
+        input.focus();
+        throw Error(input.title);
+      }
+      pipeline[key] = input.valueAsNumber;
+    }
+    return { pipeline };
+  };
+}
 function caseForm(c) {
   el(panel, "label", t("キー  /  値（JSON）", "Key  /  Value (JSON)"));
   const list = el(panel, "div");
@@ -1070,6 +1144,8 @@ function inspect() {
     const label = field(t("ラベル", "Label"), n.label || "");
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
+    else if (k === "pipeline") read = pipelineForm(n.op.pipeline);
+    else if (k === "stream_tap") read = tapForm(n.op.stream_tap);
     else if (k === "constant") {
       const c = n.op.constant;
       const text = typeof c === "string";
