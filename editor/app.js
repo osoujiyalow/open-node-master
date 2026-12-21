@@ -727,7 +727,7 @@ function draw() {
         ? t("出力", "Output")
         : "#" + (i + 1) + " " + (n.inputs?.[i] || items.get(k).sig);
       p.onpointerdown = (e) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || composing || e.defaultPrevented) return;
         e.stopPropagation();
         if (out) {
           wire = wire === n.id ? null : n.id;
@@ -735,14 +735,15 @@ function draw() {
         } else if (wire) connect(n, i, wire);
       };
       p.onpointerup = (e) => {
-        if (!out && wire && e.button === 0) connect(n, i, wire);
+        if (!out && wire && e.button === 0 && !composing && !e.defaultPrevented)
+          connect(n, i, wire);
       };
       if (!out) p.dataset.index = i;
     }
     pin(0, true);
     for (let i = 0; i < count(n); i++) pin(i, false);
     b.onpointerdown = (e) => {
-      if (e.button !== 0 || composing) return;
+      if (e.button !== 0 || composing || e.defaultPrevented) return;
       e.stopPropagation();
       const preserve =
         selected.size === 1 && selected.has(n.id) && !e.shiftKey && !e.ctrlKey;
@@ -778,7 +779,7 @@ function connect(n, i, id) {
   });
 }
 $("canvas").onpointerdown = (e) => {
-  if (e.button || composing) return;
+  if (e.button || composing || e.defaultPrevented) return;
   selected.clear();
   wire = null;
   draw();
@@ -823,10 +824,17 @@ window.onpointermove = (e) => {
   lines(next);
   paintDebug();
 };
-window.onpointerup = () => {
+window.onpointerup = (e) => {
   const m = drag?.next;
   drag = null;
-  if (m) change(() => storePositions(m));
+  if (!m) return;
+  const r = $("canvas").getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX >= r.right ||
+      e.clientY < r.top || e.clientY >= r.bottom) {
+    draw();
+    return;
+  }
+  change(() => storePositions(m));
 };
 window.onpointercancel = () => {
   drag = null;
@@ -1423,8 +1431,26 @@ $("example").onchange = (e) => {
 };
 $("open").onclick = () => $("file").click();
 $("save").onclick = () => commitPanel() && execute(false, null, null, true);
-document.addEventListener("compositionstart", () => (composing = true));
-document.addEventListener("compositionend", () => (composing = false));
+// Focus can move to a second case before the first IME commit arrives.
+// The browser owns text insertion. Never copy event.data to the focused row.
+let compositionOwner;
+const removedEditor = new MutationObserver(() => {
+  if (compositionOwner && !compositionOwner.isConnected) endComposition();
+});
+function endComposition() {
+  removedEditor.disconnect();
+  compositionOwner = null;
+  composing = false;
+}
+document.addEventListener("compositionstart", (e) => {
+  compositionOwner = e.target;
+  composing = true;
+  // Removing the composing field can swallow compositionend altogether.
+  removedEditor.observe(document.body, { childList: true, subtree: true });
+});
+document.addEventListener("compositionend", (e) => {
+  if (e.target === compositionOwner) endComposition();
+});
 document.onkeydown = (e) => {
   if (
     $("caseFrame") ||
@@ -1432,7 +1458,10 @@ document.onkeydown = (e) => {
     e.isComposing ||
     composing ||
     e.keyCode === 229 ||
-    e.target.matches("input,textarea,select")
+    e.defaultPrevented ||
+    e.target.isContentEditable ||
+    e.target.closest?.("input,textarea,select,dialog,[contenteditable]") ||
+    document.querySelector("dialog[open]")
   )
     return;
   if (e.key === "Escape") {

@@ -2,7 +2,7 @@
 
 ## 11A　実行ごとの状態管理 / Run-local state
 
-10.9 を起点に、[正式要求](requirements/operation-specs.md)の VAR-001〜009 に共通するエンジン API を追加。既存の .onm 形式とエディターに変更はない。ロードマップの各 OS での動作確認は引き続き独立して実施する。
+10.9 を起点に、[正式要求](requirements/operation-specs.md)の VAR-001〜009 に共通するエンジン API を追加。既存の .onm 形式を維持し、エディターに状態操作の画面を追加した。ロードマップの各 OS での動作確認は引き続き独立して実施する。
 
 - [StateRun](../crates/onm-engine/src/state.rs) を実行ごとに作り、開始前に define で型・初期値・履歴長を登録する。bind は指定した範囲だけを検索する。共有状態も実行終了時に破棄する。
 - set は版が一致した場合だけ確定する。update は一つの状態をロックして計算し、成功した値だけを履歴に反映する。コールバックは純粋な計算に限定する。同一スレッドでの再入を拒否する。別スレッドの状態操作を待つとデッドロックし得る。
@@ -10,20 +10,30 @@
 
 Create a StateRun per execution. Define typed slots before starting workers and bind by exact scope. Use set for version-checked writes and update for serialized, pure calculations. Never wait on other state operations inside a callback. Failed updates preserve the last commit. Reset clears history and advances the version. Retiring a slot invalidates outstanding handles.
 
-## 次の作業 / Next steps
 
-1. VAR-007・009 の実行経路に接続し、同じ呼出先への設定・読出・初期化と、並行インスタンスの履歴分離をグラフで検証する。
-2. EVT-001〜005 の型付きイベント、購読解除、同値通知の抑止、再帰検出を実装する。続いて EVT-006〜010 と[受入シナリオ](requirements/scenarios.md)を確認する。
-3. 日英 UI と日本語 IME の操作を検証する。現段階ではエディターから状態操作を実行できない。
+## 11A　統合 / Integration
 
-Graph execution, event delivery and bilingual editor integration remain pending. Verify independent subgraph histories, subscription lifetimes and Japanese IME behavior before marking the requirements complete.
+[操作例と仕様](phase11a.md)を参照。実行セッションは計画済みサブグラフを呼び、更新成功時のみ次状態と公開ポートを返す。CLI とエディターで共通の操作列を実行し、値変更通知と版を別々に表示する。イベント登録・解除・抑止、終了保留、個別待機解除は Rust API。汎用イベント配線の UI は今回の範囲に含まない。
+
+The CLI and offline editor execute the same transition plans. State changes are committed only on success. Typed events, exit coordination and targeted cancellation are available to Rust callers. The editor shows state changes and protects active IME composition. A general event wiring UI is still pending.
 
 ## 検証 / Verification
 
 - cargo fmt --all -- --check
 - cargo clippy --workspace --all-targets --locked -- -D warnings
 - cargo test --workspace --locked
+- python3 docs/requirements/check.py
+- python3 tools/test_state.py
+- python3 editor/build.py
+- python3 editor/test_state.py
+- python3 editor/test_input_events.py
 
-全 237 件成功。うち[状態管理の試験](../crates/onm-engine/tests/state.rs)は 6 件。4 スレッド合計 1,000 回の加算、競合、初期化、失敗時の履歴保持を含む。
+Rust 258 件合格。シナリオ 4 の並行更新、失敗、再読出、初期化を実グラフで検証。積算例の 7 操作で変更通知は 4 件。Chromium の IME 模擬試験は並行ビルド中のタイムアウト後、単独再実行で日英各 100 回合格。試験 11 の Windows 実機・列挙型は未確認。
 
-All 237 tests passed, including six new state tests. Formatting and Clippy passed.
+All 258 Rust tests passed. The accumulator emitted four notifications over seven steps. Chromium tests passed in isolation after timeouts during parallel builds. Windows IME and enum cases still require verification.
+
+## 次の作業 / Next steps
+
+11 の OS 別検証を進める。Linux 上で CLI の日英診断と日本語パスを確認。Windows x64 GNU 向け CLI はクロスビルド済み。Windows・macOS のネイティブ実行結果は未取得。配布前に各環境の結果を区別して記録する。
+
+Continue platform checks. Linux passed the bilingual CLI test with Japanese paths. The Windows x64 CLI cross-compiled. Native Windows and macOS runs remain unverified.

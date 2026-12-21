@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11A stateful subgraphs](docs/phase11a.md) · Inspect state revisions and change events with the accumulator example.
+
 > [Phase 10.9 timing](docs/phase109.md) · Compare virtual wait modes, measure parallel loops and inspect jitter in a local CSV viewer.
 
 > [Phase 10.8 concurrency](docs/phase108.md) · Run the pipeline example or stream virtual DAQ frames through a bounded recorder with independent preview.
