@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11E wire routes and annotations](docs/phase11e.md) · Save waypoints and notes for each graph.
+
 > [Phase 11D enum cases and alignment](docs/phase11d.md) · Rename and reorder items without changing their IDs or wiring.
 
 > [Phase 11C multiple diagnostics](docs/phase11c.md) · Inspect failures in both the main step and its cleanup.

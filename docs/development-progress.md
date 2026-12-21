@@ -63,3 +63,11 @@ The CLI and editor now retain the primary error and related failures, including 
 Rust 294 件とスキーマ 9 件が合格。Chromium で列挙項目の IME 確定、遅延通知を日英各 100 回、再読込、削除、サブグラフ化、左揃えを検証した。Windows 実機 IME の候補ウィンドウは未確認。
 
 The v2 direct enum wire preserves IDs through rename, reorder and language changes. The Rust and schema suites passed with 294 and 9 tests respectively. Chromium coverage includes simulated composition, extraction and alignment. Native Windows IME testing is still pending. Next are wire routes and graph-local annotations.
+
+## 11E　配線と注釈 / Routes and annotations
+
+[操作例](phase11e.md)。ED-018 の中継点と ED-019 の注釈を配置に保存する。サブグラフの依存先も含めた書き出しと取り込み、複製、サブグラフ化、履歴を確認した。ED-002 のノード削除時には対応する配置も削除し、同期・時間モニターの切断も修正した。
+
+Rust 294 件、スキーマ 9 件が合格。Chromium で日英それぞれ 100 回の疑似 IME 操作、保存・再読込、全サンプルの実行を確認した。言語切り替えを含むブラウザー試験の操作待ちを 5 秒から 30 秒へ延長した。個々の変換操作の 2 秒判定は維持。実機 IME は未確認。
+
+The editor preserves graph-local waypoints and notes across library round trips. Browser checks covered repeated composition in both languages, undo, duplication, extraction and disconnecting timing and stream monitors. The CLI and MCP binaries remain at 11D. The next engine increment covers one-shot waits for subscriptions.

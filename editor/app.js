@@ -251,6 +251,7 @@ function change(fn) {
     before = new Set(selected);
   try {
     fn();
+    pruneWireRoutes(old.project);
   } catch (e) {
     if (str(project) !== str(old.project)) {
       project = old.project;
@@ -579,15 +580,35 @@ function fit() {
     top = Math.min(top, y);
     b = Math.max(b, y + height(n));
   }
-  scale = nodes().length
+  const routes = project.layout.wireRoutes?.[layoutKey()];
+  if (routes) {
+    for (const n of nodes()) {
+      for (const [i, source] of (n.inputs || []).entries()) {
+        if (!m.has(source)) continue;
+        for (const p of wirePoints(source, n.id, i)) {
+          l = Math.min(l, p.x);
+          r = Math.max(r, p.x);
+          top = Math.min(top, p.y);
+          b = Math.max(b, p.y);
+        }
+      }
+    }
+  }
+  for (const p of annotationItems()) {
+    l = Math.min(l, p.x);
+    r = Math.max(r, p.x + 216);
+    top = Math.min(top, p.y);
+    b = Math.max(b, p.y + 136);
+  }
+  scale = Number.isFinite(l)
     ? Math.min(
         1.15,
         (a.clientWidth - 76) / (r - l),
         (a.clientHeight - 106) / (b - top),
       )
     : 1;
-  dx = nodes().length ? (a.clientWidth - (l + r) * scale) / 2 : 0;
-  dy = nodes().length ? (a.clientHeight - 30 - (top + b) * scale) / 2 : 0;
+  dx = Number.isFinite(l) ? (a.clientWidth - (l + r) * scale) / 2 : 0;
+  dy = Number.isFinite(l) ? (a.clientHeight - 30 - (top + b) * scale) / 2 : 0;
   transform();
 }
 function zoom(f) {
@@ -642,6 +663,7 @@ function lines(m) {
         );
         edge.dataset.source = id;
         edge.dataset.target = n.id;
+        routePath(edge, id, n.id, i, p.x + 174, p.y + height(byId.get(id)) / 2, x, y + pinY(n,i));
       }
     }
     for (const id of n.after || []) {
@@ -785,6 +807,7 @@ function draw() {
       if (lookup(r)) go(defs().indexOf(lookup(r)) + 1);
     };
   }
+  renderAnnotations();
   paintDebug();
 }
 function connect(n, i, id) {
@@ -795,9 +818,9 @@ function connect(n, i, id) {
     if (source.definition.type_id !== n.op.enum_case.type_id)
       return fail(t("列挙の型 ID が一致しません。", "The enum type IDs do not match."));
   }
-  if (op(n) === "timing_tap" && !node(id)?.op.periodic)
+  if (op(n) === "timing_tap" && id && !node(id)?.op.periodic)
     return fail(t("周期実行ノードの出力に直接接続してください。", "Connect directly to a Periodic loop output."));
-  if (op(n) === "stream_tap" && !node(id)?.op.pipeline)
+  if (op(n) === "stream_tap" && id && !node(id)?.op.pipeline)
     return fail(t("生産者・消費者ノードの出力に直接接続してください。", "Connect directly to a Producer–Consumer output."));
   if (id === n.id)
     return fail(t("自己接続はできません", "Cannot wire to itself"));
@@ -1037,6 +1060,13 @@ function extract() {
       });
     current().graph.nodes = outside;
     defs().push(d);
+    const key = str(ref(d));
+    if (copyWireRoutes(inside, key, new Map(inside.map(n => [n.id, n.id])))) {
+      project.layout.onm3 = {
+        ...project.layout.onm3,
+        [key]: Object.fromEntries(inside.map(n => [n.id, m.get(n.id)])),
+      };
+    }
     for (const n of inside) if (!outputs.includes(n.id)) m.delete(n.id);
     storePositions(m);
     selected = new Set([output]);
@@ -1044,6 +1074,9 @@ function extract() {
 }
 function remove() {
   change(() => {
+    const saved = project.layout.onm3?.[layoutKey()];
+    if (saved && typeof saved === "object")
+      for (const id of selected) delete saved[id];
     current().graph.nodes = nodes().filter((n) => !selected.has(n.id));
     for (const n of nodes()) {
       n.inputs = (n.inputs || []).map((x) => (selected.has(x) ? "" : x));
@@ -1377,6 +1410,7 @@ function inspect() {
         "small",
         "#" + (i + 1) + " " + (caption || "") + " ← " + (id || "—"),
       );
+      if (id && node(id)) routeButton(r,n,i);
       if (id) button(r, "×", () => connect(n, i, ""));
     }
   }

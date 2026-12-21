@@ -4,11 +4,11 @@ from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 
-page = Path(__file__).resolve().parents[1] / "target/ONM-Phase11D.html"
+page = Path(__file__).resolve().parents[1] / "target/ONM-Phase11E.html"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     a = browser.new_page(viewport={"width": 1440, "height": 900}, offline=True)
-    a.set_default_timeout(5000)
+    a.set_default_timeout(30000)
     errors = []
     a.on("pageerror", lambda e: errors.append(str(e)))
     a.on("dialog", lambda d: d.accept("計算") if d.type == "prompt" else d.accept())

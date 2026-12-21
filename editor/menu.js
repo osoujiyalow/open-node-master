@@ -95,6 +95,7 @@
         m.set(n.id, { x: p.x + offset, y: p.y + offset });
         nodes().push(n);
       }
+      copyWireRoutes(originals, layoutKey(), mapping, offset);
       storePositions(m);
       selected = new Set(mapping.values());
     });
@@ -234,6 +235,7 @@
     const id = n.inputs?.[i];
     const producer = id && node(id);
     if (producer) debugAction("probe", producer, { owner: n, index: i });
+    if (producer) action("route", t("配線経路を編集", "Edit wire route"), () => editWireRoute(n, i));
     if (wire && wire !== n.id && wire !== id)
       action("connect", t("ここに接続", "Connect here"), () =>
         connect(n, i, wire),
@@ -260,6 +262,7 @@
       action("add-" + k, t(title(k) + "を追加", "Add " + title(k)), () =>
         insert(k),
       );
+    action("add-annotation", t("注釈を追加", "Add annotation"), () => addAnnotation(x, y));
     action("palette", t("ノードを検索", "Find a node"), () => {
       $("search").focus();
       $("search").select();

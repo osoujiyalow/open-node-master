@@ -1,0 +1,45 @@
+.annotation {
+  position: absolute;
+  width: 216px;
+  padding: 0 11px 11px;
+  border: 1px solid #dfc886;
+  border-radius: 9px;
+  background: #fff8db;
+  color: #594518;
+  box-shadow: 0 2px 5px #6b4a1215;
+}
+.annotation-handle {
+  flex: 1;
+  cursor: grab;
+  touch-action: none;
+  padding: 9px 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.annotation-handle:active { cursor: grabbing; }
+.annotation button {
+  color: #74520e;
+  font-size: 12px;
+  padding: 3px 6px;
+  background: transparent;
+  border-color: transparent;
+}
+.annotation button:hover { background: #f6e9b6; }
+.annotation-body {
+  max-height: 86px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  line-height: 1.45;
+}
+#annotationDialog {
+  width: 440px;
+  color: #1e324a;
+  padding: 22px;
+  border-radius: 14px;
+}
+#annotationDialog::backdrop { background: #10243b66; }
+#annotationHeading { font-size: 18px; margin: 0 0 16px; }
+#annotationText { font: inherit; line-height: 1.5; }
+.annotation-error { min-height: 28px; color: #a11f37; }

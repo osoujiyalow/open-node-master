@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11D.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11E.html")
 
 fixture = {
     "schema_version": 2,
@@ -76,6 +76,12 @@ with sync_playwright() as pw:
         page.click("#run")
         page.wait_for_function("!job")
         assert page.evaluate("result.outputs") == {"result": 4}
+        card("a").click()
+        page.evaluate("remove()")
+        remaining = page.evaluate("project.layout.onm3.main")
+        assert remaining == {k: v for k, v in expected["layout"]["onm3"]["main"].items() if k != "a"}
+        page.click("#undo")
+        assert page.evaluate("project") == expected
     assert not errors, errors
     browser.close()
 print("OK: align left, selection boundaries, bilingual actions, IME, undo/redo, wiring")

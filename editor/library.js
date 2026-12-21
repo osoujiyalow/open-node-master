@@ -44,13 +44,17 @@ function libraryClosure(p, root) {
 }
 
 function libraryLayout(p, definitions) {
-  const saved = p.layout?.onm3 ?? {};
-  const entries = {};
-  for (const d of definitions) {
-    const key = libraryKey(d);
-    if (Object.hasOwn(saved, key)) entries[key] = saved[key];
+  const keys = definitions.map(libraryKey);
+  const layout = {};
+  for (const field of ["onm3", "annotations", "wireRoutes"]) {
+    const saved = p.layout?.[field];
+    if (!saved) continue;
+    const entries = {};
+    for (const key of keys)
+      if (Object.hasOwn(saved, key)) entries[key] = saved[key];
+    if (Object.keys(entries).length) layout[field] = entries;
   }
-  return entries;
+  return layout;
 }
 
 // File reads and validation yield to the UI. Work on a detached copy and
@@ -82,13 +86,12 @@ async function exportLibrary(d) {
   if (!d) return false;
   return libraryOperation(async (p) => {
     const subgraphs = libraryClosure(p, d),
-      root = subgraphs[0],
-      onm3 = libraryLayout(p, subgraphs);
+      root = subgraphs[0];
     const draft = await encodeProject({
       schema_version: 2,
       graph: { nodes: [] },
       subgraphs,
-      layout: Object.keys(onm3).length ? { onm3 } : {},
+      layout: libraryLayout(p, subgraphs),
     });
     if (draft.issue) throw Error(draft.issue);
     const stem = /^[\p{L}\p{N}_-]{1,48}$/u.test(root.id)
@@ -143,13 +146,12 @@ async function importLibrary(file) {
         );
     }
 
-    // Keep local positions for reused definitions. Import no main layout,
-    // unrelated definitions' positions or project-level preferences.
+    // Keep local layout for reused definitions. Import no main layout,
+    // unrelated graph metadata or project-level preferences.
     if (additions.length) {
       p.subgraphs = p.subgraphs.concat(additions);
-      const positions = libraryLayout(source, additions);
-      if (Object.keys(positions).length)
-        p.layout.onm3 = { ...p.layout.onm3, ...positions };
+      for (const [field, entries] of Object.entries(libraryLayout(source, additions)))
+        p.layout[field] = { ...p.layout[field], ...entries };
       const merged = await encodeProject(p);
       if (merged.issue) throw Error(merged.issue);
     }

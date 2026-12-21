@@ -1,0 +1,190 @@
+// ED-018. Endpoint tuples keep fan-out and repeated inputs distinct.
+// The tuple is an opaque JSON key. IDs may contain separators or quotes.
+function routePath(edge, source, target, index, x, y, u, v) {
+  edge.dataset.inputIndex = index;
+  const points = wirePoints(source, target, index);
+  if (!points.length) return; // Keep the original automatic curve.
+  const via = points.map(p => "L" + p.x + " " + p.y).join(" ");
+  edge.setAttribute("d", "M" + x + " " + y + " " + via + " L" + u + " " + v);
+  edge.classList.add("routed");
+}
+
+function wirePoints(source, target, index) {
+  const points = project.layout.wireRoutes?.[layoutKey()]?.[str([source, target, index])];
+  return Array.isArray(points) &&
+    points.every(p => Number.isFinite(p?.x) && Number.isFinite(p?.y)) ? points : [];
+}
+
+function storeWirePoints(key, edge, points) {
+  const all = { ...project.layout.wireRoutes };
+  const routes = { ...all[key] };
+  if (points.length) routes[edge] = points;
+  else delete routes[edge];
+  if (Object.keys(routes).length) all[key] = routes;
+  else delete all[key];
+  if (Object.keys(all).length) project.layout.wireRoutes = all;
+  else delete project.layout.wireRoutes;
+}
+
+// Copy only wires entirely inside a selection. A duplicate follows its cards'
+// offset. Extracted wires move to the new graph and retain canvas coordinates.
+function copyWireRoutes(originals, key, mapping, offset = 0) {
+  const all = project.layout.wireRoutes;
+  if (!all?.[layoutKey()]) return false;
+  const routes = {};
+  for (const n of originals) {
+    for (const [index, source] of (n.inputs || []).entries()) {
+      if (!mapping.has(source)) continue;
+      const points = wirePoints(source, n.id, index);
+      if (!points.length) continue;
+      const edge = str([mapping.get(source), mapping.get(n.id), index]);
+      routes[edge] = points.map(({ x, y }) => ({ x: x + offset, y: y + offset }));
+      // An extracted output can reuse an ID as an external port.
+      if (key !== layoutKey()) delete all[layoutKey()][str([source, n.id, index])];
+    }
+  }
+  if (!Object.keys(routes).length) return false;
+  all[key] = { ...all[key], ...routes };
+  return true;
+}
+
+// Run inside change(), after a wiring edit and before recording undo.
+// Prune only removed edges. Never modify a loaded file simply by opening it.
+function pruneWireRoutes(before) {
+  const all = project.layout.wireRoutes;
+  if (!all || typeof all !== "object") return;
+  const graphs = doc => new Map([
+    ["main", doc.graph.nodes],
+    ...doc.subgraphs.map(d => [str(ref(d)), d.graph.nodes]),
+  ]);
+  const next = graphs(project);
+  for (const [key, previous] of graphs(before)) {
+    const routes = all[key];
+    if (!routes || typeof routes !== "object") continue;
+    const now = new Map((next.get(key) || []).map(n => [n.id, n]));
+    for (const n of previous) {
+      for (const [index, source] of (n.inputs || []).entries()) {
+        if (!source || (now.has(source) && now.get(n.id)?.inputs?.[index] === source)) continue;
+        delete routes[str([source, n.id, index])];
+      }
+    }
+    if (!Object.keys(routes).length) delete all[key];
+  }
+  if (!Object.keys(all).length) delete project.layout.wireRoutes;
+}
+
+function routeButton(row, n, index) {
+  const b = button(row, t("経路", "Route"), () => editWireRoute(n, index));
+  b.dataset.routeIndex = index;
+  b.setAttribute("aria-haspopup", "dialog");
+  b.setAttribute("aria-label", t("配線経路を編集", "Edit wire route") + " #" + (index + 1));
+}
+
+function editWireRoute(n, index) {
+  const source = n.inputs?.[index];
+  if (composing || !source || !node(source) || node(n.id) !== n || $("wireRoute")) return;
+  const key = layoutKey(), edge = str([source, n.id, index]);
+  const original = wirePoints(source, n.id, index);
+  const map = positions(), a = map.get(source), b = map.get(n.id);
+  const start = { x: a.x + 174, y: a.y + height(node(source)) / 2 };
+  const end = { x: b.x, y: b.y + pinY(n, index) };
+  const dialog = el(document.body, "dialog");
+  dialog.id = "wireRoute";
+  dialog.setAttribute("aria-labelledby", "wireRouteTitle");
+  dialog.onclose = () => dialog.remove();
+  dialog.oncancel = e => { if (composing) e.preventDefault(); };
+  el(dialog, "h2", t("配線経路を編集", "Edit wire route")).id = "wireRouteTitle";
+  el(dialog, "b", source + " → " + n.id + " #" + (index + 1));
+  const pointText = p => "(" + Math.round(p.x) + ", " + Math.round(p.y) + ")";
+  el(dialog, "p", t("キャンバス座標で中継点を順に指定します。", "Enter waypoints in order using canvas coordinates."));
+  el(dialog, "small", pointText(start) + " → " + pointText(end));
+  const list = el(dialog, "ol");
+  const error = el(dialog, "div");
+  error.setAttribute("role", "alert");
+  const actions = el(dialog, "div", undefined, "row");
+  const add = button(actions, t("＋ 中継点", "+ Waypoint"), () => {
+    if (composing) return;
+    const last = read();
+    if (!last) return;
+    const from = last.at(-1) || start;
+    append({ x: Math.round(from.x / 2 + end.x / 2), y: Math.round(from.y / 2 + end.y / 2) });
+    refresh();
+    list.lastElementChild.querySelector("input").focus();
+  });
+  add.id = "routeAdd";
+  const reset = button(actions, t("自動経路", "Automatic"), () => {
+    if (composing) return;
+    list.replaceChildren();
+    refresh();
+    add.focus();
+  });
+  reset.id = "routeReset";
+  el(actions, "span", undefined, "gap");
+  button(actions, t("取消", "Cancel"), () => dialog.close()).id = "routeCancel";
+  button(actions, t("適用", "Apply"), () => {
+    if (composing) return;
+    const points = read();
+    if (!points) return;
+    dialog.close();
+    if (layoutKey() !== key || node(n.id) !== n || n.inputs?.[index] !== source ||
+        str(points) === str(original)) return;
+    change(() => storeWirePoints(key, edge, points));
+  }, "primary").id = "routeApply";
+
+  function refresh() {
+    error.textContent = "";
+    reset.disabled = !list.childElementCount;
+    for (const [i, row] of Array.from(list.children).entries()) {
+      for (const control of row.querySelectorAll("[data-role]")) {
+        control.setAttribute("aria-label", control.dataset.role + " #" + (i + 1));
+      }
+      row.querySelector(".up").disabled = !row.previousElementSibling;
+      row.querySelector(".down").disabled = !row.nextElementSibling;
+    }
+  }
+  function append(point) {
+    const row = el(list, "li");
+    for (const axis of ["x", "y"]) {
+      const label = el(row, "label", axis.toUpperCase());
+      const input = el(label, "input");
+      input.dataset.role = axis.toUpperCase();
+      input.value = point[axis];
+      input.inputMode = "decimal";
+      input.oninput = () => input.removeAttribute("aria-invalid");
+    }
+    for (const [kind, symbol, title, move] of [
+      ["up", "↑", t("上へ", "Move up"), () => row.previousElementSibling.before(row)],
+      ["down", "↓", t("下へ", "Move down"), () => row.nextElementSibling.after(row)],
+      ["remove", "×", t("中継点を削除", "Remove waypoint"), () => row.remove()],
+    ]) {
+      const control = button(row, symbol, () => {
+        if (composing) return;
+        move();
+        refresh();
+        (row.isConnected ? row.querySelector("input") : add).focus();
+      }, kind);
+      control.dataset.role = control.title = title;
+    }
+  }
+  function read() {
+    const points = [];
+    for (const row of list.children) {
+      const point = {};
+      for (const input of row.querySelectorAll("input")) {
+        const raw = input.value.trim(), value = Number(raw);
+        if (!raw || !Number.isFinite(value)) {
+          input.setAttribute("aria-invalid", "true");
+          input.focus();
+          error.textContent = t("有限な座標を入力してください。", "Enter finite coordinates.");
+          return null;
+        }
+        point[input.dataset.role.toLowerCase()] = value;
+      }
+      points.push(point);
+    }
+    return points;
+  }
+  original.forEach(append);
+  refresh();
+  dialog.showModal();
+}

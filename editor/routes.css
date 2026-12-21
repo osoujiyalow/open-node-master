@@ -1,0 +1,24 @@
+#wires path.routed { stroke-linejoin: round; }
+#panel [data-route-index] { margin-left: auto; white-space: nowrap; }
+#wireRoute {
+  width: min(540px, 85vw);
+  border-radius: 14px;
+  padding: 20px;
+  color: #1e324a;
+  overflow-wrap: anywhere;
+}
+#wireRoute::backdrop { background: #12243a66; }
+#wireRoute h2 { margin: 0 0 10px; font-size: 18px; }
+#wireRoute p { margin: 12px 0 2px; }
+#wireRoute ol { max-height: 40vh; overflow: auto; padding: 0; }
+#wireRoute li, #wireRoute label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#wireRoute li { padding: 4px 3px; }
+#wireRoute label { min-width: 0; margin: 0; }
+#wireRoute input { font-variant-numeric: tabular-nums; }
+#wireRoute .row { flex-wrap: wrap; }
+#wireRoute input[aria-invalid] { border-color: #b1223b; }
+#wireRoute [role="alert"] { color: #b1223b; margin-bottom: 8px; }

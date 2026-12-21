@@ -5,7 +5,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11D.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11E.html"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -36,6 +36,11 @@ with sync_playwright() as pw:
 
     tap = page.evaluate("nodes().find(n => n.op.stream_tap?.field === 'latest').id")
     assert page.evaluate("id => typeOf(current(), id)", tap) == "array"
+    before = page.evaluate("project")
+    page.evaluate("id => connect(node(id), 0, '')", tap)
+    assert page.evaluate("id => node(id).inputs", tap) == []
+    page.click("#undo")
+    assert page.evaluate("project") == before
     page.click(f'[data-id="{tap}"]')
     page.select_option("#tapField", value="versions")
     page.click("#panel .primary")
