@@ -15,10 +15,11 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Constant",
         "∅ → T",
     ),
+    ("TYP-022", "cast", "数値変換", "Numeric cast", "T → U"),
     ("DAQ-017", "acquire", "模擬収録", "Virtual DAQ", "∅ → Array"),
-    ("NUM-002", "add", "加算", "Add", "f64, f64 → f64"),
-    ("NUM-003", "subtract", "減算", "Subtract", "f64, f64 → f64"),
-    ("NUM-004", "multiply", "乗算", "Multiply", "f64, f64 → f64"),
+    ("NUM-002", "add", "加算", "Add", "T, U → common"),
+    ("NUM-003", "subtract", "減算", "Subtract", "T, U → common"),
+    ("NUM-004", "multiply", "乗算", "Multiply", "T, U → common"),
     ("NUM-005", "divide", "除算", "Divide", "f64, f64 → f64"),
     (
         "LOG-003",
@@ -147,6 +148,18 @@ impl Lang {
             "PERMISSION" => (
                 "要求された権限を許可できません。",
                 "Unsupported permission.",
+            ),
+            "NUM_RANGE" => (
+                "数値の書式または型の範囲を確認してください。",
+                "Invalid numeric literal or arithmetic overflow.",
+            ),
+            "INEXACT" => (
+                "正確に変換できません。丸め方式を指定してください。",
+                "Inexact conversion. Specify a rounding mode.",
+            ),
+            "PROMOTION" => (
+                "共通の数値型がありません。明示変換してください。",
+                "No lossless common type. Convert explicitly.",
             ),
             "PRECISION" => (
                 "整数を f64 で正確に表せないため変換を中止しました。",
@@ -338,7 +351,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 24);
+            assert_eq!(lang.search("").len(), 25);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

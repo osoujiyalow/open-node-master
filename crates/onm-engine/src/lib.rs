@@ -1,5 +1,6 @@
 //! Pure, level-synchronous dataflow execution.
 #![forbid(unsafe_code)]
+mod arithmetic;
 mod eval;
 mod regions;
 
@@ -161,6 +162,8 @@ fn size(value: &Value) -> usize {
     match value {
         Value::Text(s) => s.len(),
         Value::Array(a) => a.len() * 8,
+        Value::Typed(x) => x.value.len(),
+        Value::Vector(v) => v.values.iter().map(|s| s.len() + size_of::<String>()).sum(),
         _ => 0,
     }
 }
@@ -171,7 +174,7 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
         (Op::Constant(v), _) => size(v),
         (Op::Case { arms, default }, [Value::Text(key)]) => size(arms.get(key).unwrap_or(default)),
         (Op::Concat | Op::Display, _) => args.iter().map(|v| size(v)).sum(),
-        (Op::Append, [array, _]) => size(array) + 8,
+        (Op::Append, [array, x]) => size(array) + 8 + size(x) + size_of::<String>(),
         (Op::Array, _) => args.len() * 8,
         _ => 0,
     }

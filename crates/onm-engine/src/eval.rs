@@ -5,13 +5,19 @@ const MAX_ARRAY_LEN: usize = 1_000_000;
 
 /// Evaluate one node from its ordered data inputs, without performing any I/O.
 pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> {
-    use Value::{Array, Bool, Number, Text};
+    use Value::{Array, Number, Text};
 
     let error = |code| Diagnostic::new(code, &node.id);
     let arity = match &node.op {
         Op::Acquire { .. } => return Err(error("DAQ")),
         Op::Constant(_) => 0,
-        Op::Length | Op::ByteLength | Op::Case { .. } | Op::Display | Op::Size | Op::Sum => 1,
+        Op::Cast { .. }
+        | Op::Length
+        | Op::ByteLength
+        | Op::Case { .. }
+        | Op::Display
+        | Op::Size
+        | Op::Sum => 1,
         Op::Add
         | Op::Subtract
         | Op::Multiply
@@ -49,6 +55,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
     }
 
     let check = |value: &Value| match value {
+        Value::Typed(_) | Value::Vector(_) => value.check_typed().map_err(error),
         Number(n) if !n.is_finite() => Err(error("NON_FINITE")),
         Array(a) if a.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
         Array(a) if a.iter().any(|n| !n.is_finite()) => Err(error("NON_FINITE")),
@@ -60,6 +67,15 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
     }
 
     let value = match (&node.op, inputs) {
+        (Op::Constant(Value::Typed(x)), []) => {
+            return x
+                .dtype
+                .convert(
+                    x.dtype.parse(&x.value).map_err(error)?,
+                    onm_core::Rounding::Exact,
+                )
+                .map_err(error);
+        }
         (Op::Constant(value), []) => value,
         (Op::Display, [value]) => *value,
         (Op::Case { arms, default }, [Text(key)]) => arms.get(key).unwrap_or(default),
@@ -92,12 +108,51 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             result.push_str(b);
             return Ok(Text(result));
         }
-        (Op::Greater, [Number(a), Number(b)]) => return Ok(Bool(a > b)),
-        (Op::Divide, [Number(_), Number(b)]) if *b == 0.0 => return Err(error("DIV_ZERO")),
-        (Op::Add, [Number(a), Number(b)]) => &Number(a + b),
-        (Op::Subtract, [Number(a), Number(b)]) => &Number(a - b),
-        (Op::Multiply, [Number(a), Number(b)]) => &Number(a * b),
-        (Op::Divide, [Number(a), Number(b)]) => &Number(a / b),
+        (Op::Cast { dtype, rounding }, [v]) => {
+            return dtype
+                .convert(v.numeric().map_err(error)?, *rounding)
+                .map_err(error);
+        }
+        (Op::Add | Op::Multiply | Op::Subtract | Op::Greater | Op::Divide, [a, b]) => {
+            return crate::arithmetic::binary(&node.op, a, b).map_err(error);
+        }
+        (Op::Size, [Value::Vector(v)]) => return Ok(Number(v.values.len() as f64)),
+        (Op::Index, [Value::Vector(v), Number(i)]) => {
+            if *i < 0.0 || i.fract() != 0.0 {
+                return Err(error("INDEX"));
+            }
+            let x = v.values.get(*i as usize).ok_or_else(|| error("INDEX"))?;
+            return v
+                .dtype
+                .convert(v.dtype.parse(x).map_err(error)?, onm_core::Rounding::Exact)
+                .map_err(error);
+        }
+        (Op::Append, [Value::Vector(v), x]) if x.ty() == v.dtype.scalar() => {
+            if v.values.len() >= MAX_ARRAY_LEN {
+                return Err(error("LIMIT"));
+            }
+            let mut out = v.clone();
+            out.values.push(match x {
+                Value::Typed(t) => t.value.clone(),
+                Number(n) => n.to_string(),
+                _ => return Err(error("TYPE")),
+            });
+            return Ok(Value::Vector(out));
+        }
+        (Op::Sum, [Value::Vector(v)]) => {
+            let mut total = v
+                .dtype
+                .convert(onm_core::Numeric::Int(0), onm_core::Rounding::Exact)
+                .map_err(error)?;
+            for s in &v.values {
+                let x = Value::Typed(onm_core::Scalar {
+                    dtype: v.dtype,
+                    value: s.clone(),
+                });
+                total = crate::arithmetic::binary(&Op::Add, &total, &x).map_err(error)?;
+            }
+            return Ok(total);
+        }
         _ => return Err(error("TYPE")),
     };
     check(value)?;

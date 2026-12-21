@@ -169,6 +169,7 @@ fn output_type(
 
     let error = |code| Diagnostic::new(code, &node.id);
     let check_value = |value: &Value| {
+        value.check_typed().map_err(error)?;
         if matches!(value, Value::Number(n) if !n.is_finite())
             || matches!(value, Value::Array(values) if values.iter().any(|n| !n.is_finite()))
         {
@@ -200,8 +201,23 @@ fn output_type(
         }
         Op::Array if inputs.iter().all(|ty| *ty == Number) => Ok(Type::Array),
         Op::Array => Err(error("TYPE")),
-        Op::Size | Op::Sum => signature(&[Type::Array], Number),
-        Op::Index => signature(&[Type::Array, Number], Number),
+        Op::Cast { dtype, .. } => match inputs {
+            [ty] => {
+                ty.numeric().map_err(error)?;
+                Ok(dtype.scalar())
+            }
+            _ => Err(error("ARITY")),
+        },
+        Op::Size if matches!(inputs, [Type::Vector(_)]) => Ok(Number),
+        Op::Sum | Op::Size => match inputs {
+            [Type::Vector(k)] => Ok(k.scalar()),
+            _ => signature(&[Type::Array], Number),
+        },
+        Op::Index => match inputs {
+            [Type::Vector(k), Number] => Ok(k.scalar()),
+            _ => signature(&[Type::Array, Number], Number),
+        },
+        Op::Append if matches!(inputs,[Type::Vector(k),t] if *t==k.scalar()) => Ok(inputs[0]),
         Op::Append => signature(&[Type::Array, Number], Type::Array),
         Op::Port { id } => {
             if inputs.len() != 1 {
@@ -278,8 +294,21 @@ fn output_type(
         },
         Op::Acquire { .. } => signature(&[], Type::Array),
         Op::Constant(value) => signature(&[], check_value(value)?),
-        Op::Add | Op::Subtract | Op::Multiply | Op::Divide => signature(&[Number, Number], Number),
-        Op::Greater => signature(&[Number, Number], Bool),
+        Op::Add | Op::Subtract | Op::Multiply | Op::Divide | Op::Greater => {
+            let [a, b] = inputs else {
+                return Err(error("ARITY"));
+            };
+            let ty = a
+                .numeric()
+                .map_err(error)?
+                .common(b.numeric().map_err(error)?, matches!(node.op, Op::Divide))
+                .map_err(error)?;
+            Ok(if matches!(node.op, Op::Greater) {
+                Bool
+            } else {
+                ty.scalar()
+            })
+        }
         Op::Concat => signature(&[Text, Text], Text),
         Op::Length | Op::ByteLength => signature(&[Text], Number),
         Op::Case { arms, default } => {

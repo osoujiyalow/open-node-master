@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"left","label":"符号付き / Signed","op":{"constant":{"dtype":"i8","value":"-1"}}},
+    {"id":"right","label":"符号なし / Unsigned","op":{"constant":{"dtype":"u8","value":"255"}}},
+    {"id":"total","op":"add","inputs":["left","right"]},
+    {"id":"promoted","label":"昇格結果 / Promoted sum","op":"display","inputs":["total"]},
+    {"id":"wide","label":"カウンター / Counter","op":{"constant":{"dtype":"u64","value":"18446744073709551615"}}},
+    {"id":"counter","op":"display","inputs":["wide"]},
+    {"id":"fraction","label":"小数 / Fraction","op":{"constant":2.5}},
+    {"id":"cast","op":{"cast":{"dtype":"i8","rounding":"nearest_even"}},"inputs":["fraction"]},
+    {"id":"rounded","label":"最近接偶数 / Nearest even","op":"display","inputs":["cast"]}
+  ]},
+  "subgraphs": [],
+  "layout": {}
+}

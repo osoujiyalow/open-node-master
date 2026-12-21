@@ -42,7 +42,7 @@ class SchemaTests(unittest.TestCase):
                 self.validators[data["schema_version"]].validate(data)
                 for version, validator in self.validators.items():
                     converted = {**project(version), **data, "schema_version": version}
-                    if version == 1 and any("acquire" in n["op"] for n in data["graph"]["nodes"]):
+                    if version == 1 and any("acquire" in n["op"] or "cast" in n["op"] or (isinstance(n["op"],dict) and isinstance(n["op"].get("constant"),dict)) for n in data["graph"]["nodes"]):
                         self.assertFalse(validator.is_valid(converted))
                     else:
                         validator.validate(converted)

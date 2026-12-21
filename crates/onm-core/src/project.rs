@@ -55,15 +55,43 @@ fn location(e: serde_json::Error) -> Diagnostic {
 
 // Serde also accepts positional structs and {"add":null} for unit variants.
 // These encodings are ambiguous in an editor and outside both published schemas.
+fn value_shape(value: &Json) -> bool {
+    match value {
+        Json::Array(a) => a.iter().all(Json::is_number),
+        Json::Object(_) => value["dtype"].is_string(),
+        _ => true,
+    }
+}
 fn operation_shape(op: &Json) -> bool {
     let Some(fields) = op.as_object() else {
         return op.is_string();
     };
     fields.iter().all(|(tag, arg)| match tag.as_str() {
-        "constant" => true,
+        "constant" => value_shape(arg),
+        "cast" => {
+            arg.is_object()
+                && arg["dtype"].is_string()
+                && arg.get("rounding").is_none_or(Json::is_string)
+        }
+        "case" => {
+            arg.is_object()
+                && value_shape(&arg["default"])
+                && arg["arms"]
+                    .as_object()
+                    .is_some_and(|a| a.values().all(value_shape))
+        }
         "acquire" => arg.is_object() && arg["plan"].is_object(),
-        "param" => arg.is_object() && arg["ty"].is_string(),
-        "call" | "port" | "case" => arg.is_object(),
+        "param" => {
+            arg.is_object()
+                && (arg["ty"].is_string()
+                    || arg["ty"].as_object().is_some_and(|o| {
+                        o.len() == 1
+                            && (o.get("scalar").is_some_and(|t| t.is_string() && t != "f64")
+                                || o.get("vector").is_some_and(Json::is_string))
+                    }))
+                && value_shape(&arg["default"])
+        }
+        "call" | "port" => arg.is_object(),
         "for_loop" | "while_loop" => arg["body"].is_object(),
         "sequence" => {
             arg["steps"]
@@ -164,6 +192,27 @@ impl Project {
                 })
         {
             return Err(Diagnostic::new("VERSION", "acquire"));
+        }
+        if schema_version == 1 {
+            use crate::{Op, Type, Value};
+            let typed = |v: &Value| matches!(v, Value::Typed(_) | Value::Vector(_));
+            for n in std::iter::once(&graph)
+                .chain(subgraphs.iter().map(|s| &s.graph))
+                .flat_map(|g| &g.nodes)
+            {
+                if match &n.op {
+                    Op::Cast { .. } => true,
+                    Op::Constant(v) => typed(v),
+                    Op::Param { ty, default, .. } => {
+                        matches!(ty, Type::Scalar(_) | Type::Vector(_))
+                            || default.as_ref().is_some_and(typed)
+                    }
+                    Op::Case { arms, default } => typed(default) || arms.values().any(typed),
+                    _ => false,
+                } {
+                    return Err(Diagnostic::new("VERSION", &n.id));
+                }
+            }
         }
         let layout = match fields.remove("layout") {
             Some(Json::Object(map)) => map.into_iter().collect(),

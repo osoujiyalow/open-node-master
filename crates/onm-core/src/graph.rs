@@ -1,3 +1,4 @@
+use crate::{Kind, Rounding, Scalar, Vector};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -26,6 +27,11 @@ pub struct Node {
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Op {
     Constant(Value),
+    Cast {
+        dtype: Kind,
+        #[serde(default)]
+        rounding: Rounding,
+    },
     Acquire {
         plan: serde_json::Value,
         channel: usize,
@@ -77,6 +83,8 @@ pub enum Op {
 #[serde(untagged)]
 pub enum Value {
     Number(f64),
+    Typed(Scalar),
+    Vector(Vector),
     Bool(bool),
     Text(String),
     Array(Vec<f64>),
@@ -86,6 +94,8 @@ pub enum Value {
 #[serde(rename_all = "snake_case")]
 pub enum Type {
     Number,
+    Scalar(Kind),
+    Vector(Kind),
     Bool,
     Text,
     Array,
@@ -93,6 +103,8 @@ pub enum Type {
 impl Value {
     pub fn ty(&self) -> Type {
         match self {
+            Self::Typed(s) => s.dtype.scalar(),
+            Self::Vector(v) => Type::Vector(v.dtype),
             Self::Number(_) => Type::Number,
             Self::Text(_) => Type::Text,
             Self::Array(_) => Type::Array,

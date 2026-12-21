@@ -37,3 +37,6 @@ pub fn validate_project(project: &Project) -> Result<Program, Diagnostic> {
     project::check_version(project.schema_version)?;
     plan_all(&project.graph, &project.subgraphs)
 }
+
+mod numeric;
+pub use numeric::*;

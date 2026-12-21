@@ -141,10 +141,22 @@
       "minimum": -1.7976931348623157e+308,
       "maximum": 1.7976931348623157e+308
     },
+    "dtype": {"enum": ["i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "f32", "f64"]},
     "value": {
       "anyOf": [
         {
           "$ref": "#/$defs/number"
+        },
+        {
+          "type": "object",
+          "required": ["dtype"],
+          "oneOf": [{"required": ["value"]}, {"required": ["values"]}],
+          "additionalProperties": false,
+          "properties": {
+            "dtype": {"$ref": "#/$defs/dtype"},
+            "value": {"type": "string"},
+            "values": {"type": "array", "items": {"type": "string"}}
+          }
         },
         {
           "type": [
@@ -188,6 +200,15 @@
           "maxProperties": 1,
           "additionalProperties": false,
           "properties": {
+            "cast": {
+              "type": "object",
+              "required": ["dtype"],
+              "additionalProperties": false,
+              "properties": {
+                "dtype": {"$ref": "#/$defs/dtype"},
+                "rounding": {"enum": ["exact", "nearest_even"]}
+              }
+            },
             "acquire": {
               "type": "object",
               "required": ["plan", "channel"],
@@ -215,11 +236,18 @@
                   "$comment": "usize. A 32-bit reader additionally checks the target width."
                 },
                 "ty": {
-                  "enum": [
-                    "number",
-                    "bool",
-                    "text",
-                    "array"
+                  "oneOf": [
+                    {"enum": ["number", "bool", "text", "array"]},
+                    {
+                      "type": "object",
+                      "minProperties": 1,
+                      "maxProperties": 1,
+                      "additionalProperties": false,
+                      "properties": {
+                        "scalar": {"$ref": "#/$defs/dtype", "not": {"const": "f64"}},
+                        "vector": {"$ref": "#/$defs/dtype"}
+                      }
+                    }
                   ]
                 },
                 "default": {
