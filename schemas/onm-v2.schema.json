@@ -91,7 +91,8 @@
             "anyOf": [
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
               {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
-              {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]}
+              {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]},
+              {"required": ["tensor_delete"]}, {"required": ["tensor_split"]}
             ]
           }}},
           "then": {
@@ -332,6 +333,24 @@
               "additionalProperties": false,
               "properties": {
                 "indices": {"$ref": "#/$defs/tensorIndices"}
+              }
+            },
+            "tensor_delete": {
+              "type": "object",
+              "required": ["start", "count"],
+              "additionalProperties": false,
+              "properties": {
+                "start": {"$ref": "#/$defs/tensorIndex"},
+                "count": {"$ref": "#/$defs/tensorLength"}
+              }
+            },
+            "tensor_split": {
+              "type": "object",
+              "required": ["direction", "position"],
+              "additionalProperties": false,
+              "properties": {
+                "direction": {"enum": ["row", "column"]},
+                "position": {"$ref": "#/$defs/tensorIndex"}
               }
             },
             "tensor_sort": {

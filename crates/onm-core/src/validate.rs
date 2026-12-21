@@ -210,6 +210,10 @@ fn output_type(
         crate::tensor_index(text)
             .map_err(|code| Diagnostic::new(code, &format!("{} axis={axis}", node.id)))
     };
+    let check_count = |axis: usize, text: &str| {
+        crate::tensor_length(text)
+            .map_err(|code| Diagnostic::new(code, &format!("{} axis={axis}", node.id)))
+    };
     match &node.op {
         Op::Param { ty: Type::Enum, .. } => Err(error("ENUM_TYPE")),
         Op::Param {
@@ -302,9 +306,7 @@ fn output_type(
                 for (axis, (start, count)) in starts.iter().zip(counts).enumerate() {
                     check_index(axis, start)?;
                     if let Some(text) = count {
-                        crate::tensor_length(text).map_err(|code| {
-                            Diagnostic::new(code, &format!("{} axis={axis}", node.id))
-                        })?;
+                        check_count(axis, text)?;
                     }
                 }
                 Ok(*tensor)
@@ -333,6 +335,26 @@ fn output_type(
                 if let Op::TensorRotate { shift } = &node.op {
                     crate::tensor_index(shift).map_err(error)?;
                 }
+                Ok(*tensor)
+            }
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorDelete { start, count } => match inputs {
+            [tensor @ Type::Tensor { rank: 1, .. }] => {
+                check_index(0, start)?;
+                check_count(0, count)?;
+                Ok(*tensor)
+            }
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorSplit {
+            direction,
+            position,
+        } => match inputs {
+            [tensor @ Type::Tensor { rank: 2, .. }] => {
+                check_index(direction.axis(), position)?;
                 Ok(*tensor)
             }
             [_] => Err(error("TYPE")),
@@ -398,17 +420,24 @@ fn output_type(
         Op::Append if matches!(inputs,[Type::Vector(k),t] if *t==k.scalar()) => Ok(inputs[0]),
         Op::Append => signature(&[Type::Array, Number], Type::Array),
         Op::Port { id } => {
-            if inputs.len() != 1 {
+            let [source] = inputs else {
                 return Err(error("ARITY"));
-            }
-            let Some(Op::Call(target)) = producer else {
-                return Err(error("OUTPUT"));
             };
-            resolve(target)?
-                .exports
-                .get(id)
-                .copied()
-                .ok_or_else(|| error("OUTPUT"))
+            match (producer, source) {
+                (Some(Op::Call(target)), _) => resolve(target)?
+                    .exports
+                    .get(id)
+                    .copied()
+                    .ok_or_else(|| error("OUTPUT")),
+                (
+                    Some(Op::TensorDelete { .. } | Op::TensorSplit { .. }),
+                    Type::Tensor { dtype, .. },
+                ) if id == crate::REMOVED_PORT => Ok(Type::Tensor {
+                    dtype: *dtype,
+                    rank: 1,
+                }),
+                _ => Err(error("OUTPUT")),
+            }
         }
         Op::Call(target) => {
             let callee = resolve(target)?;

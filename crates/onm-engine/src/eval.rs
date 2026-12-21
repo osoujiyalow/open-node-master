@@ -68,6 +68,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         Op::Param { .. }
         | Op::Port { .. }
+        | Op::TensorDelete { .. }
+        | Op::TensorSplit { .. }
         | Op::Call(_)
         | Op::ForLoop { .. }
         | Op::WhileLoop { .. }

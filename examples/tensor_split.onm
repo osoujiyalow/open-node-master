@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"要素 / Elements","op":{"constant":{"dtype":"u8","values":["1","2","3","4"]}}},
+    {"id":"array","label":"配列 / Array","op":{"reshape":{"shape":["4"]}},"inputs":["source"]},
+    {"id":"delete","label":"削除 / Delete","op":{"tensor_delete":{"start":"1","count":"2"}},"inputs":["array"]},
+    {"id":"remaining","label":"残った配列 / Remaining","op":"display","inputs":["delete"]},
+    {"id":"deleted_port","label":"削除端子 / Removed","op":{"port":{"id":"removed"}},"inputs":["delete"]},
+    {"id":"deleted","label":"削除した要素 / Deleted","op":"display","inputs":["deleted_port"]},
+
+    {"id":"elements","label":"行列要素 / Matrix data","op":{"constant":{"dtype":"u8","values":["1","2","3","4","5","6"]}}},
+    {"id":"matrix","label":"行列 / Matrix 2 × 3","op":{"reshape":{"shape":["2","3"]}},"inputs":["elements"]},
+    {"id":"split","label":"列を分離 / Split column","op":{"tensor_split":{"direction":"column","position":"1"}},"inputs":["matrix"]},
+    {"id":"remainder","label":"残った行列 / Remainder","op":"display","inputs":["split"]},
+    {"id":"split_port","label":"分離端子 / Removed","op":{"port":{"id":"removed"}},"inputs":["split"]},
+    {"id":"removed","label":"分離した列 / Column","op":"display","inputs":["split_port"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":85}, "array":{"x":240,"y":85}, "delete":{"x":460,"y":85},
+    "remaining":{"x":680,"y":20}, "deleted_port":{"x":680,"y":150}, "deleted":{"x":900,"y":150},
+    "elements":{"x":20,"y":365}, "matrix":{"x":240,"y":365}, "split":{"x":460,"y":365},
+    "remainder":{"x":680,"y":300}, "split_port":{"x":680,"y":430}, "removed":{"x":900,"y":430}
+  }}}
+}

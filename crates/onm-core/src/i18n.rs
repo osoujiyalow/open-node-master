@@ -190,6 +190,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Tensor<T,1> → Tensor<T,1>",
     ),
     (
+        "ARR-008",
+        "tensor_delete",
+        "配列から削除",
+        "Delete from tensor",
+        "Tensor<T,1> → Tensor<T,1> + removed: Tensor<T,1>",
+    ),
+    (
+        "ARR-017",
+        "tensor_split",
+        "行列分離（行または列）",
+        "Split off a row or column",
+        "Tensor<T,2> → Tensor<T,2> + removed: Tensor<T,1>",
+    ),
+    (
         "TYP-015",
         "reshape",
         "多次元配列の構築（配列の次元変更・ARR-010）",
@@ -266,7 +280,13 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Subgraph parameter",
         "∅ → T",
     ),
-    ("SUB-002", "port", "追加出力端子", "Output port", "Call → T"),
+    (
+        "SUB-002",
+        "port",
+        "追加出力端子",
+        "Output port",
+        "Call | tensor_delete | tensor_split → T",
+    ),
     (
         "SUB-001",
         "call",
@@ -522,8 +542,8 @@ impl Lang {
                 "Invalid subgraph parameter declaration.",
             ),
             "OUTPUT" => (
-                "サブグラフの出力ノードが無効です。",
-                "Invalid subgraph output node.",
+                "サブグラフの出力または追加出力端子の接続が無効です。",
+                "Invalid subgraph output or output port connection.",
             ),
             "STOP" => (
                 "終了条件には真偽値を返すノードを指定してください。",
@@ -694,7 +714,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 52);
+            assert_eq!(lang.search("").len(), 54);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

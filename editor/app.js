@@ -71,8 +71,8 @@ const groups = [
     "多次元配列",
     "Multidimensional arrays",
     "#4365af",
-    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat tensor_sort tensor_rotate tensor_unique",
-    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥ ⇅ ↷ ≠",
+    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat tensor_sort tensor_rotate tensor_unique tensor_delete tensor_split",
+    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥ ⇅ ↷ ≠ − ⫶",
   ],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
@@ -446,6 +446,8 @@ function add(k, x, y, definition) {
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
     if (k === "tensor_reverse" || k === "tensor_concat") value = { [k]: { axis: "0" } };
     if (k === "tensor_insert") value = { tensor_insert: { position: "1" } };
+    if (k === "tensor_delete") value = { tensor_delete: { start: "1", count: "2" } };
+    if (k === "tensor_split") value = { tensor_split: { direction: "row", position: "0" } };
     if (k === "tensor_sort") value = { tensor_sort: { order: "ascending" } };
     if (k === "tensor_rotate") value = { tensor_rotate: { shift: "1" } };
     if (k === "tensor_slice") value = { tensor_slice: { starts: ["0", "1"], counts: [null, null] } };
@@ -500,8 +502,10 @@ const params = (d) =>
   d?.graph.nodes
     .filter((n) => op(n) === "param")
     .sort((a, b) => a.op.param.index - b.op.param.index) || [];
-const rankOneOps = new Set(["tensor_sort", "tensor_rotate", "tensor_unique"]);
+const rankOneOps = new Set(["tensor_sort", "tensor_rotate", "tensor_unique", "tensor_delete"]);
+const hasRemovedPort = source => source && ["tensor_delete", "tensor_split"].includes(op(source));
 function inputCaption(k, index) {
+  if (k === "tensor_split") return t("2次元の数値配列", "Rank-2 numeric tensor");
   if (rankOneOps.has(k)) return t("1次元の数値配列", "Rank-1 numeric tensor");
   if (k === "tensor_fill") return t("初期値", "Fill value");
   if (k === "tensor_replace") return [t("多次元配列", "Tensor"), t("置換値", "Replacement")][index];
@@ -764,6 +768,14 @@ function describe(n) {
   if (k === "tensor_insert") return t("位置 ", "Position ") + n.op.tensor_insert.position;
   if (k === "tensor_sort") return n.op.tensor_sort.order === "ascending" ? t("昇順", "Ascending") : t("降順", "Descending");
   if (k === "tensor_rotate") return t("移動量 ", "Shift ") + n.op.tensor_rotate.shift;
+  if (k === "tensor_delete") {
+    const { start, count } = n.op.tensor_delete;
+    return t("開始 ", "Start ") + start + t(" · 個数 ", " · Count ") + count;
+  }
+  if (k === "tensor_split") {
+    const { direction, position } = n.op.tensor_split;
+    return (direction === "row" ? t("行 ", "Row ") : t("列 ", "Column ")) + position;
+  }
   if (k === "tensor_slice") {
     const { starts, counts } = n.op.tensor_slice;
     return t("開始 ", "Start ") + brief(starts) + t(" · 個数 ", " · Count ") + brief(counts);
@@ -892,6 +904,9 @@ function connect(n, i, id) {
     const a = (n.inputs ??= []);
     while (a.length <= i) a.push("");
     a[i] = id;
+    // Only initialize a blank port. Rewiring a named subgraph export must preserve its ID.
+    if (i === 0 && id && n.op.port?.id === "" && hasRemovedPort(node(id)))
+      n.op.port.id = "removed";
     while (a.length && !a.at(-1)) a.pop();
   });
 }
@@ -991,6 +1006,12 @@ function inferType(d, n, seen) {
       throw Error(t("1次元の数値配列を接続してください。", "Connect a rank-1 numeric tensor."));
     return { tensor: { ...tensor } };
   }
+  if (k === "tensor_split") {
+    const { tensor } = typeOf(d, n.inputs?.[0], seen);
+    if (tensor?.rank !== 2 || !numericKinds.includes(tensor.dtype))
+      throw Error(t("2次元の数値配列を接続してください。", "Connect a rank-2 numeric tensor."));
+    return { tensor: { ...tensor } };
+  }
   if (k === "tensor_fill") {
     const dtype = scalarKind(typeOf(d, n.inputs?.[0], seen));
     if (!dtype) throw Error(t("数値の初期値を接続してください。", "Connect a numeric scalar as the fill value."));
@@ -1068,12 +1089,16 @@ function inferType(d, n, seen) {
   }
   if (k === "display" || k.endsWith("_loop"))
     return typeOf(d, n.inputs?.[k === "for_loop" ? 1 : 0], seen);
-  if (k === "port")
-    return typeOf(
-      lookup(d.graph.nodes.find((x) => x.id === n.inputs?.[0])?.op.call),
-      v.port.id,
-      seen,
-    );
+  if (k === "port") {
+    const source = d.graph.nodes.find(x => x.id === n.inputs?.[0]);
+    if (hasRemovedPort(source)) {
+      if (v.port.id !== "removed")
+        throw Error(t("追加出力 ID は removed を指定してください。", "Use removed as the output port ID."));
+      const { tensor } = typeOf(d, source.id, seen);
+      return { tensor: { dtype: tensor.dtype, rank: 1 } };
+    }
+    return typeOf(lookup(source?.op.call), v.port.id, seen);
+  }
   if (k === "call" || k === "sequence") {
     const sub = lookup(v.call || v.sequence.steps.at(-1));
     return typeOf(sub, sub?.output, seen);
@@ -1253,7 +1278,35 @@ function tensorAxes(k, raw, counts = false) {
   return axes;
 }
 
+function tensorIntegerField(id, label, value, dtype) {
+  const f = field(label, value);
+  f.id = id;
+  f.setAttribute("aria-label", label);
+  return () => {
+    const pattern = dtype === "u64" ? /^[0-9]+$/ : /^-?[0-9]+$/;
+    if (!pattern.test(f.value))
+      throw Error(label + " · " + t("十進整数を指定してください。", "Enter a decimal integer."));
+    numericLiteral(dtype, f.value.replace(/^(-?)0+(?=[0-9])/, "$1"));
+    return f.value;
+  };
+}
+
 function tensorForm(k, config) {
+  if (k === "tensor_delete") {
+    const start = tensorIntegerField("tensorDeleteStart", t("開始位置 (0 起点)", "Start (zero-based)"), config.start, "i64");
+    const count = tensorIntegerField("tensorDeleteCount", t("削除個数", "Count to remove"), config.count, "u64");
+    return () => ({ tensor_delete: { ...config, start: start(), count: count() } });
+  }
+  if (k === "tensor_split") {
+    const label = el(panel, "label", t("取り出す方向", "Extract a row or column"));
+    const direction = el(panel, "select");
+    label.htmlFor = direction.id = "tensorSplitDirection";
+    direction.add(new Option(t("行", "Row"), "row"));
+    direction.add(new Option(t("列", "Column"), "column"));
+    direction.value = config.direction;
+    const position = tensorIntegerField("tensorSplitPosition", t("位置 (0 起点)", "Position (zero-based)"), config.position, "i64");
+    return () => ({ tensor_split: { ...config, direction: direction.value, position: position() } });
+  }
   if (k === "tensor_sort") {
     const label = el(panel, "label", t("並べ替えの順序", "Sort order"));
     const order = el(panel, "select");
@@ -1569,6 +1622,9 @@ function inspect() {
     icon(row, k);
     el(row, "b", title(k));
     el(panel, "small", n.id + "  ·  " + items.get(k).sig);
+    if (hasRemovedPort(n)) el(panel, "p", t(
+      "主出力には残りの配列が出ます。取り出した部分を1次元配列で受け取るには、このノードに追加出力端子を直接つなぎ、ID に removed を指定します。",
+      "The main output is the remaining tensor. Connect an Output port directly to this node with ID removed to get the extracted elements as a rank-1 tensor."));
     if (k === "tensor_unique") el(panel, "p", t(
       "値を許容差なしで比較し、最初の出現順に1件ずつ残します。+0 と −0 は同じ値として先に現れた符号を保ちます。",
       "Compares values exactly, with no tolerance. Keeps the first occurrence of each value in input order. +0 and −0 compare equal and retain the first sign."));
@@ -1585,7 +1641,7 @@ function inspect() {
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
     else if (k === "enum_case") read = enumCaseForm(n);
     else if (["reshape", "nd_index", "tensor_fill", "tensor_replace", "tensor_reverse",
-      "tensor_slice", "tensor_insert", "tensor_concat", "tensor_sort", "tensor_rotate"].includes(k))
+      "tensor_slice", "tensor_insert", "tensor_concat", "tensor_sort", "tensor_rotate", "tensor_delete", "tensor_split"].includes(k))
       read = tensorForm(k, n.op[k]);
     else if (k === "pipeline") read = pipelineForm(n.op.pipeline);
     else if (k === "periodic") read = periodicForm(n.op.periodic);
@@ -1640,6 +1696,18 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
+    } else if (k === "port" && hasRemovedPort(node(n.inputs?.[0]))) {
+      const title = t("追加出力 ID", "Output port ID");
+      const id = field(title, n.op.port.id);
+      id.id = "tensorPortId";
+      id.setAttribute("aria-label", title);
+      el(panel, "small", t("removed で取り出した1次元配列を受け取ります。",
+        "Use removed to get the extracted rank-1 tensor."));
+      read = () => {
+        if (id.value !== "removed")
+          throw Error(t("追加出力 ID は removed を指定してください。", "Use removed as the output port ID."));
+        return { port: { ...n.op.port, id: id.value } };
+      };
     } else if (typeof n.op === "object") {
       const f = field(
         t("設定（JSON）", "Settings (JSON)"),

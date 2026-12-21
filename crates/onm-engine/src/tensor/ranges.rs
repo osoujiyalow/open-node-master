@@ -228,3 +228,113 @@ pub(crate) fn join(op: &Op, a: &Tensor, b: &Tensor, id: &str) -> Result<Value, D
         },
     }))
 }
+
+// A vector deletion and a row split remove one contiguous range. For a
+// column split the same range (one element) is removed from every row.
+struct Removal {
+    axis: usize,
+    remaining: u64,
+    block: usize,
+    start: usize,
+    take: usize,
+    removed: usize,
+    unchanged: bool,
+}
+
+fn removal_plan(op: &Op, t: &Tensor, id: &str) -> Result<Removal, Diagnostic> {
+    let (axis, position, count) = match op {
+        Op::TensorDelete { start, count } if t.shape.len() == 1 => (0, start, count.as_str()),
+        Op::TensorSplit {
+            direction,
+            position,
+        } if t.shape.len() == 2 => (direction.axis(), position, "1"),
+        _ => return Err(Diagnostic::new("TYPE", id)),
+    };
+    let len = t.data.values.len();
+    if tensor_size(&t.shape) != Ok(len as u64) {
+        return Err(Diagnostic::new("SHAPE", id));
+    }
+    if len > MAX_ARRAY_LEN {
+        return Err(Diagnostic::new("LIMIT", id));
+    }
+    let (width, start, count) = range(&t.shape[axis], position, Some(count), id, axis)?;
+    // Empty tensors can have a u64-sized nonempty axis. Adjust its metadata
+    // without converting it to usize or iterating over that many empty rows.
+    let (block, start, take) = if len == 0 {
+        (1, 0, 0)
+    } else {
+        // A nonempty checked shape guarantees 0 < width <= len and the
+        // selected interval lies within each complete block.
+        let block = if axis == 0 { len } else { width as usize };
+        let stride = block / width as usize;
+        (block, start as usize * stride, count as usize * stride)
+    };
+    Ok(Removal {
+        axis,
+        remaining: width - count,
+        block,
+        start,
+        take,
+        removed: (len / block) * take,
+        unchanged: count == 0,
+    })
+}
+
+pub(crate) fn removal_allocation(op: &Op, t: &Tensor) -> usize {
+    match removal_plan(op, t, "") {
+        Ok(plan) => {
+            // Each input element goes to exactly one output. Both shapes and
+            // the port name are owned even when the secondary port is unused.
+            let old = t.shape[plan.axis].len();
+            let new = if plan.unchanged {
+                old
+            } else {
+                decimal_len(plan.remaining)
+            };
+            strings_size(&t.data.values) + strings_size(&t.shape) - old
+                + new
+                + size_of::<String>()
+                + decimal_len(plan.removed as u64)
+                + onm_core::REMOVED_PORT.len()
+        }
+        Err(e) if e.code == "LIMIT" => BYTE_BUDGET + 1,
+        Err(_) => 0,
+    }
+}
+
+pub(crate) fn remove(op: &Op, t: &Tensor, id: &str) -> Result<(Value, Value), Diagnostic> {
+    let plan = removal_plan(op, t, id)?;
+    let mut kept = Vec::with_capacity(t.data.values.len() - plan.removed);
+    let mut removed = Vec::with_capacity(plan.removed);
+    for block in t.data.values.chunks_exact(plan.block) {
+        let end = plan.start + plan.take;
+        kept.extend_from_slice(&block[..plan.start]);
+        removed.extend_from_slice(&block[plan.start..end]);
+        kept.extend_from_slice(&block[end..]);
+    }
+    let shape = t
+        .shape
+        .iter()
+        .enumerate()
+        .map(|(i, dimension)| {
+            if !plan.unchanged && i == plan.axis {
+                plan.remaining.to_string()
+            } else {
+                dimension.clone()
+            }
+        })
+        .collect();
+    let output = |shape, values| {
+        Value::Tensor(Tensor {
+            shape,
+            data: Vector {
+                dtype: t.data.dtype,
+                values,
+            },
+        })
+    };
+    Ok((
+        output(shape, kept),
+        output(vec![plan.removed.to_string()], removed),
+    ))
+}

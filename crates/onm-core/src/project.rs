@@ -71,6 +71,8 @@ fn operation_shape(op: &Json) -> bool {
         "reshape" | "nd_index" | "tensor_fill" | "tensor_replace" | "tensor_reverse"
         | "tensor_slice" | "tensor_insert" | "tensor_concat" | "tensor_rotate" => arg.is_object(),
         "tensor_sort" => arg.is_object() && arg["order"].is_string(),
+        "tensor_delete" => arg.is_object(),
+        "tensor_split" => arg.is_object() && arg["direction"].is_string(),
         "cast" => {
             arg.is_object()
                 && arg["dtype"].is_string()
@@ -178,6 +180,8 @@ pub(crate) fn check_operations(
                 | Op::TensorSort { .. }
                 | Op::TensorRotate { .. }
                 | Op::TensorUnique
+                | Op::TensorDelete { .. }
+                | Op::TensorSplit { .. }
                 | Op::TensorShape
                 | Op::TensorCount
                 | Op::Transpose

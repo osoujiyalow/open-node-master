@@ -90,6 +90,25 @@ pub enum SortOrder {
     Descending,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SplitDirection {
+    Row,
+    Column,
+}
+
+impl SplitDirection {
+    pub fn axis(self) -> usize {
+        match self {
+            Self::Row => 0,
+            Self::Column => 1,
+        }
+    }
+}
+
+/// Secondary output of TensorDelete and TensorSplit. Call exports remain independent.
+pub const REMOVED_PORT: &str = "removed";
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Op {
@@ -178,6 +197,14 @@ pub enum Op {
         shift: String,
     },
     TensorUnique,
+    TensorDelete {
+        start: String,
+        count: String,
+    },
+    TensorSplit {
+        direction: SplitDirection,
+        position: String,
+    },
     TensorShape,
     TensorCount,
     Transpose,

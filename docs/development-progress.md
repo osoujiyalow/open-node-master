@@ -185,3 +185,13 @@ Rust 420 件とスキーマ 13 件が合格。並べ替えと重複除去は作�
 The tests cover stable ascending and descending order, signed rotation, first-occurrence deduplication and preflight allocation. NaN policies inside the operators were tested in memory. Project files still reject nonfinite literals.
 
 日英 Chromium で昇順・降順、回転、重複除去、取消、部分配列、全例題と IME イベント模擬を確認した。
+
+## 11T　削除と行列分離 / Removing elements and splitting matrices
+
+[例題 tensor_split](phase11t.md) で [1,2,3,4] の位置 1 から 2 個を削除し、主出力 [1,4] と追加出力 [2,3] を得た。行列の列 1 を取り出した結果は [2,5]、残りは [[1,3],[4,6]]。入力の異なる 2 回のサブグラフ呼出しで出力が混ざらないことを確認した。
+
+Rust 431 件、スキーマ 14 件が合格。実行並列度 1 と 4 の詳細実行で複数の独立した境界エラーを同順に報告し、既存の通常実行は先頭の診断を返した。旧形式で同名の追加出力を使う呼出しも試験した。
+
+The primary wire carries the remainder. The removed port returns the selected sequence, row or column from that invocation. Budget tests cover both outputs, including an unwired secondary result and explicit port copies.
+
+日英 Chromium で行・列の切替、末尾の 0 個削除、追加出力、取消、既存の範囲操作、全例題、IME 模擬を確認した。

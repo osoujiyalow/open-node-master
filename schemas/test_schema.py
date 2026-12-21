@@ -56,7 +56,7 @@ class SchemaTests(unittest.TestCase):
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
-                                  "tensor_sort", "tensor_rotate"} & op.keys())
+                                  "tensor_sort", "tensor_rotate", "tensor_delete", "tensor_split"} & op.keys())
                             or isinstance(op.get("param", {}).get("ty"), dict)
                             or isinstance(op.get("constant"), dict)
                         )
@@ -110,6 +110,50 @@ class SchemaTests(unittest.TestCase):
                 with self.subTest(op=op, value=value):
                     node["op"] = {op: {key: value if scalar else ["0", value]}}
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_tensor_delete_and_split(self):
+        port = {"port": {"id": "removed"}}
+        # The secondary result uses the ordinary named port in both versions.
+        for version, validator in self.validators.items():
+            validator.validate(project(version, port))
+        validator = self.validators[2]
+        for op, valid in (
+            ("tensor_delete", [
+                {"start": "0", "count": "0"},
+                {"start": str(-(2**63)), "count": str(2**64 - 1)},
+            ]),
+            ("tensor_split", [
+                {"direction": "row", "position": "-1"},
+                {"direction": "column", "position": str(2**63 - 1)},
+            ]),
+        ):
+            doc = project(2, {op: valid[0]}, port)
+            node, removed = doc["graph"]["nodes"]
+            removed["inputs"] = [node["id"]]
+            self.assertFalse(validator.is_valid(doc))
+            for count in range(3):
+                node["inputs"] = ["src"] * count
+                self.assertEqual(validator.is_valid(doc), count == 1)
+            node["inputs"] = ["src"]
+            for spec in valid:
+                node["op"] = {op: spec}
+                validator.validate(doc)
+                self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
+            base = valid[0]
+            partial = [{k: v} for k, v in base.items()]
+            for bad in (None, {}, dict(base, removed="extra"), *partial):
+                node["op"] = {op: bad}
+                self.assertFalse(validator.is_valid(doc))
+            for key in base:
+                invalid = [True, 1, None, "", ["1"], "+1", "1.5", "１", "1\n"]
+                if key == "direction":
+                    invalid.extend(["rows", "Column", "column ", "0"])
+                if key == "count":
+                    invalid.extend(["-1", "-0"])
+                for value in invalid:
+                    with self.subTest(op=op, key=key, value=value):
+                        node["op"] = {op: {**base, key: value}}
+                        self.assertFalse(validator.is_valid(doc))
 
     def test_tensor_slice(self):
         validator = self.validators[2]

@@ -256,6 +256,41 @@ fn size(value: &Value) -> usize {
     }
 }
 
+// Secondary values belong to one invocation, including in nested frame calls.
+type Ports<'g> = BTreeMap<&'g str, BTreeMap<String, Value>>;
+
+fn port_value<'a>(ports: &'a Ports<'_>, node: &Node, port: &str) -> Option<&'a Value> {
+    ports.get(node.inputs.first()?.as_str())?.get(port)
+}
+
+// A secondary output is local to the frame and can only be read on a later
+// level. If this level fails, its ports are discarded along with its values.
+fn local_value<'g>(
+    node: &'g Node,
+    args: &[&Value],
+    ports: &mut Ports<'g>,
+) -> Result<Value, Diagnostic> {
+    match &node.op {
+        Op::TensorDelete { .. } | Op::TensorSplit { .. } => {
+            let [Value::Tensor(t)] = args else {
+                return Err(Diagnostic::new("TYPE", &node.id));
+            };
+            let (output, removed) = tensor::ranges::remove(&node.op, t, &node.id)?;
+            ports.insert(
+                node.id.as_str(),
+                BTreeMap::from([(onm_core::REMOVED_PORT.to_owned(), removed)]),
+            );
+            Ok(output)
+        }
+        Op::Port { id } => {
+            let value =
+                port_value(ports, node, id).ok_or_else(|| Diagnostic::new("OUTPUT", &node.id))?;
+            eval::copy_value(value, &node.id)
+        }
+        _ => eval::eval(node, args),
+    }
+}
+
 // Reserve dynamic result storage before parallel fan-out.
 fn allocation(node: &Node, args: &[&Value]) -> usize {
     match (&node.op, args) {
@@ -272,6 +307,9 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             strings_size(shape) + strings_size(&data.values)
         }
         (Op::NdIndex { indices }, [Value::Tensor(t)]) => tensor::allocation(t, indices),
+        (Op::TensorDelete { .. } | Op::TensorSplit { .. }, [Value::Tensor(t)]) => {
+            tensor::ranges::removal_allocation(&node.op, t)
+        }
         (Op::TensorSlice { starts, counts }, [Value::Tensor(t)]) => {
             tensor::ranges::slice_allocation(t, starts, counts)
         }
@@ -356,7 +394,7 @@ impl Runtime<'_, '_> {
             id
         });
         let mut values = Values::new();
-        let mut ports = BTreeMap::new();
+        let mut ports = Ports::new();
         let mut timings: BTreeMap<&str, timing::Snapshot> = BTreeMap::new();
         let mut snapshots: BTreeMap<&str, timeline::Snapshot> = BTreeMap::new();
         let mut histories: BTreeMap<&str, Vec<f64>> = graph
@@ -367,17 +405,21 @@ impl Runtime<'_, '_> {
             .collect();
         for (level, indices) in plan.levels.iter().enumerate() {
             let mut tasks = Vec::with_capacity(indices.len());
-            let mut pure = true;
+            let mut independent = true;
+            let mut uses_ports = false;
             for &index in indices {
                 let node = &graph.nodes[index];
                 let args: Vec<_> = node.inputs.iter().map(|id| &values[id.as_str()]).collect();
-                pure &= !matches!(
+                uses_ports |= matches!(
+                    node.op,
+                    Op::Port { .. } | Op::TensorDelete { .. } | Op::TensorSplit { .. }
+                );
+                independent &= !matches!(
                     node.op,
                     Op::Periodic(_)
                         | Op::TimingTap { .. }
                         | Op::Pipeline(_)
                         | Op::StreamTap { .. }
-                        | Op::Port { .. }
                         | Op::Call(_)
                         | Op::Sequence { .. }
                         | Op::WhileLoop { .. }
@@ -385,21 +427,30 @@ impl Runtime<'_, '_> {
                         | Op::History
                         | Op::Param { .. }
                 );
-                self.reserve(
-                    allocation(node, &args) + prefix.len() + node.id.len(),
-                    &node.id,
-                )
-                .map_err(|mut error| {
-                    error.node.insert_str(0, prefix);
-                    error
-                })?;
+                // A port reads a secondary output, whose size can differ
+                // from the primary input. Reserve its clone before debugging.
+                let bytes = match &node.op {
+                    Op::Port { id } => port_value(&ports, node, id).map_or(0, size),
+                    _ => allocation(node, &args),
+                };
+                self.reserve(bytes + prefix.len() + node.id.len(), &node.id)
+                    .map_err(|mut error| {
+                        error.node.insert_str(0, prefix);
+                        error
+                    })?;
                 tasks.push((node, args));
             }
             let mut results = Vec::with_capacity(tasks.len());
-            if pure && self.jobs > 1 && tasks.len() > 1 && prefix.is_empty() {
+            if independent && !uses_ports && self.jobs > 1 && tasks.len() > 1 && prefix.is_empty() {
                 results = parallel(&tasks, self.jobs)?;
-            } else if pure && self.related.is_some() && tasks.len() > 1 {
-                results.extend(tasks.iter().map(leaf));
+            } else if independent && self.related.is_some() && tasks.len() > 1 {
+                // Only the frame owner touches its port map. Evaluate each
+                // independent node once and aggregate errors in plan order,
+                // including levels mixing tensor removals and other operators.
+                for (node, args) in &tasks {
+                    let t = Instant::now();
+                    results.push(local_value(node, args, &mut ports).map(|v| (v, t.elapsed())));
+                }
             } else {
                 for (node, args) in &tasks {
                     let t = Instant::now();
@@ -501,7 +552,6 @@ impl Runtime<'_, '_> {
                             ports.insert(node.id.as_str(), called.exports);
                             Ok(called.output)
                         }
-                        Op::Port { id: port } => copy(self, &ports[node.inputs[0].as_str()][port]),
                         Op::Sequence { steps, cleanup } => {
                             self.sequence(steps, cleanup.as_ref(), args[0], &id)
                         }
@@ -530,7 +580,7 @@ impl Runtime<'_, '_> {
                             self.reserve(a.len() * 8, &id)?;
                             Ok(Value::Array(a.clone()))
                         }
-                        _ => eval::eval(node, args).map_err(|mut error| {
+                        _ => local_value(node, args, &mut ports).map_err(|mut error| {
                             // Retain details such as the invalid UTF-8 byte offset.
                             error.node.insert_str(0, prefix);
                             error
