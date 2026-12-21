@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 mod bridge;
 mod convert;
+mod state;
 #[cfg(not(target_os = "wasi"))]
 mod stream;
 #[cfg(not(target_os = "wasi"))]
@@ -111,7 +112,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 10.9\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11A\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -145,6 +146,11 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                 }
             );
         }
+        #[cfg(not(target_os = "wasi"))]
+        (Some("state"), Some(action), 4) if action == "run" => {
+            println!("{}", state::files(&rest[2], &rest[3], jobs)?);
+        }
+        (Some("editor-state"), None, 1) => println!("{}", state::worker(std::io::stdin())?),
         #[cfg(not(target_os = "wasi"))]
         (Some("timing"), Some(action), 4) if matches!(action.as_str(), "run" | "analyze") => {
             timing::run(&rest)?

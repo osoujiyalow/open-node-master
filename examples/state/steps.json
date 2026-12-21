@@ -1,0 +1,14 @@
+{
+  "graph": {"id":"積算", "version":1},
+  "instance": "測定A",
+  "initial": 0,
+  "steps": [
+    {"op":"set","args":[10]},
+    {"op":"apply","args":[2]},
+    {"op":"apply"},
+    {"op":"set","args":[13]},
+    {"op":"read"},
+    {"op":"reset"},
+    {"op":"read"}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "graph": {"nodes": []},
+  "subgraphs": [{
+    "id": "積算", "version": 1, "output": "next",
+    "graph": {"nodes": [
+      {"id":"previous","op":{"param":{"index":0,"ty":"number"}}},
+      {"id":"delta","op":{"param":{"index":1,"ty":"number","default":1}}},
+      {"id":"next","op":"add","inputs":["previous","delta"]}
+    ]}
+  }]
+}
