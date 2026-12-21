@@ -34,15 +34,25 @@ function fillEnumOptions(pick, items, id) {
   pick.setAttribute("aria-invalid", String(missing));
 }
 
+// Single-line inputs discard CR and LF on assignment. Keep the exact source
+// attached to its original control, including across list reordering.
+function enumTextReader(input, original) {
+  const shown = input.value;
+  if (original != null && original !== shown) input.title = str(original);
+  return () => input.value === shown ? original : input.value;
+}
+
 function enumTypeField(id) {
   const input = field(t("型 ID", "Type ID"), id);
   input.id = "enumType";
+  const read = enumTextReader(input, id);
   return () => {
-    if (!input.value.trim()) {
+    const value = read();
+    if (!value.trim()) {
       input.focus();
       throw Error(t("型 ID を入力してください。", "Enter a type ID."));
     }
-    return input.value;
+    return value;
   };
 }
 
@@ -58,10 +68,11 @@ function enumSelectForm(spec) {
   const rows = new Map();
   function items() {
     return Array.from(list.children, row => {
-      const { id, name, ja, en } = rows.get(row);
-      return { id, name: name.value,
-        ...(ja.value ? { ja: ja.value } : {}),
-        ...(en.value ? { en: en.value } : {}) };
+      const { id, read } = rows.get(row);
+      const ja = read.ja(), en = read.en();
+      return { id, name: read.name(),
+        ...(ja != null ? { ja } : {}),
+        ...(en != null ? { en } : {}) };
     });
   }
   function refresh() {
@@ -78,7 +89,7 @@ function enumSelectForm(spec) {
     const bar = el(row, "div", undefined, "row");
     el(bar, "b", "#" + item.id);
     el(bar, "span", undefined, "gap");
-    const controls = { id: item.id };
+    const controls = { id: item.id, read: {} };
     rows.set(row, controls);
     for (const [action, symbol, caption, move] of [
       ["up", "↑", t("上へ", "Move up"), () => row.previousElementSibling?.before(row)],
@@ -103,6 +114,7 @@ function enumSelectForm(spec) {
       input.dataset.field = key;
       if (key !== "name") input.lang = key;
       controls[key] = input;
+      controls.read[key] = enumTextReader(input, item[key]);
     }
   }
   for (const item of spec.definition.items) addRow(item);
@@ -142,17 +154,22 @@ function enumSelectForm(spec) {
   };
 }
 
-function enumArmValue(text) {
+function caseArmValue(text) {
   const value = parse(text);
   if (["number", "boolean", "string"].includes(typeof value)) return value;
+  if ((Array.isArray(value) && value.length > 1_000_000) ||
+      (Array.isArray(value?.values) && value.values.length > 1_000_000))
+    throw Error(t("配列は100万件以内で指定してください。", "Arrays may contain up to 1,000,000 elements."));
   if (Array.isArray(value) && value.every(Number.isFinite)) return value;
   if (value && numericKinds.includes(value.dtype) && Object.keys(value).length === 2) {
-    if (typeof value.value === "string") {
-      numericLiteral(value.dtype, value.value);
-      return value;
+    function checked(raw) {
+      if (raw !== raw.trim())
+        throw Error(t("数値の前後の空白を削除してください。", "Remove surrounding whitespace from numeric values."));
+      return numericLiteral(value.dtype, raw);
     }
+    if (typeof value.value === "string") return checked(value.value);
     if (Array.isArray(value.values) && value.values.every(x => typeof x === "string")) {
-      for (const x of value.values) numericLiteral(value.dtype, x);
+      for (const x of value.values) checked(x);
       return value;
     }
   }
@@ -183,10 +200,15 @@ function enumCaseForm(n) {
     const arms = {};
     for (const row of list.children) {
       const text = row.querySelector("input").value;
-      if (text.trim()) arms[row.dataset.armId] = enumArmValue(text);
+      if (text.trim()) arms[row.dataset.armId] = caseArmValue(text);
     }
-    return { enum_case: { type_id: readType(), arms,
-      ...(fallback.value.trim() ? { default: enumArmValue(fallback.value) } : {}),
-    } };
+    const spec = { type_id: readType(), arms };
+    if (fallback.value.trim()) spec.default = caseArmValue(fallback.value);
+    if (spec.default === undefined &&
+        (!Object.keys(arms).length || items.some(item => !Object.hasOwn(arms, item.id))))
+      throw Error(t("未設定の項目に値を指定するか、既定値を設定してください。",
+        "Specify every missing case or provide a default."));
+    checkCaseTypes(arms, spec.default);
+    return { enum_case: spec };
   };
 }

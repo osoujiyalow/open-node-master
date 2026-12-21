@@ -230,23 +230,11 @@ function caseEditor(canvas, n) {
     "b",
     t("一致する文字列 → 出力値（JSON）", "Exact text → Output (JSON)"),
   );
-  const list = el(form, "div");
-  function row(key, value) {
-    const r = el(list, "div", undefined, "row");
-    const k = field("", key, false, r),
-      v = field("", str(value), false, r);
-    k.className = "key";
-    v.className = "val";
-    k.setAttribute("aria-label", t("キー", "Key"));
-    v.setAttribute("aria-label", t("出力値", "Output value"));
-    button(r, "×", () => r.remove()).title = t("ケースを削除", "Remove case");
-    return k;
-  }
-  for (const [key, val] of Object.entries(c.arms)) row(key, val);
+  const rows = caseRows(el(form, "div"), c.arms);
   const controls = el(form, "div", undefined, "row");
-  button(controls, t("＋ ケース", "+ Case"), () =>
-    row("", c.default).focus(),
-  ).id = "caseAdd";
+  button(controls, t("＋ ケース", "+ Case"), () => {
+    if (!composing) rows.add("", c.default).focus();
+  }).id = "caseAdd";
   const fallback = field(
     "",
     str(c.default),
@@ -259,26 +247,7 @@ function caseEditor(canvas, n) {
     t("適用", "Apply"),
     () =>
       change(() => {
-        const entries = Array.from(list.children, (r) => [
-          r.children[0].value,
-          parse(r.children[1].value),
-        ]);
-        if (new Set(entries.map(([k]) => k)).size !== entries.length)
-          throw Error(t("重複キーを修正してください", "Duplicate key"));
-        const value = parse(fallback.value);
-        const kind = (v) =>
-          Array.isArray(v) && v.every(Number.isFinite) ? "array" : typeof v;
-        if (
-          kind(value) === "object" ||
-          entries.some(([, v]) => kind(v) !== kind(value))
-        )
-          throw Error(
-            t(
-              "全出力の型を統一してください",
-              "Use one value type for all outputs",
-            ),
-          );
-        n.op.case = { arms: Object.fromEntries(entries), default: value };
+        n.op.case = rows.read(fallback);
         frameTrail().pop();
         selected = new Set([n.id]);
       }),

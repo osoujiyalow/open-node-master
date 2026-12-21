@@ -147,3 +147,11 @@ Rust 391 件とスキーマ 12 件が合格。CLI で転置と形状変更の要
 The CLI reports the shape and element count with exact unsigned integers. Transposing a rank-two tensor swaps coordinates, while reshaping preserves row-major order. Both operations preserve the numeric element type.
 
 オフライン Chromium で日英の行列操作、サブグラフ、形状の不一致と取消、全例題、IME イベント模擬を確認した。
+
+## 11P　日本語のケース編集 / Japanese case editing
+
+[確認手順](phase11p.md)。選択中の文字列を変換し始めて取り消すと元の文字列が消えた問題と、変換中のクリックが実行を開始した問題をオフライン Chromium で再現し、修正を確認した。複数の欄の変換通知が重なった場合と、動作中の処理を停止した場合も試験した。文字列ケース名の CR・LF・CRLF は無編集の適用と保存・再読込で保持。出力型の不一致と、既定値がない列挙分岐の不足は別の診断として適用前に示す。
+
+Rust 391 件とスキーマ 12 件が合格。日英の入力試験は Chromium の入力 API とイベント模擬を用いた。Windows の日本語 IME での実機確認は引き続き必要。
+
+The offline tests cover replacement cancellation, overlapping fields, stopping a running job, mixed output types, missing enum cases and line endings. The native Windows portion of scenario 11 remains open.

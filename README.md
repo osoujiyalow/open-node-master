@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11P case editing](docs/phase11p.md) · Preserve selected text on IME cancellation and prevent accidental execution.
+
 > [Phase 11O matrix operations](docs/phase11o.md) · Read dimensions and compare reshape with transpose.
 
 > [Phase 11N multidimensional arrays](docs/phase11n.md) · Pass a matrix to a subgraph and select elements or slices.

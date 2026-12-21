@@ -1316,32 +1316,69 @@ function pipelineForm(spec) {
   ));
   return () => ({ pipeline: read() });
 }
+function checkCaseTypes(arms, fallback) {
+  function kind(value) {
+    if (Array.isArray(value)) return "array";
+    if (value?.dtype) {
+      if (Array.isArray(value.values)) return "vector:" + value.dtype;
+      return value.dtype === "f64" ? "number" : "scalar:" + value.dtype;
+    }
+    return typeof value;
+  }
+  const values = Object.values(arms);
+  if (fallback !== undefined) values.push(fallback);
+  const expected = kind(values[0]);
+  if (values.some(value => kind(value) !== expected))
+    throw Error(t("全出力の型を統一してください", "Use one value type for all outputs"));
+}
+
+// Both editors keep a separate original key for each row. A textarea exposes
+// CR and CRLF as LF even when the user only changed the corresponding output.
+function caseRows(list, arms) {
+  const readers = new WeakMap();
+  function add(key, value) {
+    const row = el(list, "div", undefined, "row");
+    const k = field("", key, true, row);
+    const initial = k.value;
+    const readKey = () => k.value === initial ? key : k.value;
+    k.className = "key";
+    k.style.flex = "1";
+    k.setAttribute("aria-label", t("キー", "Key"));
+    function describe() {
+      k.rows = k.value.includes("\n") ? 3 : 1;
+      k.title = k.rows > 1 ? str(readKey()) : "";
+    }
+    describe();
+    k.oninput = describe;
+    const v = field("", str(value), false, row);
+    v.className = "val";
+    v.setAttribute("aria-label", t("出力値", "Output value"));
+    readers.set(row, () => [readKey(), caseArmValue(v.value)]);
+    button(row, "×", () => {
+      if (!composing) row.remove();
+    }).title = t("ケースを削除", "Remove case");
+    return k;
+  }
+  for (const [key, value] of Object.entries(arms)) add(key, value);
+  function read(fallback) {
+    const entries = Array.from(list.children, row => readers.get(row)());
+    if (new Set(entries.map(([key]) => key)).size !== entries.length)
+      throw Error(t("重複キーを修正してください", "Duplicate key"));
+    const spec = { arms: Object.fromEntries(entries), default: caseArmValue(fallback.value) };
+    checkCaseTypes(spec.arms, spec.default);
+    return spec;
+  }
+  return { add, read };
+}
+
 function caseForm(c) {
   el(panel, "label", t("キー  /  値（JSON）", "Key  /  Value (JSON)"));
-  const list = el(panel, "div");
-  function row(key, val) {
-    const r = el(list, "div", undefined, "row");
-    field("", key, false, r).className = "key";
-    field("", str(val), false, r).className = "val";
-    button(r, "×", () => r.remove());
-  }
-  for (const [key, val] of Object.entries(c.arms)) row(key, val);
-  button(panel, t("＋ ケース", "＋ Case"), () => row("", c.default));
+  const rows = caseRows(el(panel, "div"), c.arms);
+  button(panel, t("＋ ケース", "＋ Case"), () => {
+    if (!composing) rows.add("", c.default).focus();
+  });
   const fallback = field(t("既定値", "Default"), str(c.default));
-  return () => {
-    const entries = Array.from(list.children, (r) => [
-      r.children[0].value,
-      parse(r.children[1].value),
-    ]);
-    if (new Set(entries.map((x) => x[0])).size !== entries.length)
-      throw Error(t("重複キーを修正してください", "Duplicate key"));
-    return {
-      case: {
-        arms: Object.fromEntries(entries),
-        default: parse(fallback.value),
-      },
-    };
-  };
+  return () => ({ case: rows.read(fallback) });
 }
 function inspect() {
   panel.replaceChildren();
@@ -1632,26 +1669,79 @@ $("example").onchange = (e) => {
 };
 $("open").onclick = () => $("file").click();
 $("save").onclick = () => commitPanel() && execute(false, null, null, true);
-// Focus can move to a second case before the first IME commit arrives.
-// The browser owns text insertion. Never copy event.data to the focused row.
-let compositionOwner;
-const removedEditor = new MutationObserver(() => {
-  if (compositionOwner && !compositionOwner.isConnected) endComposition();
-});
-function endComposition() {
-  removedEditor.disconnect();
-  compositionOwner = null;
-  composing = false;
+// IME notifications from two fields can overlap. A late end only retires
+// its own field, even if another one has since gained focus.
+const activeCompositions = new Map();
+const removedEditor = new MutationObserver(refreshCompositions);
+function refreshCompositions() {
+  for (const field of activeCompositions.keys())
+    if (!field.isConnected) activeCompositions.delete(field);
+  composing = activeCompositions.size > 0;
+  if (!composing) removedEditor.disconnect();
 }
 document.addEventListener("compositionstart", (e) => {
-  compositionOwner = e.target;
+  const field = e.target;
+  if (activeCompositions.has(field)) return;
+  const { value, selectionStart: start, selectionEnd: end, selectionDirection } = field;
+  activeCompositions.set(field, e.isTrusted && start != null && end > start
+    ? { value, start, end, selectionDirection } : null);
   composing = true;
   // Removing the composing field can swallow compositionend altogether.
   removedEditor.observe(document.body, { childList: true, subtree: true });
-});
+}, true);
+document.addEventListener("compositionupdate", (e) => {
+  // Chromium's compositionend can be untrusted even for native input.
+  const original = activeCompositions.get(e.target);
+  if (original) original.cancelled = e.isTrusted && e.data === "";
+}, true);
 document.addEventListener("compositionend", (e) => {
-  if (e.target === compositionOwner) endComposition();
-});
+  const field = e.target;
+  const original = activeCompositions.get(field);
+  activeCompositions.delete(field);
+  refreshCompositions();
+  // Chromium can delete the selected range when cancelling its replacement.
+  // Keep native commits and independent DOM edits. Never focus a stale field.
+  if (original?.cancelled && e.data === "") {
+    const { value, start, end, selectionDirection } = original;
+    if (field.value === value.slice(0, start) + value.slice(end)) field.value = value;
+    if (field.value === value) field.setSelectionRange(start, end, selectionDirection);
+  }
+}, true);
+
+// A button press can blur the editor and finish composition before click.
+// Let focus move naturally, but consume that gesture, not a subsequent press.
+const composingPresses = new WeakMap();
+document.addEventListener("pointerdown", (e) => {
+  const action = e.target.closest?.("button");
+  if (!action) return;
+  composingPresses.delete(action);
+  if (composing && e.button === 0) {
+    composingPresses.set(action, {
+      pointer: e.pointerId,
+      running: action === $("run") ? job : null,
+    });
+    e.stopImmediatePropagation();
+  }
+}, true);
+document.addEventListener("pointercancel", (e) => {
+  const action = e.target.closest?.("button");
+  if (action) composingPresses.delete(action);
+}, true);
+document.addEventListener("click", (e) => {
+  const action = e.target.closest?.("button");
+  if (!action) return;
+  const press = composingPresses.get(action);
+  const blocked = e.detail > 0 && press !== undefined &&
+    (e.pointerId === undefined || press.pointer === e.pointerId);
+  if (blocked) composingPresses.delete(action);
+  // Allow stopping only the worker that was running at pointerdown.
+  // A finished worker must not turn the same click into a new run.
+  if (action === $("run") && job && (!blocked || press.running === job)) return;
+  if (composing || blocked) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+}, true);
 document.onkeydown = (e) => {
   if (
     $("caseFrame") ||
