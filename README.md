@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Shift-drag to select nodes](docs/phase11ap.md) · Right-click the selection to wrap it in a loop.
+
 > [Wrap existing nodes in For or While loops](docs/phase11ao.md) · Try the wrap_loop example.
 
 > [Phase 11AO sets](docs/phase11ao.md) · Deduplicate integer and Boolean arrays and check membership.

@@ -361,3 +361,9 @@ The expanded body uses automatic dependency layout. Parent terminals stay editab
 [例題と操作手順](phase11ao.md)。wrap_loop は元の 3 から For 3 回と While の両方で 5 になる。日英で 0 回、上限の誤り、取り消しと再実行、保存後の再読込、配線上限超過時の変更防止を Chromium で確認した。状態と外向き出力は各一つの数値に限定。集合は整数と真偽値の一次元配列に対応。Rust 627 件、スキーマ 35 件、集合・バイト列・親画面の展開と全例題のブラウザー試験が合格。
 
 The editor preserves downstream IDs when wrapping supported operations in a For or While loop. The offline tests cover both languages and simulated IME events. Native Windows IME input remains unverified.
+
+## 11AP　範囲選択とエンジンの読み込み / Rectangle selection and engine startup
+
+[操作手順](phase11ap.md)。Shift＋ドラッグで完全に囲んだノードを選択し、While に変換して実行後に取り消せる。Chromium で日英、逆方向、追加選択、縮小、Esc、Delete、配線解除、模擬 IME を確認。Rust 627 件、スキーマ 35 件、ループ化と展開、全例題も合格。Windows 実機の IME は未確認。
+
+Both worker decoding paths returned the same UTF-8 byte count, character count and numeric result. A drag changes only selection until the user explicitly wraps the selected operations.

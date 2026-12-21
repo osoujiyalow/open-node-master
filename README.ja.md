@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[Shift＋ドラッグで範囲選択](docs/phase11ap.md)**　処理をまとめて選び、右クリックでループに変換できます。
+
 **[既存の処理を For・While で囲む](docs/phase11ao.md)**　例題 wrap_loop で、加算と停止判定をループにまとめられます。
 
 **[フェーズ11AO　集合](docs/phase11ao.md)**　整数・真偽値の重複を除き、集合の要素数と指定した値の有無を確認できます。

@@ -116,6 +116,15 @@ function debugTransport(config, memorySize) {
     },
   };
 }
+// Decode the bundled engine without invoking a callback for every byte.
+function engineBytes() {
+  if (typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(WASM);
+  const binary = atob(WASM);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 // Minimal WASI preview 1 host. No directories, environment variables or sockets.
 self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }) => {
   try {
@@ -247,7 +256,7 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }
       });
     }
     const { instance } = await WebAssembly.instantiate(
-      Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)),
+      engineBytes(),
       { wasi_snapshot_preview1: wasi },
     );
     memory = instance.exports.memory;

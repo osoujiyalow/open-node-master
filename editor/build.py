@@ -8,7 +8,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "editor"
-output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11AO.html"
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11AP.html"
 
 
 def read(p):
@@ -31,7 +31,7 @@ sync_plans = {p.stem: read(p) for p in sorted((root / "examples/sync").glob("*.j
 plans = {p.stem: json.loads(read(p)) for p in sorted((root / "examples/daq").glob("*.json"))}
 sample = read(root / "examples/plugins/gain.onmp")
 licenses = ["LICENSE-MIT", "LICENSE-APACHE", "LICENSE-BRAND", "THIRD-PARTY-LICENSES.txt"]
-components = ["wave", "dashboard", "frames", "inline_loop", "loop_view", "wrap_dialog", "menu", "recovery", "tree", "debug", "debugbar", "markers", "watch", "mcp", "convert", "plugins", "daq", "bridge", "state", "enumeration", "annotations", "routes", "measurement", "signal", "sync_capture"]
+components = ["wave", "dashboard", "frames", "inline_loop", "loop_view", "wrap_dialog", "marquee", "menu", "recovery", "tree", "debug", "debugbar", "markers", "watch", "mcp", "convert", "plugins", "daq", "bridge", "state", "enumeration", "annotations", "routes", "measurement", "signal", "sync_capture"]
 styles = "\n".join(read(ui / f"{name}.css") for name in ["style", *components])
 scripts = "\n;\n".join(read(ui / f"{name}.js") for name in ["numeric", "app", "wrap_graph", "files", "library", *components])
 page = (read(ui / "index.html")

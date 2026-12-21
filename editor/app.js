@@ -1064,8 +1064,8 @@ function draw() {
   $("hint").textContent = wire
     ? t("入力端子を選択 · Esc で取消", "Choose input · Esc to cancel")
     : t(
-        "出力 → 入力で配線  ·  Shift で複数選択  ·  空白をドラッグで移動",
-        "Output → input  ·  Shift to select  ·  Drag background to pan",
+        "出力 → 入力で配線  ·  Shift＋ドラッグで範囲選択  ·  空白をドラッグで移動",
+        "Output → input  ·  Shift-drag to select  ·  Drag background to pan",
       );
   for (const n of nodes()) {
     const k = op(n),
