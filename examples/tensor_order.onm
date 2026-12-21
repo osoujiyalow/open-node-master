@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"要素 / Elements","op":{"constant":{"dtype":"u8","values":["3","1","2","1"]}}},
+    {"id":"array","label":"配列 / Array","op":{"reshape":{"shape":["4"]}},"inputs":["source"]},
+    {"id":"sort","label":"昇順 / Ascending","op":{"tensor_sort":{"order":"ascending"}},"inputs":["array"]},
+    {"id":"sorted","label":"昇順の結果 / Low to high","op":"display","inputs":["sort"]},
+    {"id":"desc","label":"降順 / Descending","op":{"tensor_sort":{"order":"descending"}},"inputs":["array"]},
+    {"id":"descending","label":"降順の結果 / High to low","op":"display","inputs":["desc"]},
+    {"id":"rotate","label":"右へ1 / Shift right","op":{"tensor_rotate":{"shift":"1"}},"inputs":["array"]},
+    {"id":"rotated","label":"回転後 / Rotated","op":"display","inputs":["rotate"]},
+    {"id":"unique","label":"重複除去 / Unique","op":"tensor_unique","inputs":["array"]},
+    {"id":"distinct","label":"初出順 / First seen","op":"display","inputs":["unique"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":225}, "array":{"x":250,"y":225},
+    "sort":{"x":480,"y":20}, "sorted":{"x":710,"y":20},
+    "desc":{"x":480,"y":155}, "descending":{"x":710,"y":155},
+    "rotate":{"x":480,"y":290}, "rotated":{"x":710,"y":290},
+    "unique":{"x":480,"y":425}, "distinct":{"x":710,"y":425}
+  }}}
+}

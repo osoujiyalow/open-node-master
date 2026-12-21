@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11S numeric sequence order](docs/phase11s.md) · Sort stably, rotate and preserve the first occurrence of each value.
+
 > [Phase 11R tensor ranges](docs/phase11r.md) · Select a range, insert a sequence and join arrays along one axis.
 
 > [Phase 11Q array editing](docs/phase11q.md) · Fill a tensor, replace a single value and reverse an axis.

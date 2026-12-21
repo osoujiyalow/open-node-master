@@ -71,8 +71,8 @@ const groups = [
     "多次元配列",
     "Multidimensional arrays",
     "#4365af",
-    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat",
-    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥",
+    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat tensor_sort tensor_rotate tensor_unique",
+    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥ ⇅ ↷ ≠",
   ],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
@@ -446,6 +446,8 @@ function add(k, x, y, definition) {
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
     if (k === "tensor_reverse" || k === "tensor_concat") value = { [k]: { axis: "0" } };
     if (k === "tensor_insert") value = { tensor_insert: { position: "1" } };
+    if (k === "tensor_sort") value = { tensor_sort: { order: "ascending" } };
+    if (k === "tensor_rotate") value = { tensor_rotate: { shift: "1" } };
     if (k === "tensor_slice") value = { tensor_slice: { starts: ["0", "1"], counts: [null, null] } };
     if (k === "enum_select" || k === "enum_case") value = enumStarter(k);
     if (k === "case")
@@ -498,7 +500,9 @@ const params = (d) =>
   d?.graph.nodes
     .filter((n) => op(n) === "param")
     .sort((a, b) => a.op.param.index - b.op.param.index) || [];
+const rankOneOps = new Set(["tensor_sort", "tensor_rotate", "tensor_unique"]);
 function inputCaption(k, index) {
+  if (rankOneOps.has(k)) return t("1次元の数値配列", "Rank-1 numeric tensor");
   if (k === "tensor_fill") return t("初期値", "Fill value");
   if (k === "tensor_replace") return [t("多次元配列", "Tensor"), t("置換値", "Replacement")][index];
   if (k === "tensor_reverse" || k === "tensor_slice") return t("多次元配列", "Tensor");
@@ -758,6 +762,8 @@ function describe(n) {
   if (k === "nd_index" || k === "tensor_replace") return brief(n.op[k].indices);
   if (k === "tensor_reverse" || k === "tensor_concat") return t("軸 ", "Axis ") + n.op[k].axis;
   if (k === "tensor_insert") return t("位置 ", "Position ") + n.op.tensor_insert.position;
+  if (k === "tensor_sort") return n.op.tensor_sort.order === "ascending" ? t("昇順", "Ascending") : t("降順", "Descending");
+  if (k === "tensor_rotate") return t("移動量 ", "Shift ") + n.op.tensor_rotate.shift;
   if (k === "tensor_slice") {
     const { starts, counts } = n.op.tensor_slice;
     return t("開始 ", "Start ") + brief(starts) + t(" · 個数 ", " · Count ") + brief(counts);
@@ -979,6 +985,12 @@ function inferType(d, n, seen) {
     v = n.op;
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (rankOneOps.has(k)) {
+    const { tensor } = typeOf(d, n.inputs?.[0], seen);
+    if (tensor?.rank !== 1 || !numericKinds.includes(tensor.dtype))
+      throw Error(t("1次元の数値配列を接続してください。", "Connect a rank-1 numeric tensor."));
+    return { tensor: { ...tensor } };
+  }
   if (k === "tensor_fill") {
     const dtype = scalarKind(typeOf(d, n.inputs?.[0], seen));
     if (!dtype) throw Error(t("数値の初期値を接続してください。", "Connect a numeric scalar as the fill value."));
@@ -1242,6 +1254,16 @@ function tensorAxes(k, raw, counts = false) {
 }
 
 function tensorForm(k, config) {
+  if (k === "tensor_sort") {
+    const label = el(panel, "label", t("並べ替えの順序", "Sort order"));
+    const order = el(panel, "select");
+    label.htmlFor = order.id = "tensorSortOrder";
+    order.add(new Option(t("昇順", "Ascending"), "ascending"));
+    order.add(new Option(t("降順", "Descending"), "descending"));
+    order.value = config.order;
+    el(panel, "small", t("同じ値の要素は元の順序を保ちます。", "Equal elements retain their original order."));
+    return () => ({ tensor_sort: { ...config, order: order.value } });
+  }
   if (k === "tensor_slice") {
     function axisField(label, id, values) {
       const f = field(label, str(values), true);
@@ -1263,16 +1285,22 @@ function tensorForm(k, config) {
       return { tensor_slice: { ...config, starts, counts } };
     };
   }
-  if (["tensor_reverse", "tensor_concat", "tensor_insert"].includes(k)) {
+  if (["tensor_reverse", "tensor_concat", "tensor_insert", "tensor_rotate"].includes(k)) {
+    const rotate = k === "tensor_rotate";
     const insert = k === "tensor_insert";
-    const key = insert ? "position" : "axis";
-    const label = insert ? t("挿入位置 (0 起点)", "Insertion position (zero-based)")
+    const key = rotate ? "shift" : insert ? "position" : "axis";
+    const label = rotate ? t("移動量 (i64)", "Shift (i64)")
+      : insert ? t("挿入位置 (0 起点)", "Insertion position (zero-based)")
       : k === "tensor_concat" ? t("連結する軸 (0 起点)", "Axis to concatenate (zero-based)")
         : t("反転する軸 (0 起点)", "Axis to reverse (zero-based)");
     const f = field(label, config[key]);
-    f.id = { tensor_insert: "tensorInsertPosition", tensor_concat: "tensorConcatAxis", tensor_reverse: "tensorReverseAxis" }[k];
+    f.id = { tensor_insert: "tensorInsertPosition", tensor_concat: "tensorConcatAxis",
+      tensor_reverse: "tensorReverseAxis", tensor_rotate: "tensorRotateShift" }[k];
     f.setAttribute("aria-label", label);
-    if (insert)
+    if (rotate)
+      el(panel, "small", t("正の数で右へ、負の数で左へ循環移動します。例 [1,2,3] を -1 移動すると [2,3,1] です。",
+        "Positive shifts rotate right and negative shifts rotate left. Shifting [1,2,3] by -1 gives [2,3,1]."));
+    else if (insert)
       el(panel, "small", t("1次元配列の指定位置の直前に挿入します。配列の長さを指定すると末尾に追加します。",
         "Insert before this position in a rank-1 tensor. Use its length to append."));
     else if (k === "tensor_concat")
@@ -1283,7 +1311,8 @@ function tensorForm(k, config) {
         "For a matrix, 0 reverses the order of rows and 1 reverses the order of columns."));
     return () => {
       if (!/^-?[0-9]+$/.test(f.value))
-        throw Error(insert ? t("挿入位置を整数で指定してください。", "Enter an integer position.")
+        throw Error(rotate ? t("移動量を整数で指定してください。", "Enter an integer shift.")
+          : insert ? t("挿入位置を整数で指定してください。", "Enter an integer position.")
           : t("軸を整数で指定してください。", "Enter an integer axis."));
       numericLiteral("i64", f.value.replace(/^(-?)0+(?=[0-9])/, "$1"));
       return { [k]: { ...config, [key]: f.value } };
@@ -1540,6 +1569,9 @@ function inspect() {
     icon(row, k);
     el(row, "b", title(k));
     el(panel, "small", n.id + "  ·  " + items.get(k).sig);
+    if (k === "tensor_unique") el(panel, "p", t(
+      "値を許容差なしで比較し、最初の出現順に1件ずつ残します。+0 と −0 は同じ値として先に現れた符号を保ちます。",
+      "Compares values exactly, with no tolerance. Keeps the first occurrence of each value in input order. +0 and −0 compare equal and retain the first sign."));
     if (k === "tensor_shape") el(panel, "p", t("軸ごとの長さを軸順に返します。形状 [0,4] では [0,4] です。",
       "Returns lengths in axis order, including empty axes. Shape [0,4] gives [0,4]."));
     if (k === "tensor_count") el(panel, "p", t("全軸の長さの積を返します。形状 [0,4] では 0 です。",
@@ -1553,7 +1585,7 @@ function inspect() {
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
     else if (k === "enum_case") read = enumCaseForm(n);
     else if (["reshape", "nd_index", "tensor_fill", "tensor_replace", "tensor_reverse",
-      "tensor_slice", "tensor_insert", "tensor_concat"].includes(k))
+      "tensor_slice", "tensor_insert", "tensor_concat", "tensor_sort", "tensor_rotate"].includes(k))
       read = tensorForm(k, n.op[k]);
     else if (k === "pipeline") read = pipelineForm(n.op.pipeline);
     else if (k === "periodic") read = periodicForm(n.op.periodic);

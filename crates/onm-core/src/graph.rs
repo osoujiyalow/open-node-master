@@ -83,6 +83,13 @@ pub enum StreamField {
     WaitMs,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SortOrder {
+    Ascending,
+    Descending,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Op {
@@ -164,6 +171,13 @@ pub enum Op {
     TensorConcat {
         axis: String,
     },
+    TensorSort {
+        order: SortOrder,
+    },
+    TensorRotate {
+        shift: String,
+    },
+    TensorUnique,
     TensorShape,
     TensorCount,
     Transpose,

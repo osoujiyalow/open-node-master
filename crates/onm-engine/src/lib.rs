@@ -288,8 +288,12 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
         {
             size(value)
         }
+        (Op::TensorSort { .. } | Op::TensorUnique, [value @ Value::Tensor(t)]) => {
+            // Reserve a full-size result even if some duplicates may be removed.
+            size(value) + tensor::ordering::scratch(t)
+        }
         (Op::TensorShape, [Value::Tensor(t)]) => strings_size(&t.shape),
-        (Op::Transpose, [tensor @ Value::Tensor(_)]) => size(tensor),
+        (Op::Transpose | Op::TensorRotate { .. }, [tensor @ Value::Tensor(_)]) => size(tensor),
         // Vector<u8> stores decimal strings, at most three digits per byte.
         (Op::Utf8Encode, [Value::Text(s)]) => s.len() * (size_of::<String>() + 3),
         (Op::Utf8Decode, [Value::Vector(v)]) => v.values.len(),

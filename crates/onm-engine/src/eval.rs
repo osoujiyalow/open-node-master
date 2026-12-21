@@ -19,6 +19,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Reshape { .. }
         | Op::NdIndex { .. }
         | Op::TensorShape
+        | Op::TensorSort { .. }
+        | Op::TensorRotate { .. }
+        | Op::TensorUnique
         | Op::TensorFill { .. }
         | Op::TensorSlice { .. }
         | Op::TensorReverse { .. }
@@ -91,6 +94,10 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 node.op,
                 Op::TensorShape
                     | Op::TensorCount
+                    // Parse ordering keys once in the operation so its
+                    // diagnostic can identify the first invalid element.
+                    | Op::TensorSort { .. }
+                    | Op::TensorUnique
                     | Op::TensorSlice { .. }
                     | Op::TensorInsert { .. }
                     | Op::TensorConcat { .. }
@@ -163,6 +170,12 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 dtype: Kind::U8,
                 values: text::byte_slice(v, start, count).map_err(error)?.to_vec(),
             }));
+        }
+        (
+            Op::TensorSort { .. } | Op::TensorRotate { .. } | Op::TensorUnique,
+            [Value::Tensor(t)],
+        ) => {
+            return crate::tensor::ordering::apply(&node.op, t, &node.id);
         }
         (Op::TensorSlice { starts, counts }, [Value::Tensor(t)]) => {
             return crate::tensor::ranges::slice(t, starts, counts, &node.id);

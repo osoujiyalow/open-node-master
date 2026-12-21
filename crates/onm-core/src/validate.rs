@@ -177,7 +177,15 @@ fn output_type(
         if matches!(value, Value::Tensor(_)) {
             return Err(error("TYPE"));
         }
-        value.check_typed().map_err(error)?;
+        value.check_typed().map_err(|code| {
+            // Only rescan invalid vectors. Normal reads still parse each value once.
+            if let ("NON_FINITE", Value::Vector(v)) = (code, value) {
+                if let Some(i) = v.values.iter().position(|s| v.dtype.parse(s).is_err()) {
+                    return Diagnostic::new(code, &format!("{} index={i}", node.id));
+                }
+            }
+            error(code)
+        })?;
         if matches!(value, Value::Number(n) if !n.is_finite())
             || matches!(value, Value::Array(values) if values.iter().any(|n| !n.is_finite()))
         {
@@ -318,6 +326,16 @@ fn output_type(
                 Ok(*tensor)
             }
             [_, _] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorSort { .. } | Op::TensorRotate { .. } | Op::TensorUnique => match inputs {
+            [tensor @ Type::Tensor { rank: 1, .. }] => {
+                if let Op::TensorRotate { shift } = &node.op {
+                    crate::tensor_index(shift).map_err(error)?;
+                }
+                Ok(*tensor)
+            }
+            [_] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
         Op::TensorShape | Op::TensorCount | Op::Transpose => match inputs {

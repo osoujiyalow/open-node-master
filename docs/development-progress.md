@@ -175,3 +175,13 @@ Rust 410 件、スキーマ 13 件が合格。空の列と連結したときも 
 The example uses a null count for the remainder of an axis. The tests check bounds, empty sides, exact integer payloads, allocation before execution, and consistent serial and parallel results after reopening the document.
 
 Chromium で日英の範囲指定、境界エラーと取消、既存の配列編集、全例題、IME イベント模擬を確認した。
+
+## 11S　数値列の順序 / Numeric sequence order
+
+[例題 tensor_order](phase11s.md) の [3,1,2,1] で昇順 [1,1,2,3]、降順 [3,2,1,1]、右回転 [1,3,1,2]、重複除去 [3,1,2] を得た。正負のゼロ、f32 への丸めで同値になる要素、64 ビット整数の端点、空列と最小の移動量も試験した。重複除去では先に現れた値を残す。
+
+Rust 420 件とスキーマ 13 件が合格。並べ替えと重複除去は作業領域を実行前に予約する。型付きベクトル定数の非有限値は先頭の該当位置を示して実行前に拒否する。
+
+The tests cover stable ascending and descending order, signed rotation, first-occurrence deduplication and preflight allocation. NaN policies inside the operators were tested in memory. Project files still reject nonfinite literals.
+
+日英 Chromium で昇順・降順、回転、重複除去、取消、部分配列、全例題と IME イベント模擬を確認した。

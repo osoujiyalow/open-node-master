@@ -12,7 +12,7 @@ REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "greater_equal": 2,
-    "tensor_shape": 1, "tensor_count": 1, "transpose": 1,
+    "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1,
 }
 
 
@@ -55,7 +55,8 @@ class SchemaTests(unittest.TestCase):
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse",
-                                  "tensor_slice", "tensor_insert", "tensor_concat"} & op.keys())
+                                  "tensor_slice", "tensor_insert", "tensor_concat",
+                                  "tensor_sort", "tensor_rotate"} & op.keys())
                             or isinstance(op.get("param", {}).get("ty"), dict)
                             or isinstance(op.get("constant"), dict)
                         )
@@ -79,6 +80,8 @@ class SchemaTests(unittest.TestCase):
             ("tensor_reverse", "axis", 1, signed),
             ("tensor_insert", "position", 2, signed),
             ("tensor_concat", "axis", 2, signed),
+            ("tensor_rotate", "shift", 1, signed),
+            ("tensor_sort", "order", 1, ["ascending", "descending"]),
         ):
             doc = project(2, {op: {key: valid[0]}})
             node = doc["graph"]["nodes"][0]
@@ -91,7 +94,7 @@ class SchemaTests(unittest.TestCase):
                 node["op"] = {op: {key: values}}
                 validator.validate(doc)
                 self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
-            scalar = key in ("axis", "position")
+            scalar = isinstance(valid[0], str)
             wrong_shape = ["1"] if scalar else "1"
             for malformed in (None, {}, {key: valid[0], "extra": 1}, {key: []}, {key: wrong_shape}):
                 node["op"] = {op: malformed}
@@ -99,6 +102,8 @@ class SchemaTests(unittest.TestCase):
             bad = [True, 1, 1.5, "", "+1", "--1", "２", "1.0", "1e2", "1\n", " 1"]
             if key == "shape":
                 bad.append("-1")
+            if key == "order":
+                bad.extend(["Ascending", "descending ", "asc", "1", "昇順"])
             if op != "nd_index":
                 bad.append(None)
             for value in bad:

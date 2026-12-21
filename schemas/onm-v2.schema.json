@@ -55,7 +55,7 @@
         {
           "if": {"properties": {"op": {"enum": [
             "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
-            "tensor_shape", "tensor_count", "transpose"
+            "tensor_shape", "tensor_count", "transpose", "tensor_unique"
           ]}}},
           "then": {
             "required": ["inputs"],
@@ -90,7 +90,8 @@
             "type": "object",
             "anyOf": [
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
-              {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]}
+              {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
+              {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]}
             ]
           }}},
           "then": {
@@ -249,7 +250,7 @@
       "properties": {"axis": {"$ref": "#/$defs/tensorIndex"}}
     },
     "tensorIndex": {
-      "$comment": "Decimal i64 string. ONM checks range and axis bounds.",
+      "$comment": "Decimal i64 string. ONM checks range and any operation-specific bounds.",
       "type": "string",
       "pattern": "^-?[0-9]+$",
       "not": {"pattern": "[^0-9-]"}
@@ -313,6 +314,7 @@
             "tensor_shape",
             "tensor_count",
             "transpose",
+            "tensor_unique",
             "display"
           ]
         },
@@ -331,6 +333,18 @@
               "properties": {
                 "indices": {"$ref": "#/$defs/tensorIndices"}
               }
+            },
+            "tensor_sort": {
+              "type": "object",
+              "required": ["order"],
+              "additionalProperties": false,
+              "properties": {"order": {"enum": ["ascending", "descending"]}}
+            },
+            "tensor_rotate": {
+              "type": "object",
+              "required": ["shift"],
+              "additionalProperties": false,
+              "properties": {"shift": {"$ref": "#/$defs/tensorIndex"}}
             },
             "tensor_reverse": {"$ref": "#/$defs/tensorAxisConfig"},
             "tensor_concat": {"$ref": "#/$defs/tensorAxisConfig"},

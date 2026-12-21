@@ -4,6 +4,7 @@ use crate::{BYTE_BUDGET, eval::MAX_ARRAY_LEN, strings_size};
 use onm_core::{Diagnostic, Kind, Rounding, Tensor, Value, Vector, tensor_index, tensor_size};
 use std::borrow::Cow;
 
+pub(super) mod ordering;
 pub(super) mod ranges;
 
 pub(super) fn reshape(shape: &[String], data: &Vector, id: &str) -> Result<Value, Diagnostic> {

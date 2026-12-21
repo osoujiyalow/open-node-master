@@ -169,6 +169,27 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Tensor<T,N>, Tensor<T,N> → Tensor<T,N>",
     ),
     (
+        "ARR-011",
+        "tensor_sort",
+        "配列の並べ替え（安定ソート）",
+        "Stable sort",
+        "Tensor<T,1> → Tensor<T,1>",
+    ),
+    (
+        "ARR-015",
+        "tensor_rotate",
+        "配列の回転（循環移動）",
+        "Rotate tensor",
+        "Tensor<T,1> → Tensor<T,1>",
+    ),
+    (
+        "ARR-016",
+        "tensor_unique",
+        "重複除去（初出順）",
+        "Remove duplicates in first-seen order",
+        "Tensor<T,1> → Tensor<T,1>",
+    ),
+    (
         "TYP-015",
         "reshape",
         "多次元配列の構築（配列の次元変更・ARR-010）",
@@ -673,7 +694,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 49);
+            assert_eq!(lang.search("").len(), 52);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
