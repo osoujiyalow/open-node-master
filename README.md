@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11O matrix operations](docs/phase11o.md) · Read dimensions and compare reshape with transpose.
+
 > [Phase 11N multidimensional arrays](docs/phase11n.md) · Pass a matrix to a subgraph and select elements or slices.
 
 > [Phase 11M correction and comparison](docs/phase11m.md) · Check inclusive thresholds and identify missing subgraph inputs.

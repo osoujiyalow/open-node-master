@@ -12,6 +12,7 @@ REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "greater_equal": 2,
+    "tensor_shape": 1, "tensor_count": 1, "transpose": 1,
 }
 
 
@@ -102,6 +103,7 @@ class SchemaTests(unittest.TestCase):
         for invalid in (
             {}, {"dtype": "i8"}, {"rank": 2}, dict(tensor, extra=True), dict(tensor, dtype="text"),
             dict(tensor, rank=0), dict(tensor, rank="2"), dict(tensor, rank=2.5),
+            dict(tensor, rank=True), dict(tensor, rank=2**64),
         ):
             param["ty"] = {"tensor": invalid}
             self.assertFalse(validator.is_valid(doc))
@@ -204,7 +206,10 @@ class SchemaTests(unittest.TestCase):
                     with self.subTest(version=version, op=op, count=count):
                         node["inputs"] = [str(i + 1) for i in range(count)]
                         self.assertEqual(validator.is_valid(doc), version == 2 and count == arity)
-                self.assertFalse(validator.is_valid(project(version, {op: {}})))
+                for body in ({}, None):
+                    node["inputs"] = ["src"] * arity
+                    node["op"] = {op: body}
+                    self.assertFalse(validator.is_valid(doc))
         for version, validator in self.validators.items():
             validator.validate(project(version, "length", "byte_length", "greater"))
 

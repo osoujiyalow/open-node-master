@@ -1,5 +1,5 @@
 use crate::text;
-use onm_core::{Diagnostic, Kind, Node, Op, Value, Vector};
+use onm_core::{Diagnostic, Kind, Node, Op, Tensor, Value, Vector, tensor_size};
 
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_ARRAY_LEN: usize = 1_000_000;
@@ -18,6 +18,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Cast { .. }
         | Op::Reshape { .. }
         | Op::NdIndex { .. }
+        | Op::TensorShape
+        | Op::TensorCount
+        | Op::Transpose
         | Op::Length
         | Op::ByteLength
         | Op::ScalarCount
@@ -73,9 +76,16 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
     }
 
     let check = |value: &Value| match value {
-        // Reshape and state entry already validated the payload. Selection
-        // checks shape and offsets, then parses just the requested scalar.
+        // Tensor elements were checked at creation or at the input boundary.
+        // Shape and index operations must not reparse the entire payload.
+        Value::Tensor(t) if t.data.values.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
         Value::Tensor(_) if matches!(node.op, Op::NdIndex { .. }) => Ok(()),
+        Value::Tensor(t) if matches!(node.op, Op::TensorShape | Op::TensorCount) => {
+            if tensor_size(&t.shape).map_err(error)? != t.data.values.len() as u64 {
+                return Err(error("SHAPE"));
+            }
+            Ok(())
+        }
         Value::Typed(_) | Value::Vector(_) | Value::Tensor(_) => value.check_typed().map_err(error),
         Number(n) if !n.is_finite() => Err(error("NON_FINITE")),
         Array(a) if a.len() > MAX_ARRAY_LEN => Err(error("LIMIT")),
@@ -139,7 +149,20 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 values: text::byte_slice(v, start, count).map_err(error)?.to_vec(),
             }));
         }
-        (Op::Reshape { shape }, [Value::Vector(data)]) => {
+        (Op::TensorShape, [Value::Tensor(t)]) => {
+            if t.shape.len() > MAX_ARRAY_LEN {
+                return Err(error("LIMIT"));
+            }
+            return Ok(Value::Vector(Vector {
+                dtype: Kind::U64,
+                values: t.shape.clone(),
+            }));
+        }
+        (Op::TensorCount, [Value::Tensor(t)]) => {
+            return Ok(text::length(t.data.values.len()));
+        }
+        (Op::Transpose, [Value::Tensor(t)]) => return crate::tensor::transpose(t, &node.id),
+        (Op::Reshape { shape }, [Value::Vector(data) | Value::Tensor(Tensor { data, .. })]) => {
             return crate::tensor::reshape(shape, data, &node.id);
         }
         (Op::NdIndex { indices }, [Value::Tensor(t)]) => {

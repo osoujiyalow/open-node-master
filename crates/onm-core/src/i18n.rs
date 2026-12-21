@@ -129,9 +129,30 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
     (
         "TYP-015",
         "reshape",
-        "多次元配列の構築",
-        "Reshape vector",
-        "Vector<T> → Tensor<T,N>",
+        "多次元配列の構築（配列の次元変更・ARR-010）",
+        "Reshape vector or tensor",
+        "Vector<T> | Tensor<T,N> → Tensor<T,M>",
+    ),
+    (
+        "ARR-002",
+        "tensor_shape",
+        "各軸の長さ",
+        "Tensor shape",
+        "Tensor<T,N> → Vector<u64>",
+    ),
+    (
+        "ARR-002",
+        "tensor_count",
+        "総要素数",
+        "Tensor element count",
+        "Tensor<T,N> → u64",
+    ),
+    (
+        "ARR-009",
+        "transpose",
+        "配列の転置",
+        "Transpose",
+        "Tensor<T,2> → Tensor<T,2>",
     ),
     (
         "ARR-003",
@@ -610,7 +631,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 40);
+            assert_eq!(lang.search("").len(), 43);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
@@ -633,6 +654,8 @@ mod tests {
         );
         assert_eq!(Lang::Ja.search("条件ループ"), Lang::Ja.search("WHILE_LOOP"));
         assert_eq!(Lang::En.search("配列要素取得"), Lang::En.search("index"));
+        assert_eq!(Lang::Ja.search("ARR-002").len(), 3);
+        assert_eq!(Lang::En.search("ARR-010"), Lang::En.search("TYP-015"));
         assert_eq!(Lang::Ja.search("NUM-002").len(), 2);
         assert_eq!(Lang::Ja.search("str-002").len(), 4);
         let mut byte_counts = Lang::Ja.search("BYTE_LENGTH");

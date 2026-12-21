@@ -137,3 +137,13 @@ The CLI and browser returned identical thresholds. Missing required inputs preve
 Rust 385 件、スキーマ 12 件が合格。CLI と日英のオフライン Chromium で補正結果を照合し、添字の範囲外、形状の誤り、未接続と取消を確認した。
 
 Scenario 5 passed with typed numeric arrays. Full indexing returns a scalar and partial indexing retains the remaining axes in order. Shapes and indices are static decimal strings in v2. Tensor values are produced at runtime. The text converters reject unsupported branches.
+
+## 11O　行列操作 / Matrix operations
+
+[例題 matrix](phase11o.md) の 2 行 3 列の配列で各軸長 [2,3] と総要素数 6 を取得した。3 行 2 列に転置したときの先頭行は [1,4]、形状変更では [1,2] になる。形状変更で要素数が変わる場合は SHAPE として拒否。空軸を含む行列の転置は、他の軸が u64 の最大値でも空のまま形状を交換する。
+
+Rust 391 件とスキーマ 12 件が合格。CLI で転置と形状変更の要素順を照合した。
+
+The CLI reports the shape and element count with exact unsigned integers. Transposing a rank-two tensor swaps coordinates, while reshaping preserves row-major order. Both operations preserve the numeric element type.
+
+オフライン Chromium で日英の行列操作、サブグラフ、形状の不一致と取消、全例題、IME イベント模擬を確認した。

@@ -144,6 +144,9 @@ pub enum Op {
     Utf8Decode,
     TextSlice,
     ByteSlice,
+    TensorShape,
+    TensorCount,
+    Transpose,
     Reshape {
         shape: Vec<String>,
     },

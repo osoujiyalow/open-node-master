@@ -167,7 +167,10 @@ pub(crate) fn check_operations(
             .flat_map(|g| &g.nodes)
         {
             if match &n.op {
-                Op::Reshape { .. }
+                Op::TensorShape
+                | Op::TensorCount
+                | Op::Transpose
+                | Op::Reshape { .. }
                 | Op::NdIndex { .. }
                 | Op::GreaterEqual
                 | Op::Utf8Encode

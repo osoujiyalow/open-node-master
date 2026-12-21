@@ -53,7 +53,10 @@
       ],
       "allOf": [
         {
-          "if": {"properties": {"op": {"enum": ["utf8_encode", "utf8_decode", "scalar_count", "utf8_size"]}}},
+          "if": {"properties": {"op": {"enum": [
+            "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
+            "tensor_shape", "tensor_count", "transpose"
+          ]}}},
           "then": {
             "required": ["inputs"],
             "properties": {"inputs": {"minItems": 1, "maxItems": 1}}
@@ -263,6 +266,9 @@
             "byte_slice",
             "scalar_count",
             "utf8_size",
+            "tensor_shape",
+            "tensor_count",
+            "transpose",
             "display"
           ]
         },
@@ -389,7 +395,12 @@
                           "additionalProperties": false,
                           "properties": {
                             "dtype": {"$ref": "#/$defs/dtype"},
-                            "rank": {"type": "integer", "minimum": 1}
+                            "rank": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 18446744073709551615,
+                              "$comment": "usize. A 32-bit reader additionally checks the target width."
+                            }
                           }
                         }
                       }

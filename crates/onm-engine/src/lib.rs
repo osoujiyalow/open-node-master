@@ -27,8 +27,8 @@ pub mod timing;
 pub mod waveform;
 
 use onm_core::{
-    Diagnostic, Graph, GraphRef, Node, Op, Plan, Program, Project, Subgraph, Value, plan_all,
-    validate_project,
+    Diagnostic, Graph, GraphRef, Node, Op, Plan, Program, Project, Subgraph, Tensor, Value,
+    plan_all, validate_project,
 };
 use std::{
     collections::BTreeMap,
@@ -268,14 +268,16 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
         (Op::Concat | Op::Display, _) => args.iter().map(|v| size(v)).sum(),
         (Op::Append, [array, x]) => size(array) + 8 + size(x) + size_of::<String>(),
         (Op::Array, _) => args.len() * 8,
-        (Op::Reshape { shape }, [Value::Vector(data)]) => {
+        (Op::Reshape { shape }, [Value::Vector(data) | Value::Tensor(Tensor { data, .. })]) => {
             strings_size(shape) + strings_size(&data.values)
         }
         (Op::NdIndex { indices }, [Value::Tensor(t)]) => tensor::allocation(t, indices),
+        (Op::TensorShape, [Value::Tensor(t)]) => strings_size(&t.shape),
+        (Op::Transpose, [tensor @ Value::Tensor(_)]) => size(tensor),
         // Vector<u8> stores decimal strings, at most three digits per byte.
         (Op::Utf8Encode, [Value::Text(s)]) => s.len() * (size_of::<String>() + 3),
         (Op::Utf8Decode, [Value::Vector(v)]) => v.values.len(),
-        (Op::ScalarCount | Op::Utf8Size, _) => 20, // maximum u64 decimal length
+        (Op::ScalarCount | Op::Utf8Size | Op::TensorCount, _) => 20, // maximum u64 decimal length
         // Invalid ranges allocate no output. Evaluation reports the precise
         // error in ordinary graph order, including in detailed parallel runs.
         (Op::TextSlice, [Value::Text(s), start, count]) => {

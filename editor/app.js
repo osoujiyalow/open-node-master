@@ -67,7 +67,13 @@ const groups = [
     "→B B→ a… B… # B",
   ],
   ["配列", "Arrays", "#4365af", "array size index append sum", "[] # i + Σ"],
-  ["多次元配列", "Multidimensional arrays", "#4365af", "reshape nd_index", "▦ ij"],
+  [
+    "多次元配列",
+    "Multidimensional arrays",
+    "#4365af",
+    "reshape nd_index tensor_shape tensor_count transpose",
+    "▦ ij [n] # T",
+  ],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
 for (const [, , color, keys, icons] of groups)
@@ -951,9 +957,20 @@ function inferType(d, n, seen) {
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
   if (k === "reshape") {
-    const { vector } = typeOf(d, n.inputs?.[0], seen);
-    if (!vector) throw Error(t("型付きベクトルを接続してください。", "Connect a typed vector."));
-    return { tensor: { dtype: vector, rank: v.reshape.shape.length } };
+    const { vector, tensor } = typeOf(d, n.inputs?.[0], seen);
+    const dtype = vector ?? tensor?.dtype;
+    if (!dtype) throw Error(t("型付きベクトルか多次元配列を接続してください。",
+      "Connect a typed vector or tensor."));
+    return { tensor: { dtype, rank: v.reshape.shape.length } };
+  }
+  if (k === "tensor_shape" || k === "tensor_count" || k === "transpose") {
+    const { tensor } = typeOf(d, n.inputs?.[0], seen);
+    if (!tensor) throw Error(t("多次元配列を接続してください。", "Connect a tensor."));
+    if (k === "tensor_shape") return { vector: "u64" };
+    if (k === "tensor_count") return scalarType("u64");
+    if (tensor.rank !== 2) throw Error(t("転置には2次元配列が必要です。",
+      "Transpose requires a rank-2 tensor."));
+    return { tensor: { dtype: tensor.dtype, rank: 2 } };
   }
   if (k === "nd_index") {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
@@ -1179,8 +1196,8 @@ function tensorForm(k, config) {
   f.rows = 3;
   f.spellcheck = false;
   el(panel, "small", shape
-    ? t('型付きベクトルを接続します。長さは u64 の文字列です。例 ["2","2"]。末尾の軸が最速で変化します。',
-        'Connect a typed vector. Use u64 strings, e.g. ["2","2"]. The last axis varies fastest.')
+    ? t('型付きベクトルか多次元配列を接続します。長さは u64 の文字列です。例 ["2","2"]。要素数を保ち、末尾の軸が最速で変化します。',
+        'Connect a typed vector or tensor. Use u64 strings, e.g. ["2","2"]. Keep the same element count. The last axis varies fastest.')
     : t('0 起点の i64 文字列で指定し、残す軸には null を使います。例 ["1",null]。',
         'Use zero-based i64 strings and null to keep an axis, e.g. ["1",null].'));
   return () => ({ [k]: { ...config, [key]: tensorAxes(k, f.value) } });
@@ -1377,6 +1394,12 @@ function inspect() {
     icon(row, k);
     el(row, "b", title(k));
     el(panel, "small", n.id + "  ·  " + items.get(k).sig);
+    if (k === "tensor_shape") el(panel, "p", t("軸ごとの長さを軸順に返します。形状 [0,4] では [0,4] です。",
+      "Returns lengths in axis order, including empty axes. Shape [0,4] gives [0,4]."));
+    if (k === "tensor_count") el(panel, "p", t("全軸の長さの積を返します。形状 [0,4] では 0 です。",
+      "Returns the product of all axis lengths. Shape [0,4] gives 0."));
+    if (k === "transpose") el(panel, "p", t("2次元配列の行と列を交換します。位置 [i,j] は [j,i] に移ります。",
+      "Swaps the rows and columns of a rank-2 tensor. Position [i,j] becomes [j,i]."));
     frameButton(panel, n);
     const label = field(t("ラベル", "Label"), n.label || "");
     let read = () => n.op;

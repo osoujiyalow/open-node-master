@@ -13,6 +13,35 @@ pub(super) fn reshape(shape: &[String], data: &Vector, id: &str) -> Result<Value
     }))
 }
 
+/// Matrix dimensions were validated against the flat payload by eval.
+pub(super) fn transpose(t: &Tensor, id: &str) -> Result<Value, Diagnostic> {
+    let [rows, cols] = t.shape.as_slice() else {
+        return Err(Diagnostic::new("TYPE", id));
+    };
+    // An empty matrix can have a second extent larger than usize. Never
+    // convert or iterate that extent just to swap the shape metadata.
+    let values = if t.data.values.is_empty() {
+        Vec::new()
+    } else {
+        let height = rows
+            .parse::<usize>()
+            .map_err(|_| Diagnostic::new("SHAPE", id))?;
+        let width = cols
+            .parse::<usize>()
+            .map_err(|_| Diagnostic::new("SHAPE", id))?;
+        (0..t.data.values.len())
+            .map(|k| t.data.values[(k % height) * width + k / height].clone())
+            .collect()
+    };
+    Ok(Value::Tensor(Tensor {
+        shape: vec![cols.clone(), rows.clone()],
+        data: Vector {
+            dtype: t.data.dtype,
+            values,
+        },
+    }))
+}
+
 struct Selection {
     base: usize,
     len: usize,

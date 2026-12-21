@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"要素 / Elements","op":{"constant":{"dtype":"u8","values":["1","2","3","4","5","6"]}}},
+    {"id":"matrix","label":"行列 / Matrix 2 × 3","op":{"reshape":{"shape":["2","3"]}},"inputs":["source"]},
+    {"id":"shape_op","op":"tensor_shape","inputs":["matrix"]},
+    {"id":"shape","label":"軸長 / Shape","op":"display","inputs":["shape_op"]},
+    {"id":"count_op","op":"tensor_count","inputs":["matrix"]},
+    {"id":"count","label":"要素数 / Count","op":"display","inputs":["count_op"]},
+    {"id":"swap","op":"transpose","inputs":["matrix"]},
+    {"id":"transposed","label":"転置 / Transposed","op":"display","inputs":["swap"]},
+    {"id":"reshape","label":"形状変更 / Reshape 3 × 2","op":{"reshape":{"shape":["3","2"]}},"inputs":["matrix"]},
+    {"id":"reshaped","label":"変更後 / Reshaped","op":"display","inputs":["reshape"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":225}, "matrix":{"x":250,"y":225},
+    "shape_op":{"x":480,"y":20}, "shape":{"x":710,"y":20},
+    "count_op":{"x":480,"y":155}, "count":{"x":710,"y":155},
+    "swap":{"x":480,"y":290}, "transposed":{"x":710,"y":290},
+    "reshape":{"x":480,"y":425}, "reshaped":{"x":710,"y":425}
+  }}}
+}

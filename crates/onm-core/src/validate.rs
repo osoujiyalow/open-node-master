@@ -247,8 +247,18 @@ fn output_type(
             }
             _ => Err(error("ARITY")),
         },
+        Op::TensorShape | Op::TensorCount | Op::Transpose => match inputs {
+            [tensor @ Type::Tensor { rank, .. }] => match node.op {
+                Op::TensorShape => Ok(Type::Vector(crate::Kind::U64)),
+                Op::TensorCount => Ok(COUNT),
+                _ if *rank == 2 => Ok(*tensor),
+                _ => Err(error("TYPE")),
+            },
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
         Op::Reshape { shape } => match inputs {
-            [Type::Vector(dtype)] => {
+            [Type::Vector(dtype) | Type::Tensor { dtype, .. }] => {
                 let size = crate::tensor_size(shape).map_err(error)?;
                 if matches!(producer, Some(Op::Constant(Value::Vector(v))) if v.values.len() as u64 != size)
                 {
