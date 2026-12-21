@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "graph": {"nodes": [
+    {"id":"start","op":{"constant":0}},
+    {"id":"run","op":{"sequence":{
+      "steps":[{"id":"処理","version":1}],
+      "cleanup":{"id":"解放","version":1}
+    }},"inputs":["start"]},
+    {"id":"output","op":"display","inputs":["run"]}
+  ]},
+  "subgraphs":[
+    {"id":"処理","version":1,"output":"ratio","graph":{"nodes":[
+      {"id":"input","op":{"param":{"index":0,"ty":"number"}}},
+      {"id":"ratio","op":"divide","inputs":["input","input"]}
+    ]}},
+    {"id":"解放","version":1,"output":"ratio","graph":{"nodes":[
+      {"id":"input","op":{"param":{"index":0,"ty":"number"}}},
+      {"id":"ratio","op":"divide","inputs":["input","input"]}
+    ]}}
+  ]
+}

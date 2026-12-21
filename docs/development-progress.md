@@ -47,3 +47,11 @@ Added diagnostic and recovery APIs with simulated instrument tests. Next, connec
 11B のローカル検証は Rust 275 件合格、失敗・除外なし。整形と Clippy も通過。模擬ストリームで部分書込み、タイムアウト、分割された UTF-8、改行を含む上限を試験した。
 
 All 275 local Rust tests passed with no ignored tests. Formatting and Clippy passed. The simulated stream covered partial writes, timeouts, split UTF-8 and the newline-inclusive frame limit.
+
+## 11C　複数診断 / Multiple diagnostics
+
+[再現用サンプルと動作範囲](phase11c.md)。純粋演算だけの段階で発生した複数のエラーと、後始末中のエラーを通常実行の CLI・エディターに表示。独立ノードは既存の安定 ID 順とし、ファイル保存前後とワーカー数 1・2・4 で主原因が変わらないことを確認した。混在する段階、デバッグ実行の範囲は個別資料を参照。
+
+Rust 284 件合格。整形、Clippy、日英の Chromium オフライン試験で、並行計算の複数診断、後始末失敗、HTML に似たノード ID の文字列表示、正常実行後のエラー消去を確認した。
+
+The CLI and editor now retain the primary error and related failures, including nested cleanup. The 284 Rust tests, formatting, Clippy and bilingual browser diagnostics passed. Next are stable enum item IDs and selection alignment.

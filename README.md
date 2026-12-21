@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11C multiple diagnostics](docs/phase11c.md) · Inspect failures in both the main step and its cleanup.
+
 > [Phase 11A stateful subgraphs](docs/phase11a.md) · Inspect state revisions and change events with the accumulator example.
 
 > [Phase 10.9 timing](docs/phase109.md) · Compare virtual wait modes, measure parallel loops and inspect jitter in a local CSV viewer.

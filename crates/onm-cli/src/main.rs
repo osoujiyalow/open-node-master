@@ -14,6 +14,7 @@ use onm_core::i18n::Lang;
 #[cfg(not(target_os = "wasi"))]
 use onm_core::validate_project;
 use onm_core::{Diagnostic, Project};
+use onm_engine::RunFailure;
 use std::{env, fs::File, io::Read, process::ExitCode};
 
 const LIMIT: usize = 8 * 1024 * 1024;
@@ -72,7 +73,7 @@ fn write_new(destination: &str, bytes: &[u8]) -> Result<usize, Diagnostic> {
     Ok(bytes.len())
 }
 
-fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
+fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     let arg = || Diagnostic::new("ARGUMENT", "");
     let mut args = env::args_os()
         .skip(1)
@@ -89,7 +90,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
                 *lang = match args.next().as_deref() {
                     Some("en") => Lang::En,
                     Some("ja") => Lang::Ja,
-                    _ => return Err(arg()),
+                    _ => return Err(arg().into()),
                 };
             }
             "--jobs" => {
@@ -112,7 +113,7 @@ fn app(lang: &mut Lang) -> Result<(), Diagnostic> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11A\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11C\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -164,7 +165,7 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
             use std::io::{BufWriter, Write};
             let p = read_project(&rest[2])?;
             if Batch::prepare(&p)?.is_empty() {
-                return Err(Diagnostic::new("DAQ", "acquire"));
+                return Err(Diagnostic::new("DAQ", "acquire").into());
             }
             let io = |_: std::io::Error| Diagnostic::new("IO", &rest[3]);
             let mut out = BufWriter::new(File::create_new(&rest[3]).map_err(io)?);
@@ -210,10 +211,10 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
             let record = onm_sdk::daq::Task::new(plan)?.run()?;
             println!("{}", serde_json::to_string(&record).map_err(|_| arg())?);
             if !cfg!(target_os = "wasi") && record.status == "timeout" {
-                return Err(Diagnostic::new("TIMEOUT", "daq"));
+                return Err(Diagnostic::new("TIMEOUT", "daq").into());
             }
             if !cfg!(target_os = "wasi") && record.status == "overflow" {
-                return Err(Diagnostic::new("LIMIT", "capacity"));
+                return Err(Diagnostic::new("LIMIT", "capacity").into());
             }
         }
         (Some("editor-bridge"), Some(fmt), 3) => bridge::worker(fmt, &rest[2])?,
@@ -240,7 +241,7 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                 println!("{}", lang.message("VALID"));
             } else {
                 let q = materialize(&p, |_| Ok(()))?;
-                let r = onm_engine::run_project(&q, jobs)?;
+                let r = onm_engine::run_project_detailed(&q, jobs)?;
                 if trace {
                     for m in r.trace {
                         eprintln!("[{}] {:?} {} ns", m.level, m.id, m.elapsed.as_nanos());
@@ -267,37 +268,82 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                 .map_err(|_| Diagnostic::new("IO", ""))?;
             println!("{}", editor(&bytes, command, *lang)?);
         }
-        _ => return Err(arg()),
+        _ => return Err(arg().into()),
     }
     Ok(())
 }
+// The worker reads one stderr line at a time alongside @daq progress.
+// Debug-quoted IDs prevent newlines in a project from forging new records.
+fn render_failure(lang: Lang, failure: &RunFailure) -> String {
+    let first = &failure.primary;
+    if failure.related.is_empty() {
+        return format!(
+            "[{}] {} {:?}\n",
+            first.code,
+            lang.message(first.code),
+            first.node
+        );
+    }
+    let (primary, related, omitted) = match lang {
+        Lang::Ja => ("主原因", "関連原因", "残りの診断を省略しました"),
+        Lang::En => ("Primary", "Related", "Remaining diagnostics omitted"),
+    };
+    const BUDGET: usize = 64 * 1024;
+    let mut output = String::new();
+    for (i, diagnostic) in std::iter::once(first).chain(&failure.related).enumerate() {
+        let label = if i == 0 { primary } else { related };
+        let code = diagnostic.code;
+        let id = &diagnostic.node;
+        let path = if id.len() > 1024 {
+            let mut end = id.len() - 512;
+            while !id.is_char_boundary(end) {
+                end += 1;
+            }
+            format!(
+                "{}…{}",
+                id.chars().take(128).collect::<String>(),
+                &id[end..]
+            )
+        } else {
+            id.clone()
+        };
+        let line = format!("{label} [{code}] {} {path:?}\n", lang.message(code));
+        if output.len() + line.len() > BUDGET - 128 {
+            output.push_str(&format!("{omitted} ({})\n", 1 + failure.related.len() - i));
+            break;
+        }
+        output.push_str(&line);
+    }
+    output
+}
+
 fn main() -> ExitCode {
     let mut lang = Lang::Ja;
     match app(&mut lang) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("[{}] {} {:?}", e.code, lang.message(e.code), e.node);
+            eprint!("{}", render_failure(lang, &e));
             ExitCode::from(2)
         }
     }
 }
 
 // Browser transport. Validate the original bytes before JavaScript parses any keys.
-fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, Diagnostic> {
+fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, RunFailure> {
     use serde_json::json;
     if bytes.len() > LIMIT {
-        return Err(Diagnostic::new("LIMIT", ""));
+        return Err(Diagnostic::new("LIMIT", "").into());
     }
     let project = Project::read(bytes)?;
     if command == "editor-draft" {
         // Incomplete wiring may be saved. Ambiguous identities cannot be edited safely.
         if project.subgraphs.len() > 256 {
-            return Err(Diagnostic::new("LIMIT", ""));
+            return Err(Diagnostic::new("LIMIT", "").into());
         }
         let mut keys = std::collections::BTreeSet::new();
         for d in &project.subgraphs {
             if !keys.insert(d.key()) {
-                return Err(Diagnostic::new("DUPLICATE_GRAPH", &d.id));
+                return Err(Diagnostic::new("DUPLICATE_GRAPH", &d.id).into());
             }
         }
         for graph in
@@ -309,12 +355,12 @@ fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, 
                 .map(|n| n.inputs.len() + n.after.len())
                 .sum();
             if graph.nodes.len() > 1024 || links > 4096 {
-                return Err(Diagnostic::new("LIMIT", ""));
+                return Err(Diagnostic::new("LIMIT", "").into());
             }
             let mut ids = std::collections::BTreeSet::new();
             for n in &graph.nodes {
                 if n.id.is_empty() || !ids.insert(&n.id) {
-                    return Err(Diagnostic::new("DUPLICATE_ID", &n.id));
+                    return Err(Diagnostic::new("DUPLICATE_ID", &n.id).into());
                 }
             }
         }
@@ -337,7 +383,7 @@ fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, 
         }
         Ok(())
     })?;
-    let result = onm_engine::run_project(&acquired, 1)?;
+    let result = onm_engine::run_project_detailed(&acquired, 1)?;
     let trace: Vec<_> = result
         .trace
         .iter()
@@ -357,7 +403,10 @@ fn editor_check_has_no_execution_or_trace() {
     assert_eq!(result["outputs"]["show_value"], 42.0);
     assert_eq!(result["trace"].as_array().unwrap().len(), 11);
     assert_eq!(
-        editor(&[255], "editor-check", Lang::Ja).unwrap_err().code,
+        editor(&[255], "editor-check", Lang::Ja)
+            .unwrap_err()
+            .primary
+            .code,
         "UTF8"
     );
 }
@@ -373,7 +422,23 @@ fn editor_draft_keeps_incomplete_wiring_but_refuses_ambiguous_ids() {
     assert_eq!(
         editor(duplicate, "editor-draft", Lang::Ja)
             .unwrap_err()
+            .primary
             .code,
         "DUPLICATE_ID"
     );
+}
+
+#[test]
+fn large_failure_reports_keep_the_primary_and_count_omitted_rows() {
+    let mut failure = RunFailure::from(Diagnostic::new("DIV_ZERO", "first"));
+    failure.related = vec![Diagnostic::new("DIV_ZERO", &"測定".repeat(500)); 1000];
+    let report = render_failure(Lang::En, &failure);
+    assert!(report.len() <= 64 * 1024);
+    assert!(report.starts_with("Primary [DIV_ZERO] Division by zero. \"first\"\n"));
+    let rendered = report.lines().filter(|s| s.starts_with("Related ")).count();
+    assert!(rendered > 0);
+    assert!(report.ends_with(&format!(
+        "Remaining diagnostics omitted ({})\n",
+        1000 - rendered
+    )));
 }
