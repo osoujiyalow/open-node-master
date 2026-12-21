@@ -15,6 +15,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Constant",
         "∅ → T",
     ),
+    (
+        "TIM-002",
+        "periodic",
+        "周期実行",
+        "Periodic loop",
+        "Array → Array (µs)",
+    ),
+    (
+        "TIM-010",
+        "timing_tap",
+        "時間モニター",
+        "Timing monitor",
+        "Periodic → Array",
+    ),
     ("TYP-022", "cast", "数値変換", "Numeric cast", "T → U"),
     (
         "SYN-013",
@@ -193,6 +207,18 @@ impl Lang {
                 "Python version outside the requested range.",
             ),
             "UNKNOWN_ENV" => ("未登録の環境です。", "Unknown environment."),
+            "TIME_CONFIG" => (
+                "待機方式・周期・開始時刻・反復回数を確認してください。",
+                "Check the wait mode, period, start offset and iteration count.",
+            ),
+            "TIME_RANGE" => (
+                "時間の範囲、順序、時計の一致を確認してください。",
+                "Check time bounds, ordering and clock identity.",
+            ),
+            "TIME_SOURCE" => (
+                "時間モニターを周期実行ノードに直接接続してください。",
+                "Connect the timing monitor directly to a periodic loop.",
+            ),
             "SYNC_CONFIG" => (
                 "容量・周期・処理時間・期限・表示間隔を確認してください。",
                 "Check capacity, period, service time, timeout and display interval.",
@@ -351,6 +377,9 @@ mod tests {
             "HISTORY",
             "DEPTH",
             "LIMIT",
+            "TIME_CONFIG",
+            "TIME_RANGE",
+            "TIME_SOURCE",
             "SYNC_CONFIG",
             "SYNC_SOURCE",
             "WORKER",
@@ -375,7 +404,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 27);
+            assert_eq!(lang.search("").len(), 29);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

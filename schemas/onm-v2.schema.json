@@ -209,6 +209,22 @@
                 "rounding": {"enum": ["exact", "nearest_even"]}
               }
             },
+            "periodic": {
+              "type": "object",
+              "required": ["mode", "period_us", "offset_us"],
+              "additionalProperties": false,
+              "properties": {
+                "mode": {"enum": ["relative", "boundary"]},
+                "period_us": {"type": "integer", "minimum": 1, "maximum": 60000000},
+                "offset_us": {"type": "integer", "minimum": 0, "maximum": 60000000}
+              }
+            },
+            "timing_tap": {
+              "type": "object",
+              "required": ["field"],
+              "additionalProperties": false,
+              "properties": {"field": {"enum": ["intervals", "jitter", "max_jitter", "overrun", "skipped"]}}
+            },
             "pipeline": {
               "type": "object",
               "required": ["capacity", "period_ms", "service_ms", "timeout_ms", "display_every"],

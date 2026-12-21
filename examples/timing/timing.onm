@@ -1,0 +1,201 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "work",
+        "label": "処理時間 (µs) / Work (µs)",
+        "op": {
+          "constant": [
+            2000,
+            3000,
+            15000,
+            10000,
+            0
+          ]
+        }
+      },
+      {
+        "id": "pace",
+        "label": "周期実行 / Periodic loop",
+        "op": {
+          "periodic": {
+            "mode": "boundary",
+            "period_us": 10000,
+            "offset_us": 3000
+          }
+        },
+        "inputs": [
+          "work"
+        ]
+      },
+      {
+        "id": "starts",
+        "label": "開始時刻 (µs) / Starts (µs)",
+        "op": "display",
+        "inputs": [
+          "pace"
+        ]
+      },
+      {
+        "id": "tap_intervals",
+        "label": "",
+        "op": {
+          "timing_tap": {
+            "field": "intervals"
+          }
+        },
+        "inputs": [
+          "pace"
+        ]
+      },
+      {
+        "id": "intervals",
+        "label": "実測周期 (µs) / Intervals (µs)",
+        "op": "display",
+        "inputs": [
+          "tap_intervals"
+        ]
+      },
+      {
+        "id": "tap_jitter",
+        "label": "",
+        "op": {
+          "timing_tap": {
+            "field": "jitter"
+          }
+        },
+        "inputs": [
+          "pace"
+        ]
+      },
+      {
+        "id": "jitter",
+        "label": "偏差 (µs) / Jitter (µs)",
+        "op": "display",
+        "inputs": [
+          "tap_jitter"
+        ]
+      },
+      {
+        "id": "tap_max_jitter",
+        "label": "",
+        "op": {
+          "timing_tap": {
+            "field": "max_jitter"
+          }
+        },
+        "inputs": [
+          "pace"
+        ]
+      },
+      {
+        "id": "max_jitter",
+        "label": "最大絶対偏差 (µs) / Peak (µs)",
+        "op": "display",
+        "inputs": [
+          "tap_max_jitter"
+        ]
+      },
+      {
+        "id": "tap_overrun",
+        "label": "",
+        "op": {
+          "timing_tap": {
+            "field": "overrun"
+          }
+        },
+        "inputs": [
+          "pace"
+        ]
+      },
+      {
+        "id": "overrun",
+        "label": "超過時間 (µs) / Overrun (µs)",
+        "op": "display",
+        "inputs": [
+          "tap_overrun"
+        ]
+      },
+      {
+        "id": "tap_skipped",
+        "label": "",
+        "op": {
+          "timing_tap": {
+            "field": "skipped"
+          }
+        },
+        "inputs": [
+          "pace"
+        ]
+      },
+      {
+        "id": "skipped",
+        "label": "飛ばした周期数 / Skipped ticks",
+        "op": "display",
+        "inputs": [
+          "tap_skipped"
+        ]
+      }
+    ]
+  },
+  "subgraphs": [],
+  "layout": {
+    "onm3": {
+      "main": {
+        "work": {
+          "x": 0,
+          "y": 210
+        },
+        "pace": {
+          "x": 235,
+          "y": 210
+        },
+        "starts": {
+          "x": 705,
+          "y": 0
+        },
+        "tap_intervals": {
+          "x": 470,
+          "y": 115
+        },
+        "intervals": {
+          "x": 705,
+          "y": 115
+        },
+        "tap_jitter": {
+          "x": 470,
+          "y": 230
+        },
+        "jitter": {
+          "x": 705,
+          "y": 230
+        },
+        "tap_max_jitter": {
+          "x": 470,
+          "y": 345
+        },
+        "max_jitter": {
+          "x": 705,
+          "y": 345
+        },
+        "tap_overrun": {
+          "x": 470,
+          "y": 460
+        },
+        "overrun": {
+          "x": 705,
+          "y": 460
+        },
+        "tap_skipped": {
+          "x": 470,
+          "y": 575
+        },
+        "skipped": {
+          "x": 705,
+          "y": 575
+        }
+      }
+    }
+  }
+}

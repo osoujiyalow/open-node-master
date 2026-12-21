@@ -23,6 +23,37 @@ pub struct Node {
     pub after: Vec<String>,
 }
 
+/// Time units in graph configurations and outputs are integral microseconds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WaitMode {
+    Relative,
+    Boundary,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Periodic {
+    pub mode: WaitMode,
+    pub period_us: u32,
+    pub offset_us: u32,
+}
+impl Periodic {
+    pub fn valid(&self) -> bool {
+        (1..=60_000_000).contains(&self.period_us) && self.offset_us <= 60_000_000
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimingField {
+    Intervals,
+    Jitter,
+    MaxJitter,
+    Overrun,
+    Skipped,
+}
+
 /// Deterministic, virtual-clock model of a bounded recorder and latest-value display.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -56,6 +87,10 @@ pub enum StreamField {
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Op {
     Constant(Value),
+    Periodic(Periodic),
+    TimingTap {
+        field: TimingField,
+    },
     Pipeline(Pipeline),
     StreamTap {
         field: StreamField,

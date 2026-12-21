@@ -9,6 +9,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
 
     let error = |code| Diagnostic::new(code, &node.id);
     let arity = match &node.op {
+        Op::Periodic(_) | Op::TimingTap { .. } => return Err(error("TIME_SOURCE")),
         Op::Pipeline(_) | Op::StreamTap { .. } => return Err(error("SYNC_SOURCE")),
         Op::Acquire { .. } => return Err(error("DAQ")),
         Op::Constant(_) => 0,

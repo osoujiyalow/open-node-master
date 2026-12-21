@@ -3,15 +3,19 @@
 mod arithmetic;
 #[cfg(not(target_family = "wasm"))]
 pub mod channel;
+pub mod clock;
 mod eval;
 #[cfg(not(target_family = "wasm"))]
 pub mod gates;
+#[cfg(not(target_family = "wasm"))]
+pub mod periodic;
 mod regions;
 #[cfg(not(target_family = "wasm"))]
 pub mod stream;
 #[cfg(not(target_family = "wasm"))]
 pub mod task_group;
 mod timeline;
+pub mod timing;
 
 use onm_core::{
     Diagnostic, Graph, GraphRef, Node, Op, Plan, Program, Project, Subgraph, Value, plan_all,
@@ -235,6 +239,7 @@ impl Runtime<'_, '_> {
         });
         let mut values = Values::new();
         let mut ports = BTreeMap::new();
+        let mut timings: BTreeMap<&str, timing::Snapshot> = BTreeMap::new();
         let mut snapshots: BTreeMap<&str, timeline::Snapshot> = BTreeMap::new();
         let mut histories: BTreeMap<&str, Vec<f64>> = graph
             .nodes
@@ -250,7 +255,9 @@ impl Runtime<'_, '_> {
                 let args: Vec<_> = node.inputs.iter().map(|id| &values[id.as_str()]).collect();
                 pure &= !matches!(
                     node.op,
-                    Op::Pipeline(_)
+                    Op::Periodic(_)
+                        | Op::TimingTap { .. }
+                        | Op::Pipeline(_)
                         | Op::StreamTap { .. }
                         | Op::Port { .. }
                         | Op::Call(_)
@@ -304,6 +311,34 @@ impl Runtime<'_, '_> {
                         Ok(v.clone())
                     };
                     let result = match &node.op {
+                        Op::Periodic(config) => {
+                            let Value::Array(work) = args[0] else {
+                                return Err(Diagnostic::new("TYPE", &id));
+                            };
+                            // Reserve all per-run series before allocating. Move the starts
+                            // to the output and keep only the monitor data in this frame.
+                            self.reserve((work.len() * 5 + 1) * size_of::<f64>(), &id)?;
+                            let mut snapshot = timing::simulate(work, config)
+                                .map_err(|code| Diagnostic::new(code, &id))?;
+                            let starts = std::mem::take(&mut snapshot.starts);
+                            timings.insert(node.id.as_str(), snapshot);
+                            Ok(Value::Array(starts))
+                        }
+                        Op::TimingTap { field } => {
+                            use onm_core::TimingField::*;
+                            let snap = timings
+                                .get(node.inputs[0].as_str())
+                                .ok_or_else(|| Diagnostic::new("TIME_SOURCE", &id))?;
+                            let data = match field {
+                                Intervals => &snap.intervals,
+                                Jitter => &snap.jitter,
+                                MaxJitter => &snap.max_jitter,
+                                Overrun => &snap.overrun,
+                                Skipped => &snap.skipped,
+                            };
+                            self.reserve(data.len() * size_of::<f64>(), &id)?;
+                            Ok(Value::Array(data.clone()))
+                        }
                         Op::Pipeline(config) => {
                             let Value::Array(samples) = args[0] else {
                                 return Err(Diagnostic::new("TYPE", &id));

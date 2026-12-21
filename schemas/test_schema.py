@@ -45,7 +45,7 @@ class SchemaTests(unittest.TestCase):
                     def requires_v2(node):
                         op = node["op"]
                         return isinstance(op, dict) and (
-                            bool({"acquire", "cast", "pipeline", "stream_tap"} & op.keys())
+                            bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "timing_tap"} & op.keys())
                             or isinstance(op.get("constant"), dict)
                         )
 

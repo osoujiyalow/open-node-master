@@ -201,6 +201,19 @@ fn output_type(
         }
         Op::Array if inputs.iter().all(|ty| *ty == Number) => Ok(Type::Array),
         Op::Array => Err(error("TYPE")),
+        Op::Periodic(config) => {
+            if !config.valid() {
+                return Err(error("TIME_CONFIG"));
+            }
+            signature(&[Type::Array], Type::Array)
+        }
+        Op::TimingTap { .. } => {
+            signature(&[Type::Array], Type::Array)?;
+            if !matches!(producer, Some(Op::Periodic(_))) {
+                return Err(error("TIME_SOURCE"));
+            }
+            Ok(Type::Array)
+        }
         Op::Pipeline(config) => {
             if !config.valid() {
                 return Err(error("SYNC_CONFIG"));
