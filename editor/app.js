@@ -1457,8 +1457,7 @@ function inferType(d, n, seen) {
     return fixedType(typeOf(d, n.inputs[0], seen), v.fixed_point.fraction_bits);
   }
   if (k === "collect") {
-    checkCollect(collectBody(d, n), v.collect, seen);
-    return "array";
+    return checkCollect(collectBody(d, n), v.collect, seen);
   }
   if (k === "iterations") {
     if (n.inputs?.length !== 1 || !d.graph.nodes.find(source => source.id === n.inputs[0])?.op.for_loop)
@@ -2064,17 +2063,25 @@ function collectBody(d, n) {
   if (source?.op.for_loop) return lookup(source.op.for_loop.body);
 }
 
+function collectedType(ty) {
+  if (ty === "number") return "array";
+  if (!ty || !Object.hasOwn(ty, "scalar") || !numericKinds.includes(ty.scalar)) return null;
+  return ty.scalar === "f64" ? "array" : { vector: ty.scalar };
+}
+
 function checkCollect(body, config, seen = new Map()) {
   if (!body)
     throw Error(t("For ループの出力に直接接続してください。", "Connect directly to a For loop output."));
   const { value, accept } = config;
-  if ((value != null && (!value || !body.exports?.includes(value))) ||
-      typeOf(body, value ?? body.output, seen) !== "number")
+  const output = value != null && (!value || !body.exports?.includes(value))
+    ? null : collectedType(typeOf(body, value ?? body.output, seen));
+  if (!output)
     throw Error(t("主出力または公開された数値を選んでください。",
       "Choose a numeric main output or an exported number."));
   if (!accept || !body.exports?.includes(accept) || typeOf(body, accept, seen) !== "bool")
     throw Error(t("収集条件には公開された真偽値を選んでください。",
       "Choose an exported boolean for the collection condition."));
+  return output;
 }
 
 function collectForm(n) {
@@ -2082,7 +2089,10 @@ function collectForm(n) {
   const config = n.op.collect;
   const seen = new Map();
   function kind(id) {
-    try { return typeOf(body, id, seen); }
+    try {
+      const ty = typeOf(body, id, seen);
+      return collectedType(ty) ? "number" : ty;
+    }
     catch { return null; } // A broken draft export must not prevent editing other choices.
   }
   function picker(id, caption, ty, saved, first) {
@@ -2115,8 +2125,8 @@ function collectForm(n) {
   const accept = picker("collectAccept", t("収集条件 (真偽値)", "Accept if true"), "bool", config.accept,
     t("条件を選択", "Choose a condition"));
   el(panel, "small", t(
-    "For ループに直接つなぎます。条件が真の反復だけを順に配列に集めます。追加の数値と条件は、ループ本体の追加出力 ID で公開してください。",
-    "Connect directly to a For loop. Values from accepted iterations form an array in iteration order. Publish the condition and any extra numeric value using the loop body's Exports field."));
+    "For ループに直接つなぎます。条件が真の反復だけを順に集めます。f64 は数値配列、整数と f32 は同じ型のベクトルになります。追加の数値と条件は、ループ本体の追加出力 ID で公開してください。",
+    "Connect directly to a For loop. Accepted values keep iteration order. f64 produces a number array. Integers and f32 produce a vector of the same type. Publish the condition and any extra numeric value using the loop body's Exports field."));
   return () => {
     if (value.value === unresolved)
       throw Error(t("COLLECT · 主出力または公開された数値を選び直してください。",

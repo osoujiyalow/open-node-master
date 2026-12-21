@@ -1,7 +1,7 @@
 //! A stateful invocation keeps state outside the immutable .onm graph.
 use super::{Handle, Result, Scope, Snapshot, StateRun, validate};
 use crate::{MAX_JOBS, Runtime};
-use onm_core::{Diagnostic, Graph, GraphRef, Op, Program, Subgraph, Value, plan_all, public_types};
+use onm_core::{Diagnostic, Graph, GraphRef, Op, Subgraph, TypedProgram, Value, plan_all_typed};
 
 use std::collections::BTreeMap;
 
@@ -16,7 +16,7 @@ pub struct Transition {
 /// result of each transition must both have the type of the initial value.
 pub struct StateSession<'a> {
     defs: &'a [Subgraph],
-    program: Program,
+    program: TypedProgram,
     jobs: usize,
     run: StateRun,
     types: BTreeMap<GraphRef, onm_core::Type>,
@@ -34,7 +34,7 @@ impl<'a> StateSession<'a> {
         if !(1..=MAX_JOBS).contains(&jobs) {
             return Err(Diagnostic::new("JOBS", ""));
         }
-        let program = plan_all(&Graph { nodes: vec![] }, defs)?;
+        let program = plan_all_typed(&Graph { nodes: vec![] }, defs)?;
         Ok(Self {
             defs,
             program,
@@ -74,7 +74,7 @@ impl<'a> StateSession<'a> {
                     _ => None,
                 })
                 .ok_or_else(|| Diagnostic::new("PARAM", &graph.id))?;
-            if input != ty || public_types(self.defs, graph)?[&def.output] != ty {
+            if input != ty || self.program.bodies[graph].result != Some(ty) {
                 return Err(Diagnostic::new("TYPE", &graph.id));
             }
             self.types.insert(graph.clone(), ty);

@@ -30,9 +30,16 @@ function collectionChoices(n) {
                count(child) !== inputs.length) return null;
 
     const types = inputs.map(src => checked.get(src));
-    if (comparisonOps.has(k) && types.some(ty => ty.scalar)) {
-      if (types.length !== 2) return null;
-      promotedType(...types);
+    // Loop wrapping supports a narrower set of operands. Preserve typed
+    // numeric expressions here, validating their common type before use.
+    if (types.some(ty => ty.scalar) && (comparisonOps.has(k) ||
+        ["add", "subtract", "multiply", "divide", "clamp", "in_range"].includes(k))) {
+      if (types.length !== (k === "clamp" || k === "in_range" ? 3 : 2)) return null;
+      if (k === "divide") promotedType(...types, "number");
+      else promotedType(...types);
+    } else if (types.some(ty => ty.scalar) && ["negate", "absolute", "select"].includes(k)) {
+      // inferType validates the signed operand or boolean and numeric branches.
+      if (types.length !== (k === "select" ? 3 : 1)) return null;
     } else if (["size", "sum", "index", "append"].includes(k) && types[0]?.vector) {
       if (types.length !== (["size", "sum"].includes(k) ? 1 : 2) ||
           (k === "index" && types[1] !== "number") ||
@@ -54,7 +61,7 @@ function collectionChoices(n) {
   for (const id of ids) {
     try {
       const ty = candidateType(id);
-      if (ty === "number") result.values.push(id);
+      if (collectedType(ty)) result.values.push(id);
       if (ty === "bool" && id !== body.output) result.accepts.push(id);
     } catch { /* Skip a draft node whose type is unresolved. */ }
   }

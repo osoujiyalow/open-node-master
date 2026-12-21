@@ -86,7 +86,7 @@ pub(super) struct LoopOutputs<'a> {
 pub(super) struct Collector<'a> {
     pub value: Option<&'a str>,
     pub accept: &'a str,
-    pub samples: Vec<f64>,
+    pub samples: Value,
 }
 
 pub(super) struct Returned {
@@ -210,11 +210,19 @@ impl Runtime<'_, '_> {
                             .ok_or_else(|| Diagnostic::new("COLLECT", site))?,
                         None => &next,
                     };
-                    let Value::Number(n) = selected else {
-                        return Err(Diagnostic::new("TYPE", site));
-                    };
-                    self.reserve(size_of::<f64>(), site)?;
-                    collector.samples.push(*n);
+                    match (&mut collector.samples, selected) {
+                        (Value::Array(values), Value::Number(n)) => {
+                            self.reserve(size_of::<f64>(), site)?;
+                            values.push(*n);
+                        }
+                        (Value::Vector(v), Value::Typed(s)) if v.dtype == s.dtype => {
+                            // Keep exact decimal spellings, including full-width
+                            // integers and the sign of floating-point zero.
+                            self.reserve(size_of::<String>() + s.value.len(), site)?;
+                            v.values.push(s.value.clone());
+                        }
+                        _ => return Err(Diagnostic::new("TYPE", site)),
+                    }
                 }
             }
             state = next;
@@ -272,7 +280,7 @@ impl Runtime<'_, '_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use onm_core::{Project, validate_project};
+    use onm_core::{Project, validate_project_typed};
     #[test]
     fn only_private_index_only_parameters_borrow_the_exact_array() {
         let project =
@@ -336,7 +344,7 @@ mod tests {
         let source = include_str!("../../../examples/phase25/warmup.onm")
             .replace("\"max_iterations\": 12", "\"max_iterations\": 1");
         let p = Project::read(source.as_bytes()).unwrap();
-        let program = validate_project(&p).unwrap();
+        let program = validate_project_typed(&p).unwrap();
         let bodies = p
             .subgraphs
             .iter()

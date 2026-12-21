@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"count","label":"回数 / Count","op":{"constant":3}},
+    {"id":"seed","label":"開始番号 / Start","op":{"constant":{"dtype":"u64","value":"18446744073709551612"}}},
+    {"id":"loop","label":"連番 / Sequence","op":{"for_loop":{"body":{"id":"step","version":1}}},"inputs":["count","seed"]},
+    {"id":"ids","label":"番号を収集 / Collect IDs","op":{"collect":{"accept":"keep"}},"inputs":["loop"]},
+    {"id":"result","label":"収集結果 / Collected IDs","op":"display","inputs":["ids"]}
+  ]},
+  "subgraphs": [{
+    "id":"step","version":1,"output":"next","exports":["keep"],
+    "graph":{"nodes":[
+      {"id":"state","op":{"param":{"index":0,"ty":{"scalar":"u64"}}}},
+      {"id":"i","op":{"param":{"index":1,"ty":"number"}}},
+      {"id":"one","op":{"constant":{"dtype":"u64","value":"1"}}},
+      {"id":"next","op":"add","inputs":["state","one"]},
+      {"id":"keep","label":"採用 / Accept","op":{"constant":true}}
+    ]}
+  }],
+  "layout":{}
+}

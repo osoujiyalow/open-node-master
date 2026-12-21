@@ -26,8 +26,8 @@ function openCollection(n) {
   dialog.oncancel = e => { if (composing) e.preventDefault(); };
   el(dialog, "h2", t("For ループの条件付き収集", "Conditional collection from a For loop")).id = "collectionTitle";
   el(dialog, "p", n.id + " · " + t(
-    "条件が真になった反復の数値を、反復順に1つの配列に集めて表示します。",
-    "Collect and display the values from iterations where the condition is true, in iteration order."
+    "条件が真になった反復の数値を順に表示します。f64 は数値配列、整数と f32 は同じ型のベクトルになります。",
+    "Collect values in iteration order when the condition is true. f64 produces a number array. Integers and f32 produce a vector of the same type."
   )).id = "collectionIntro";
 
   function picker(id, caption, ids, initial) {

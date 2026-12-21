@@ -34,14 +34,19 @@ pub mod i18n;
 pub mod recovery;
 pub use graph::*;
 mod validate;
-pub use validate::{plan_all, public_types, validate};
+pub use validate::{TypedPlan, TypedProgram, plan_all, plan_all_typed, public_types, validate};
 mod project;
 pub use project::{Project, parse_unique_json};
 
 pub fn validate_project(project: &Project) -> Result<Program, Diagnostic> {
+    validate_project_typed(project).map(Program::from)
+}
+
+/// Validate the project once and retain the execution metadata.
+pub fn validate_project_typed(project: &Project) -> Result<TypedProgram, Diagnostic> {
     project::check_version(project.schema_version)?;
     project::check_operations(project.schema_version, &project.graph, &project.subgraphs)?;
-    plan_all(&project.graph, &project.subgraphs)
+    plan_all_typed(&project.graph, &project.subgraphs)
 }
 
 mod numeric;

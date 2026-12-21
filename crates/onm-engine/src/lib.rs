@@ -32,8 +32,8 @@ pub mod timing;
 pub mod waveform;
 
 use onm_core::{
-    Diagnostic, Graph, GraphRef, Node, Op, Plan, Program, Project, Subgraph, Tensor, Value,
-    plan_all, validate_project,
+    Diagnostic, Graph, GraphRef, Node, Op, Project, Subgraph, Tensor, TypedPlan, TypedProgram,
+    Value, plan_all_typed, validate_project_typed,
 };
 use std::{
     borrow::Cow,
@@ -87,14 +87,14 @@ type Task<'a> = (&'a Node, Vec<&'a Value>);
 
 /// Retain the Phase 2 API for graphs without a definition library.
 pub fn run(graph: &Graph, jobs: usize) -> Result<Report, Diagnostic> {
-    execute(graph, &[], plan_all(graph, &[])?, jobs, None)
+    execute(graph, &[], plan_all_typed(graph, &[])?, jobs, None)
 }
 
 pub fn run_project(project: &Project, jobs: usize) -> Result<Report, Diagnostic> {
     execute(
         &project.graph,
         &project.subgraphs,
-        validate_project(project)?,
+        validate_project_typed(project)?,
         jobs,
         None,
     )
@@ -123,7 +123,7 @@ pub fn run_project_detailed(project: &Project, jobs: usize) -> Result<Report, Ru
     execute_inner(
         &project.graph,
         &project.subgraphs,
-        validate_project(project)?,
+        validate_project_typed(project)?,
         jobs,
         None,
         true,
@@ -141,7 +141,7 @@ pub fn debug_project(
     execute(
         &project.graph,
         &project.subgraphs,
-        validate_project(project)?,
+        validate_project_typed(project)?,
         1,
         Some(Debugger {
             observer,
@@ -162,7 +162,7 @@ struct Debugger<'a> {
 }
 
 struct Runtime<'a, 'obs> {
-    bodies: BTreeMap<GraphRef, (&'a Subgraph, &'a Plan)>,
+    bodies: BTreeMap<GraphRef, (&'a Subgraph, &'a TypedPlan)>,
     trace: Vec<Measurement>,
     collection_steps: usize,
     bytes: usize,
@@ -174,7 +174,7 @@ struct Runtime<'a, 'obs> {
 impl<'a, 'obs> Runtime<'a, 'obs> {
     fn new(
         defs: &'a [Subgraph],
-        program: &'a Program,
+        program: &'a TypedProgram,
         jobs: usize,
         debug: Option<Debugger<'obs>>,
     ) -> Self {
@@ -201,7 +201,7 @@ impl<'a, 'obs> Runtime<'a, 'obs> {
 fn execute(
     graph: &Graph,
     defs: &[Subgraph],
-    program: Program,
+    program: TypedProgram,
     jobs: usize,
     debug: Option<Debugger<'_>>,
 ) -> Result<Report, Diagnostic> {
@@ -211,7 +211,7 @@ fn execute(
 fn execute_inner(
     graph: &Graph,
     defs: &[Subgraph],
-    program: Program,
+    program: TypedProgram,
     jobs: usize,
     debug: Option<Debugger<'_>>,
     detailed: bool,
@@ -589,7 +589,7 @@ impl Runtime<'_, '_> {
     fn frame<'g, 'p>(
         &mut self,
         graph: &'g Graph,
-        plan: &Plan,
+        plan: &TypedPlan,
         params: &[&Value],
         prefix: &str,
         graph_ref: Option<&GraphRef>,
@@ -611,12 +611,22 @@ impl Runtime<'_, '_> {
             .map(|n| (n.inputs[0].as_str(), 0))
             .collect();
         let mut loop_outputs: BTreeMap<&str, regions::LoopOutputs<'_>> = BTreeMap::new();
-        for node in &graph.nodes {
+        for (index, node) in graph.nodes.iter().enumerate() {
             match &node.op {
                 Op::History => {
                     loop_outputs.entry(&node.inputs[0]).or_default().history = Some(Vec::new());
                 }
                 Op::Collect { value, accept } => {
+                    // The validated type is known even when the first iteration
+                    // is never entered or every acceptance flag is false.
+                    let samples = match plan.collect_types.get(&index) {
+                        Some(onm_core::Type::Array) => Value::Array(Vec::new()),
+                        Some(onm_core::Type::Vector(dtype)) => Value::Vector(onm_core::Vector {
+                            dtype: *dtype,
+                            values: Vec::new(),
+                        }),
+                        _ => return Err(Diagnostic::new("TYPE", &format!("{prefix}{}", node.id))),
+                    };
                     loop_outputs
                         .entry(&node.inputs[0])
                         .or_default()
@@ -626,14 +636,14 @@ impl Runtime<'_, '_> {
                             regions::Collector {
                                 value: value.as_deref(),
                                 accept,
-                                samples: Vec::new(),
+                                samples,
                             },
                         );
                 }
                 _ => {}
             }
         }
-        for (level, indices) in plan.levels.iter().enumerate() {
+        for (level, indices) in plan.schedule.levels.iter().enumerate() {
             let mut tasks = Vec::with_capacity(indices.len());
             let mut independent = true;
             let mut uses_ports = false;
@@ -853,7 +863,7 @@ impl Runtime<'_, '_> {
                                 .get_mut(node.inputs[0].as_str())
                                 .and_then(|outputs| outputs.collectors.remove(node.id.as_str()))
                                 .ok_or_else(|| Diagnostic::new("COLLECT", &id))?;
-                            Ok(Cow::Owned(Value::Array(collector.samples)))
+                            Ok(Cow::Owned(collector.samples))
                         }
                         Op::History => {
                             let a = loop_outputs[node.inputs[0].as_str()]

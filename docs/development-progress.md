@@ -427,3 +427,9 @@ The collector stores accepted numeric values independently of the full history. 
 [設定手順](phase11az.md)。早期終了の例で全履歴 [3,4,5] を残し、終了時の値 [5] を別に表示。共有本体の公開範囲を維持し、同じ設定を再利用できる。Rust 654 件、スキーマ 38 件、日英の設定・収集・履歴・全例題のブラウザー試験が合格。
 
 The For menu can add a conditional collector and a display in one undoable operation. Chromium checks included cancellation, simulated IME, reuse and reopening the saved graph.
+
+## 11BA　型付き数値の条件付き収集 / Typed numeric collections
+
+[例題と仕様](phase11ba.md)。整数と f32 の結果型を実行前に確定し、0 回と全件不採用でも保持する。u64 の最大値までの 3 個が CLI とブラウザーで一致した。既存の Plan と Program の構築方法を維持。Rust 660 件、スキーマ 38 件、日英の型付き収集・設定・従来の収集・全例題のブラウザー試験が合格。
+
+The typed plan preserves the sample type for empty collections and avoids converting integers to floating point. Tests covered exact integer limits, mixed collectors, memory accounting and work limits.

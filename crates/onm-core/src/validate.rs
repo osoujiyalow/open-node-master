@@ -3,6 +3,34 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_DEPTH: usize = 32;
 
+/// Engine-only metadata is separate from the public schedule literals.
+#[derive(Debug, PartialEq, Eq)]
+pub struct TypedPlan {
+    pub schedule: Plan,
+    pub collect_types: BTreeMap<usize, Type>,
+    /// The declared main output of a subgraph. The root has no single output.
+    pub result: Option<Type>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct TypedProgram {
+    pub main: TypedPlan,
+    pub bodies: BTreeMap<GraphRef, TypedPlan>,
+}
+
+impl From<TypedProgram> for Program {
+    fn from(typed: TypedProgram) -> Self {
+        Self {
+            main: typed.main.schedule,
+            bodies: typed
+                .bodies
+                .into_iter()
+                .map(|(key, body)| (key, body.schedule))
+                .collect(),
+        }
+    }
+}
+
 struct Signature {
     params: Vec<Type>,
     required: BTreeMap<usize, String>,
@@ -17,7 +45,7 @@ struct Planner<'a> {
     definitions: BTreeMap<GraphRef, &'a Subgraph>,
     active: BTreeSet<GraphRef>,
     signatures: BTreeMap<GraphRef, Signature>,
-    plans: BTreeMap<GraphRef, Plan>,
+    plans: BTreeMap<GraphRef, TypedPlan>,
 }
 
 impl Planner<'_> {
@@ -76,7 +104,7 @@ impl Planner<'_> {
         if !params.keys().copied().eq(0..params.len()) {
             return Err(Diagnostic::new("PARAM", &body.id));
         }
-        let (plan, outputs) = plan_graph(&body.graph, &self.signatures, false)?;
+        let (mut plan, outputs) = plan_graph(&body.graph, &self.signatures, false)?;
         let result = *outputs
             .get(body.output.as_str())
             .ok_or_else(|| Diagnostic::new("OUTPUT", &body.id))?;
@@ -106,6 +134,7 @@ impl Planner<'_> {
                 depth,
             },
         );
+        plan.result = Some(result);
         self.plans.insert(key.clone(), plan);
         Ok(depth)
     }
@@ -114,9 +143,14 @@ impl Planner<'_> {
 /// Validate all definitions, including unused ones. The root is outside the
 /// limit of 32 nested subgraph invocations.
 pub fn plan_all(graph: &Graph, subgraphs: &[Subgraph]) -> Result<Program, Diagnostic> {
+    plan_all_typed(graph, subgraphs).map(Program::from)
+}
+
+/// Build the execution schedule and collection metadata in one validation pass.
+pub fn plan_all_typed(graph: &Graph, subgraphs: &[Subgraph]) -> Result<TypedProgram, Diagnostic> {
     let planner = prepare_library(subgraphs)?;
     let (main, _) = plan_graph(graph, &planner.signatures, true)?;
-    Ok(Program {
+    Ok(TypedProgram {
         main,
         bodies: planner.plans,
     })
@@ -757,10 +791,14 @@ fn output_type(
                 .map(exported)
                 .transpose()?
                 .unwrap_or(callee.result);
-            if exported(accept)? != Bool || sample != Number {
+            if exported(accept)? != Bool {
                 return Err(error("TYPE"));
             }
-            Ok(Type::Array)
+            match sample {
+                Number | Type::Scalar(crate::Kind::F64) => Ok(Type::Array),
+                Type::Scalar(dtype) => Ok(Type::Vector(dtype)),
+                _ => Err(error("TYPE")),
+            }
         }
         Op::Iterations => match inputs {
             [_] if matches!(producer, Some(Op::ForLoop { .. })) => Ok(Number),
@@ -1005,7 +1043,7 @@ fn plan_graph<'a>(
     graph: &'a Graph,
     signatures: &BTreeMap<GraphRef, Signature>,
     main: bool,
-) -> Result<(Plan, BTreeMap<&'a str, Type>), Diagnostic> {
+) -> Result<(TypedPlan, BTreeMap<&'a str, Type>), Diagnostic> {
     let nodes = &graph.nodes;
     let mut ids = BTreeMap::new();
     for (i, node) in nodes.iter().enumerate() {
@@ -1038,6 +1076,7 @@ fn plan_graph<'a>(
 
     let mut outputs = BTreeMap::new();
     let mut levels = Vec::new();
+    let mut collect_types = BTreeMap::new();
     while !ready.is_empty() {
         let mut next = Vec::new();
         for &i in &ready {
@@ -1056,6 +1095,9 @@ fn plan_graph<'a>(
                 if !matches!(source.op, Op::ForLoop { .. }) {
                     return Err(Diagnostic::new("HISTORY", &node.id));
                 }
+            }
+            if matches!(node.op, Op::Collect { .. }) {
+                collect_types.insert(i, ty);
             }
             outputs.insert(node.id.as_str(), ty);
             for &consumer in &consumers[i] {
@@ -1088,12 +1130,30 @@ fn plan_graph<'a>(
         }
         return Err(Diagnostic::new("CYCLE", &nodes[i].id));
     }
-    Ok((Plan { levels }, outputs))
+    Ok((
+        TypedPlan {
+            schedule: Plan { levels },
+            collect_types,
+            result: None,
+        },
+        outputs,
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_schedule_literals_remain_complete() {
+        let expected = Program {
+            main: Plan { levels: vec![] },
+            bodies: BTreeMap::new(),
+        };
+        let empty = Graph { nodes: vec![] };
+        assert_eq!(plan_all(&empty, &[]).unwrap(), expected);
+        assert_eq!(validate(&empty).unwrap(), Plan { levels: vec![] });
+    }
 
     fn node(id: &str, op: Op, inputs: &[&str]) -> Node {
         Node {

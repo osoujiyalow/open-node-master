@@ -741,7 +741,7 @@
             },
             "collect": {
               "type": "object",
-              "description": "Collect numbers from a directly connected For loop into an array, in iteration order.",
+              "description": "Collect numeric values from a directly connected For loop in iteration order. Integers and f32 use a typed vector, and f64 uses a numeric array.",
               "additionalProperties": false,
               "required": ["accept"],
               "properties": {
