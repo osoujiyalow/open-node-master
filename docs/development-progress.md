@@ -55,3 +55,11 @@ All 275 local Rust tests passed with no ignored tests. Formatting and Clippy pas
 Rust 284 件合格。整形、Clippy、日英の Chromium オフライン試験で、並行計算の複数診断、後始末失敗、HTML に似たノード ID の文字列表示、正常実行後のエラー消去を確認した。
 
 The CLI and editor now retain the primary error and related failures, including nested cleanup. The 284 Rust tests, formatting, Clippy and bilingual browser diagnostics passed. Next are stable enum item IDs and selection alignment.
+
+## 11D　列挙と整列 / Enum selection and alignment
+
+[操作例](phase11d.md)。v2 で列挙選択と列挙分岐を直接配線。選択 ID 2 の日本語名を変更し、順序を入れ替えて英語で再読込しても選択と出力 42 が維持される。選択項目の削除は未解決として扱う。左揃えは配置だけを変更する。
+
+Rust 294 件とスキーマ 9 件が合格。Chromium で列挙項目の IME 確定、遅延通知を日英各 100 回、再読込、削除、サブグラフ化、左揃えを検証した。Windows 実機 IME の候補ウィンドウは未確認。
+
+The v2 direct enum wire preserves IDs through rename, reorder and language changes. The Rust and schema suites passed with 294 and 9 tests respectively. Chromium coverage includes simulated composition, extraction and alignment. Native Windows IME testing is still pending. Next are wire routes and graph-local annotations.

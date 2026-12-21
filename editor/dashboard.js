@@ -10,7 +10,8 @@ function dashboardApply(run = false) {
   for (const { node, field, read } of dashboardFields) {
     try {
       const value = read();
-      if (str(value) !== str(node.op.constant)) updates.push([node, value]);
+      const original = node.op.enum_select?.selected ?? node.op.constant;
+      if (str(value) !== str(original)) updates.push([node, value]);
     } catch (e) {
       field.setAttribute("aria-invalid", "true");
       $("dashError").textContent = node.id + " · " + e.message;
@@ -22,7 +23,10 @@ function dashboardApply(run = false) {
   for (const { node } of dashboardFields) dashboardDrafts.delete(node);
   if (updates.length) {
     change(() => {
-      for (const [node, value] of updates) node.op.constant = value;
+      for (const [node, value] of updates) {
+        if (node.op.enum_select) node.op.enum_select.selected = value;
+        else node.op.constant = value;
+      }
     });
   } else if (!run) dashboard();
   if (run) execute(true);
@@ -45,7 +49,7 @@ function dashboard() {
     );
     return;
   }
-  const inputs = project.graph.nodes.filter((n) => op(n) === "constant");
+  const inputs = project.graph.nodes.filter((n) => ["constant", "enum_select"].includes(op(n)));
   const displays = project.graph.nodes.filter((n) => op(n) === "display");
   const label = (n) => {
     const parts = n.label?.split(" / ");
@@ -111,7 +115,8 @@ function dashboard() {
       ),
     );
   dashboardFields = inputs.map((node, index) => {
-    const original = node.op.constant;
+    const enumeration = node.op.enum_select;
+    const original = enumeration?.selected ?? node.op.constant;
     const typed = original?.dtype;
     const array = Array.isArray(original) || Boolean(typed && original.values);
     const display = typed ? (original.value ?? str(original.values)) : array ? str(original) : original;
@@ -120,8 +125,8 @@ function dashboard() {
     const row = el(controls, "div", undefined, "dash-field");
     row.dataset.input = node.id;
     const caption = el(row, "label", label(node));
-    el(caption, "small", kind(original));
-    const field = el(row, number || toggle ? "input" : "textarea");
+    el(caption, "small", enumeration ? enumeration.definition.type_id : kind(original));
+    const field = el(row, enumeration ? "select" : number || toggle ? "input" : "textarea");
     field.id = caption.htmlFor = "dashInput" + index;
     field.disabled = !!job;
     field.spellcheck = false;
@@ -130,7 +135,10 @@ function dashboard() {
     const draft = dashboardDrafts.get(node);
     if (draft && draft.original !== original) dashboardDrafts.delete(node);
     const saved = dashboardDrafts.get(node)?.value;
-    if (toggle) {
+    if (enumeration) {
+      field.dataset.enumId = node.id;
+      fillEnumOptions(field, enumeration.definition.items, Number(saved ?? original));
+    } else if (toggle) {
       field.type = "checkbox";
       field.setAttribute("role", "switch");
       field.checked = saved ?? original;
@@ -153,6 +161,7 @@ function dashboard() {
     field.oninput = edit;
     field.oncompositionend = edit;
     const read = () => {
+      if (enumeration) return Number(field.value);
       if (toggle) return field.checked;
       if (number) {
         if (!Number.isFinite(field.valueAsNumber))
@@ -234,10 +243,13 @@ function dashboard() {
       el(details, "summary", t("配列の値", "Array values"));
       el(details, "pre", str(value));
     } else {
+      const source = project.graph.nodes.find(n => n.id === node.inputs?.[0])?.op.enum_select;
       const out = el(
         card,
         "output",
-        typeof value === "string" ? value || '""' : value?.dtype ? brief(value) : str(value),
+        source && value?.type_id === source.definition.type_id
+          ? enumCaption(source.definition.items, value.id)
+          : typeof value === "string" ? value || '""' : value?.dtype ? brief(value) : str(value),
       );
       if (typeof value === "boolean")
         out.className = value ? "dash-on" : "dash-off";

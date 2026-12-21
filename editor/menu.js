@@ -158,6 +158,8 @@
     debugAction("breakpoint", n);
     debugAction("probe", n);
     divider();
+    if (selected.size > 1)
+      action("align-left", t("左揃え", "Align left"), alignLeft);
     action(
       "duplicate",
       t("内部配線ごと複製", "Duplicate with internal wires"),

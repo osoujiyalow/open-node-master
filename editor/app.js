@@ -43,6 +43,7 @@ const groups = [
   ["同期", "Synchronization", "#0c7363", "pipeline stream_tap", "⇶ ◫"],
   ["時間制御", "Timing", "#98510e", "periodic timing_tap", "◷ Δ"],
   ["基本", "Basics", "#087f74", "constant display case call", "K ◉ ↳ ƒ"],
+  ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
   [
     "数値と比較",
     "Math & logic",
@@ -423,6 +424,7 @@ function add(k, x, y, definition) {
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
+    if (k === "enum_select" || k === "enum_case") value = enumStarter(k);
     if (k === "case")
       value = { case: { arms: { 測定開始: 20, Start: 20 }, default: 0 } };
     if (k === "param")
@@ -485,7 +487,7 @@ function count(n) {
     );
   return Math.max(
     size,
-    ["constant", "param", "acquire"].includes(k)
+    ["constant", "param", "acquire", "enum_select"].includes(k)
       ? 0
       : [
             "add",
@@ -508,6 +510,22 @@ function storePositions(map) {
     ...project.layout.onm3,
     [layoutKey()]: Object.fromEntries(map),
   };
+}
+function alignLeft() {
+  if (composing || selected.size < 2) return;
+  const map = positions();
+  const ids = [...selected].filter((id) => map.has(id));
+  if (ids.length < 2) return;
+  const x = Math.min(...ids.map((id) => map.get(id).x));
+  const moved = ids.filter((id) => map.get(id).x !== x);
+  if (!moved.length) return;
+  change(() => {
+    // Leave automatic positions and custom metadata on other nodes untouched.
+    const saved = new Map(Object.entries(project.layout.onm3?.[layoutKey()] ?? {}));
+    for (const id of moved)
+      saved.set(id, { ...saved.get(id), x, y: map.get(id).y });
+    storePositions(saved);
+  });
 }
 function positions() {
   const map = new Map(),
@@ -668,6 +686,11 @@ function describe(n) {
   }
   if (k === "timing_tap") return timingFields()[n.op.timing_tap.field];
   if (k === "cast") return "→ " + n.op.cast.dtype;
+  if (k === "enum_select") {
+    const { definition, selected } = n.op.enum_select;
+    return enumCaption(definition.items, selected);
+  }
+  if (k === "enum_case") return n.op.enum_case.type_id + " · " + Object.keys(n.op.enum_case.arms).length + t(" ケース", " cases");
   if (k === "constant") return brief(n.op.constant);
   if (k === "display" && !scope && result?.outputs)
     return brief(result.outputs[n.id]);
@@ -765,6 +788,13 @@ function draw() {
   paintDebug();
 }
 function connect(n, i, id) {
+  if (op(n) === "enum_case" && id) {
+    const source = node(id)?.op.enum_select;
+    if (!source)
+      return fail(t("列挙選択の出力に直接接続してください。", "Connect directly to an Enum selector."));
+    if (source.definition.type_id !== n.op.enum_case.type_id)
+      return fail(t("列挙の型 ID が一致しません。", "The enum type IDs do not match."));
+  }
   if (op(n) === "timing_tap" && !node(id)?.op.periodic)
     return fail(t("周期実行ノードの出力に直接接続してください。", "Connect directly to a Periodic loop output."));
   if (op(n) === "stream_tap" && !node(id)?.op.pipeline)
@@ -871,8 +901,10 @@ function inferType(d, n, seen) {
     const source = typeOf(d, n.inputs?.[0], seen);
     return k === "append" ? source : source.vector ? scalarType(source.vector) : "number";
   }
-  if (k === "constant" || k === "case") {
-    const a = k === "constant" ? v.constant : v.case.default;
+  if (k === "enum_select") return "enum";
+  if (k === "constant" || k === "case" || k === "enum_case") {
+    const a = k === "constant" ? v.constant : k === "case" ? v.case.default
+      : v.enum_case.default ?? Object.values(v.enum_case.arms)[0];
     if (a?.dtype) return a.values ? { vector: a.dtype } : scalarType(a.dtype);
     return Array.isArray(a)
       ? "array"
@@ -907,6 +939,12 @@ function extract() {
   const inside = nodes().filter((n) => selected.has(n.id)),
     outside = nodes().filter((n) => !selected.has(n.id));
   const crosses = (n, id) => selected.has(n.id) !== selected.has(id);
+  if (nodes().some(n => n.inputs?.some(id =>
+      op(n) === "enum_case" && crosses(n, id))))
+    return fail(t(
+      "列挙の配線を分割できません。列挙選択と分岐を一緒に選択してください。",
+      "Keep enum wires together. Select the Enum selector and all of its Enum cases.",
+    ));
   if (nodes().some(n => op(n) === "timing_tap" && crosses(n, n.inputs?.[0])))
     return fail(t(
       "周期実行ノードと接続されたすべての時間モニターを一緒に選択してください。",
@@ -966,11 +1004,13 @@ function extract() {
       n.inputs = (n.inputs || []).map((src) => {
         if (selected.has(src)) return src;
         if (!mapping.has(src)) {
+          const ty = typeOf(current(), src);
+          if (ty === "enum") throw Error(t("列挙値は引数に指定できません。", "Enum arguments are unsupported."));
           const arg = uid("arg", body);
           body.push({
             id: arg,
             label: src,
-            op: { param: { index: inputs.length, ty: typeOf(current(), src) } },
+            op: { param: { index: inputs.length, ty } },
           });
           mapping.set(src, arg);
           inputs.push(src);
@@ -1223,6 +1263,8 @@ function inspect() {
     const label = field(t("ラベル", "Label"), n.label || "");
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
+    else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
+    else if (k === "enum_case") read = enumCaseForm(n);
     else if (k === "pipeline") read = pipelineForm(n.op.pipeline);
     else if (k === "periodic") read = periodicForm(n.op.periodic);
     else if (k === "stream_tap" || k === "timing_tap") read = tapForm(k, n.op[k]);
@@ -1340,6 +1382,8 @@ function inspect() {
   }
   if (selected.size) {
     el(panel, "hr");
+    if (selected.size > 1)
+      button(panel, t("左揃え", "Align left"), alignLeft).dataset.action = "align-left";
     button(panel, t("サブグラフ化", "Extract subgraph"), extract);
     button(panel, t("削除", "Delete"), remove, "error");
   }

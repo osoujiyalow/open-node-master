@@ -1,0 +1,31 @@
+#enumSelected, .dash-field select[data-enum-id] {
+  width: 100%;
+}
+#enumSelected[aria-invalid=true], .dash-field select[data-enum-id][aria-invalid=true] {
+  border-color: #bf4423;
+  color: #983019;
+}
+.enum-item {
+  margin-top: 12px;
+  padding: 9px;
+  border: 1px solid #d6dee7;
+  border-radius: 8px;
+}
+.enum-item b {
+  color: #785210;
+}
+.enum-item label {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 3px;
+  margin: 5px 0 0;
+}
+.enum-item input {
+  padding: 5px;
+  color: #1e324a;
+}
+#enumArms input {
+  display: block;
+  color: #1e324a;
+}

@@ -1,0 +1,192 @@
+"use strict";
+
+// Every binding uses the persistent item ID. A localized caption is never a key.
+function enumStarter(k) {
+  if (k === "enum_case")
+    return { enum_case: { type_id: "mode", arms: { 0: 0, 2: 42 }, default: 0 } };
+  return { enum_select: {
+    definition: { type_id: "mode", items: [
+      { id: 0, name: "停止", ja: "停止", en: "Stop" },
+      { id: 2, name: "計測中", ja: "計測中", en: "Measuring" },
+    ] },
+    selected: 2,
+  } };
+}
+
+function enumCaption(items, id) {
+  const item = items.find(item => item.id === id);
+  const label = item && t(item.ja, item.en);
+  return "#" + id + " · " + (!item ? t("未解決", "Unresolved")
+    : label?.trim() ? label : item.name);
+}
+
+function fillEnumOptions(pick, items, id) {
+  pick.replaceChildren();
+  const missing = !items.some(item => item.id === id);
+  if (missing) {
+    const option = new Option(enumCaption([], id), id);
+    option.disabled = true;
+    pick.add(option);
+  }
+  for (const item of items)
+    pick.add(new Option(enumCaption([item], item.id), item.id));
+  pick.value = String(id);
+  pick.setAttribute("aria-invalid", String(missing));
+}
+
+function enumTypeField(id) {
+  const input = field(t("型 ID", "Type ID"), id);
+  input.id = "enumType";
+  return () => {
+    if (!input.value.trim()) {
+      input.focus();
+      throw Error(t("型 ID を入力してください。", "Enter a type ID."));
+    }
+    return input.value;
+  };
+}
+
+function enumSelectForm(spec) {
+  const readType = enumTypeField(spec.definition.type_id);
+  const caption = el(panel, "label", t("選択中の項目", "Selected item"));
+  const pick = el(panel, "select");
+  caption.htmlFor = pick.id = "enumSelected";
+  const list = el(panel, "div");
+  list.id = "enumItems";
+  // Keep references to the original fields across reorder operations.
+  // A late IME commit cannot overwrite the next item through a shared input.
+  const rows = new Map();
+  function items() {
+    return Array.from(list.children, row => {
+      const { id, name, ja, en } = rows.get(row);
+      return { id, name: name.value,
+        ...(ja.value ? { ja: ja.value } : {}),
+        ...(en.value ? { en: en.value } : {}) };
+    });
+  }
+  function refresh() {
+    const id = pick.value === "" ? spec.selected : Number(pick.value);
+    fillEnumOptions(pick, items(), id);
+    for (const [row, controls] of rows) {
+      controls.up.disabled = !row.previousElementSibling;
+      controls.down.disabled = !row.nextElementSibling;
+    }
+  }
+  function addRow(item) {
+    const row = el(list, "div", undefined, "enum-item");
+    row.dataset.itemId = item.id;
+    const bar = el(row, "div", undefined, "row");
+    el(bar, "b", "#" + item.id);
+    el(bar, "span", undefined, "gap");
+    const controls = { id: item.id };
+    rows.set(row, controls);
+    for (const [action, symbol, caption, move] of [
+      ["up", "↑", t("上へ", "Move up"), () => row.previousElementSibling?.before(row)],
+      ["down", "↓", t("下へ", "Move down"), () => row.nextElementSibling?.after(row)],
+      ["delete", "×", t("削除", "Delete"), () => { rows.delete(row); row.remove(); }],
+    ]) {
+      const b = button(bar, symbol, () => {
+        if (composing) return;
+        move();
+        refresh();
+      });
+      b.dataset.action = action;
+      b.title = caption + " #" + item.id;
+      b.setAttribute("aria-label", b.title);
+      controls[action] = b;
+    }
+    for (const [key, text] of [
+      ["name", t("原名", "Name")], ["ja", "日本語"], ["en", "English"],
+    ]) {
+      const label = el(row, "label", text);
+      const input = field("", item[key] ?? "", false, label);
+      input.dataset.field = key;
+      if (key !== "name") input.lang = key;
+      controls[key] = input;
+    }
+  }
+  for (const item of spec.definition.items) addRow(item);
+  refresh();
+  list.oninput = (e) => {
+    if (!composing && !e.isComposing) refresh();
+  };
+  list.oncompositionend = () => queueMicrotask(() => {
+    if (list.isConnected && !composing) refresh();
+  });
+  const next = field(t("追加する項目の ID", "New item ID"), "");
+  next.id = "enumNewId";
+  next.inputMode = "numeric";
+  const add = button(panel, t("＋ 項目を追加", "+ Add item"), () => {
+    if (composing) return;
+    const id = Number(next.value);
+    if (!/^(0|[1-9][0-9]{0,9})$/.test(next.value) || id > 4294967295)
+      return fail(t("0～4294967295 の整数を指定してください。", "Use an integer from 0 to 4294967295."));
+    if (items().some(item => item.id === id))
+      return fail(t("既に使われている ID です。", "This ID is already in use."));
+    addRow({ id, name: "" });
+    next.value = "";
+    refresh();
+    rows.get(list.lastElementChild).name.focus();
+  });
+  add.id = "enumAdd";
+  el(panel, "p", t("翻訳が空のときは原名を表示します。削除した ID は分岐側でも確認してください。",
+    "Blank translations use the original name. Check case mappings after removing an ID."));
+  return () => {
+    const entries = items();
+    const empty = entries.find(item => !item.name.trim());
+    if (empty) throw Error("#" + empty.id + t(" の原名を入力してください。", " requires an original name."));
+    return { enum_select: {
+      definition: { type_id: readType(), items: entries },
+      selected: Number(pick.value),
+    } };
+  };
+}
+
+function enumArmValue(text) {
+  const value = parse(text);
+  if (["number", "boolean", "string"].includes(typeof value)) return value;
+  if (Array.isArray(value) && value.every(Number.isFinite)) return value;
+  if (value && numericKinds.includes(value.dtype) && Object.keys(value).length === 2) {
+    if (typeof value.value === "string") {
+      numericLiteral(value.dtype, value.value);
+      return value;
+    }
+    if (Array.isArray(value.values) && value.values.every(x => typeof x === "string")) {
+      for (const x of value.values) numericLiteral(value.dtype, x);
+      return value;
+    }
+  }
+  throw Error(t("分岐には数値、文字列、真偽値、数値配列を指定してください。",
+    "Use a number, string, boolean or numeric array for a case value."));
+}
+
+function enumCaseForm(n) {
+  const spec = n.op.enum_case;
+  const readType = enumTypeField(spec.type_id);
+  const source = node(n.inputs?.[0])?.op.enum_select;
+  const items = source?.definition.type_id === spec.type_id ? source.definition.items : [];
+  const list = el(panel, "div");
+  list.id = "enumArms";
+  const ids = new Set(items.map(item => item.id));
+  for (const id of Object.keys(spec.arms)) ids.add(Number(id));
+  for (const id of ids) {
+    const label = el(list, "label", enumCaption(items, id));
+    label.dataset.armId = id;
+    const input = field("", str(spec.arms[id]) ?? "", false, label);
+    input.placeholder = t("既定値を使用", "Use default");
+  }
+  const fallback = field(t("既定値（JSON）", "Default (JSON)"), str(spec.default) ?? "");
+  fallback.id = "enumDefault";
+  el(panel, "p", t("各値は JSON で入力します。空欄は分岐なしです。既定値を省く場合は全項目を設定してください。",
+    "Use JSON for values. Leave a case blank to remove it. Without a default every item needs a case."));
+  return () => {
+    const arms = {};
+    for (const row of list.children) {
+      const text = row.querySelector("input").value;
+      if (text.trim()) arms[row.dataset.armId] = enumArmValue(text);
+    }
+    return { enum_case: { type_id: readType(), arms,
+      ...(fallback.value.trim() ? { default: enumArmValue(fallback.value) } : {}),
+    } };
+  };
+}

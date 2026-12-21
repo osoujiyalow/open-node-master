@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11D enum cases and alignment](docs/phase11d.md) · Rename and reorder items without changing their IDs or wiring.
+
 > [Phase 11C multiple diagnostics](docs/phase11c.md) · Inspect failures in both the main step and its cleanup.
 
 > [Phase 11A stateful subgraphs](docs/phase11a.md) · Inspect state revisions and change events with the accumulator example.
