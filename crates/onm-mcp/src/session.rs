@@ -6,6 +6,7 @@ use crate::{
 use onm_core::{Diagnostic, Graph, GraphRef, Project, i18n::Lang, validate_project};
 use serde_json::{Value, json};
 use std::{
+    collections::VecDeque,
     fs::File,
     io::Write,
     path::PathBuf,
@@ -16,7 +17,42 @@ use std::{
     time::Instant,
 };
 
+const MAX_BATCHES: usize = 64;
+const HISTORY_BYTES: usize = 4 * LIMIT;
+
+/// Retain exact order and layout, including unfinished documents. A compact
+/// snapshot avoids the unbounded overhead of retaining a tree of heap objects.
+pub(crate) struct Snapshot {
+    version: u32,
+    bytes: Box<[u8]>,
+}
+
+impl Snapshot {
+    fn capture(project: &Project) -> Result<Self, Diagnostic> {
+        // A v1 session can have v2-only operations added through edits.
+        // Keep the source version separately. Canonical on-disk migration
+        // would sort nodes, so use the unsorted v2 encoding for undo.
+        let mut doc = project.clone();
+        doc.schema_version = 2;
+        let bytes = serde_json::to_vec(&doc).map_err(|_| err("JSON"))?;
+        if bytes.len() > HISTORY_BYTES {
+            return Err(err("LIMIT"));
+        }
+        Ok(Self {
+            version: project.schema_version,
+            bytes: bytes.into_boxed_slice(),
+        })
+    }
+
+    fn restore(&self) -> Result<Project, Diagnostic> {
+        let mut doc = Project::read(&self.bytes)?;
+        doc.schema_version = self.version;
+        Ok(doc)
+    }
+}
+
 pub struct Session {
+    pub(crate) history: VecDeque<Snapshot>,
     pub project: Project,
     pub revision: u64,
     pub lang: Lang,
@@ -28,11 +64,16 @@ pub struct Session {
     pub cancel: Arc<AtomicBool>,
 }
 
-const TOOLS: [(&str, &str, &str); 6] = [
+const TOOLS: [(&str, &str, &str); 8] = [
     (
         "onm_inspect",
         "配線とノードを取得。定数とケースの値は非公開。",
         "Inspect IDs, labels and wiring. Constant and case values are hidden.",
+    ),
+    (
+        "onm_positions",
+        "現在のノードの保存済み座標を取得。読取と編集の両方が必要です。",
+        "Get saved node coordinates. Requires read and edit grants.",
     ),
     (
         "onm_validate",
@@ -41,13 +82,18 @@ const TOOLS: [(&str, &str, &str); 6] = [
     ),
     (
         "onm_preview",
-        "変更案を検証。適用しません。",
-        "Check a batch without applying. Omit scope for the main graph.",
+        "移動を含む変更案を検証。適用しません。",
+        "Preview edits including relative moves without applying. Omit scope for the main graph.",
     ),
     (
         "onm_apply",
-        "変更を一括適用。実行許可は失効。",
-        "Apply one batch in memory. Invalidates run permission. Omit scope for main.",
+        "移動を含む変更を一括適用。実行許可は失効。",
+        "Apply one batch including relative moves in memory. Invalidates run permission. Omit scope for main.",
+    ),
+    (
+        "onm_undo",
+        "最後の編集を一括で取り消します。保存済みファイルと実行権限は変更しません。",
+        "Undo the last batch in memory. Does not modify saved files or restore run permission.",
     ),
     (
         "onm_save",
@@ -79,10 +125,21 @@ fn descriptor(name: &str, description: &str) -> Value {
             result["changes"] = json!({"type":"integer"});
             result["applied"] = json!({"type":"boolean"});
         }
+        "onm_undo" => result["undone"] = json!({"type":"boolean"}),
         "onm_run" => result["outputs"] = json!({"type":"object"}),
         "onm_inspect" => {
             result["graph"] = json!({"type":"object"});
             result["subgraphs"] = json!({"type":"array","items":{"type":"object"}});
+        }
+        "onm_positions" => {
+            result["positions"] = json!({
+                "type":"object","additionalProperties":{
+                    "type":"object","additionalProperties":{
+                        "type":"object","required":["x","y"],"additionalProperties":false,
+                        "properties":{"x":{"type":"number"},"y":{"type":"number"}}
+                    }
+                }
+            });
         }
         "onm_validate" => result["valid"] = json!({"type":"boolean"}),
         _ => result["saved"] = json!({"type":"boolean"}),
@@ -91,6 +148,39 @@ fn descriptor(name: &str, description: &str) -> Value {
     json!({"name":name,"description":description,
  "inputSchema":{"type":"object","properties":fields,"required":required,"additionalProperties":false},
  "outputSchema":{"type":"object","properties":result,"required":keys,"additionalProperties":false}})
+}
+
+/// Copy only finite coordinate pairs belonging to live nodes. The layout
+/// may contain unrelated editor metadata, even inside each position object.
+fn positions(project: &Project) -> Value {
+    let mut result = serde_json::Map::new();
+    let Some(layout) = project.layout.get("onm3").and_then(Value::as_object) else {
+        return Value::Object(result);
+    };
+    let mut collect = |key: String, graph: &Graph| {
+        let Some(entries) = layout.get(&key).and_then(Value::as_object) else {
+            return;
+        };
+        let mut visible = serde_json::Map::new();
+        for node in &graph.nodes {
+            if let Some(point) = entries.get(&node.id) {
+                let x = &point["x"];
+                let y = &point["y"];
+                if x.as_f64().is_some_and(f64::is_finite) && y.as_f64().is_some_and(f64::is_finite)
+                {
+                    visible.insert(node.id.clone(), json!({"x":x,"y":y}));
+                }
+            }
+        }
+        if !visible.is_empty() {
+            result.insert(key, Value::Object(visible));
+        }
+    };
+    collect("main".into(), &project.graph);
+    for def in &project.subgraphs {
+        collect(json!(def.key()).to_string(), &def.graph);
+    }
+    Value::Object(result)
 }
 
 fn view(graph: &Graph) -> Value {
@@ -102,7 +192,12 @@ fn view(graph: &Graph) -> Value {
             if let Some(object) = op.as_object_mut() {
                 for (key, payload) in object {
                     match key.as_str() {
-                        "constant" | "case" => *payload = Value::Null,
+                        "constant" | "case" | "enum_case" | "enum_select" => *payload = Value::Null,
+                        "acquire" => {
+                            if let Some(p) = payload.as_object_mut() {
+                                p.remove("plan");
+                            }
+                        }
                         "param" => {
                             if let Some(p) = payload.as_object_mut() {
                                 p.remove("default");
@@ -134,7 +229,8 @@ impl Session {
     fn allowed(&self, name: &str) -> bool {
         match name {
             "onm_inspect" | "onm_validate" => self.read,
-            "onm_preview" | "onm_apply" => self.edit,
+            "onm_positions" => self.read && self.edit,
+            "onm_preview" | "onm_apply" | "onm_undo" => self.edit,
             "onm_run" => self.run && self.revision == 0,
             "onm_save" => self.edit && self.output.is_some(),
             _ => false,
@@ -161,6 +257,7 @@ impl Session {
         }
         let revision = self.revision;
         let data = match name {
+            "onm_positions" => json!({"revision":revision,"positions":positions(&self.project)}),
             "onm_inspect" => {
                 let bodies=self.project.subgraphs.iter().map(|d|json!({"id":d.id,"version":d.version,"output":d.output,"exports":d.exports,"stop":d.stop,"graph":view(&d.graph)})).collect::<Vec<_>>();
                 json!({"revision":revision,"graph":view(&self.project.graph),"subgraphs":bodies})
@@ -189,12 +286,38 @@ impl Session {
                 let apply = name == "onm_apply";
                 self.active()?;
                 if apply {
+                    let updated = revision.checked_add(1).ok_or(err("LIMIT"))?;
+                    let snapshot = Snapshot::capture(&self.project)?;
+                    self.active()?;
+                    let mut bytes = snapshot.bytes.len()
+                        + self.history.iter().map(|s| s.bytes.len()).sum::<usize>();
+                    while self.history.len() >= MAX_BATCHES || bytes > HISTORY_BYTES {
+                        bytes -= self
+                            .history
+                            .pop_front()
+                            .expect("snapshot fits within budget")
+                            .bytes
+                            .len();
+                    }
+                    self.history.push_back(snapshot);
                     self.project = next;
-                    self.revision += 1;
+                    self.revision = updated;
                 }
                 return Ok(
                     json!({"revision":self.revision,"applied":apply,"changes":changes.as_array().unwrap().len()}),
                 );
+            }
+            "onm_undo" => {
+                let Some(previous) = self.history.back() else {
+                    return Ok(json!({"revision":revision, "undone":false}));
+                };
+                let updated = revision.checked_add(1).ok_or(err("LIMIT"))?;
+                let restored = previous.restore()?;
+                self.active()?;
+                self.history.pop_back();
+                self.project = restored;
+                self.revision = updated;
+                return Ok(json!({"revision":updated,"undone":true}));
             }
             "onm_run" => {
                 let report = onm_engine::debug_project(&self.project, &mut |_| self.active())?;

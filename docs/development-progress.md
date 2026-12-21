@@ -97,3 +97,11 @@ The bundled waveform panel passed the offline browser test in both languages. Ru
 [模擬試験](phase11i.md)。シナリオ 10 の 3 操作と許可 4 通りを検証。実行または機器の許可が欠ける場合は接続・送信とも 0 回。期限切れ、取消、通信断の模擬試験でも接続後のローカル停止は 1 回。Rust 334 件とスキーマ 9 件が合格した。
 
 All 334 Rust and 9 schema tests passed. The new host API covers synchronous simulated operations only. Legacy methods and physical devices were untouched. Next is scenario 9 for moving and undoing graph edits via MCP.
+
+## 11J　配置と権限 / Layout and grants
+
+[操作手順](mcp.md)。シナリオ 9 をローカル MCP サーバーで確認。座標 (20,40) を (35,28) に移動し、v2 保存結果の差が対象の x・y だけであることを確認。別セッションで再読込し実行結果を比較した。元のセッションの取消で座標は復元され、版番号は進み、実行許可は復活しない。機器操作は公開せず、模擬アダプターの呼び出し回数は [11I](phase11i.md) で検査した。
+
+Rust 344 件、スキーマ 9 件、Python MCP クライアント 6 件とサーバーの標準入出力試験が合格。
+
+The local stdio test verified denial under read-only access, a coordinate-only saved diff, reopening, unchanged outputs and in-memory undo. Position queries require both read and edit. No hardware was accessed. Rust, schema and Python client suites passed with 344, 9 and 6 cases respectively.

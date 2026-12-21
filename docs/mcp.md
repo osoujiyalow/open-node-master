@@ -16,10 +16,12 @@ Open ONM-Phase11H.html, choose EN and open MCP. Enter the absolute paths of the 
 
 | 設定 | ツール | 引数と動作 |
 |---|---|---|
-| --read | onm_inspect | `{}` でメイン、サブグラフ、ID、ラベル、演算と配線を取得。定数・ケースの値、引数の既定値、layout は除外 |
+| --read | onm_inspect | `{}` でメイン、サブグラフ、ID、ラベル、演算と配線を取得。定数・ケースの値、引数の既定値、収録計画、layout は除外 |
 | --read | onm_validate | `{}` で実行せずに整合性を確認。失敗時は診断コードと日英いずれかの説明を返す |
 | --edit | onm_preview | revision と changes を複製に適用し、全体を検証。元の版を維持 |
 | --edit | onm_apply | 同形式で検証成功時だけメモリー上の版を進める。プレビューは任意 |
+| --read と --edit | onm_positions | 現在の revision を指定し、現存ノードの保存済み x・y だけを取得 |
+| --edit | onm_undo | revision を指定し、確定した最後の一括編集を取り消す |
 | --edit と --output | onm_save | `{"revision":1}` などで現在版を指定。起動時指定の新規ファイルへ v2 形式で一度保存 |
 | --run-revision 0 | onm_run | `{"revision":0}` で起動時の版を実行。表示ノードの出力のみ返す。編集後は拒否 |
 
@@ -39,7 +41,22 @@ Open ONM-Phase11H.html, choose EN and open MCP. Enter the absolute paths of the 
 }
 ```
 
-対象は既定でメイン。サブグラフの場合は revision と同じ階層に `"scope":{"id":"対象ID","version":1}` を指定する。1回の変更は1グラフの1～256操作。add、remove、connect、disconnect、set_constant、set_label、set_after に対応。入力位置は 0 始まりで、connect は差替えか末尾追加、disconnect は後続入力を前に詰める。削除時の参照修正も同じ変更に含める。配置情報の整理やサブグラフ定義の新規作成はエディターで行う。
+対象は既定でメイン。サブグラフの場合は revision と同じ階層に `"scope":{"id":"対象ID","version":1}` を指定する。1回の変更は1グラフの1～256操作。add、remove、move、connect、disconnect、set_constant、set_label、set_after に対応。入力位置は 0 始まりで、connect は差替えか末尾追加、disconnect は後続入力を前に詰める。削除時の参照修正も同じ変更に含める。削除や配線変更時には対象の配置・経路も更新する。サブグラフ定義の新規作成はエディターで行う。
+
+## 11J　ノード移動と取消 / Move and undo
+
+1. `--read --edit` で配置を保存した文書を開き、`onm_positions` に `{"revision":0}` を渡す。座標は `positions.main` またはサブグラフの版別キーに入る。定数・注釈・その他の配置属性は返さない。
+2. 例として voltage が (20, 40) にある場合、次の変更を `onm_preview`、`onm_apply` の順に送ると (35, 28) になる。プレビューは版を進めない。
+
+```json
+{"revision":0,"changes":[{"op":"move","id":"voltage","dx":15,"dy":-12}]}
+```
+
+3. `onm_undo` に `{"revision":1}` を渡すと、位置が元に戻って版は 2 になる。実行許可は再発行されず、すでに保存したコピーも変わらない。履歴が空なら `undone:false` を返して版を維持する。
+
+自動配置だけのノードは移動できない。まずエディターで位置を保存する。座標と移動量は有限で絶対値が 2⁵³−1 以下。履歴はセッション内で最大 64 操作かつ圧縮せず空白を省いた JSON で合計 32 MiB まで。上限を超えると古い履歴から破棄する。
+
+With both read and edit grants, call `onm_positions` with the current revision. Only explicitly saved coordinates of live nodes are returned. Read-only inspection excludes layout, acquisition plans and constant values. Preview and apply the batch above to move voltage by (+15, −12). Use `onm_undo` with revision 1 to restore the previous in-memory document at revision 2. This does not restore permission to run or change a saved copy. Empty history leaves the revision unchanged. History is local to the session and retains up to 64 batches and 32 MiB of compact JSON, dropping the oldest first.
 
 ## 信頼境界と制限
 
@@ -47,7 +64,7 @@ Open ONM-Phase11H.html, choose EN and open MCP. Enter the absolute paths of the 
 - 起動引数で対象を1ファイルに固定する。ツールにパスを渡すことはできない。入力ファイル、保存データ、通信の1行は各 8 MiB まで。返答にはテキストと構造化結果の両方が入るため上限より小さいグラフでも応答上限に達することがある。
 - 読取で公開する ID やラベル、実行結果にも機密情報が入り得る。保存は読取の有無にかかわらず定数や配置を含む全内容を書き出す。外部 AI への送信範囲はホスト側で確認する。保存先は新規作成に限定し、既存ファイルは上書きしない。書込み途中の障害では不完全な新規ファイルが残り得る。
 - `--ttl-seconds` は起動ごとに 1～3600 秒、既定 300 秒。ホストの再起動で許可も再発行され、ファイルも読み直す。継続的に許可を取り消すにはホストの設定を外しプロセスを止める。編集内容は保存前に終了すると失われる。
-- 実行は組み込みの純粋な演算に限定し、エンジンの予算制限を適用。期限と取消は実行中のノード境界、変更確定前、保存開始前で確認する。確定済みの変更や開始済みの書込みを巻き戻す機能はない。処理したツール名、版、結果コードを標準エラーに記録する。永続化はホスト側で行う。
+- 実行は組み込みの純粋な演算に限定し、エンジンの予算制限を適用。期限と取消は実行中のノード境界、変更確定前、保存開始前で確認する。通信の取消では確定済みの変更や開始済みの書込みは戻らない。確定済みの編集には onm_undo を使う。処理したツール名、版、結果コードを標準エラーに記録する。永続化はホスト側で行う。
 - 外部コード実行、実機操作、変換ツール、外部ツールのグラフ内実行は未提供。ONM-020 の実機停止試験は機器アダプター導入時の課題。
 
 通信は MCP 2025-11-25 の [初期化](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)、[stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)、[ツール](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)、[取消](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/cancellation) を参照。サーバーはこの版を提示する。
