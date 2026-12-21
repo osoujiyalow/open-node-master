@@ -113,6 +113,30 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::TensorStride
         | Op::TensorFind => 3,
         Op::TensorStack => return crate::tensor::stack::stack(inputs, &node.id),
+        Op::ArrayTripCount { shortest } => {
+            if inputs.len() < 2 {
+                return Err(error("ARITY"));
+            }
+            // Array producers and state boundaries validate elements. Read
+            // lengths only, even if several ports share a large array.
+            let mut count = None;
+            for input in inputs {
+                let Array(a) = input else {
+                    return Err(error("TYPE"));
+                };
+                if a.len() > MAX_ARRAY_LEN {
+                    return Err(error("LIMIT"));
+                }
+                count = Some(match count {
+                    None => a.len(),
+                    Some(n) if *shortest => usize::min(n, a.len()),
+                    Some(n) if n == a.len() => n,
+                    Some(_) => return Err(error("ARRAY_LENGTH_MISMATCH")),
+                });
+            }
+            // The caller can apply a separate loop limit after this check.
+            return Ok(Number(count.unwrap_or_default() as f64));
+        }
         Op::Array => {
             if inputs.len() > MAX_ARRAY_LEN {
                 return Err(error("LIMIT"));

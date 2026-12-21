@@ -655,6 +655,13 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "While loop",
         "S, T… → S",
     ),
+    (
+        "CTL-008",
+        "array_trip_count",
+        "複数配列の反復回数",
+        "Array trip count",
+        "[f64], [f64], … → f64",
+    ),
     ("CTL-005", "sequence", "順次領域", "Sequence", "T → U"),
     (
         "CTL-009",
@@ -725,6 +732,10 @@ impl Lang {
             "PATH_INVALID" => (
                 "パスには空文字列や NUL 文字を使用できません。",
                 "A path must be nonempty and must not contain NUL.",
+            ),
+            "ARRAY_LENGTH_MISMATCH" => (
+                "配列の長さが一致しません。長さを揃えるか、最短の配列に合わせる設定を有効にしてください。",
+                "Array lengths differ. Use equal lengths or enable the shortest array option.",
             ),
             "SET_INVALID" => (
                 "集合は重複のない昇順で保存し、整数には正規の十進表記を使用してください。",
@@ -1084,6 +1095,7 @@ mod tests {
             "STEP_ZERO",
             "CHANNEL_COUNT",
             "PATH_INVALID",
+            "ARRAY_LENGTH_MISMATCH",
             "SET_INVALID",
             "BIT_WIDTH",
             "BIT_RANGE",
@@ -1132,7 +1144,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 113);
+            assert_eq!(lang.search("").len(), 114);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

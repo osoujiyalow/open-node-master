@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"a","label":"測定値 / Readings","op":{"constant":[2,3,4]}},
+    {"id":"b","label":"重み / Weights","op":{"constant":[10,20,30]}},
+    {"id":"count","label":"共通の長さ / Common length","op":{"array_trip_count":{"shortest":false}},"inputs":["a","b"]},
+    {"id":"zero","label":"初期値 / Initial","op":{"constant":0}},
+    {"id":"loop","label":"積和 / Dot product","op":{"for_loop":{"body":{"id":"pair","version":1}}},"inputs":["count","zero","a","b"]},
+    {"id":"out","label":"合計 / Total","op":"display","inputs":["loop"]}
+  ]},
+  "subgraphs": [{
+    "id":"pair","version":1,"output":"next",
+    "graph":{"nodes":[
+      {"id":"state","op":{"param":{"index":0,"ty":"number"}}},
+      {"id":"i","op":{"param":{"index":1,"ty":"number"}}},
+      {"id":"a","op":{"param":{"index":2,"ty":"array"}}},
+      {"id":"b","op":{"param":{"index":3,"ty":"array"}}},
+      {"id":"reading","op":"index","inputs":["a","i"]},
+      {"id":"weight","op":"index","inputs":["b","i"]},
+      {"id":"product","op":"multiply","inputs":["reading","weight"]},
+      {"id":"next","op":"add","inputs":["state","product"]}
+    ]}
+  }],
+  "layout":{}
+}

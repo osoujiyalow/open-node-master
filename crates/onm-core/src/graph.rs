@@ -231,6 +231,10 @@ pub enum Op {
         cleanup: Option<GraphRef>,
     },
     Array,
+    ArrayTripCount {
+        #[serde(default)]
+        shortest: bool,
+    },
     Size,
     Index,
     Append,

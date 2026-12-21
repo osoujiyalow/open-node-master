@@ -66,6 +66,13 @@
           }
         },
         {
+          "if": {"properties": {"op": {"type": "object", "required": ["array_trip_count"]}}},
+          "then": {
+            "required": ["inputs"],
+            "properties": {"inputs": {"minItems": 2}}
+          }
+        },
+        {
           "if": {"properties": {"op": {"const": "tensor_stack"}}},
           "then": {
             "required": ["inputs"],
@@ -488,6 +495,14 @@
             },
             "bit_shift": {"$ref": "#/$defs/bitDirectionConfig"},
             "bit_rotate": {"$ref": "#/$defs/bitDirectionConfig"},
+            "array_trip_count": {
+              "description": "Return the common length of two or more number arrays. Reject unequal lengths unless shortest is true, in which case return the minimum length.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "shortest": {"type": "boolean", "default": false}
+              }
+            },
             "in_range": {
               "type": "object",
               "additionalProperties": false,

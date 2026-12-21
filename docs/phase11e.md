@@ -2,7 +2,7 @@
 
 ## 操作例
 
-1. `python3 editor/build.py` で作った `target/ONM-Phase11AU.html` を開く。例の **enumeration** を実行して、結果が 42 になることを確認する。
+1. `python3 editor/build.py` で作った `target/ONM-Phase11AV.html` を開く。例の **enumeration** を実行して、結果が 42 になることを確認する。
 2. 接続済みのデータ入力端子を右クリックし、**配線経路を編集** を選ぶ。検査欄の **経路** でも開ける。**＋ 中継点** で点を追加し、キャンバス座標を入力する。上下の矢印で順序を変え、**適用** で確定する。**自動経路** を選んで適用すると元の曲線に戻る。
 3. キャンバスの空白を右クリックし、**注釈を追加** を選ぶ。`<A>` と改行、その下に「計測開始」を入力して適用する。見出しをドラッグすると移動できる。本文のダブルクリックか **編集** で修正・削除できる。
 4. 保存し、英語に切り替えて開き直す。文字と改行、配線の折れ点を確認し、再実行する。出力は 42 のまま。
@@ -11,7 +11,7 @@
 
 ## Try it in English
 
-1. Build with `python3 editor/build.py`, open `target/ONM-Phase11AU.html`, switch to English and run **enumeration**. Expect 42.
+1. Build with `python3 editor/build.py`, open `target/ONM-Phase11AV.html`, switch to English and run **enumeration**. Expect 42.
 2. Right-click a connected data input and choose **Edit wire route**, or select **Route** in the inspector. Add waypoints in canvas coordinates, reorder them with the arrows and choose **Apply**. Choose **Automatic** and apply to restore the curve.
 3. Right-click empty canvas space, choose **Add annotation** and enter `<A>` followed by a newline and `計測開始`. Drag the header to move it. Double-click the body or use **Edit** to change or delete it.
 4. Save, switch to Japanese, reopen and run. Check the text, line break and bends. The output stays at 42.

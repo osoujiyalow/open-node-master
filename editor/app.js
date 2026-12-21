@@ -93,7 +93,7 @@ const groups = [
     "→B B→ a… B… # B ⌕ ⇥ ⇤",
   ],
   ["配列構築", "Stack arrays", "#4365af", "tensor_stack tensor_stack_padded", "⊞ ▤"],
-  ["配列", "Arrays", "#4365af", "array size index append sum", "[] # i + Σ"],
+  ["配列", "Arrays", "#4365af", "array size index append sum array_trip_count", "[] # i + Σ N"],
   [
     "多次元配列",
     "Multidimensional arrays",
@@ -480,6 +480,7 @@ function add(k, x, y, definition) {
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
     if (hasBitDirection(k)) value = { [k]: { direction: "left" } };
+    if (k === "array_trip_count") value = { array_trip_count: { shortest: false } };
     if (k === "in_range") value = { in_range: { include_lower: true, include_upper: true } };
     if (k === "reshape" || k === "tensor_fill") value = { [k]: { shape: ["2", "2"] } };
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
@@ -561,7 +562,9 @@ function logicInputs(k) {
   return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
 }
 const isStack = k => k === "tensor_stack" || k === "tensor_stack_padded";
-function stackPort(k, index) {
+const hasListPins = k => isStack(k) || k === "array_trip_count";
+function listPort(k, index) {
+  if (k === "array_trip_count") return "array" + index;
   if (k === "tensor_stack_padded" && index === 0) return "fill";
   return "item" + (k === "tensor_stack" ? index : index - 1);
 }
@@ -607,6 +610,7 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (k === "array_trip_count") return t("数値配列 ", "Number array ") + (index + 1);
   if (k === "tensor_stack") return t("数値または配列", "Number or tensor") + " · input=" + index;
   if (k === "tensor_stack_padded")
     return (index === 0 ? t("補完値 (数値)", "Fill value (number)") : t("配列 ", "Tensor ") + index) + " · input=" + index;
@@ -700,7 +704,7 @@ function count(n) {
   if (namedPorts[k]) return Math.max(size, namedPorts[k].inputs.length);
   if (comparisonOps.has(k)) return Math.max(size, 2);
   if (booleanOps.has(k) || bitwiseOps.has(k)) return Math.max(size, logicInputs(k).length);
-  if (isStack(k)) return Math.max(size + 1, k === "tensor_stack" ? 1 : 2);
+  if (hasListPins(k)) return Math.max(size + 1, k === "tensor_stack" ? 1 : 2);
   if (k === "array") return size + 1;
   if (k === "call") return Math.max(size, params(lookup(n.op.call)).length);
   if (k.endsWith("_loop"))
@@ -1007,6 +1011,8 @@ function describe(n) {
   if (k === "text_case") return t(...caseDirections[n.op.text_case.direction]);
   if (k === "text_trim") return t(...trimEdges[n.op.text_trim.edge]);
   if (hasBitDirection(k)) return n.op[k].direction === "left" ? t("← 左", "← Left") : t("右 →", "Right →");
+  if (k === "array_trip_count") return n.op.array_trip_count.shortest
+    ? t("最短の長さ", "Shortest length") : t("同じ長さのみ", "Equal lengths only");
   if (k === "in_range") {
     const { include_lower = true, include_upper = true } = n.op.in_range;
     return (include_lower ? "[" : "(") + t("下限, 上限", "Lower, Upper") + (include_upper ? "]" : ")");
@@ -1105,9 +1111,9 @@ function draw() {
       p.title = out
         ? t("出力", "Output")
         : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
-      if (booleanOps.has(k) || bitwiseOps.has(k) || namedPorts[k] || isStack(k)) {
+      if (booleanOps.has(k) || bitwiseOps.has(k) || namedPorts[k] || hasListPins(k)) {
         const id = out ? (namedPorts[k]?.output ?? "out")
-          : isStack(k) ? stackPort(k, i) : (namedPorts[k]?.inputs ?? logicInputs(k))[i];
+          : hasListPins(k) ? listPort(k, i) : (namedPorts[k]?.inputs ?? logicInputs(k))[i];
         if (id) p.dataset.port = id;
         if (out) p.title = id + " · " + p.title;
         p.setAttribute("aria-label", p.title);
@@ -1152,15 +1158,15 @@ function draw() {
   renderAnnotations();
   paintDebug();
 }
-// Compact only removed stack items. The fill pin is fixed, even when unwired.
+// Compact only removed list items. The fill pin is fixed, even when unwired.
 // Shift each surviving route with its item, including repeated source IDs.
 function disconnectInputs(n, remove) {
   const k = op(n);
   const inputs = [];
-  const routes = isStack(k) && project.layout.wireRoutes?.[layoutKey()];
+  const routes = hasListPins(k) && project.layout.wireRoutes?.[layoutKey()];
   for (const [index, source] of (n.inputs || []).entries()) {
     if (remove(source, index)) {
-      if (!isStack(k) || (k === "tensor_stack_padded" && index === 0)) inputs.push("");
+      if (!hasListPins(k) || (k === "tensor_stack_padded" && index === 0)) inputs.push("");
       continue;
     }
     if (routes && index !== inputs.length && source) {
@@ -1440,6 +1446,14 @@ function inferType(d, n, seen) {
     if (n.inputs?.length !== 1)
       throw Error(t("原値を1つ接続してください。", "Connect one raw input."));
     return fixedType(typeOf(d, n.inputs[0], seen), v.fixed_point.fraction_bits);
+  }
+  if (k === "array_trip_count") {
+    if ((n.inputs?.length || 0) < 2)
+      throw Error(t("数値配列を2つ以上接続してください。", "Connect at least two number arrays."));
+    for (const [i, id] of n.inputs.entries())
+      if (!id || typeOf(d, id, seen) !== "array")
+        throw Error("#" + (i + 1) + t(" に数値配列を接続してください。", " requires a number array."));
+    return "number";
   }
   if (isStack(k)) return stackType(d, n, seen);
   if (k === "make_complex") {
@@ -2018,6 +2032,20 @@ function divRemForm(config) {
       throw Error(t("商の丸め方向を指定してください。", "Choose how to round the quotient."));
     return { div_rem: { ...config, rounding: pick.value } };
   };
+}
+
+function tripCountForm(config) {
+  const label = el(panel, "label");
+  const shortest = el(label, "input");
+  shortest.id = "tripShortest";
+  shortest.type = "checkbox";
+  shortest.style.width = "auto";
+  shortest.checked = config.shortest === true;
+  label.append(t("最短の配列に合わせる", "Use the shortest array"));
+  el(panel, "small", t(
+    "数値配列を2つ以上つなぎ、反復回数 N を求めます。通常は配列の長さが異なるとエラーになります。チェックすると最短の長さを返し、それより後の要素は反復の対象外になります。",
+    "Connect at least two number arrays to get the iteration count N. Unequal lengths cause an error by default. Select this option to return the shortest length and skip the remaining elements during iteration."));
+  return () => ({ array_trip_count: { ...config, shortest: shortest.checked } });
 }
 
 function rangeForm(config) {
@@ -2664,6 +2692,7 @@ function inspect() {
     const label = field(t("ラベル", "Label"), n.label || "");
     let read = () => n.op;
     if (k === "case") read = caseForm(n.op.case);
+    else if (k === "array_trip_count") read = tripCountForm(n.op.array_trip_count);
     else if (k === "in_range") read = rangeForm(n.op.in_range);
     else if (k === "inverse_trig") read = inverseTrigForm(n.op.inverse_trig);
     else if (k === "rng_state") read = rngStateForm(n.op.rng_state);
@@ -2893,8 +2922,8 @@ function inspect() {
       if (id && node(id)) routeButton(r,n,i);
       if (id) {
         const disconnect = button(r, "×", () => connect(n, i, ""));
-        if (isStack(k)) {
-          disconnect.dataset.disconnect = stackPort(k, i);
+        if (hasListPins(k)) {
+          disconnect.dataset.disconnect = listPort(k, i);
           disconnect.setAttribute("aria-label", t("配線を外す · ", "Disconnect · ") + caption);
         }
         if (k === "log" && i === 1) {

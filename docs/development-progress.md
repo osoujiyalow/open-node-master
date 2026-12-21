@@ -397,3 +397,9 @@ The optional limit uses a separate zero lower bound. Tests cover a positive seed
 [反復履歴の操作](phase11au.md)。メインの数値 For に対して既存の履歴・表示を探し、足りない分だけ追加する。最終値の配線を維持し、3 回で [3,4,5]、0 回で空配列を確認。日英で重複の防止、取り消し、保存再読込、While・真偽値状態・サブグラフ内でのメニュー非表示を検証した。Rust 634 件、スキーマ 35 件、履歴と全例題の Chromium 試験が合格。
 
 A main-graph numeric For loop can expose the updated values alongside its final state. This action reuses existing displays. It does not implement conditional collection or nonnumeric histories.
+
+## 11AV　複数配列の反復回数 / Multiple array lengths
+
+[例題と配線](phase11av.md)。既定では回数上限の適用前に長さの違いを報告し、明示時のみ短い配列に合わせる。積和 200、長さ不一致の拒否、最短 80、空配列、3 入力、取り消し・保存復帰を検証。Rust 638 件、スキーマ 36 件、Chromium の複数配列・テンソル結合・積算・全例題が合格。
+
+The v2 count operation checks all connected numeric arrays before applying a separate limit. The browser tests use both languages and simulated IME. Native Windows IME remains unverified.

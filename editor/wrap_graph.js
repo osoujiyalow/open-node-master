@@ -17,6 +17,7 @@ function checkWrapOperation(n, type) {
   else if (booleanOps.has(k)) ok = k === "bool_not" ? matches("bool") : matches("bool", "bool");
   else if (k === "in_range" || k === "clamp") ok = matches("number", "number", "number");
   else if (k === "select") ok = types.length === 3 && types[0] === "bool" && types[1] === types[2];
+  else if (k === "array_trip_count") ok = types.length >= 2 && types.every(ty => ty === "array");
   else if (k === "array") ok = types.every(ty => ty === "number");
   else if (k === "index" || k === "append") ok = matches("array", "number");
   else if (k === "size" || k === "sum") ok = matches("array");

@@ -59,7 +59,7 @@ function fixedLoopSource(loop, sourceId, byId) {
       if (!d || length > params(d).length ||
           params(d).slice(length).some(p => !Object.hasOwn(p.op.param, "default")))
         throw invalid();
-    } else if (k !== "array" && !isStack(k) && !(k === "log" && length === 1) &&
+    } else if (k !== "array" && !hasListPins(k) && !(k === "log" && length === 1) &&
                length !== count(n)) throw invalid();
     // A draft can look numeric (or Boolean) even when its operands are
     // incomplete or incompatible. Apply the same pin checks as loop wrapping.

@@ -295,6 +295,15 @@ fn output_type(
         }
         Op::Array if inputs.iter().all(|ty| *ty == Number) => Ok(Type::Array),
         Op::Array => Err(error("TYPE")),
+        Op::ArrayTripCount { .. } => {
+            if inputs.len() < 2 {
+                Err(error("ARITY"))
+            } else if inputs.iter().all(|ty| *ty == Type::Array) {
+                Ok(Number)
+            } else {
+                Err(error("TYPE"))
+            }
+        }
         Op::Periodic(config) => {
             if !config.valid() {
                 return Err(error("TIME_CONFIG"));

@@ -64,7 +64,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS or op in ("log", "tensor_stack", "tensor_stack_padded")
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
-                                  "timestamp", "split_timestamp",
+                                  "timestamp", "split_timestamp", "array_trip_count",
                                   "path", "bit_set", "fixed_point", "rng_state", "div_rem", "inverse_trig",
                                   "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
@@ -457,6 +457,25 @@ class SchemaTests(unittest.TestCase):
                     self.assertEqual(validator.is_valid(str(i)), 0 <= i <= maximum)
         for bad in ("", "01", "00", "+1", "-0", "1.0", "1e0", "２", " 2", "2\n"):
             self.assertFalse(validator.is_valid(bad))
+
+    def test_array_trip_count_options_and_arity(self):
+        for version, validator in self.validators.items():
+            doc = project(version, {"array_trip_count": {}})
+            node = doc["graph"]["nodes"][0]
+            self.assertFalse(validator.is_valid(doc))
+            for options in ({}, {"shortest": False}, {"shortest": True}):
+                node["op"] = {"array_trip_count": options}
+                for count in (0, 1, 2, 3, 32):
+                    node["inputs"] = [str(i + 1) for i in range(count)]
+                    with self.subTest(version=version, options=options, count=count):
+                        self.assertEqual(validator.is_valid(doc), version == 2 and count >= 2)
+            node["inputs"] = ["配列A", "配列B"]
+            node["op"] = "array_trip_count"
+            self.assertFalse(validator.is_valid(doc))
+            for invalid in (None, False, [], {"shortest": True, "extra": False},
+                            {"shortest": None}, {"shortest": 0}, {"shortest": 1}, {"shortest": "false"}):
+                node["op"] = {"array_trip_count": invalid}
+                self.assertFalse(validator.is_valid(doc))
 
     def test_tensor_stack_variable_arity(self):
         for version, validator in self.validators.items():

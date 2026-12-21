@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Iterate over multiple arrays](docs/phase11av.md) · Reject unequal lengths by default or explicitly select the shortest.
+
 > [Show iteration history](docs/phase11au.md) · Inspect each updated value alongside the final result.
 
 > [Limit the number of elements to sum](docs/phase11at.md) · Set an iteration limit when generating a For loop.
