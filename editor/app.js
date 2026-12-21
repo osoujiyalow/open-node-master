@@ -64,7 +64,7 @@ const hasBitDirection = k => k === "bit_shift" || k === "bit_rotate";
 const groups = [
   ["計測", "Acquisition", "#057a89", "acquire", "∿"],
   ["同期", "Synchronization", "#0c7363", "pipeline stream_tap", "⇶ ◫"],
-  ["時間制御", "Timing", "#98510e", "periodic timing_tap", "◷ Δ"],
+  ["時間制御", "Timing", "#98510e", "periodic timing_tap timestamp split_timestamp", "◷ Δ UTC s"],
   ["基本", "Basics", "#087f74", "constant display case call", "K ◉ ↳ ƒ"],
   ["範囲と選択", "Range & selection", "#3168c5", "in_range clamp select", "∈ ⊣ ?"],
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
@@ -483,6 +483,7 @@ function add(k, x, y, definition) {
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
     if (k === "tensor_reverse" || k === "tensor_concat") value = { [k]: { axis: "0" } };
     if (k === "tensor_insert") value = { tensor_insert: { position: "1" } };
+    if (k === "timestamp" || k === "split_timestamp") value = { [k]: { epoch: "unix1970" } };
     if (k === "path") value = { path: { style: "posix" } };
     if (k === "text_case") value = { text_case: { direction: "upper" } };
     if (k === "text_trim") value = { text_trim: { edge: "both" } };
@@ -565,6 +566,8 @@ function stackPort(k, index) {
 const namedPorts = {
   bit_set: { inputs: ["positions"], output: "out" },
   fixed_point: { inputs: ["raw"], output: "out" },
+  timestamp: { inputs: ["seconds", "nanos"], output: "out" },
+  split_timestamp: { inputs: ["timestamp"], output: "seconds" },
   make_complex: { inputs: ["real", "imaginary"], output: "out" },
   split_complex: { inputs: ["z"], output: "real" },
   random_uniform: { inputs: ["seed"], output: "out" },
@@ -602,6 +605,11 @@ function inputCaption(k, index) {
     return (index === 0 ? t("補完値 (数値)", "Fill value (number)") : t("配列 ", "Tensor ") + index) + " · input=" + index;
   if (k === "bit_set") return t("ビット位置 (1次元 u32 配列)", "Positions (rank-1 u32 tensor)");
   if (k === "fixed_point") return t("raw · 原値 (整数)", "raw · Raw integer");
+  if (k === "timestamp") return [
+    t("基準からの秒 (i64)", "Seconds since epoch (i64)"),
+    t("秒未満のナノ秒 (u32)", "Subsecond nanoseconds (u32)"),
+  ][index];
+  if (k === "split_timestamp") return t("時刻 (UTC)", "Timestamp (UTC)");
   if (k === "make_complex") return [
     t("実部 (f32 / f64)", "Real part (f32 / f64)"),
     t("虚部 (f32 / f64)", "Imaginary part (f32 / f64)"),
@@ -804,6 +812,13 @@ function fit() {
     top = Math.min(top, p.y);
     b = Math.max(b, p.y + 136);
   }
+  const border = loopBorder(m);
+  if (border) {
+    l = border.x - 56;
+    r = border.x + border.w + 56;
+    top = border.y;
+    b = border.y + border.h;
+  }
   scale = Number.isFinite(l)
     ? Math.min(
         1.15,
@@ -852,6 +867,7 @@ function path(x, y, u, v, cls) {
 const pinY = (n, i) => height(n) / 2 + (i - (count(n) - 1) / 2) * 24;
 function lines(m) {
   $("wires").replaceChildren();
+  loopBorderWires(m);
   const byId = new Map(nodes().map((n) => [n.id, n]));
   for (const n of nodes()) {
     const { x, y } = m.get(n.id);
@@ -892,11 +908,15 @@ function lines(m) {
 function isBitSetValue(value) {
   return Number.isInteger(value?.width) && typeof value.bits === "string";
 }
+const timestampEpochs = new Map([["unix1970", "1970-01-01 00:00 UTC"], ["legacy1904", "1904-01-01 00:00 UTC"]]);
 const pathStyles = new Map([["posix", "POSIX"], ["windows", "Windows"]]);
 function isPathValue(value) {
   return pathStyles.has(value?.style) && typeof value.text === "string" && typeof value.absolute === "boolean";
 }
 function brief(value) {
+  // Seconds are a signed i64 string. Keep the nonnegative fraction separate, even before 1970.
+  if (typeof value?.seconds === "string" && Number.isInteger(value.nanos))
+    return t("Unix 秒 ", "Unix seconds ") + value.seconds + " + " + value.nanos + " ns";
   if (isPathValue(value)) {
     const kind = value.absolute ? t("絶対パス", "Absolute path") : t("相対パス", "Relative path");
     const chars = Array.from(value.text.slice(0, 513));
@@ -949,6 +969,8 @@ function describe(n) {
   if (k === "fixed_point") return "raw × 2^(−" + n.op.fixed_point.fraction_bits + ")";
   if (k === "div_rem")
     return n.op.div_rem.rounding === "floor" ? t("負の無限大方向", "Floor") : t("ゼロ方向", "Toward zero");
+  if (k === "timestamp" || k === "split_timestamp")
+    return timestampEpochs.get(n.op[k].epoch) ?? t("基準未設定", "Missing epoch");
   if (k === "path") return pathStyles.get(n.op.path.style) ?? t("未対応の書式", "Unsupported style");
   if (k === "text_case") return t(...caseDirections[n.op.text_case.direction]);
   if (k === "text_trim") return t(...trimEdges[n.op.text_trim.edge]);
@@ -1005,6 +1027,7 @@ function draw() {
   const m = positions(),
     a = $("nodes");
   a.replaceChildren();
+  drawLoopBorder(m);
   lines(m);
   $("hint").textContent = wire
     ? t("入力端子を選択 · Esc で取消", "Choose input · Esc to cancel")
@@ -1143,6 +1166,7 @@ function connect(n, i, id) {
       if (hasRemovedPort(source)) n.op.port.id = "removed";
       if (source?.op === "tensor_extrema") n.op.port.id = "max_index";
       if (source?.op === "tensor_stack_padded") n.op.port.id = "valid";
+      if (source?.op.split_timestamp) n.op.port.id = "nanos";
       if (source?.op === "split_complex") n.op.port.id = "imaginary";
       if (source?.op === "random_uniform") n.op.port.id = "state";
       if (source?.op.div_rem) n.op.port.id = "remainder";
@@ -1197,6 +1221,7 @@ window.onpointermove = (e) => {
     b.style.left = q.x + "px";
     b.style.top = q.y + "px";
   }
+  drawLoopBorder(next);
   lines(next);
   paintDebug();
 };
@@ -1305,6 +1330,20 @@ function inferType(d, n, seen) {
     return "number";
   }
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "timestamp" || k === "split_timestamp") {
+    if (!timestampEpochs.has(v[k].epoch))
+      throw Error(t("時刻の基準を選択してください。", "Select a timestamp epoch."));
+    if (k === "timestamp") {
+      if (n.inputs?.length !== 2 || scalarKind(typeOf(d, n.inputs[0], seen)) !== "i64" ||
+          scalarKind(typeOf(d, n.inputs[1], seen)) !== "u32")
+        throw Error(t("秒に i64、ナノ秒に u32 を接続してください。",
+          "Connect i64 seconds and u32 nanoseconds."));
+      return "timestamp";
+    }
+    if (n.inputs?.length !== 1 || typeOf(d, n.inputs[0], seen) !== "timestamp")
+      throw Error(t("時刻を1つ接続してください。", "Connect one timestamp."));
+    return scalarType("i64");
+  }
   if (k === "path") {
     if (n.inputs?.length !== 1 || typeOf(d, n.inputs[0], seen) !== "text")
       throw Error(t("パス文字列を1つ接続してください。", "Connect one text input for the path."));
@@ -1517,6 +1556,12 @@ function inferType(d, n, seen) {
         throw Error(t("有効マスクの出力 ID は valid です。", "Use valid for the validity mask."));
       return { bool_tensor: { rank: typeOf(d, source.id, seen).tensor.rank } };
     }
+    if (source?.op.split_timestamp) {
+      if (v.port.id !== "nanos")
+        throw Error(t("ナノ秒の出力 ID は nanos です。", "Use nanos for the nanoseconds output."));
+      typeOf(d, source.id, seen);
+      return scalarType("u32");
+    }
     if (source?.op === "split_complex") {
       if (v.port.id !== "imaginary")
         throw Error(t("虚部の出力 ID は imaginary です。", "Use imaginary for the imaginary part."));
@@ -1645,6 +1690,9 @@ function extract() {
         if (selected.has(src)) return src;
         if (!mapping.has(src)) {
           const ty = typeOf(current(), src);
+          if (ty === "timestamp")
+            throw Error(t("時刻は引数にできません。時刻の生成元も選択してください。",
+              "Timestamps cannot be parameters. Include the source of the timestamp in the selection."));
           if (ty === "path")
             throw Error(t("パスは引数にできません。パスノードも選択してください。",
               "Paths cannot be parameters. Include the Path node in the selection."));
@@ -1901,6 +1949,25 @@ function rangeForm(config) {
   el(panel, "small", t("上下限が同じときは、両端を含めた場合だけその値を範囲内とします。",
     "If the bounds are equal, that value is in range only when both endpoints are included."));
   return () => ({ in_range: { ...config, include_lower: lower.checked, include_upper: upper.checked } });
+}
+
+function timestampForm(k, config) {
+  const label = el(panel, "label", k === "timestamp"
+    ? t("入力秒の基準", "Input epoch") : t("出力秒の基準", "Output epoch"));
+  const pick = el(panel, "select");
+  label.htmlFor = pick.id = "timestampEpoch";
+  for (const [id, name] of timestampEpochs) pick.add(new Option(name, id));
+  pick.value = config.epoch;
+  el(panel, "small", k === "timestamp"
+    ? t("時刻は Unix 秒と 0～999999999 ナノ秒で保持します。基準の 0.5 秒前は −1 秒と 500000000 ナノ秒です。",
+        "Stores Unix seconds and 0–999999999 nanoseconds. For half a second before the epoch, use −1 second and 500000000 nanoseconds.")
+    : t("主出力は選んだ基準からの秒 (i64) です。追加出力 nanos で秒未満のナノ秒 (u32) を取得します。",
+        "The main output is i64 seconds since the chosen epoch. Use the nanos output for the u32 subsecond nanoseconds."));
+  return () => {
+    if (!timestampEpochs.has(pick.value))
+      throw Error(t("時刻の基準を選択してください。", "Select a timestamp epoch."));
+    return { [k]: { ...config, epoch: pick.value } };
+  };
 }
 
 function pathForm(config) {
@@ -2502,6 +2569,7 @@ function inspect() {
     else if (k === "fixed_point") read = fixedPointForm(n);
     else if (k === "div_rem") read = divRemForm(n.op.div_rem);
     else if (k === "bool_tensor") read = booleanTensorForm(n.op.bool_tensor);
+    else if (k === "timestamp" || k === "split_timestamp") read = timestampForm(k, n.op[k]);
     else if (k === "path") read = pathForm(n.op.path);
     else if (k === "text_case" || k === "text_trim") read = textTransformForm(k, n.op[k]);
     else if (hasBitDirection(k)) read = bitDirectionForm(k, n.op[k]);
@@ -2538,6 +2606,8 @@ function inspect() {
         if (index === byteIndex) return { constant: byteVectorLiteral(f.value) };
         const constant = index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
           : index ? parse(f.value) : f.value;
+        if (constant && (Object.hasOwn(constant, "seconds") || Object.hasOwn(constant, "nanos")))
+          throw Error(t("時刻の合成ノードを使用してください。", "Use a Timestamp node."));
         if (constant && Object.hasOwn(constant, "absolute"))
           throw Error(t("パスノードを使用してください。", "Use a Path node."));
         if (constant && Object.hasOwn(constant, "bits"))
@@ -2581,6 +2651,10 @@ function inspect() {
       read = outputPortPicker(n.op.port, new Map([["valid", ["有効マスク", "Validity mask"]]]),
         t("元の要素は真、補完箇所は偽です。", "True for original elements and false for padding."),
         t("有効マスクの出力 ID は valid です。", "Use valid for the validity mask."), "stackPortId");
+    } else if (k === "port" && node(n.inputs?.[0])?.op.split_timestamp) {
+      read = outputPortPicker(n.op.port, new Map([["nanos", ["ナノ秒", "Nanoseconds"]]]),
+        t("基準を変えてもナノ秒は変わりません。", "Changing the epoch preserves nanoseconds."),
+        t("ナノ秒の出力 ID は nanos です。", "Use nanos for the nanoseconds output."), "timestampPortId");
     } else if (k === "port" && node(n.inputs?.[0])?.op === "split_complex") {
       read = outputPortPicker(n.op.port, new Map([["imaginary", ["虚部", "Imaginary part"]]]),
         t("実部と同じ精度で虚部を返します。", "Returns the imaginary part at the same precision as the real part."),
@@ -2627,6 +2701,8 @@ function inspect() {
         const v = parse(f.value);
         if (k === "param" && v?.ty?.bool_tensor)
           throw Error(t("真偽値配列は引数にできません。", "Boolean tensors cannot be parameters."));
+        if (k === "param" && v?.ty === "timestamp")
+          throw Error(t("時刻は引数にできません。", "Timestamps cannot be parameters."));
         if (k === "param" && v?.ty === "path")
           throw Error(t("パスは引数にできません。", "Paths cannot be parameters."));
         if (k === "param" && v?.ty?.bit_set)

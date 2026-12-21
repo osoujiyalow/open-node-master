@@ -61,7 +61,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Display
         | Op::Size
         | Op::Sum => 1,
-        Op::MakeComplex
+        Op::Timestamp { .. }
+        | Op::MakeComplex
         | Op::BoolAnd
         | Op::BoolOr
         | Op::BoolXor
@@ -113,6 +114,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         Op::Param { .. }
         | Op::Port { .. }
+        | Op::SplitTimestamp { .. }
         | Op::SplitComplex
         | Op::RandomUniform
         | Op::DivRem { .. }
@@ -190,6 +192,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Value::Typed(_)
         | Value::Vector(_)
         | Value::Tensor(_)
+        | Value::Timestamp { .. }
         | Value::Path { .. }
         | Value::BitSet { .. }
         | Value::Fixed { .. }
@@ -255,6 +258,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         (Op::BoolAll, [Value::BoolTensor { values, .. }]) => {
             return Ok(Value::Bool(values.iter().all(|&v| v)));
+        }
+        (Op::Timestamp { epoch }, [seconds, nanos]) => {
+            return crate::waveform::timestamp(seconds, nanos, *epoch).map_err(error);
         }
         (Op::Path { style }, [Text(input)]) => {
             let absolute = style.is_absolute(input).map_err(error)?;

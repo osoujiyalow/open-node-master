@@ -254,6 +254,7 @@ fn size(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
+        Value::Timestamp { seconds, .. } => seconds.len(),
         Value::Path { text, .. } => text.len(),
         Value::BitSet { bits, .. } => bits.len(),
         Value::Fixed { raw, decimal, .. } => raw.len() + decimal.len(),
@@ -285,6 +286,18 @@ fn local_value<'g>(
     ports: &mut Ports<'g>,
 ) -> Result<Value, Diagnostic> {
     match &node.op {
+        Op::SplitTimestamp { epoch } => {
+            let [input] = args else {
+                return Err(Diagnostic::new("ARITY", &node.id));
+            };
+            let (seconds, nanos) = waveform::split_timestamp(input, *epoch)
+                .map_err(|code| Diagnostic::new(code, &node.id))?;
+            ports.insert(
+                node.id.as_str(),
+                BTreeMap::from([(onm_core::NANOS_PORT.to_owned(), nanos)]),
+            );
+            Ok(seconds)
+        }
         Op::SplitComplex => {
             let [input] = args else {
                 return Err(Diagnostic::new("ARITY", &node.id));
@@ -407,6 +420,8 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::Timestamp { .. }, _) => 20,
+        (Op::SplitTimestamp { .. }, _) => 20 + 9 + onm_core::NANOS_PORT.len(),
         (Op::Path { .. }, [Value::Text(input)]) => input.len(),
         (Op::BitSet { width }, _) => match onm_core::check_bit_width(*width) {
             Ok(bytes) => bytes,
@@ -577,6 +592,7 @@ impl Runtime<'_, '_> {
                     Op::Port { .. }
                         | Op::TensorDelete { .. }
                         | Op::TensorSplit { .. }
+                        | Op::SplitTimestamp { .. }
                         | Op::SplitComplex
                         | Op::RandomUniform
                         | Op::DivRem { .. }

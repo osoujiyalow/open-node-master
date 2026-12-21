@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"sec","label":"入力秒 / Input seconds","op":{"constant":{"dtype":"i64","value":"2082844800"}}},
+    {"id":"ns","label":"ナノ秒 / Nanos","op":{"constant":{"dtype":"u32","value":"500000000"}}},
+    {"id":"make","label":"時刻合成 / Compose","op":{"timestamp":{"epoch":"legacy1904"}},"inputs":["sec","ns"]},
+    {"id":"instant","label":"時刻 / Instant","op":"display","inputs":["make"]},
+    {"id":"split","label":"時刻分解 / Split","op":{"split_timestamp":{"epoch":"legacy1904"}},"inputs":["make"]},
+    {"id":"seconds","label":"出力秒 / Output seconds","op":"display","inputs":["split"]},
+    {"id":"nanos_port","label":"ナノ秒端子 / Nanos","op":{"port":{"id":"nanos"}},"inputs":["split"]},
+    {"id":"nanos","label":"ナノ秒 / Nanos","op":"display","inputs":["nanos_port"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "sec":{"x":20,"y":75}, "ns":{"x":20,"y":220}, "make":{"x":245,"y":150},
+    "instant":{"x":470,"y":75}, "split":{"x":470,"y":220}, "seconds":{"x":695,"y":150},
+    "nanos_port":{"x":695,"y":295}, "nanos":{"x":920,"y":295}
+  }}}
+}

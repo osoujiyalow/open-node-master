@@ -2,7 +2,7 @@
 
 ## まず試す
 
-1. `ONM-Phase11AL.html` を開き、画面上部の「拡張」から「サンプルを確認」を選ぶ。
+1. `ONM-Phase11AM.html` を開き、画面上部の「拡張」から「サンプルを確認」を選ぶ。
 2. 「倍率補正」(`lab.gain` 版 1) の入力と出力が number であることを確認し、「登録」する。初期状態は無効。
 3. 「有効化」し、引数に `[20]` を指定して「挿入」する。メインに定数、呼び出し、表示が加わる。「実行」で新しい表示に 42 が出る。
 4. 保存した .onm は部品の定義を含む。登録解除やページの再読み込み後も実行できる。入力定数や配線は通常どおり編集できる。
@@ -13,7 +13,7 @@
 
 ## Try the editor
 
-Open `ONM-Phase11AL.html`, switch to English and choose **Plugins → Inspect sample → Register**.
+Open `ONM-Phase11AM.html`, switch to English and choose **Plugins → Inspect sample → Register**.
 Enable Gain, enter `[20]`, insert and run. The new display shows 42. To share a graph, select a subgraph in Plugins, supply an ID, version and both names, then build and download it. Check constants and labels before sharing. The package includes the entry and its dependencies, including cleanup handlers.
 
 The catalog lasts for this page. Opening another project clears all grants. Enable one version per ID at a time. Insertion copies definitions into the project. Disabling or removing a package leaves existing copies intact. Replacing a package does not upgrade earlier copies.

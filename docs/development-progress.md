@@ -335,3 +335,15 @@ The bit set preserves its declared width up to one million bits. Debug previews 
 The path node interprets the selected style without accessing the filesystem. Empty strings and embedded NULs are rejected. Long path previews keep 256 Unicode scalar values. The final output retains the full text.
 
 日英での書式変更、無効な入力、取り消しを確認。Offline Chromium passed path, bit set and general browser tests including simulated IME and all examples.
+
+## 11AM　時刻とループの配線 / Timestamps and loop wiring
+
+[例題 timestamp](phase11am.md) の CLI では 1904 年基準の 2082844800 秒と 500000000 ナノ秒を Unix 秒 0 と同じナノ秒に変換し、逆変換で元の値を得た。Rust 606 件、スキーマ 33 件が合格。
+
+ユーザーの希望に沿い、制御構造を枠と端子で直接編集できる操作を優先する。まず本体を開いたときの For と While に対応。次は親グラフ上で内外の配線を一緒に確認できる表示、選択範囲を囲む操作、境界をまたぐ配線を検討する。既存の入出力と繰り返し条件を維持する。
+
+Loop terminals reuse the existing body parameters, output and stop references. The parent still shows a single loop node. The time conversion uses explicit epochs with checked integer seconds.
+
+日英のクリック・ドラッグ配線と取り消しを検証。energy の履歴を [5,11,18,24] から [5,6,7,6] に切り替えて復元した。warmup は停止条件に数値を拒否し、真にすると初回終了で [24,4] を返した。
+
+Offline Chromium passed the loop wiring, nested structure, simulated Case IME, timestamp, path and general browser tests. Native Windows IME remains unverified.

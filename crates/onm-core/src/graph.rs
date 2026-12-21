@@ -149,6 +149,17 @@ pub const RNG_METHOD: &str = "splitmix64";
 pub const RNG_VERSION: u32 = 1;
 pub const STATE_PORT: &str = "state";
 
+/// External seconds since January 1 at midnight UTC of the named year.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TimeEpoch {
+    Unix1970,
+    Legacy1904,
+}
+
+/// SplitTimestamp returns whole seconds on its primary output.
+pub const NANOS_PORT: &str = "nanos";
+
 /// SplitComplex returns the real component on its primary output.
 pub const IMAGINARY_PORT: &str = "imaginary";
 
@@ -263,6 +274,12 @@ pub enum Op {
     },
     Path {
         style: PathStyle,
+    },
+    Timestamp {
+        epoch: TimeEpoch,
+    },
+    SplitTimestamp {
+        epoch: TimeEpoch,
     },
     MakeComplex,
     SplitComplex,
@@ -441,6 +458,13 @@ pub enum Value {
         style: PathStyle,
         absolute: bool,
     },
+    /// Whole Unix seconds are signed decimal text to preserve i64 precision.
+    /// Nanos is always the nonnegative remainder, including before 1970.
+    #[serde(skip_deserializing)]
+    Timestamp {
+        seconds: String,
+        nanos: u32,
+    },
     /// Runtime-only components retain their original floating precision.
     #[serde(skip_deserializing)]
     Complex {
@@ -471,6 +495,8 @@ pub enum Type {
     IndexOption,
     #[serde(skip_deserializing)]
     Complex(Kind),
+    #[serde(skip_deserializing)]
+    Timestamp,
     #[serde(skip_deserializing)]
     Path,
     #[serde(skip_deserializing)]
@@ -520,6 +546,7 @@ impl Value {
             },
             Self::BitSet { width, .. } => Type::BitSet { width: *width },
             Self::Path { .. } => Type::Path,
+            Self::Timestamp { .. } => Type::Timestamp,
             Self::Complex { dtype, .. } => Type::Complex(*dtype),
             Self::Enum(_) => Type::Enum,
             Self::IndexOption { .. } => Type::IndexOption,

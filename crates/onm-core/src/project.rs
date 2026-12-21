@@ -74,6 +74,7 @@ fn operation_shape(op: &Json) -> bool {
         "constant" => value_shape(arg),
         "in_range" | "bool_tensor" | "rng_state" | "bit_set" => arg.is_object(),
         "path" => arg.is_object() && arg["style"].is_string(),
+        "timestamp" | "split_timestamp" => arg.is_object() && arg["epoch"].is_string(),
         "fixed_point" => {
             arg.is_object()
                 && arg["fraction_bits"]
@@ -229,6 +230,7 @@ pub(crate) fn check_operations(
                     | Value::Fixed { .. }
                     | Value::BitSet { .. }
                     | Value::Path { .. }
+                    | Value::Timestamp { .. }
                     | Value::BoolTensor { .. }
             )
         };
@@ -255,6 +257,8 @@ pub(crate) fn check_operations(
                 | Op::FixedPoint { .. }
                 | Op::BitSet { .. }
                 | Op::Path { .. }
+                | Op::Timestamp { .. }
+                | Op::SplitTimestamp { .. }
                 | Op::MakeComplex
                 | Op::SplitComplex
                 | Op::RandomUniform
@@ -332,6 +336,7 @@ pub(crate) fn check_operations(
                             | Type::Fixed { .. }
                             | Type::BitSet { .. }
                             | Type::Path
+                            | Type::Timestamp
                             | Type::BoolTensor { .. }
                     ) || default.as_ref().is_some_and(typed)
                 }

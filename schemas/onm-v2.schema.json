@@ -94,7 +94,7 @@
               "bool_and", "bool_or", "bool_xor", "bit_and", "bit_xor", "tensor_mask"
             ]},
             {"type": "object", "anyOf": [
-              {"required": ["div_rem"]}, {"required": ["bit_shift"]}, {"required": ["bit_rotate"]},
+              {"required": ["timestamp"]}, {"required": ["div_rem"]}, {"required": ["bit_shift"]}, {"required": ["bit_rotate"]},
               {"required": ["tensor_replace"]}, {"required": ["tensor_insert"]}, {"required": ["tensor_concat"]}
             ]}
           ]}}},
@@ -129,6 +129,7 @@
             "anyOf": [
               {"required": ["bit_set"]}, {"required": ["fixed_point"]}, {"required": ["inverse_trig"]},
               {"required": ["text_case"]}, {"required": ["text_trim"]}, {"required": ["path"]},
+              {"required": ["split_timestamp"]},
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
               {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
               {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]},
@@ -266,6 +267,12 @@
       "maximum": 1.7976931348623157e+308
     },
     "dtype": {"enum": ["i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "f32", "f64"]},
+    "epochConfig": {
+      "type": "object",
+      "required": ["epoch"],
+      "additionalProperties": false,
+      "properties": {"epoch": {"enum": ["unix1970", "legacy1904"]}}
+    },
     "bitDirectionConfig": {
       "type": "object",
       "required": ["direction"],
@@ -454,6 +461,8 @@
               "additionalProperties": false,
               "properties": {"function": {"enum": ["asin", "acos", "atan"]}}
             },
+            "timestamp": {"$ref": "#/$defs/epochConfig"},
+            "split_timestamp": {"$ref": "#/$defs/epochConfig"},
             "path": {
               "type": "object",
               "required": ["style"],

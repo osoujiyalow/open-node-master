@@ -62,6 +62,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS or op in ("log", "tensor_stack", "tensor_stack_padded")
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
+                                  "timestamp", "split_timestamp",
                                   "path", "bit_set", "fixed_point", "rng_state", "div_rem", "inverse_trig",
                                   "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
@@ -270,6 +271,27 @@ class SchemaTests(unittest.TestCase):
                 for bad in (op, {op: None}, {op: {}}, {op: {key: 2, "dtype": "i8"}}):
                     node["op"] = bad
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_timestamp_and_nanos_port(self):
+        port = {"port": {"id": "nanos"}}
+        doc = project(2, {"constant": {"dtype": "i64", "value": "2082844800"}},
+                      {"constant": {"dtype": "u32", "value": "500000000"}},
+                      {"timestamp": {"epoch": "legacy1904"}},
+                      {"split_timestamp": {"epoch": "unix1970"}}, port)
+        seconds, nanos, make, split, fraction = doc["graph"]["nodes"]
+        make["inputs"] = [seconds["id"], nanos["id"]]
+        split["inputs"] = [make["id"]]
+        fraction["inputs"] = [split["id"]]
+        self.validators[2].validate(doc)
+        value = {"seconds": "0", "nanos": 500000000}
+        for version, validator in self.validators.items():
+            validator.validate(project(version, port))
+            for op in (
+                {"constant": value}, {"constant": {"timestamp": value}},
+                {"param": {"index": 0, "ty": "timestamp"}},
+                {"param": {"index": 0, "ty": "number", "default": value}},
+            ):
+                self.assertFalse(validator.is_valid(project(version, op)))
 
     def test_path_uses_text_input_and_runtime_only_output(self):
         validator = self.validators[2]
@@ -611,6 +633,8 @@ class SchemaTests(unittest.TestCase):
         for op, key, options, arity in (
             ("bit_shift", "direction", ["left", "right"], 2),
             ("bit_rotate", "direction", ["left", "right"], 2),
+            ("timestamp", "epoch", ["unix1970", "legacy1904"], 2),
+            ("split_timestamp", "epoch", ["unix1970", "legacy1904"], 1),
             ("path", "style", ["posix", "windows"], 1),
             ("text_case", "direction", ["upper", "lower"], 1),
             ("text_trim", "edge", ["start", "end", "both"], 1),

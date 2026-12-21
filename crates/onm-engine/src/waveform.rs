@@ -1,5 +1,5 @@
 //! UTC sample timestamps and time axes (TYP-011/018, SIG-001/002, UI-013).
-use onm_core::Diagnostic;
+use onm_core::{Diagnostic, Kind, Numeric, Scalar, TimeEpoch, Value};
 use std::ops::Range;
 
 const NANOS_PER_SECOND: u32 = 1_000_000_000;
@@ -10,6 +10,65 @@ const UNIX_OFFSET_1904: i64 = 2_082_844_800;
 pub enum Epoch {
     Unix1970,
     Legacy1904,
+}
+
+impl From<TimeEpoch> for Epoch {
+    fn from(epoch: TimeEpoch) -> Self {
+        match epoch {
+            TimeEpoch::Unix1970 => Self::Unix1970,
+            TimeEpoch::Legacy1904 => Self::Legacy1904,
+        }
+    }
+}
+
+// Graph values always store Unix seconds. Only the explicit input and
+// output nodes apply the epoch offset, using the same rules as waveforms.
+pub(super) fn timestamp(
+    seconds: &Value,
+    nanos: &Value,
+    epoch: TimeEpoch,
+) -> Result<Value, &'static str> {
+    if seconds.ty() != Kind::I64.scalar() || nanos.ty() != Kind::U32.scalar() {
+        return Err("TYPE");
+    }
+    let (Numeric::Int(s), Numeric::Int(ns)) = (seconds.numeric()?, nanos.numeric()?) else {
+        return Err("TYPE");
+    };
+    let time = Timestamp::from_external(
+        i64::try_from(s).map_err(|_| "TIME_RANGE")?,
+        u32::try_from(ns).map_err(|_| "WAVE_CONFIG")?,
+        epoch.into(),
+    )
+    .map_err(|e| e.code)?;
+    Ok(Value::Timestamp {
+        seconds: time.seconds.to_string(),
+        nanos: time.nanos,
+    })
+}
+
+pub(super) fn split_timestamp(
+    input: &Value,
+    epoch: TimeEpoch,
+) -> Result<(Value, Value), &'static str> {
+    let Value::Timestamp { seconds, nanos } = input else {
+        return Err("TYPE");
+    };
+    input.check_typed()?;
+    let time = Timestamp {
+        seconds: seconds.parse().map_err(|_| "TIME_RANGE")?,
+        nanos: *nanos,
+    };
+    let (s, ns) = time.to_external(epoch.into()).map_err(|e| e.code)?;
+    Ok((
+        Value::Typed(Scalar {
+            dtype: Kind::I64,
+            value: s.to_string(),
+        }),
+        Value::Typed(Scalar {
+            dtype: Kind::U32,
+            value: ns.to_string(),
+        }),
+    ))
 }
 
 /// Unix time in whole seconds rounded down and a nonnegative remainder.
@@ -156,5 +215,60 @@ impl Waveform<f64> {
             ranges.push(start..self.samples.len());
         }
         ranges
+    }
+}
+
+#[cfg(test)]
+mod graph_tests {
+    use super::*;
+    use TimeEpoch::{Legacy1904, Unix1970};
+
+    #[test]
+    fn negative_unix_fraction_round_trips_through_1904_without_borrowing_twice() {
+        let scalar = |dtype, text: &str| {
+            Value::Typed(Scalar {
+                dtype,
+                value: text.into(),
+            })
+        };
+        let seconds = scalar(Kind::I64, "2082844799");
+        let nanos = scalar(Kind::U32, "500000000");
+        let instant = timestamp(&seconds, &nanos, Legacy1904).unwrap();
+        assert_eq!(
+            instant,
+            Value::Timestamp {
+                seconds: "-1".into(),
+                nanos: 500_000_000
+            }
+        );
+        assert_eq!(
+            split_timestamp(&instant, Unix1970),
+            Ok((scalar(Kind::I64, "-1"), nanos.clone()))
+        );
+        assert_eq!(split_timestamp(&instant, Legacy1904), Ok((seconds, nanos)));
+    }
+
+    #[test]
+    fn conversion_errors_are_retained_at_graph_boundary() {
+        let min = Value::Typed(Scalar {
+            dtype: Kind::I64,
+            value: i64::MIN.to_string(),
+        });
+        let nanos = |ns: u32| {
+            Value::Typed(Scalar {
+                dtype: Kind::U32,
+                value: ns.to_string(),
+            })
+        };
+        assert_eq!(timestamp(&min, &nanos(0), Legacy1904), Err("TIME_RANGE"));
+        assert_eq!(
+            timestamp(&min, &nanos(1_000_000_000), Unix1970),
+            Err("WAVE_CONFIG")
+        );
+        let max = Value::Timestamp {
+            seconds: i64::MAX.to_string(),
+            nanos: 999_999_999,
+        };
+        assert_eq!(split_timestamp(&max, Legacy1904), Err("TIME_RANGE"));
     }
 }

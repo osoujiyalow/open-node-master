@@ -355,6 +355,15 @@ impl Value {
                     return Err("PATH_INVALID");
                 }
             }
+            Self::Timestamp { seconds, nanos } => {
+                let value = seconds.parse::<i64>().map_err(|_| "TIME_RANGE")?;
+                if value.to_string() != *seconds {
+                    return Err("TIME_RANGE");
+                }
+                if *nanos >= 1_000_000_000 {
+                    return Err("WAVE_CONFIG");
+                }
+            }
             Self::Complex {
                 dtype,
                 real,

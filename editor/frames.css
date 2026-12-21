@@ -97,3 +97,90 @@ section:has(> #frameBar) {
 #caseFrame label {
   flex: 1;
 }
+
+/* Keep the outline centered on the wire coordinates without adding a border offset. */
+.loopFrame {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 20px;
+  outline: 4px solid var(--loop-color);
+  outline-offset: -2px;
+}
+.loopFrame.forLoop {
+  --loop-color: #2358ad;
+  background: #397df60a;
+}
+.loopFrame.whileLoop {
+  --loop-color: #7037a6;
+  background: #914cdd0a;
+}
+.loopHeading {
+  position: absolute;
+  top: 10px;
+  left: 122px;
+  right: 64px;
+  color: var(--loop-color);
+  font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.loopTerminal {
+  --terminal-color: var(--loop-color);
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: crosshair;
+  width: 106px;
+  height: 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1px 5px;
+  border: 2px solid var(--terminal-color);
+  border-radius: 9px;
+  background: white;
+  color: var(--terminal-color);
+  box-shadow: 0 2px 5px #12243a22;
+}
+.loopTerminal:is([data-role="initial"], [data-role="output"]) {
+  --terminal-color: #006b5e;
+}
+.loopTerminal[data-role="index"] {
+  --terminal-color: #854200;
+}
+.loopTerminal[data-role="stop"] {
+  --terminal-color: #aa1538;
+  background: #fff1f4;
+  border-radius: 16px;
+}
+.loopTerminal b,
+.loopTerminal small {
+  color: inherit;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loopTerminal b {
+  font-size: 12px;
+  line-height: 16px;
+}
+.loopTerminal small {
+  font: 11px/14px monospace;
+}
+.loopTerminal:is(:hover, .armed) {
+  color: white;
+  background: var(--terminal-color);
+}
+.loopTerminal:is(:focus-visible, .armed) {
+  outline: 3px solid #12243a;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+path.loopLink {
+  stroke: #007366;
+  pointer-events: none;
+}
+path.loopLink.stop { stroke: #b72b46; }

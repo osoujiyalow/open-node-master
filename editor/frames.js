@@ -110,6 +110,10 @@ function framePorts(parent, owner, n, kind) {
               "Check output and stop ports",
             ),
           );
+        if (kind === "for_loop" || kind === "while_loop") {
+          if (output.value !== d.output) checkLoopLink(d, "output", output.value);
+          if (stop && stop.value !== d.stop) checkLoopLink(d, "stop", stop.value);
+        }
         if (links.length) {
           const inputs = (n.inputs ??= []);
           links.forEach((select, i) => (inputs[i] = select.value));
@@ -300,4 +304,131 @@ function renderFrame() {
     }
   }
   if (before !== canvas.clientHeight) fit();
+}
+
+// The border is a view of the existing loop body. No synthetic graph IDs or
+// duplicate parameters are written to the project.
+function activeLoop() {
+  const frame = frameTrail().at(-1);
+  if (!frame || !["for_loop", "while_loop"].includes(frame.kind)) return;
+  const owner = frameOwner(frame);
+  if (owner && op(owner) === frame.kind && frameTarget(owner, 0) === current()) return owner;
+}
+
+function loopBorder(m) {
+  const owner = activeLoop();
+  if (!owner) return;
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  const include = (x, y, w, h) => {
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x + w);
+    bottom = Math.max(bottom, y + h);
+  };
+  for (const n of nodes()) {
+    const p = m.get(n.id);
+    include(p.x, p.y, 174, height(n));
+    if (project.layout.wireRoutes?.[layoutKey()])
+      (n.inputs || []).forEach((id, i) => {
+        if (m.has(id)) for (const q of wirePoints(id, n.id, i)) include(q.x, q.y, 0, 0);
+      });
+  }
+  for (const p of annotationItems()) include(p.x, p.y, 216, 136);
+  if (!Number.isFinite(left)) include(0, 0, 174, 80);
+  return {owner, x:left-112, y:top-68, w:right-left+224, h:bottom-top+136};
+}
+
+function checkLoopLink(d, role, id) {
+  const ty = typeOf(d, id);
+  if (role === "stop" && ty !== "bool")
+    throw Error(t("停止条件には真偽値を接続してください。", "Wire a Boolean to Stop."));
+  // Nested type fields may appear in a different order after JSON import.
+  function equal(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length &&
+      keys.every(k => Object.hasOwn(b, k) && equal(a[k], b[k]));
+  }
+  if (role === "output" && !equal(ty, params(d).find(p => p.op.param.index === 0)?.op.param.ty))
+    throw Error(t("前回値と同じ型を接続してください。", "Connect the same type as the previous value."));
+}
+
+function drawLoopBorder(m) {
+  $("loopBorder")?.remove();
+  const box = loopBorder(m);
+  if (!box) return;
+  const {owner, x, y, w, h} = box, d = current();
+  const isFor = op(owner) === "for_loop";
+  const panel = el($("world"), "div", undefined, "loopFrame " + (isFor ? "forLoop" : "whileLoop"));
+  panel.id = "loopBorder";
+  $("world").prepend(panel);
+  panel.style.cssText = "left:"+x+"px;top:"+y+"px;width:"+w+"px;height:"+h+"px";
+  el(panel, "div", (isFor ? "For" : "While") + "  ·  " + owner.id, "loopHeading");
+  function terminal(role, caption, label, u, v, fn) {
+    const b = button(panel, "", () => {
+      if (!composing) fn();
+    }, "loopTerminal");
+    b.dataset.role = role;
+    b.style.left = u+"px";
+    b.style.top = v+"px";
+    if (role !== "count") {
+      const source = role === "initial" || role === "index";
+      b.onclick = e => { if (!e.detail && !composing) fn(); };
+      b.onpointerdown = e => {
+        e.stopPropagation();
+        if (source && !e.button && !composing && !e.defaultPrevented && !b.disabled) fn();
+      };
+      b.onpointerup = e => {
+        if (!source && !e.button && !composing && !e.defaultPrevented) fn();
+      };
+    } else b.onpointerdown = e => e.stopPropagation();
+    el(b, "b", caption);
+    el(b, "small", label || "—");
+    b.title = caption+" · "+(label || "—");
+    return b;
+  }
+  if (isFor) terminal("count", t("N  回数","N  Count"), owner.inputs?.[0], 0, 30,
+    () => $("frameCount")?.focus());
+  function source(role, caption, i, v) {
+    const p = nodes().find(n => n.op.param?.index === i);
+    const b = terminal(role, caption, i ? p?.id : owner.inputs?.[isFor ? 1 : 0], 0, v, () => {
+      wire = wire === p.id ? null : p.id;
+      draw();
+    });
+    b.disabled = !p;
+    if (p && wire === p.id) b.classList.add("armed");
+  }
+  source("initial", t("▶ 前回値","▶ Previous"), 0, h/2);
+  source("index", t("i  反復番号","i  Iteration"), 1, h-30);
+  function sink(role, caption, v) {
+    const b = terminal(role, caption, d[role], w, v, () => {
+      if (!wire) return $(role === "stop" ? "frameStop" : "frameOutput")?.focus();
+      const id = wire;
+      change(() => {
+        checkLoopLink(d, role, id);
+        d[role] = id;
+      });
+    });
+    if (wire) b.classList.add("armed");
+  }
+  sink("output", t("次回値 ▶","Next ▶"), h/2);
+  if (!isFor) sink("stop", t("■ 停止条件","■ Stop if true"), h-30);
+}
+
+function loopBorderWires(m) {
+  const box = loopBorder(m);
+  if (!box) return;
+  const {x,y,w,h,owner} = box;
+  for (const [index, v] of [[0,h/2],[1,h-30]]) {
+    const n = nodes().find(n => n.op.param?.index === index);
+    if (!n) continue;
+    const p = m.get(n.id);
+    path(x+53,y+v,p.x,p.y+height(n)/2,"loopLink");
+  }
+  for (const [role,v] of [["output",h/2],["stop",h-30]]) {
+    if (role === "stop" && op(owner) !== "while_loop") continue;
+    const id = current()[role], p = m.get(id);
+    if (p) path(p.x+174,p.y+height(node(id))/2,x+w-53,y+v,"loopLink "+role);
+  }
 }

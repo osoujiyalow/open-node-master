@@ -44,6 +44,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "String → Path",
     ),
     (
+        "TYP-011",
+        "timestamp",
+        "時刻を生成（1970年・1904年基準）",
+        "Build UTC timestamp (1970 or 1904 epoch)",
+        "seconds: i64, nanos: u32 → Timestamp",
+    ),
+    (
+        "TYP-011",
+        "split_timestamp",
+        "時刻を秒とナノ秒に分解（1970年・1904年基準）",
+        "Split UTC timestamp (1970 or 1904 epoch)",
+        "Timestamp → seconds: i64 + nanos: u32",
+    ),
+    (
         "TYP-013",
         "bit_set",
         "ビット集合（最下位が位置0）",
@@ -583,7 +597,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "port",
         "追加出力端子",
         "Output port",
-        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask | div_rem | random_uniform | split_complex | tensor_stack_padded → T",
+        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask | div_rem | random_uniform | split_complex | tensor_stack_padded | split_timestamp → T",
     ),
     (
         "SUB-001",
@@ -802,8 +816,8 @@ impl Lang {
                 "No samples to transform.",
             ),
             "WAVE_CONFIG" => (
-                "標本間隔と開始時刻のナノ秒を確認してください。",
-                "Check the sample interval and start time nanoseconds.",
+                "時刻のナノ秒は0～999,999,999で指定してください。波形の場合は標本間隔も確認してください。",
+                "Timestamp nanoseconds must be in 0–999,999,999. For waveforms, also check the sample interval.",
             ),
             "TIME_CONFIG" => (
                 "待機方式・周期・開始時刻・反復回数を確認してください。",
@@ -1078,7 +1092,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 106);
+            assert_eq!(lang.search("").len(), 108);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

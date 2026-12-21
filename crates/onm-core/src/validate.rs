@@ -213,6 +213,7 @@ fn output_type(
                 | Value::Fixed { .. }
                 | Value::BitSet { .. }
                 | Value::Path { .. }
+                | Value::Timestamp { .. }
                 | Value::BoolTensor { .. }
         ) {
             return Err(error("TYPE"));
@@ -262,6 +263,7 @@ fn output_type(
                 | Type::Fixed { .. }
                 | Type::BitSet { .. }
                 | Type::Path
+                | Type::Timestamp
                 | Type::Complex(_)
                 | Type::RngState
                 | Type::BoolTensor { .. },
@@ -349,6 +351,14 @@ fn output_type(
             )
         }
         Op::Path { .. } => signature(&[Text], Type::Path),
+        Op::Timestamp { .. } => signature(
+            &[
+                Type::Scalar(crate::Kind::I64),
+                Type::Scalar(crate::Kind::U32),
+            ],
+            Type::Timestamp,
+        ),
+        Op::SplitTimestamp { .. } => signature(&[Type::Timestamp], Type::Scalar(crate::Kind::I64)),
         Op::MakeComplex => match inputs {
             [real, imaginary] => {
                 let a = real.numeric().map_err(error)?;
@@ -591,6 +601,9 @@ fn output_type(
                 }),
                 (Some(Op::DivRem { .. }), _) if id == crate::REMAINDER_PORT => Ok(*source),
                 (Some(Op::RandomUniform), Number) if id == crate::STATE_PORT => Ok(Type::RngState),
+                (Some(Op::SplitTimestamp { .. }), _) if id == crate::NANOS_PORT => {
+                    Ok(Type::Scalar(crate::Kind::U32))
+                }
                 (Some(Op::SplitComplex), _) if id == crate::IMAGINARY_PORT => Ok(*source),
                 (Some(Op::TextReplace), Text) if id == crate::COUNT_PORT => Ok(COUNT),
                 (Some(Op::TensorChannels { count }), _) => {
