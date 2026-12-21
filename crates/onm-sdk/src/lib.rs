@@ -2,6 +2,7 @@
 //! Device access is separate and is not available to pure graph packages.
 #![forbid(unsafe_code)]
 pub mod acquisition;
+pub mod authorization;
 pub mod compat;
 pub mod daq;
 pub mod device;

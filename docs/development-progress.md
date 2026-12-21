@@ -91,3 +91,9 @@ The standalone CSV calculator and CLI share Rust parsing and aggregation. All 31
 Rust 326 件、スキーマ 9 件が合格。Chromium で日英表示、欠測、空の軸、ページ切替、処理取消を確認した。実機への接続は行っていない。
 
 The bundled waveform panel passed the offline browser test in both languages. Rust coverage includes arbitrary-length transforms and epoch boundaries. The panel remains separate from graph wiring. Next is authorization for simulated device operations with independent grants.
+
+## 11I　操作権限 / Operation permissions
+
+[模擬試験](phase11i.md)。シナリオ 10 の 3 操作と許可 4 通りを検証。実行または機器の許可が欠ける場合は接続・送信とも 0 回。期限切れ、取消、通信断の模擬試験でも接続後のローカル停止は 1 回。Rust 334 件とスキーマ 9 件が合格した。
+
+All 334 Rust and 9 schema tests passed. The new host API covers synchronous simulated operations only. Legacy methods and physical devices were untouched. Next is scenario 9 for moving and undoing graph edits via MCP.
