@@ -2,7 +2,7 @@ name: Rust CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/phase-11]
   pull_request:
   workflow_dispatch:
 
@@ -30,3 +30,5 @@ jobs:
         run: cargo test --workspace --locked
       - name: Smoke test
         run: cargo run -p onm-cli --locked -- --version
+      - name: State CLI with Japanese paths and bilingual diagnostics
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} tools/test_state.py
