@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"入力 / Input","op":{"constant":{"dtype":"u8","values":["0","255","0"]}}},
+    {"id":"array","label":"配列 / Array","op":{"reshape":{"shape":["3"]}},"inputs":["source"]},
+    {"id":"pack","label":"バイト列化 / Pack","op":"to_bytes","inputs":["array"]},
+    {"id":"bytes","label":"バイト列 / Bytes","op":"display","inputs":["pack"]},
+    {"id":"unpack","label":"配列に戻す / Unpack","op":"from_bytes","inputs":["pack"]},
+    {"id":"restored","label":"復元後 / Restored","op":"display","inputs":["unpack"]},
+    {"id":"count","label":"要素数 / Count","op":"tensor_count","inputs":["unpack"]},
+    {"id":"length","label":"長さ / Length","op":"display","inputs":["count"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":80}, "array":{"x":240,"y":80}, "pack":{"x":460,"y":80},
+    "bytes":{"x":680,"y":80}, "unpack":{"x":460,"y":240}, "restored":{"x":680,"y":240},
+    "count":{"x":460,"y":400}, "length":{"x":680,"y":400}
+  }}}
+}

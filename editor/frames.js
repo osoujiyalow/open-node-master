@@ -327,7 +327,7 @@ function loopBorder(m) {
   };
   for (const n of nodes()) {
     const p = m.get(n.id);
-    include(p.x, p.y, 174, height(n));
+    include(p.x, p.y, viewWidth(n), viewHeight(n));
     if (project.layout.wireRoutes?.[layoutKey()])
       (n.inputs || []).forEach((id, i) => {
         if (m.has(id)) for (const q of wirePoints(id, n.id, i)) include(q.x, q.y, 0, 0);
@@ -429,6 +429,6 @@ function loopBorderWires(m) {
   for (const [role,v] of [["output",h/2],["stop",h-30]]) {
     if (role === "stop" && op(owner) !== "while_loop") continue;
     const id = current()[role], p = m.get(id);
-    if (p) path(p.x+174,p.y+height(node(id))/2,x+w-53,y+v,"loopLink "+role);
+    if (p) path(p.x+viewWidth(node(id)),p.y+viewHeight(node(id))/2,x+w-53,y+v,"loopLink "+role);
   }
 }

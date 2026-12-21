@@ -14,6 +14,7 @@ V2_FIXED_OPS = {
     "power": 2, "sqrt": 1, "exp": 1, "sin": 1, "cos": 1, "tan": 1,
     "round_even": 1, "ceil": 1, "floor": 1, "random_uniform": 1,
     "make_complex": 2, "split_complex": 1,
+    "to_bytes": 1, "from_bytes": 1,
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "text_find": 3, "text_replace": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
@@ -271,6 +272,22 @@ class SchemaTests(unittest.TestCase):
                 for bad in (op, {op: None}, {op: {}}, {op: {key: 2, "dtype": "i8"}}):
                     node["op"] = bad
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_bytes_round_trip_graph_and_runtime_only_values(self):
+        for data in ([], [0, 255, 0]):
+            doc = project(2, {"constant": {"dtype": "u8", "values": list(map(str, data))}},
+                          {"reshape": {"shape": [str(len(data))]}}, "to_bytes", "from_bytes")
+            nodes = doc["graph"]["nodes"]
+            for source, target in zip(nodes, nodes[1:]):
+                target["inputs"] = [source["id"]]
+            self.validators[2].validate(doc)
+            value = {"bytes": data}
+            for version, validator in self.validators.items():
+                for op in (
+                    {"constant": value}, {"param": {"index": 0, "ty": "bytes"}},
+                    {"param": {"index": 0, "ty": "array", "default": value}},
+                ):
+                    self.assertFalse(validator.is_valid(project(version, op)))
 
     def test_timestamp_and_nanos_port(self):
         port = {"port": {"id": "nanos"}}

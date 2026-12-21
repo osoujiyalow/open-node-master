@@ -85,6 +85,12 @@ function editWireRoute(n, index) {
   if (composing || !source || !node(source) || node(n.id) !== n || $("wireRoute")) return;
   const key = layoutKey(), edge = str([source, n.id, index]);
   const original = wirePoints(source, n.id, index);
+  // Waypoints use the saved canvas coordinates.
+  if (expandedLoop) {
+    expandedLoop = null;
+    fit();
+    draw();
+  }
   const map = positions(), a = map.get(source), b = map.get(n.id);
   const start = { x: a.x + 174, y: a.y + height(node(source)) / 2 };
   const end = { x: b.x, y: b.y + pinY(n, index) };

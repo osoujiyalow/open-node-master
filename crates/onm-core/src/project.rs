@@ -231,6 +231,7 @@ pub(crate) fn check_operations(
                     | Value::BitSet { .. }
                     | Value::Path { .. }
                     | Value::Timestamp { .. }
+                    | Value::Bytes { .. }
                     | Value::BoolTensor { .. }
             )
         };
@@ -310,6 +311,8 @@ pub(crate) fn check_operations(
                 | Op::BitShift { .. }
                 | Op::BitRotate { .. }
                 | Op::BitExtract
+                | Op::ToBytes
+                | Op::FromBytes
                 | Op::Utf8Encode
                 | Op::Utf8Decode
                 | Op::TextSlice
@@ -337,6 +340,7 @@ pub(crate) fn check_operations(
                             | Type::BitSet { .. }
                             | Type::Path
                             | Type::Timestamp
+                            | Type::Bytes
                             | Type::BoolTensor { .. }
                     ) || default.as_ref().is_some_and(typed)
                 }

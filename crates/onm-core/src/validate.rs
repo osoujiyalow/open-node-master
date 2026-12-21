@@ -196,7 +196,13 @@ fn output_type(
     signatures: &BTreeMap<GraphRef, Signature>,
 ) -> Result<Type, Diagnostic> {
     use Type::{Bool, Number, Text};
-    const BYTES: Type = Type::Vector(crate::Kind::U8);
+    // Existing UTF-8 operations keep their vector interface. Raw Bytes
+    // converts only to and from a one-dimensional u8 tensor.
+    const BYTE_VECTOR: Type = Type::Vector(crate::Kind::U8);
+    const BYTE_TENSOR: Type = Type::Tensor {
+        dtype: crate::Kind::U8,
+        rank: 1,
+    };
     const COUNT: Type = Type::Scalar(crate::Kind::U64);
 
     let error = |code| Diagnostic::new(code, &node.id);
@@ -214,6 +220,7 @@ fn output_type(
                 | Value::BitSet { .. }
                 | Value::Path { .. }
                 | Value::Timestamp { .. }
+                | Value::Bytes { .. }
                 | Value::BoolTensor { .. }
         ) {
             return Err(error("TYPE"));
@@ -264,6 +271,7 @@ fn output_type(
                 | Type::BitSet { .. }
                 | Type::Path
                 | Type::Timestamp
+                | Type::Bytes
                 | Type::Complex(_)
                 | Type::RngState
                 | Type::BoolTensor { .. },
@@ -828,13 +836,15 @@ fn output_type(
         }
         Op::Concat => signature(&[Text, Text], Text),
         Op::Length | Op::ByteLength => signature(&[Text], Number),
-        Op::Utf8Encode => signature(&[Text], BYTES),
-        Op::Utf8Decode => signature(&[BYTES], Text),
+        Op::ToBytes => signature(&[BYTE_TENSOR], Type::Bytes),
+        Op::FromBytes => signature(&[Type::Bytes], BYTE_TENSOR),
+        Op::Utf8Encode => signature(&[Text], BYTE_VECTOR),
+        Op::Utf8Decode => signature(&[BYTE_VECTOR], Text),
         Op::TextSlice => signature(&[Text, COUNT, COUNT], Text),
         Op::TextFind => signature(&[Text, Text, COUNT], Type::IndexOption),
         Op::TextReplace => signature(&[Text, Text, Text], Text),
         Op::TextCase { .. } | Op::TextTrim { .. } => signature(&[Text], Text),
-        Op::ByteSlice => signature(&[BYTES, COUNT, COUNT], BYTES),
+        Op::ByteSlice => signature(&[BYTE_VECTOR, COUNT, COUNT], BYTE_VECTOR),
         Op::ScalarCount | Op::Utf8Size => signature(&[Text], COUNT),
         Op::EnumSelect {
             definition,

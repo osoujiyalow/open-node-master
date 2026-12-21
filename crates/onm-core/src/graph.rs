@@ -314,6 +314,8 @@ pub enum Op {
     Concat,
     Length,
     ByteLength,
+    ToBytes,
+    FromBytes,
     Utf8Encode,
     Utf8Decode,
     TextSlice,
@@ -465,6 +467,11 @@ pub enum Value {
         seconds: String,
         nanos: u32,
     },
+    /// Arbitrary octets. No decoding or terminating zero is implied.
+    #[serde(skip_deserializing)]
+    Bytes {
+        bytes: Vec<u8>,
+    },
     /// Runtime-only components retain their original floating precision.
     #[serde(skip_deserializing)]
     Complex {
@@ -495,6 +502,8 @@ pub enum Type {
     IndexOption,
     #[serde(skip_deserializing)]
     Complex(Kind),
+    #[serde(skip_deserializing)]
+    Bytes,
     #[serde(skip_deserializing)]
     Timestamp,
     #[serde(skip_deserializing)]
@@ -547,6 +556,7 @@ impl Value {
             Self::BitSet { width, .. } => Type::BitSet { width: *width },
             Self::Path { .. } => Type::Path,
             Self::Timestamp { .. } => Type::Timestamp,
+            Self::Bytes { .. } => Type::Bytes,
             Self::Complex { dtype, .. } => Type::Complex(*dtype),
             Self::Enum(_) => Type::Enum,
             Self::IndexOption { .. } => Type::IndexOption,

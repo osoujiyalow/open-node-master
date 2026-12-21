@@ -37,6 +37,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "iw | uw → Fixed<w,f> | UFixed<w,f>",
     ),
     (
+        "TYP-009",
+        "to_bytes",
+        "u8 配列をバイト列に変換",
+        "Convert u8 tensor to raw bytes",
+        "Tensor<u8,1> → Bytes",
+    ),
+    (
+        "TYP-009",
+        "from_bytes",
+        "バイト列を u8 配列に変換",
+        "Convert raw bytes to u8 tensor",
+        "Bytes → Tensor<u8,1>",
+    ),
+    (
         "TYP-010",
         "path",
         "パス（POSIX・Windowsの絶対・相対判定）",
@@ -1092,7 +1106,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 108);
+            assert_eq!(lang.search("").len(), 110);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
@@ -1125,6 +1139,8 @@ mod tests {
         assert_eq!(Lang::En.search("TYP-015"), constructors);
         assert_eq!(Lang::Ja.search("NUM-002").len(), 2);
         assert_eq!(Lang::Ja.search("str-002").len(), 4);
+        assert_eq!(Lang::Ja.search("TYP-009").len(), 2);
+        assert_eq!(Lang::En.search("TYP-009"), Lang::En.search("raw bytes"));
         let mut byte_counts = Lang::Ja.search("BYTE_LENGTH");
         byte_counts.extend(Lang::Ja.search("UTF8_SIZE"));
         assert_eq!(Lang::Ja.search("バイト数"), byte_counts);

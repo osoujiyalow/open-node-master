@@ -347,3 +347,11 @@ Loop terminals reuse the existing body parameters, output and stop references. T
 日英のクリック・ドラッグ配線と取り消しを検証。energy の履歴を [5,11,18,24] から [5,6,7,6] に切り替えて復元した。warmup は停止条件に数値を拒否し、真にすると初回終了で [24,4] を返した。
 
 Offline Chromium passed the loop wiring, nested structure, simulated Case IME, timestamp, path and general browser tests. Native Windows IME remains unverified.
+
+## 11AN　親画面でのループ展開とバイト列 / Inline loops and bytes
+
+[親画面の展開と例題](phase11an.md)。energy の For と warmup の入れ子の While で、親の配線を表示したまま内部の処理を選択できる。開閉・言語変更・実行で保存データと履歴が変わらないことを確認。回数の再配線、展開中の移動量の保存、枠内へのノード追加と取り消しも試験した。枠をまたぐ新規配線から端子を自動生成する機能は未対応。
+
+Rust 616 件、スキーマ 34 件が合格。CLI で [0,255,0] の 3 バイトを復元し、ブラウザーでは空配列と全 256 種類の値も往復できた。
+
+The expanded body uses automatic dependency layout. Parent terminals stay editable. Selecting a child opens focused editing. Changes to a shared definition affect all callers. The editor tests cover inline inspection, byte round trips and exact preservation of binary data.

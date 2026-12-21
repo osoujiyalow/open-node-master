@@ -1,0 +1,86 @@
+.loopDiagram {
+  position: absolute;
+  inset: 44px 72px 10px 80px;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: radial-gradient(#c2d4e2 .8px, transparent 1px) 0 0 / 14px 14px, #f8fbff;
+  border: 1px solid #c4d4e3;
+  border-radius: 10px;
+}
+.loopDiagramEmpty,
+.loopDiagramStage {
+  flex: none;
+  position: relative;
+  margin: auto;
+}
+.loopDiagramEmpty {
+  color: #526780;
+  font-size: 13px;
+}
+.loopDiagramStage svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.loopDiagramStage path {
+  stroke-width: 2;
+  stroke: #557495;
+  stroke-linejoin: round;
+}
+.loopDiagramStage path.order {
+  stroke: #996129;
+  stroke-dasharray: 4 3;
+}
+button.loopBodyNode {
+  --body-accent: #254e83;
+  --body-bg: white;
+  position: absolute;
+  padding: 2px 5px;
+  border: 1px solid var(--body-accent);
+  border-top-width: 3px;
+  border-radius: 8px;
+  background: var(--body-bg);
+  color: var(--body-accent);
+  box-shadow: 0 2px 4px #17344c12;
+  text-align: center;
+}
+.loopBodyNode:is(.loopPrevious,.loopNext) {
+  --body-accent: #006752;
+  --body-bg: #e4faf2;
+}
+.loopBodyNode.loopNext {
+  border-right-width: 4px;
+}
+.loopBodyNode.loopPrevious {
+  border-left-width: 4px;
+}
+.loopBodyNode.loopIteration {
+  --body-accent: #80430c;
+  --body-bg: #fff4d8;
+}
+.loopBodyNode.loopStop {
+  --body-accent: #a11839;
+  --body-bg: #ffedf1;
+  border-right-width: 4px;
+}
+.loopBodyNode b,
+.loopBodyNode small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 17px;
+  font-size: 12px;
+}
+.loopBodyNode small {
+  color: #394e65;
+  font-size: 11px;
+}
+.loopBodyNode:is(:hover,:focus-visible) {
+  outline: 2px solid var(--body-accent);
+  outline-offset: 2px;
+  color: var(--body-accent);
+  background: white;
+}

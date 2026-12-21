@@ -125,7 +125,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11AM\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11AN\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -356,18 +356,21 @@ fn main() -> ExitCode {
     }
 }
 
-// Displaying the same mask on several wires repeats it in the editor
-// response. Budget all copies before json! expands each bool into a Value.
+// Displaying the same mask or byte sequence on several wires repeats it in the editor
+// response. Budget all copies before json! expands each element into a Value.
 fn check_editor_outputs<'a>(
     outputs: impl IntoIterator<Item = &'a onm_core::Value>,
 ) -> Result<(), Diagnostic> {
     let mut remaining = 1_000_000usize;
     for output in outputs {
-        if let onm_core::Value::BoolTensor { values, .. } = output {
-            remaining = remaining
-                .checked_sub(values.len())
-                .ok_or_else(|| Diagnostic::new("LIMIT", "outputs"))?;
-        }
+        let count = match output {
+            onm_core::Value::BoolTensor { values, .. } => values.len(),
+            onm_core::Value::Bytes { bytes } => bytes.len(),
+            _ => continue,
+        };
+        remaining = remaining
+            .checked_sub(count)
+            .ok_or_else(|| Diagnostic::new("LIMIT", "outputs"))?;
     }
     Ok(())
 }
@@ -449,6 +452,16 @@ fn editor_counts_repeated_masks_before_json_expansion() {
         values: vec![false],
     };
     check_editor_outputs([&mask, &Value::Bool(true), &mask]).unwrap();
+    let bytes = Value::Bytes {
+        bytes: vec![255; 500_000],
+    };
+    check_editor_outputs([&bytes, &mask]).unwrap();
+    assert_eq!(
+        check_editor_outputs([&bytes, &bytes, &one])
+            .unwrap_err()
+            .code,
+        "LIMIT"
+    );
     let issue = check_editor_outputs([&mask, &mask, &one]).unwrap_err();
     assert_eq!((issue.code, issue.node.as_str()), ("LIMIT", "outputs"));
 }

@@ -364,6 +364,7 @@ impl Value {
                     return Err("WAVE_CONFIG");
                 }
             }
+            Self::Bytes { bytes } if bytes.len() > 1_000_000 => return Err("LIMIT"),
             Self::Complex {
                 dtype,
                 real,

@@ -10,6 +10,30 @@ const ARRAY_PREVIEW: usize = 64;
 const TEXT_PREVIEW: usize = 256;
 const BIT_EDGE: usize = 32;
 
+fn edges<T>(items: &[T]) -> impl Iterator<Item = &T> {
+    let half = ARRAY_PREVIEW / 2;
+    let first = half.min(items.len());
+    let last = first.max(items.len().saturating_sub(half));
+    items[..first].iter().chain(&items[last..])
+}
+
+// One octet may occupy arbitrarily many zero-padded decimal digits.
+// Also bound the single axis spelling, including that of an empty tensor.
+fn octet_preview(value: &Value, kind: &str, values: &[String], axis_bytes: usize) -> Json {
+    if values.len() <= ARRAY_PREVIEW
+        && values
+            .iter()
+            .fold(axis_bytes, |n, s| n.saturating_add(s.len()))
+            <= TEXT_PREVIEW
+    {
+        return json!(value);
+    }
+    let short: Vec<_> = edges(values)
+        .map(|s| s.parse::<i128>().ok().and_then(|n| u8::try_from(n).ok()))
+        .collect();
+    json!({"kind":kind,"dtype":"u8","preview":short,"length":values.len()})
+}
+
 fn preview(value: &Value) -> Json {
     match value {
         // Use scalar boundaries rather than trusting the declared width or
@@ -24,6 +48,15 @@ fn preview(value: &Value) -> Json {
             }),
             _ => json!(value),
         },
+        Value::Bytes { bytes } if bytes.len() > ARRAY_PREVIEW => {
+            json!({"kind":"bytes", "preview":edges(bytes).collect::<Vec<_>>(), "length":bytes.len()})
+        }
+        Value::Tensor(t) if t.shape.len() == 1 && t.data.dtype == onm_core::Kind::U8 => {
+            octet_preview(value, "tensor", &t.data.values, t.shape[0].len())
+        }
+        Value::Vector(v) if v.dtype == onm_core::Kind::U8 => {
+            octet_preview(value, "vector", &v.values, 0)
+        }
         Value::Array(a) if a.len() > ARRAY_PREVIEW => {
             json!({"preview": &a[..ARRAY_PREVIEW], "length": a.len()})
         }
@@ -119,6 +152,13 @@ fn exchange(input: &mut impl BufRead, out: &mut impl Write) -> Result<(), Diagno
         }
         Ok(())
     })?;
+    if report
+        .outputs
+        .values()
+        .any(|v| matches!(v, Value::Bytes {bytes} if !bytes.is_empty()))
+    {
+        crate::check_editor_outputs(report.outputs.values())?;
+    }
     let trace: Vec<_> = report
         .trace
         .iter()
@@ -266,6 +306,70 @@ mod tests {
         assert_eq!(
             events[6]["outputs"]["out"],
             json!({"style":"posix","absolute":true,"text":path})
+        );
+    }
+
+    #[test]
+    fn byte_preview_preserves_edges_and_short_values() {
+        let short = Value::Bytes {
+            bytes: vec![255; 64],
+        };
+        assert_eq!(preview(&short), json!({"bytes":vec![255;64]}));
+        let bytes: Vec<u8> = (0..=255).collect();
+        let tensor = Value::Tensor(onm_core::Tensor {
+            shape: vec!["256".into()],
+            data: onm_core::Vector {
+                dtype: onm_core::Kind::U8,
+                values: bytes.iter().map(u8::to_string).collect(),
+            },
+        });
+        let expected: Vec<u8> = (0..32).chain(224..=255).collect();
+        assert_eq!(
+            preview(&Value::Bytes { bytes }),
+            json!({"kind":"bytes","length":256,"preview":expected})
+        );
+        assert_eq!(
+            preview(&tensor),
+            json!({"kind":"tensor","dtype":"u8","length":256,"preview":expected})
+        );
+    }
+
+    #[test]
+    fn octet_previews_bound_decimal_padding_and_vector_length() {
+        let vector = |values| onm_core::Vector {
+            dtype: onm_core::Kind::U8,
+            values,
+        };
+        let padded = vector(vec![format!("{}255", "0".repeat(4096)), "-0".into()]);
+        let tensor = |shape: String, data| {
+            Value::Tensor(onm_core::Tensor {
+                shape: vec![shape],
+                data,
+            })
+        };
+        for (kind, value) in [
+            ("vector", Value::Vector(padded.clone())),
+            ("tensor", tensor("2".into(), padded)),
+        ] {
+            assert_eq!(
+                preview(&value),
+                json!({"kind":kind,"dtype":"u8","preview":[255,0],"length":2})
+            );
+        }
+        let empty = tensor("0".repeat(4096), vector(vec![]));
+        assert_eq!(
+            preview(&empty),
+            json!({"kind":"tensor","dtype":"u8","preview":[],"length":0})
+        );
+        let short = vector(vec!["002".into(); 64]);
+        for v in [Value::Vector(short.clone()), tensor("64".into(), short)] {
+            assert_eq!(preview(&v), json!(v));
+        }
+        let long = Value::Vector(vector((0..65).map(|x| x.to_string()).collect()));
+        let expected: Vec<_> = (0..32).chain(33..65).collect();
+        assert_eq!(
+            preview(&long),
+            json!({"kind":"vector","dtype":"u8","preview":expected,"length":65})
         );
     }
 

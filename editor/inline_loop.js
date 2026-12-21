@@ -1,0 +1,141 @@
+function measureLoopDiagram(list) {
+  const blocks = new Map(list.map(child => [child.id, { child, col: 0, pending: 0, sinks: [] }]));
+  const links = [];
+  for (const target of blocks.values()) {
+    const dependencies = [...(target.child.inputs || []), ...(target.child.after || [])];
+    dependencies.forEach((id, i) => {
+      const source = id && blocks.get(id);
+      if (!source) return;
+      source.sinks.push(target);
+      target.pending++;
+      links.push({source, target, i, count: dependencies.length, order: i >= (target.child.inputs?.length || 0)});
+    });
+  }
+  // Iterative layout also handles unsorted nodes and incomplete cyclic drafts.
+  const ready = [...blocks.values()].filter(b => !b.pending);
+  for (const b of ready) {
+    for (const sink of b.sinks) {
+      sink.col = Math.max(sink.col, b.col + 1);
+      if (!--sink.pending) ready.push(sink);
+    }
+  }
+  const columns = [];
+  let rows = 1;
+  for (const b of blocks.values()) {
+    const column = columns[b.col] ??= [];
+    column.push(b);
+    rows = Math.max(rows, column.length);
+  }
+
+  const width = columns.length >= 4 ? 74 : 100;
+  const height = rows >= 4 ? 46 : 54;
+  const w = Math.max(368, columns.length * (width + 18) + 4);
+  const h = Math.max(236, rows * (height + 12) + 4);
+  return {columns, links, width, height, w, h};
+}
+
+// A local dependency layout, independent of the current graph's canvas and selection.
+function renderLoopDiagram(card, n, body) {
+  const view = el(card, "div", undefined, "loopDiagram");
+  // A child is not a parent selection. Never offer the parent delete action.
+  view.oncontextmenu = e => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  view.ondrop = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const kind = e.dataTransfer.getData("application/onm");
+    if (composing || !items.has(kind) || frameTarget(n, 0) !== body) return;
+    openFrame(n);
+    if (current() === body) add(kind);
+  };
+  const list = body?.graph?.nodes;
+  if (!list?.length) {
+    el(view, "div", body ? t("ループ内にノードがありません", "Empty loop body")
+      : t("参照先が見つかりません", "Missing body definition"), "loopDiagramEmpty");
+    return;
+  }
+  // Keep scrolling inside a dense diagram. Leave ordinary canvas zoom available otherwise.
+  view.onwheel = e => {
+    if (e.ctrlKey || e.metaKey) return;
+    const wide = view.scrollWidth > view.clientWidth;
+    const tall = view.scrollHeight > view.clientHeight;
+    if (!wide && !tall) return;
+    e.stopPropagation();
+    if (wide && !tall && !e.deltaX && !e.shiftKey) {
+      e.preventDefault();
+      view.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+    }
+  };
+  const stage = el(view, "div", undefined, "loopDiagramStage");
+  const {columns, links, width, height, w, h} = measureLoopDiagram(list);
+  stage.style.width = w + "px";
+  stage.style.height = h + "px";
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", w);
+  svg.setAttribute("height", h);
+  svg.setAttribute("aria-hidden", "true");
+  stage.append(svg);
+  for (const column of columns) {
+    column.forEach((block, row) => {
+      const { child, col } = block, k = op(child);
+      block.x = Math.round((col + 0.5) * w / columns.length - width / 2);
+      block.y = Math.round((row + 0.5) * h / column.length);
+      const b = el(stage, "button", undefined, "loopBodyNode");
+      b.type = "button";
+      b.dataset.bodyId = child.id;
+      b.style.left = block.x + "px";
+      b.style.top = block.y - height / 2 + "px";
+      b.style.width = width + "px";
+      b.style.height = height + "px";
+      const roles = [];
+      function role(cls, text) {
+        b.classList.add(cls);
+        roles.push(text);
+      }
+      if (child.op.param?.index === 0) role("loopPrevious", t("前回値", "Previous"));
+      if (child.op.param?.index === 1) role("loopIteration", t("反復番号", "Iteration"));
+      if (child.id === body.output) role("loopNext", t("次回値", "Next"));
+      if (op(n) === "while_loop" && child.id === body.stop) role("loopStop", t("停止条件", "Stop"));
+      const labels = child.label?.split(" / ");
+      const label = labels?.length === 2 ? t(...labels) : child.label || child.id;
+      const operation = items.has(k) ? title(k) : k;
+      const detail = k === "constant" ? brief(child.op.constant) : label;
+      const caption = roles.join(" · ") || operation;
+      el(b, "b", caption);
+      el(b, "small", roles.length && k !== "param" ? operation + " · " + detail : detail);
+      b.title = [caption, operation, label, child.id, detail].filter((v, i, all) => all.indexOf(v) === i).join(" · ");
+      b.setAttribute("aria-label", t("ループ内で開く · ", "Open in loop · ") + b.title);
+      b.onpointerdown = b.ondblclick = e => e.stopPropagation();
+      b.onclick = e => {
+        e.stopPropagation();
+        if (composing || e.defaultPrevented || !b.isConnected || frameTarget(n, 0) !== body) return;
+        openFrame(n);
+        if (current() !== body) return;
+        selected = new Set([child.id]);
+        draw();
+        inspect();
+      };
+    });
+  }
+  for (const {source, target, i, count, order} of links) {
+    const x = source.x + width, y = source.y, u = target.x;
+    const v = target.y + (i + 1) * (height - 10) / (count + 1) - (height - 10) / 2;
+    const edge = document.createElementNS(ns, "path");
+    edge.dataset.source = source.child.id;
+    edge.dataset.target = target.child.id;
+    if (order) edge.classList.add("order");
+    if (target.col === source.col + 1) {
+      const mid = (x + u) / 2;
+      edge.setAttribute("d", "M" + x + " " + y + " C" + mid + " " + y + " " + mid + " " + v + " " + u + " " + v);
+    } else {
+      // Long links use the outer gutter to avoid covering intermediate cards.
+      const via = y + v < h ? 3 : h - 3;
+      edge.setAttribute("d", "M" + x + " " + y + " Q" + (x + 7) + " " + y + " " + (x + 7) + " " + via +
+        " H" + (u - 7) + " Q" + (u - 7) + " " + v + " " + u + " " + v);
+    }
+    svg.append(edge);
+  }
+}

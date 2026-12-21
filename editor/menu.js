@@ -354,7 +354,7 @@
         e.keyCode === 229 ||
         !$("dashboard").hidden ||
         e.defaultPrevented ||
-        e.target.closest?.("input,textarea,select,dialog,[contenteditable]") ||
+        e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode") ||
         document.querySelector("dialog[open]")
       )
         return;

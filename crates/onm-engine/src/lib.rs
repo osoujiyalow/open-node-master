@@ -254,6 +254,7 @@ fn size(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
+        Value::Bytes { bytes } => bytes.len(),
         Value::Timestamp { seconds, .. } => seconds.len(),
         Value::Path { text, .. } => text.len(),
         Value::BitSet { bits, .. } => bits.len(),
@@ -420,6 +421,8 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::ToBytes, [Value::Tensor(t)]) => t.data.values.len(),
+        (Op::FromBytes, [Value::Bytes { bytes }]) => tensor::from_bytes_allocation(bytes),
         (Op::Timestamp { .. }, _) => 20,
         (Op::SplitTimestamp { .. }, _) => 20 + 9 + onm_core::NANOS_PORT.len(),
         (Op::Path { .. }, [Value::Text(input)]) => input.len(),

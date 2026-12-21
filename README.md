@@ -1,5 +1,9 @@
 # Open Node Master (ONM)
 
+> [Expand a loop in its parent graph](docs/phase11an.md) · Inspect the body alongside parent wiring.
+
+> [Phase 11AN byte sequences](docs/phase11an.md) · Pack and unpack u8 arrays without text decoding.
+
 > [Loop terminals](docs/phase11am.md) · Wire state, iteration and stop conditions on the loop border.
 
 > [Phase 11AM timestamps and epochs](docs/phase11am.md) · Convert UTC timestamps between 1904 and 1970 epochs.

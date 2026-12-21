@@ -55,6 +55,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::ByteLength
         | Op::ScalarCount
         | Op::Utf8Size
+        | Op::ToBytes
+        | Op::FromBytes
         | Op::Utf8Encode
         | Op::Utf8Decode
         | Op::Case { .. }
@@ -174,6 +176,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 Op::Select
                     | Op::TensorShape
                     | Op::TensorCount
+                    | Op::ToBytes
                     | Op::BitSet { .. }
                     // Parse ordering keys once in the operation so its
                     // diagnostic can identify the first invalid element.
@@ -192,6 +195,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Value::Typed(_)
         | Value::Vector(_)
         | Value::Tensor(_)
+        | Value::Bytes { .. }
         | Value::Timestamp { .. }
         | Value::Path { .. }
         | Value::BitSet { .. }
@@ -277,6 +281,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         (Op::ByteLength, [Text(s)]) => return Ok(Number(s.len() as f64)),
         (Op::ScalarCount, [Text(s)]) => return Ok(text::length(s.chars().count())),
         (Op::Utf8Size, [Text(s)]) => return Ok(text::length(s.len())),
+        (Op::ToBytes, [Value::Tensor(t)]) => return crate::tensor::to_bytes(t).map_err(error),
+        (Op::FromBytes, [Value::Bytes { bytes }]) => return Ok(crate::tensor::from_bytes(bytes)),
         (Op::Utf8Encode, [Text(s)]) => {
             if s.len() > MAX_ARRAY_LEN {
                 return Err(error("LIMIT"));
@@ -489,6 +495,35 @@ mod tests {
 
     fn failure(code: &'static str) -> Result<Value, Diagnostic> {
         Err(Diagnostic::new(code, "op"))
+    }
+
+    #[test]
+    fn raw_octets_round_trip_without_text_conversion() {
+        for bytes in [vec![], vec![0, 255, 0], (0..=u8::MAX).collect()] {
+            let value = Value::Bytes { bytes };
+            let tensor = run(Op::FromBytes, &[&value]).unwrap();
+            let Value::Bytes { bytes } = &value else {
+                unreachable!()
+            };
+            assert_eq!(
+                crate::tensor::from_bytes_allocation(bytes),
+                crate::size(&tensor)
+            );
+            assert_eq!(run(Op::ToBytes, &[&tensor]), Ok(value));
+        }
+        let malformed = Value::Tensor(Tensor {
+            shape: vec!["1".into()],
+            data: Vector {
+                dtype: Kind::U8,
+                values: vec!["256".into()],
+            },
+        });
+        assert_eq!(run(Op::ToBytes, &[&malformed]), failure("NUM_RANGE"));
+        let oversized = Value::Bytes {
+            bytes: vec![0; MAX_ARRAY_LEN + 1],
+        };
+        assert_eq!(run(Op::FromBytes, &[&oversized]), failure("LIMIT"));
+        assert_eq!(run(Op::FromBytes, &[&Text("abc".into())]), failure("TYPE"));
     }
 
     #[test]

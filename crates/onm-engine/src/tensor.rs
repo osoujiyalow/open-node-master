@@ -9,6 +9,42 @@ pub(super) mod ranges;
 pub(super) mod sampling;
 pub(super) mod stack;
 
+/// TYP-009 copies raw numeric octets, including NUL and invalid UTF-8.
+/// The evaluator has checked the tensor shape and length limit.
+pub(super) fn to_bytes(t: &Tensor) -> Result<Value, &'static str> {
+    if t.shape.len() != 1 || t.data.dtype != Kind::U8 {
+        return Err("TYPE");
+    }
+    let mut bytes = Vec::with_capacity(t.data.values.len());
+    for item in &t.data.values {
+        let onm_core::Numeric::Int(n) = Kind::U8.parse(item)? else {
+            return Err("TYPE");
+        };
+        bytes.push(u8::try_from(n).map_err(|_| "NUM_RANGE")?);
+    }
+    Ok(Value::Bytes { bytes })
+}
+
+pub(super) fn from_bytes(bytes: &[u8]) -> Value {
+    Value::Tensor(Tensor {
+        shape: vec![bytes.len().to_string()],
+        data: Vector {
+            dtype: Kind::U8,
+            values: bytes.iter().map(u8::to_string).collect(),
+        },
+    })
+}
+
+pub(super) fn from_bytes_allocation(bytes: &[u8]) -> usize {
+    if bytes.len() > MAX_ARRAY_LEN {
+        return BYTE_BUDGET + 1;
+    }
+    let shape = size_of::<String>() + 1 + bytes.len().checked_ilog10().unwrap_or(0) as usize;
+    bytes.iter().fold(shape, |total, byte| {
+        total + size_of::<String>() + 1 + byte.checked_ilog10().unwrap_or(0) as usize
+    })
+}
+
 /// TYP-013 positions are counted from the least significant bit. Build
 /// ASCII in display order so the sole output buffer can become the string.
 pub(super) fn bit_set(width: u32, t: &Tensor) -> Result<Value, &'static str> {

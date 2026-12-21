@@ -57,7 +57,7 @@
             "negate", "absolute", "reciprocal", "sqrt", "exp", "sin", "cos", "tan",
             "round_even", "ceil", "floor", "random_uniform", "split_complex",
             "bool_not", "bit_not", "bool_all",
-            "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
+            "to_bytes", "from_bytes", "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
             "tensor_shape", "tensor_count", "transpose", "tensor_unique", "tensor_extrema"
           ]}}},
           "then": {
@@ -395,6 +395,8 @@
             "concat",
             "length",
             "byte_length",
+            "to_bytes",
+            "from_bytes",
             "utf8_encode",
             "utf8_decode",
             "text_slice",

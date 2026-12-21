@@ -18,6 +18,11 @@ function debugKey(graph, id) {
   return str([graph?.id, graph?.version, id]);
 }
 function debugValue(value) {
+  if (Array.isArray(value?.bytes)) return brief(value);
+  if (["tensor", "vector"].includes(value?.kind) && value.dtype === "u8" && Array.isArray(value.preview))
+    return (value.kind === "tensor" ? "Tensor<u8,1> " : "Vector<u8> ") + bytesPreview(value.preview, value.length);
+  if (value?.kind === "bytes" && Array.isArray(value.preview))
+    return bytesPreview(value.preview, value.length);
   if (isBitSetValue(value) || isPathValue(value)) return brief(value);
   if (value?.kind === "path" && typeof value.preview === "string")
     return brief({ ...value, text: value.preview }) + " … (" + value.length + ")";
@@ -154,14 +159,14 @@ function debugMessage(data) {
       if ($("caseFrame") || debugKey(debugGraph(), id) !== debugKey(graph, id))
         debugLocate(graph, id);
       else {
-        const point = positions().get(id);
+        const point = viewPositions().get(id);
         const canvas = $("canvas");
         if (
           point &&
           (point.x * scale + dx < 10 ||
-            (point.x + 174) * scale + dx > canvas.clientWidth - 10 ||
+            (point.x + viewWidth(node(id))) * scale + dx > canvas.clientWidth - 10 ||
             point.y * scale + dy < 10 ||
-            (point.y + height(node(id))) * scale + dy >
+            (point.y + viewHeight(node(id))) * scale + dy >
               canvas.clientHeight - 35)
         )
           debugLocate(graph, id);

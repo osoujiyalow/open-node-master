@@ -1,0 +1,86 @@
+// Transient presentation only. Keep raw positions for editing, persistence,
+// copying and alignment. A graph change must not expand an unrelated ID.
+let expandedLoop = null;
+let inlineSize = {w:540, h:310};
+function loopExpanded(n) {
+  return !!n && n === expandedLoop;
+}
+function viewWidth(n) {
+  return loopExpanded(n) ? inlineSize.w : 174;
+}
+function viewHeight(n) {
+  return loopExpanded(n) ? Math.max(inlineSize.h, height(n) + 70) : height(n);
+}
+function viewPositions() {
+  const m = positions();
+  if (!expandedLoop) return m;
+  const n = expandedLoop;
+  const pivot = m.get(n.id);
+  if (!pivot || node(n.id) !== n || !n.op[op(n)]?.body || !lookup(n.op[op(n)].body)) {
+    expandedLoop = null;
+    return m;
+  }
+  // Open a gap after this column, and below the expanded node in its column.
+  for (const [id, p] of m) {
+    if (id === n.id) continue;
+    if (p.x >= pivot.x + 174) m.set(id, {x:p.x + viewWidth(n) - 174, y:p.y});
+    else if (p.x + 174 > pivot.x && p.y > pivot.y)
+      m.set(id, {x:p.x, y:p.y + viewHeight(n) - height(n)});
+  }
+  return m;
+}
+
+function loopToggle(card, header, n) {
+  const k = op(n);
+  if (k !== "for_loop" && k !== "while_loop") return;
+  const body = lookup(n.op[k].body);
+  if (!body) return;
+  const open = loopExpanded(n);
+  const toggle = button(header, open ? "−" : "+", () => {
+    if (composing || drag) return;
+    expandedLoop = open ? null : n;
+    if (expandedLoop) {
+      const diagram = measureLoopDiagram(body.graph.nodes);
+      inlineSize = { w: Math.min(960, diagram.w + 168), h: Math.min(560, diagram.h + 74) };
+    }
+    wire = null;
+    fit();
+    draw();
+    const index = nodes().indexOf(n);
+    $("nodes").children[index]?.querySelector(".loopExpand")?.focus({preventScroll:true});
+  }, "loopExpand");
+  toggle.title = open ? t("ループを折り畳む","Collapse loop") : t("親画面でループを展開","Expand loop here");
+  toggle.setAttribute("aria-label", toggle.title);
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.onpointerdown = toggle.ondblclick = e => e.stopPropagation();
+  if (!open) return;
+  card.classList.add("inlineLoop", k === "for_loop" ? "inlineFor" : "inlineWhile");
+  card.style.width = viewWidth(n) + "px";
+  const args = new Map(params(body).map(p => [p.op.param.index, p]));
+  for (let i = 0; i < count(n); ++i) {
+    const j = i + (k === "while_loop" ? 1 : 0);
+    const arg = args.get(j);
+    const label = j === 0 ? t("N 回数","N Count") :
+      j === 1 ? t("初期値","Initial") : arg?.id || "#" + (i + 1);
+    const caption = el(card, "span", label, "loopPinLabel");
+    caption.style.top = pinY(n,i) + "px";
+    caption.title = label + " · " + (n.inputs?.[i] || "—");
+  }
+  const out = el(card, "span", t("最終値","Final"), "loopPinLabel loopFinal");
+  out.title = body.output;
+  renderLoopDiagram(card, n, body);
+}
+
+// Reverse the temporary gap when adding a node on the parent canvas.
+// Coordinates in the extra space below the frame stay in its column.
+function storedLoopPoint(x, y, raw) {
+  const n = expandedLoop;
+  const p = n && raw.get(n.id);
+  if (!p) return {x, y};
+  if (x >= p.x + viewWidth(n)) x -= viewWidth(n) - 174;
+  else if (x + 174 > p.x && y > p.y) {
+    x = Math.min(p.x + 173, x);
+    y = Math.max(p.y + height(n) + 24, y - (viewHeight(n) - height(n)));
+  }
+  return {x, y};
+}

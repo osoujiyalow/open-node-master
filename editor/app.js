@@ -88,8 +88,8 @@ const groups = [
     "UTF-8 とバイト列",
     "UTF-8 & bytes",
     "#a6550d",
-    "utf8_encode utf8_decode text_slice byte_slice scalar_count utf8_size text_find",
-    "→B B→ a… B… # B ⌕",
+    "utf8_encode utf8_decode text_slice byte_slice scalar_count utf8_size text_find to_bytes from_bytes",
+    "→B B→ a… B… # B ⌕ ⇥ ⇤",
   ],
   ["配列構築", "Stack arrays", "#4365af", "tensor_stack tensor_stack_padded", "⊞ ▤"],
   ["配列", "Arrays", "#4365af", "array size index append sum", "[] # i + Σ"],
@@ -334,6 +334,7 @@ function travel(from, to) {
   go(scope);
 }
 function go(i) {
+  expandedLoop = null;
   scope = i;
   selected.clear();
   wire = null;
@@ -536,7 +537,7 @@ function add(k, x, y, definition) {
     }
     const old = positions();
     nodes().push({ id, op: value, inputs: [] });
-    old.set(id, { x, y });
+    old.set(id, storedLoopPoint(x, y, old));
     storePositions(old);
     selected = new Set([id]);
   });
@@ -594,6 +595,8 @@ const namedPorts = {
   tensor_channels: { inputs: ["tensor"], output: "ch0" },
   text_replace: { inputs: ["text", "needle", "replacement"], output: "text" },
   path: { inputs: ["input"], output: "out" },
+  to_bytes: { inputs: ["tensor"], output: "out" },
+  from_bytes: { inputs: ["bytes"], output: "out" },
   text_case: { inputs: ["text"], output: "text" },
   text_trim: { inputs: ["text"], output: "text" },
 };
@@ -630,6 +633,8 @@ function inputCaption(k, index) {
     t("1次元の数値配列", "Rank-1 numeric tensor"),
     t("1次元の真偽値配列", "Rank-1 boolean mask"),
   ][index];
+  if (k === "to_bytes") return t("1次元の u8 配列", "Rank-1 u8 tensor");
+  if (k === "from_bytes") return t("バイト列 (Bytes)", "Byte sequence (Bytes)");
   if (k === "path") return t("パス文字列", "Path text");
   if (k === "text_case" || k === "text_trim") return t("文字列", "Text");
   if (k === "text_replace") return [
@@ -779,7 +784,7 @@ function transform() {
   $("zoom").textContent = Math.round(scale * 100) + "%";
 }
 function fit() {
-  const m = positions(),
+  const m = viewPositions(),
     a = $("canvas");
   let l = Infinity,
     r = -Infinity,
@@ -788,9 +793,9 @@ function fit() {
   for (const n of nodes()) {
     const { x, y } = m.get(n.id);
     l = Math.min(l, x);
-    r = Math.max(r, x + 174);
+    r = Math.max(r, x + viewWidth(n));
     top = Math.min(top, y);
-    b = Math.max(b, y + height(n));
+    b = Math.max(b, y + viewHeight(n));
   }
   const routes = project.layout.wireRoutes?.[layoutKey()];
   if (routes) {
@@ -864,7 +869,7 @@ function path(x, y, u, v, cls) {
   $("wires").append(p);
   return p;
 }
-const pinY = (n, i) => height(n) / 2 + (i - (count(n) - 1) / 2) * 24;
+const pinY = (n, i) => viewHeight(n) / 2 + (i - (count(n) - 1) / 2) * 24;
 function lines(m) {
   $("wires").replaceChildren();
   loopBorderWires(m);
@@ -875,15 +880,15 @@ function lines(m) {
       const p = m.get(id);
       if (p) {
         const edge = path(
-          p.x + 174,
-          p.y + height(byId.get(id)) / 2,
+          p.x + viewWidth(byId.get(id)),
+          p.y + viewHeight(byId.get(id)) / 2,
           x,
           y + pinY(n, i),
           !dbg.open && result?.trace ? "flow" : "",
         );
         edge.dataset.source = id;
         edge.dataset.target = n.id;
-        routePath(edge, id, n.id, i, p.x + 174, p.y + height(byId.get(id)) / 2, x, y + pinY(n,i));
+        routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i));
       }
     }
     for (const id of n.after || []) {
@@ -896,11 +901,11 @@ function lines(m) {
           );
           edge.setAttribute(
             "d",
-            "M" + (x + 87) + " " + (p.y + height(byId.get(id))) + "V" + y,
+            "M" + (x + 87) + " " + (p.y + viewHeight(byId.get(id))) + "V" + y,
           );
           edge.setAttribute("class", "order");
           $("wires").append(edge);
-        } else path(p.x + 174, p.y + 18, x, y + 18, "order");
+        } else path(p.x + viewWidth(byId.get(id)), p.y + 18, x, y + 18, "order");
       }
     }
   }
@@ -913,7 +918,14 @@ const pathStyles = new Map([["posix", "POSIX"], ["windows", "Windows"]]);
 function isPathValue(value) {
   return pathStyles.has(value?.style) && typeof value.text === "string" && typeof value.absolute === "boolean";
 }
+function bytesPreview(bytes, length = bytes.length) {
+  const preview = length > 64
+    ? "[" + bytes.slice(0, 32).join(",") + ",…," + bytes.slice(-32).join(",") + "]"
+    : str(bytes);
+  return preview + " · " + length + t(" バイト", length === 1 ? " byte" : " bytes");
+}
 function brief(value) {
+  if (Array.isArray(value?.bytes)) return bytesPreview(value.bytes);
   // Seconds are a signed i64 string. Keep the nonnegative fraction separate, even before 1970.
   if (typeof value?.seconds === "string" && Number.isInteger(value.nanos))
     return t("Unix 秒 ", "Unix seconds ") + value.seconds + " + " + value.nanos + " ns";
@@ -1024,7 +1036,7 @@ function describe(n) {
   return items.get(k).sig;
 }
 function draw() {
-  const m = positions(),
+  const m = viewPositions(),
     a = $("nodes");
   a.replaceChildren();
   drawLoopBorder(m);
@@ -1046,7 +1058,7 @@ function draw() {
       );
     b.dataset.id = n.id;
     b.style.cssText =
-      "left:" + x + "px;top:" + y + "px;height:" + height(n) + "px";
+      "left:" + x + "px;top:" + y + "px;height:" + viewHeight(n) + "px";
     b.style.setProperty("--c", items.get(k).color);
     const header = el(b, "div", undefined, "nodeTitle");
     icon(header, k);
@@ -1059,6 +1071,7 @@ function draw() {
     el(b, "div", describe(n), "value");
     b.title =
       n.id + " · " + title(k) + "\n" + (n.label || "") + "\n" + describe(n);
+    loopToggle(b, header, n);
     function pin(i, out) {
       const p = el(
         b,
@@ -1068,7 +1081,7 @@ function draw() {
           ? "pin out" + (wire === n.id ? " armed" : "")
           : "pin" + (n.inputs?.[i] ? " connected" : ""),
       );
-      p.style.top = (out ? height(n) / 2 : pinY(n, i)) - 8 + "px";
+      p.style.top = (out ? viewHeight(n) / 2 : pinY(n, i)) - 8 + "px";
       p.title = out
         ? t("出力", "Output")
         : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
@@ -1188,15 +1201,15 @@ $("canvas").onpointerdown = (e) => {
 };
 window.onpointermove = (e) => {
   if (wire && !drag) {
-    const m = positions(),
+    const m = viewPositions(),
       source = node(wire),
       r = $("canvas").getBoundingClientRect();
     if (!source) return;
     lines(m);
     const pos = m.get(wire);
     path(
-      pos.x + 174,
-      pos.y + height(source) / 2,
+      pos.x + viewWidth(source),
+      pos.y + viewHeight(source) / 2,
       (e.clientX - r.left - dx) / scale,
       (e.clientY - r.top - dy) / scale,
       "preview",
@@ -1226,6 +1239,7 @@ window.onpointermove = (e) => {
   paintDebug();
 };
 window.onpointerup = (e) => {
+  const origin = drag?.m;
   const m = drag?.next;
   drag = null;
   if (!m) return;
@@ -1234,6 +1248,17 @@ window.onpointerup = (e) => {
       e.clientY < r.top || e.clientY >= r.bottom) {
     draw();
     return;
+  }
+  if (expandedLoop) {
+    // Translate only explicitly moved nodes back into the stored coordinate system.
+    const raw = positions();
+    const saved = new Map(Object.entries(project.layout.onm3?.[layoutKey()] ?? {}));
+    for (const id of selected) {
+      if (!raw.has(id) || !origin.has(id)) continue;
+      const a = origin.get(id), b = m.get(id), p = raw.get(id);
+      saved.set(id, { ...saved.get(id), x:p.x + (b.x-a.x), y:p.y + (b.y-a.y) });
+    }
+    return change(() => storePositions(saved));
   }
   change(() => storePositions(m));
 };
@@ -1343,6 +1368,17 @@ function inferType(d, n, seen) {
     if (n.inputs?.length !== 1 || typeOf(d, n.inputs[0], seen) !== "timestamp")
       throw Error(t("時刻を1つ接続してください。", "Connect one timestamp."));
     return scalarType("i64");
+  }
+  if (k === "to_bytes") {
+    const { tensor } = typeOf(d, n.inputs?.[0], seen);
+    if (n.inputs.length !== 1 || tensor?.rank !== 1 || tensor.dtype !== "u8")
+      throw Error(t("1次元の u8 配列を接続してください。", "Connect a rank-1 u8 tensor."));
+    return "bytes";
+  }
+  if (k === "from_bytes") {
+    if (n.inputs?.length !== 1 || typeOf(d, n.inputs[0], seen) !== "bytes")
+      throw Error(t("バイト列 (Bytes) を接続してください。", "Connect a byte sequence (Bytes)."));
+    return { tensor: { dtype: "u8", rank: 1 } };
   }
   if (k === "path") {
     if (n.inputs?.length !== 1 || typeOf(d, n.inputs[0], seen) !== "text")
@@ -1693,6 +1729,9 @@ function extract() {
           if (ty === "timestamp")
             throw Error(t("時刻は引数にできません。時刻の生成元も選択してください。",
               "Timestamps cannot be parameters. Include the source of the timestamp in the selection."));
+          if (ty === "bytes")
+            throw Error(t("バイト列 (Bytes) は引数にできません。生成元も選択してください。",
+              "Bytes cannot be parameters. Include the source of the byte sequence in the selection."));
           if (ty === "path")
             throw Error(t("パスは引数にできません。パスノードも選択してください。",
               "Paths cannot be parameters. Include the Path node in the selection."));
@@ -2500,6 +2539,12 @@ function inspect() {
     if (k === "tensor_stack_padded") el(panel, "p", t(
       "先頭は補完値です。以降に同じ要素型・次元数の配列を1個以上つなぎます。各軸の末尾を最大長まで補い、入力順に積みます。追加出力 valid は元の要素が真、補完箇所が偽の同形マスクです。",
       "Connect the fill value first, then one or more tensors with matching element type and rank. Each axis is padded at the end to its maximum length before stacking in input order. The valid output is a mask of the same shape, true for original elements and false for padding."));
+    if (k === "to_bytes") el(panel, "p", t(
+      "1次元の u8 配列を順番どおりにバイト列 (Bytes) にします。u8 ベクトルは先に形状変更で1次元配列にします。空列、0、UTF-8 として無効な値も保持します。",
+      "Converts a rank-1 u8 tensor to Bytes in order. For a u8 vector, first use Reshape to make a rank-1 tensor. Empty sequences, zeros and invalid UTF-8 are preserved."));
+    if (k === "from_bytes") el(panel, "p", t(
+      "バイト列 (Bytes) を1次元の u8 配列に戻します。文字コード変換は行いません。",
+      "Restores a rank-1 u8 tensor from Bytes without decoding the data as text."));
     if (k === "make_complex") el(panel, "p", t(
       "実部と虚部から複素数を作ります。両方が f32 なら f32、それ以外は f64 で両成分を保持します。整数には明示的な変換が必要です。",
       "Combines the real and imaginary parts. Both components use f32 if both inputs are f32, otherwise f64. Cast integer inputs explicitly."));
@@ -2608,6 +2653,8 @@ function inspect() {
           : index ? parse(f.value) : f.value;
         if (constant && (Object.hasOwn(constant, "seconds") || Object.hasOwn(constant, "nanos")))
           throw Error(t("時刻の合成ノードを使用してください。", "Use a Timestamp node."));
+        if (constant && Object.hasOwn(constant, "bytes"))
+          throw Error(t("バイト列への変換ノードを使用してください。", "Use a To bytes node."));
         if (constant && Object.hasOwn(constant, "absolute"))
           throw Error(t("パスノードを使用してください。", "Use a Path node."));
         if (constant && Object.hasOwn(constant, "bits"))
@@ -2703,6 +2750,8 @@ function inspect() {
           throw Error(t("真偽値配列は引数にできません。", "Boolean tensors cannot be parameters."));
         if (k === "param" && v?.ty === "timestamp")
           throw Error(t("時刻は引数にできません。", "Timestamps cannot be parameters."));
+        if (k === "param" && v?.ty === "bytes")
+          throw Error(t("バイト列 (Bytes) は引数にできません。", "Bytes cannot be parameters."));
         if (k === "param" && v?.ty === "path")
           throw Error(t("パスは引数にできません。", "Paths cannot be parameters."));
         if (k === "param" && v?.ty?.bit_set)
@@ -2971,7 +3020,7 @@ document.onkeydown = (e) => {
     e.keyCode === 229 ||
     e.defaultPrevented ||
     e.target.isContentEditable ||
-    e.target.closest?.("input,textarea,select,dialog,[contenteditable]") ||
+    e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode") ||
     document.querySelector("dialog[open]")
   )
     return;
