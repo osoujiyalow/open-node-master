@@ -49,6 +49,23 @@ class TdmsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             encode(SAMPLE.read_bytes()+b"\n")
 
+    def test_integer_precision(self):
+        source = self.root / "measurements.csv"
+        dest = self.root / "out.tdms"
+        header = "task,channel,index,time_ms,value,unit\n"
+        for bad in ("9007199254740993", "-9007199254740993.0", "9.007199254740993e15"):
+            for time, value in (("0", bad), (bad, "1")):
+                with self.subTest(time=time, value=value):
+                    source.write_text(header + f"0,x,0,{time},{value},V\n0,x,1,1,0,V\n")
+                    with self.assertRaisesRegex(ValueError, "PRECISION"):
+                        convert(source, dest)
+                    self.assertFalse(dest.exists())
+        big = 2**80
+        raw = (header + f"0,x,0,0,{big},V\n0,x,1,1,0.25,V\n").encode()
+        first = decode(encode(raw))
+        self.assertIn(str(big).encode(), first)
+        self.assertEqual(decode(encode(first)), first)
+
     def test_irregular(self):
         raw=b"task,channel,index,time_ms,value,unit\n0,x,0,0,1,V\n0,x,1,3,2,V\n0,x,2,7,3,V\n"
         with self.assertRaises(ValueError):

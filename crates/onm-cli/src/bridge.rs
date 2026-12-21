@@ -17,6 +17,52 @@ fn delimiter(fmt: &str) -> Result<char> {
     }
 }
 
+// f64::to_string chooses the shortest round-tripping decimal, which may
+// differ from the actual integer (for example, near u64::MAX).
+fn decimal(value: f64) -> String {
+    if value.abs() >= (1_u64 << 53) as f64 {
+        format!("{value:.0}")
+    } else {
+        value.to_string()
+    }
+}
+
+// Compare the normalized decimal digits before accepting a large integer.
+// A magnitude cutoff alone would reject representable integers such as 2^64.
+// Fractions follow normal f64 rounding. The only scale conversion is s to ms.
+fn measurement(raw: &str, row: usize, field: &str, seconds: bool) -> Result<f64> {
+    let raw = raw.trim();
+    let value = raw.parse::<f64>().map_err(|_| bad(row, field))?;
+    let value = if seconds { value * 1000. } else { value };
+    if !value.is_finite() {
+        return Err(bad(row, field));
+    }
+    if value.abs() < (1_u64 << 53) as f64 {
+        return Ok(value);
+    }
+    let unsigned = raw.trim_start_matches(['+', '-']);
+    let (mantissa, exponent) = match unsigned.split_once(['e', 'E']) {
+        Some((m, e)) => (m, e.parse::<i32>().map_err(|_| bad(row, field))?),
+        None => (unsigned, 0),
+    };
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = format!("{whole}{fraction}");
+    let digits = digits.trim_start_matches('0');
+    let significant = digits.trim_end_matches('0');
+    let zeros =
+        i64::from(exponent) - fraction.len() as i64 + (digits.len() - significant.len()) as i64;
+    if zeros >= 0 {
+        let exact = decimal(value.abs());
+        let extra = if seconds { 3 } else { 0 };
+        if exact.trim_end_matches('0') != significant
+            || exact.len() as i64 != significant.len() as i64 + zeros + extra
+        {
+            return Err(Diagnostic::new("PRECISION", &format!("#{row} {field}")));
+        }
+    }
+    Ok(value)
+}
+
 // Strict quoted records with escaped quotes and embedded line endings.
 fn records(
     text: &str,
@@ -91,7 +137,7 @@ impl Series {
             "i32" => v.parse::<i32>().map(f64::from).ok(),
             "u16" => v.parse::<u16>().map(f64::from).ok(),
             "u32" => v.parse::<u32>().map(f64::from).ok(),
-            "f64" => v.parse::<f64>().ok(),
+            "f64" => Some(measurement(v, row, "value", false)?),
             _ => return Err(bad(row, "dtype")),
         }
         .filter(|x| x.is_finite())
@@ -170,7 +216,7 @@ impl Table {
         let mut keys = BTreeMap::new();
         let mut width = 0;
         let mut long = false;
-        let mut scale = 1.;
+        let mut seconds = false;
         let mut total = 0;
         records(text, delimiter(fmt)?, |row, c| {
             if row == 1 {
@@ -181,9 +227,9 @@ impl Table {
                 if long {
                     return Ok(());
                 }
-                scale = match c[0].as_str() {
-                    "time_ms" => 1.,
-                    "time_s" => 1000.,
+                seconds = match c[0].as_str() {
+                    "time_ms" => false,
+                    "time_s" => true,
                     _ => return Err(bad(1, "time_ms / time_s")),
                 };
                 if width < 2 {
@@ -218,7 +264,8 @@ impl Table {
             if total > 100000 {
                 return Err(Diagnostic::new("LIMIT", "100000"));
             }
-            let time = |s: &str| s.trim().parse::<f64>().map_err(|_| bad(row, "time"));
+            let time =
+                |s: &str| measurement(s, row, if seconds { "time_s" } else { "time_ms" }, seconds);
             if long {
                 let (dtype, start) = if width == 8 {
                     (c[6].as_str(), c[7].as_str())
@@ -257,7 +304,7 @@ impl Table {
                 }
                 s.add(row, time(&c[3])?, &c[4])?;
             } else {
-                let t = time(&c[0])? * scale;
+                let t = time(&c[0])?;
                 for (s, v) in out.iter_mut().zip(&c[1..]) {
                     s.add(row, t, v)?
                 }
@@ -334,6 +381,7 @@ impl Table {
             let (task, ch, u) = (quote(&s.task), quote(&s.channel), quote(&s.unit));
             for (i, (t, v)) in s.times.iter().zip(&s.values).enumerate() {
                 use std::fmt::Write;
+                let (t, v) = (decimal(*t), decimal(*v));
                 write!(
                     text,
                     "{task}{sep}{ch}{sep}{i}{sep}{t}{sep}{v}{sep}{u}{suffix}\r\n"
@@ -443,6 +491,59 @@ mod tests {
             .is_err()
         );
     }
+    #[test]
+    fn rejects_inexact_integers_before_publication() {
+        for literal in [
+            "9007199254740993",
+            "-9007199254740993.0",
+            "+9.007199254740993e15",
+            "000900719925474099300E-2",
+            "18446744073709551615",
+            "1e100",
+        ] {
+            for (fmt, text, field) in [
+                ("csv", format!("time_ms,x\n1,{literal}"), "value"),
+                ("tsv", format!("time_s\tx\n{literal}\t1"), "time_s"),
+                ("csv", format!("{HEADER}\n0,x,0,{literal},0,V"), "time_ms"),
+                (
+                    "csv",
+                    format!("{HEADER}{EXTRA}\n0,x,0,0,{literal},V,f64,"),
+                    "value",
+                ),
+            ] {
+                let err = Table::read(fmt, text.as_bytes()).err().expect("inexact");
+                assert_eq!(err.code, "PRECISION");
+                assert_eq!(err.node, format!("#2 {field}"));
+            }
+        }
+        // Exact integer seconds can still lose units in the millisecond conversion.
+        assert_eq!(
+            measurement("9007199254740991", 2, "time_s", true)
+                .unwrap_err()
+                .code,
+            "PRECISION"
+        );
+    }
+
+    #[test]
+    fn exact_large_integers_and_fractional_series_round_trip() {
+        let text = "time_ms,x\n0,0.1\n1,9007199254740991\n2,9007199254740992\n3,-9007199254740994.00\n4,1.8446744073709551616e19\n5,1.25e-15";
+        let t = Table::read("csv", text.as_bytes()).unwrap();
+        let expected = [
+            0.1,
+            9007199254740991.,
+            9007199254740992.,
+            -9007199254740994.,
+            18446744073709551616.,
+            1.25e-15,
+        ];
+        assert_eq!(t.0[0].values, expected);
+        for fmt in ["csv", "tsv", "onm"] {
+            let u = Table::read(fmt, &t.export(fmt).unwrap()).unwrap();
+            assert_eq!(u.0[0].values, expected);
+        }
+    }
+
     #[test]
     fn wide_bom() {
         let t = Table::read("tsv", "\u{feff}time_s\t電圧 [mV]\n0\t1\n0.5\t2".as_bytes()).unwrap();

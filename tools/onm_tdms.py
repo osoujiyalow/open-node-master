@@ -2,6 +2,7 @@
 import argparse
 import csv
 from datetime import datetime, timedelta
+from decimal import Decimal
 from fractions import Fraction
 import io
 import math
@@ -48,6 +49,24 @@ def check_labels(group, name, unit):
             raise ValueError("unsupported label")
 
 
+def precise_float(text, number, field):
+    """Never silently round an integral decimal to a different f64 integer."""
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite record {number}")
+    decimal = Decimal(text)
+    if decimal == decimal.to_integral_value() and decimal != Decimal.from_float(value):
+        raise ValueError(f"PRECISION: record {number} {field} / 整数の精度を保持できません")
+    return value
+
+
+def number_text(value):
+    # A shortest decimal representation can itself denote a different integer.
+    if isinstance(value, float) and value.is_integer():
+        return format(value, ".0f")
+    return str(value)
+
+
 def decode(data):
     text = io.StringIO(newline="")
     writer = csv.writer(text)
@@ -81,7 +100,8 @@ def decode(data):
                     if not math.isfinite(t) or t <= prev or not math.isfinite(value):
                         raise ValueError("invalid value or time")
                     prev = t
-                    writer.writerow([group.name, ch.name, i, t, value.item(), unit, dtype, start])
+                    writer.writerow([group.name, ch.name, i, number_text(t),
+                                     number_text(value.item()), unit, dtype, start])
                 other = sorted(set(props) - {"unit_string", "wf_start_time", "wf_increment", "wf_start_offset"})
                 if other:
                     print("Skipped channel properties", repr(other), file=sys.stderr)
@@ -109,10 +129,12 @@ def encode(data):
         first, times, values = groups.setdefault((group, name), (meta, [], []))
         if len(groups) > 64 or first != meta or int(index) != len(values):
             raise ValueError(f"inconsistent record {number}")
-        point = float(value) if dtype == "f64" else int(value)
-        if not math.isfinite(point) or not math.isfinite(float(t)):
-            raise ValueError(f"non-finite record {number}")
-        times.append(float(t))
+        point = precise_float(value, number, "value") if dtype == "f64" else int(value)
+        if dtype != "f64":
+            bounds = np.iinfo(TYPES[dtype])
+            if not bounds.min <= point <= bounds.max:
+                raise ValueError(f"out of range for {dtype} at record {number}")
+        times.append(precise_float(t, number, "time_ms"))
         values.append(point)
     if not groups:
         raise ValueError("no samples")

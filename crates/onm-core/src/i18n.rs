@@ -148,6 +148,10 @@ impl Lang {
                 "要求された権限を許可できません。",
                 "Unsupported permission.",
             ),
+            "PRECISION" => (
+                "整数を f64 で正確に表せないため変換を中止しました。",
+                "Conversion stopped because the integer cannot be represented exactly as f64.",
+            ),
             "BRIDGE" => (
                 "計測データのレコードと項目を確認してください。",
                 "Check the measurement record and field.",
@@ -291,6 +295,7 @@ mod tests {
     #[test]
     fn diagnostics_have_both_translations() {
         for code in [
+            "PRECISION",
             "EMPTY_ID",
             "DUPLICATE_ID",
             "UNKNOWN_NODE",
