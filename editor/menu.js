@@ -68,7 +68,6 @@
         mapping.set(n.id, id);
         used.add(id);
       }
-      const remap = (id) => mapping.get(id) ?? id;
       // Keep the group together, even when copying the same originals twice.
       const occupied = new Set([...m.values()].map(({ x, y }) => x + "," + y));
       let offset = 36;
@@ -82,9 +81,15 @@
         offset += 36;
       for (const n of copies) {
         const p = m.get(n.id);
-        n.id = remap(n.id);
-        if (n.inputs) n.inputs = n.inputs.map(remap);
-        if (n.after) n.after = n.after.map(remap);
+        n.id = mapping.get(n.id);
+        // Keep gaps before connected ports editable, just as connect() does.
+        // Order edges have no positional meaning, so drop external ones entirely.
+        if (n.inputs) {
+          n.inputs = n.inputs.map((id) => mapping.get(id) ?? "");
+          while (n.inputs.length && !n.inputs.at(-1)) n.inputs.pop();
+        }
+        if (n.after)
+          n.after = n.after.filter((id) => mapping.has(id)).map((id) => mapping.get(id));
         // Call targets and port IDs belong to the referenced definition.
         if (op(n) === "param") n.op.param.index = nextParam++;
         m.set(n.id, { x: p.x + offset, y: p.y + offset });
@@ -155,7 +160,7 @@
     divider();
     action(
       "duplicate",
-      t("配線ごと複製", "Duplicate with wires"),
+      t("内部配線ごと複製", "Duplicate with internal wires"),
       duplicate,
       modifier + "D",
     );

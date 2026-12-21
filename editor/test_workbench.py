@@ -5,7 +5,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase10.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase10.6.html"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -65,6 +65,11 @@ with sync_playwright() as pw:
     page.fill('[data-input="command"] textarea', "校正")
     assert run()["show_value"] == 22
     page.click("#diagram")
+    # Copy only the selected subgraph. Keep input #2 at its original index.
+    before = page.evaluate("""() => {
+      node('scaled').after=['gain','offset']
+      return str(project)
+    }""")
     page.click('[data-id="gain"]')
     page.click('[data-id="scaled"]', modifiers=["Shift"])
     menu('[data-id="scaled"]', "duplicate")
@@ -72,10 +77,28 @@ with sync_playwright() as pw:
       const copied=[...selected].map(node)
       const gain=copied.find(n=>op(n)==='constant')
       const scaled=copied.find(n=>op(n)==='multiply')
-      return copied.length===2 && scaled.inputs[1]===gain.id && scaled.inputs[0]==='sample'
+      return copied.length===2 && scaled.inputs[1]===gain.id && scaled.inputs[0]===''
+        && scaled.after.length===1 && scaled.after[0]===gain.id
+        && node('corrected').inputs[0]==='scaled'
+        && node('scaled').inputs[0]==='sample'
     }""")
+    page.click("#check")
+    page.wait_for_function("!job")
+    assert "scaled_copy" in page.inner_text("#report.error")
+    page.click('[data-id="sample"] .out')
+    page.click('[data-id="scaled_copy"] .pin[data-index="0"]')
+    assert page.evaluate("node('scaled_copy').inputs") == ["sample", "gain_copy"]
     assert run()["show_value"] == 22
     page.click("#undo")
+    assert page.evaluate("node('scaled_copy').inputs") == ["", "gain_copy"]
+    page.click("#undo")
+    assert page.evaluate("str(project)") == before
+    # With no internal inputs the copy is fully disconnected.
+    menu('[data-id="scaled"]', "duplicate")
+    assert page.evaluate("node('scaled_copy').inputs") == []
+    assert page.evaluate("node('scaled_copy').after") == []
+    page.click("#undo")
+    assert page.evaluate("str(project)") == before
     menu('[data-id="gain"] .out', "display")
     assert 2 in run().values()
     page.click("#undo")

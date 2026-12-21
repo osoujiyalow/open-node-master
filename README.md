@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 10.6 fixes](docs/phase106.md) · Synchronized recording, array inputs to subgraphs, selection duplication and integer precision.
+
 > [Phase 10.5 audit](docs/audit/phase105/README.md) · Assessment of 454 requirements, test evidence and reproducible findings (Japanese).
 
 > [Phase 10 measurement bridge](docs/phase10.md) · Import and export timed measurements, review migration candidates and use the optional TDMS adapter.

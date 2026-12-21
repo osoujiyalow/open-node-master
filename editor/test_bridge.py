@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     expect.set_options(timeout=30000)
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
-    html = Path(__file__).resolve().parents[1] / "target/ONM-Phase10.html"
+    html = Path(__file__).resolve().parents[1] / "target/ONM-Phase10.6.html"
     page.route("https://onm.test/editor", lambda route: route.fulfill(body=html.read_bytes(), content_type="text/html; charset=utf-8"))
     page.goto("https://onm.test/editor")
     page.on("dialog",lambda d:d.accept())
@@ -43,6 +43,11 @@ with sync_playwright() as pw:
     assert [r["status"] for r in report]==["inventory","review","review","ready"],report
     assert report[0]["functions"][0]["candidates"]==["add"]
     assert report[0]["functions"][-1]["status"]=="manual"
+    assert page.evaluate("str(project)")==before
+    page.set_input_files("#bridgeFile", [upload("精度.tsv", b"time_ms\tx\n0\t9007199254740993\n")])
+    expect(page.locator("#bridgeList")).to_contain_text("PRECISION")
+    expect(page.locator("#bridgeLoad")).to_be_disabled()
+    expect(page.locator("#bridgeCsv")).to_be_disabled()
     assert page.evaluate("str(project)")==before
     page.click("#bridgeClose")
     page.click("#lang")

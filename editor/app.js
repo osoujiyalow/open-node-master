@@ -847,7 +847,7 @@ function typeOf(d, id, seen = new Set()) {
     const sub = lookup(v.call || v.sequence.steps.at(-1));
     return typeOf(sub, sub?.output, seen);
   }
-  return ["array", "append", "history"].includes(k)
+  return ["acquire", "array", "append", "history"].includes(k)
     ? "array"
     : k === "greater"
       ? "bool"
@@ -871,8 +871,8 @@ function extract() {
   )
     return fail(
       t(
-        "表示・引数は外に残し、順序線・追加出力・履歴の接続を分割しないでください。",
-        "Keep Display and parameters outside. Keep order, port and history links together.",
+        "表示・引数・模擬収録は外に残し、順序線・追加出力・履歴の接続を分割しないでください。",
+        "Keep Display, parameters and Virtual DAQ outside. Keep order, port and history links together.",
       ),
     );
   // A path that exits and re-enters the selection would make the call depend on itself.

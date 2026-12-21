@@ -1,8 +1,8 @@
 # Phase 3.5　操作パネルと構造編集 / Front panel and structures
 
-配布用の `ONM-Phase10.html` をデスクトップブラウザーで開く。[基本の配置・配線操作](phase3.md) と同じ日英のエディターで、旧版の UTF-8 JSON を読み込み、[Phase 4 の v2](phase4.md) で保存する。
+配布用の `ONM-Phase10.6.html` をデスクトップブラウザーで開く。[基本の配置・配線操作](phase3.md) と同じ日英のエディターで、旧版の UTF-8 JSON を読み込み、[Phase 4 の v2](phase4.md) で保存する。
 
-Open the built HTML, choose EN and load **waveform** from the example menu. Select **Front panel**, then **Apply & run**. Change Amplitude from 4 to 8 and run again. Move over the plot or focus it and use the arrow keys to inspect individual values. In Diagram, double-click the RC model to edit its For body. Right-click a selection to duplicate its wiring or extract a subgraph.
+Open the built HTML, choose EN and load **waveform** from the example menu. Select **Front panel**, then **Apply & run**. Change Amplitude from 4 to 8 and run again. Move over the plot or focus it and use the arrow keys to inspect individual values. In Diagram, double-click the RC model to edit its For body. Right-click a selection to duplicate its internal wiring or extract a subgraph.
 
 ## 波形を試す
 
@@ -30,7 +30,7 @@ Open the built HTML, choose EN and load **waveform** from the example menu. Sele
 
 ## 右クリック
 
-ノードはラベル変更、配線ごと複製、サブグラフ化、削除に対応する。複製時は選択範囲内の配線と順序指定を複製先に結び直し、外部入力は共有する。入力端子では配線解除、出力端子では表示ノードの接続など、空白ではノード追加や全選択ができる。Ctrl+D で複製、Ctrl+A で全選択、F2 でラベル編集、Shift+F10 でメニューを開く。
+ノードはラベル変更、内部配線ごと複製、サブグラフ化、削除に対応する。複製時は選択範囲内の配線と順序指定を複製先に結び直し、選択外のノードとの線は複製しない。未接続の入力は必要に応じてつなぎ直す。入力端子では配線解除、出力端子では表示ノードの接続など、空白ではノード追加や全選択ができる。Ctrl+D で複製、Ctrl+A で全選択、F2 でラベル編集、Shift+F10 でメニューを開く。
 
 ## ビルドと試験 / Build and tests
 
@@ -44,4 +44,4 @@ python3 editor/test_frames.py
 python3 editor/test_workbench.py
 ```
 
-出力は `target/ONM-Phase10.html`。試験はオフラインの Chromium に HTML をメモリーから読み込む。日本語入力は合成イベントで検査する。Windows のファイル直接起動、日本語 IME の実際の候補選択と取消は [シナリオ11](requirements/scenarios.md) に沿った実機確認が残る。
+出力は `target/ONM-Phase10.6.html`。試験はオフラインの Chromium に HTML をメモリーから読み込む。日本語入力は合成イベントで検査する。Windows のファイル直接起動、日本語 IME の実際の候補選択と取消は [シナリオ11](requirements/scenarios.md) に沿った実機確認が残る。
