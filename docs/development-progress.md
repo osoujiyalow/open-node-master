@@ -281,3 +281,9 @@ Integer division checks the common integer type and both outputs before publishi
 [例題 real_math](phase11ae.md) で 2 の 3 乗が 8、底 2 の対数が 3 に戻ることを CLI で確認した。Rust 533 件、スキーマ 23 件が合格。日英 Chromium では右クリックと設定欄の両方から底の配線を解除し、自然対数 ln(8) になることを確認した。逆三角関数の切り替え、定義域外の拒否、取り消しも確認した。
 
 The new functions take finite f64 inputs and use radians. The tests cover signed zero at the square-root boundary, exponential underflow, overflow, finite tangents near a pole, and the closed domains of asin and acos.
+
+## 11AF　丸め・切り上げ・切り捨て / Rounding
+
+[例題 rounding](phase11af.md) の CLI で 2.5、3.5、−2.5 の偶数丸めは 2、4、−2 になった。−1.2 は切り上げで −1、切り捨てで −2。Rust 540 件、スキーマ 23 件に合格。日英 Chromium で −0.5 の丸め結果が負のゼロであること、整数入力の拒否と取り消しを確認した。
+
+The three rounding operations return f64. Tests cover both neighbors of an exact tie, the last half-integer before 2⁵², subnormal numbers, signed zeros, finite extremes and rejection of non-finite input.

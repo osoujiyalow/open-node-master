@@ -198,6 +198,9 @@ pub(crate) fn check_operations(
                 | Op::Cos
                 | Op::Tan
                 | Op::InverseTrig { .. }
+                | Op::RoundEven
+                | Op::Ceil
+                | Op::Floor
                 | Op::BoolTensor { .. }
                 | Op::BoolAll
                 | Op::TensorMask

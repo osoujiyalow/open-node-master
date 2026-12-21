@@ -103,6 +103,27 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Inverse trigonometric function (asin, acos, atan)",
         "f64 → f64 (rad)",
     ),
+    (
+        "NUM-018",
+        "round_even",
+        "丸め（中間値は偶数側）",
+        "Round to nearest, ties to even",
+        "f64 → f64",
+    ),
+    (
+        "NUM-019",
+        "ceil",
+        "切り上げ（正の無限大方向）",
+        "Ceiling (toward positive infinity)",
+        "f64 → f64",
+    ),
+    (
+        "NUM-020",
+        "floor",
+        "切り捨て（負の無限大方向）",
+        "Floor (toward negative infinity)",
+        "f64 → f64",
+    ),
     ("LOG-001", "equal", "一致", "Equal", "T, U → bool"),
     ("LOG-002", "not_equal", "不一致", "Not equal", "T, U → bool"),
     (
@@ -969,7 +990,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 94);
+            assert_eq!(lang.search("").len(), 97);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

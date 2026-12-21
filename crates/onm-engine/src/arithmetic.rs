@@ -242,7 +242,7 @@ pub(crate) fn bit_field(op: &Op, inputs: &[&Value]) -> Result<Value, &'static st
     dtype.convert(Numeric::Int(result.into()), Rounding::Exact)
 }
 
-/// NUM-010..017 accept f64 only, including typed f64 literals. Reject
+/// NUM-010..020 accept f64 only, including typed f64 literals. Reject
 /// non-finite arguments before domain checks, even when a library function
 /// would hide them (e.g. NaN raised to the power zero).
 pub(crate) fn math(op: &Op, inputs: &[&Value]) -> Result<Value, &'static str> {
@@ -280,6 +280,10 @@ pub(crate) fn math(op: &Op, inputs: &[&Value]) -> Result<Value, &'static str> {
             }
             base.map_or_else(|| x.ln(), |b| x.log(b))
         }
+        // Round in f64 so large integral inputs and signed zeros survive.
+        (Op::RoundEven, [x]) => number(x)?.round_ties_even(),
+        (Op::Ceil, [x]) => number(x)?.ceil(),
+        (Op::Floor, [x]) => number(x)?.floor(),
         (Op::Exp, [x]) => number(x)?.exp(),
         (Op::Sin, [x]) => number(x)?.sin(),
         (Op::Cos, [x]) => number(x)?.cos(),

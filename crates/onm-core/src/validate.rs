@@ -675,7 +675,10 @@ fn output_type(
         | Op::Sin
         | Op::Cos
         | Op::Tan
-        | Op::InverseTrig { .. } => signature(&[Number], Number),
+        | Op::InverseTrig { .. }
+        | Op::RoundEven
+        | Op::Ceil
+        | Op::Floor => signature(&[Number], Number),
         Op::Equal | Op::NotEqual
             if matches!(
                 inputs,

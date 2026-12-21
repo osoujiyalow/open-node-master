@@ -235,6 +235,9 @@ pub enum Op {
     InverseTrig {
         function: TrigFunction,
     },
+    RoundEven,
+    Ceil,
+    Floor,
     Equal,
     NotEqual,
     Greater,

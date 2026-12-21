@@ -22,6 +22,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Sin
         | Op::Cos
         | Op::Tan
+        | Op::RoundEven
+        | Op::Ceil
+        | Op::Floor
         | Op::InverseTrig { .. } => {
             return crate::arithmetic::math(&node.op, inputs).map_err(error);
         }
@@ -504,6 +507,9 @@ mod tests {
             Op::Sin,
             Op::Cos,
             Op::Tan,
+            Op::RoundEven,
+            Op::Ceil,
+            Op::Floor,
             Op::InverseTrig { function: Asin },
             Op::InverseTrig { function: Acos },
             Op::InverseTrig { function: Atan },
@@ -524,6 +530,24 @@ mod tests {
                 failure("NON_FINITE")
             );
         }
+    }
+
+    #[test]
+    fn rounding_preserves_zero_signs_and_large_integers() {
+        let rounded = |op, x| {
+            let Number(y) = run(op, &[&Number(x)]).unwrap() else {
+                panic!("expected f64");
+            };
+            y.to_bits()
+        };
+        for op in [Op::RoundEven, Op::Ceil, Op::Floor] {
+            for x in [0.0, -0.0, f64::MAX, f64::MIN] {
+                assert_eq!(rounded(op.clone(), x), x.to_bits());
+            }
+        }
+        assert_eq!(rounded(Op::RoundEven, -0.5), (-0.0_f64).to_bits());
+        assert_eq!(rounded(Op::Ceil, -0.25), (-0.0_f64).to_bits());
+        assert_eq!(rounded(Op::Floor, 0.25), 0.0_f64.to_bits());
     }
 
     #[test]

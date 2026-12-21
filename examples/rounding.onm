@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"x","label":"入力 X / Input X","op":{"constant":2.5}},
+    {"id":"round_x","op":"round_even","inputs":["x"]},
+    {"id":"rounded_x","label":"偶数丸め / Nearest even","op":"display","inputs":["round_x"]},
+    {"id":"y","label":"入力 Y / Input Y","op":{"constant":3.5}},
+    {"id":"round_y","op":"round_even","inputs":["y"]},
+    {"id":"rounded_y","label":"偶数丸め / Nearest even","op":"display","inputs":["round_y"]},
+    {"id":"z","label":"入力 Z / Input Z","op":{"constant":-2.5}},
+    {"id":"round_z","op":"round_even","inputs":["z"]},
+    {"id":"rounded_z","label":"偶数丸め / Nearest even","op":"display","inputs":["round_z"]},
+    {"id":"fraction","label":"小数 / Fraction","op":{"constant":-1.2}},
+    {"id":"ceil","op":"ceil","inputs":["fraction"]},
+    {"id":"ceiling","label":"切り上げ / Ceiling","op":"display","inputs":["ceil"]},
+    {"id":"floor","op":"floor","inputs":["fraction"]},
+    {"id":"floored","label":"切り捨て / Floor","op":"display","inputs":["floor"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "x":{"x":20,"y":20}, "round_x":{"x":275,"y":20}, "rounded_x":{"x":530,"y":20},
+    "y":{"x":20,"y":150}, "round_y":{"x":275,"y":150}, "rounded_y":{"x":530,"y":150},
+    "z":{"x":20,"y":280}, "round_z":{"x":275,"y":280}, "rounded_z":{"x":530,"y":280},
+    "fraction":{"x":20,"y":475}, "ceil":{"x":275,"y":410}, "ceiling":{"x":530,"y":410},
+    "floor":{"x":275,"y":540}, "floored":{"x":530,"y":540}
+  }}}
+}

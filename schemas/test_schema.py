@@ -12,6 +12,7 @@ REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
     "negate": 1, "absolute": 1, "reciprocal": 1,
     "power": 2, "sqrt": 1, "exp": 1, "sin": 1, "cos": 1, "tan": 1,
+    "round_even": 1, "ceil": 1, "floor": 1,
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "text_find": 3, "text_replace": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,

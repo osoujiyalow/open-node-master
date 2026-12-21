@@ -1,6 +1,6 @@
 # Phase 3.5　操作パネルと構造編集 / Front panel and structures
 
-配布用の `ONM-Phase11AE.html` をデスクトップブラウザーで開く。[基本の配置・配線操作](phase3.md) と同じ日英のエディターで、旧版の UTF-8 JSON を読み込み、[Phase 4 の v2](phase4.md) で保存する。
+配布用の `ONM-Phase11AF.html` をデスクトップブラウザーで開く。[基本の配置・配線操作](phase3.md) と同じ日英のエディターで、旧版の UTF-8 JSON を読み込み、[Phase 4 の v2](phase4.md) で保存する。
 
 Open the built HTML, choose EN and load **waveform** from the example menu. Select **Front panel**, then **Apply & run**. Change Amplitude from 4 to 8 and run again. Move over the plot or focus it and use the arrow keys to inspect individual values. In Diagram, double-click the RC model to edit its For body. Right-click a selection to duplicate its internal wiring or extract a subgraph.
 
@@ -44,4 +44,4 @@ python3 editor/test_frames.py
 python3 editor/test_workbench.py
 ```
 
-出力は `target/ONM-Phase11AE.html`。試験はオフラインの Chromium に HTML をメモリーから読み込む。日本語入力は合成イベントで検査する。Windows のファイル直接起動、日本語 IME の実際の候補選択と取消は [シナリオ11](requirements/scenarios.md) に沿った実機確認が残る。
+出力は `target/ONM-Phase11AF.html`。試験はオフラインの Chromium に HTML をメモリーから読み込む。日本語入力は合成イベントで検査する。Windows のファイル直接起動、日本語 IME の実際の候補選択と取消は [シナリオ11](requirements/scenarios.md) に沿った実機確認が残る。

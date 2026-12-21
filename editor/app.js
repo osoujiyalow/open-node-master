@@ -56,7 +56,7 @@ const items = new Map(
       return [id, { ja: ja.split("（")[0], eng, sig, line }];
     }),
 );
-const realFunctions = new Set(["power", "sqrt", "log", "exp", "sin", "cos", "tan", "inverse_trig"]);
+const realFunctions = new Set(["power", "sqrt", "log", "exp", "sin", "cos", "tan", "inverse_trig", "round_even", "ceil", "floor"]);
 const comparisonOps = new Set(["equal", "not_equal", "greater", "less", "greater_equal", "less_equal"]);
 const booleanOps = new Set(["bool_and", "bool_or", "bool_xor", "bool_not"]);
 const bitwiseOps = new Set(["bit_and", "bit_xor", "bit_not", "bit_shift", "bit_rotate", "bit_extract"]);
@@ -69,7 +69,7 @@ const groups = [
   ["範囲と選択", "Range & selection", "#3168c5", "in_range clamp select", "∈ ⊣ ?"],
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
   ["数値", "Math", "#3168c5", "add subtract multiply divide div_rem negate absolute reciprocal cast", "+ − × ÷ % ± |x| 1/x ⇢"],
-  ["実関数", "Real functions", "#3168c5", [...realFunctions].join(" "), "xʸ √ log eˣ sin cos tan ∠"],
+  ["実関数", "Real functions", "#3168c5", [...realFunctions].join(" "), "xʸ √ log eˣ sin cos tan ∠ ≈ ⌈x⌉ ⌊x⌋"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
   ["論理演算", "Boolean logic", "#087f74", [...booleanOps].join(" "), "∧ ∨ ⊻ ¬"],
   ["真偽値配列", "Boolean tensors", "#087f74", "bool_tensor bool_all tensor_mask", "▦ ∀ ✓"],
@@ -560,6 +560,9 @@ const namedPorts = {
   cos: { inputs: ["x"], output: "out" },
   tan: { inputs: ["x"], output: "out" },
   inverse_trig: { inputs: ["x"], output: "out" },
+  round_even: { inputs: ["x"], output: "out" },
+  ceil: { inputs: ["x"], output: "out" },
+  floor: { inputs: ["x"], output: "out" },
   reciprocal: { inputs: ["x"], output: "out" },
   bool_tensor: { inputs: [], output: "out" },
   bool_all: { inputs: ["tensor"], output: "out" },
@@ -2107,6 +2110,15 @@ function inspect() {
     if (k === "exp") el(panel, "p", t("自然指数関数 eˣ を返します。", "Returns the natural exponential eˣ."));
     if (["sin", "cos", "tan"].includes(k))
       el(panel, "p", t("角度はラジアンで指定します。負の角度も使えます。", "Enter angles in radians. Negative angles are allowed."));
+    if (k === "round_even") el(panel, "p", t(
+      "最も近い整数値に丸め、ちょうど中間なら偶数を選びます。2.5 → 2、3.5 → 4、−2.5 → −2。出力は f64 のままです。",
+      "Rounds to the nearest integer, choosing the even one at a tie. 2.5 → 2, 3.5 → 4, −2.5 → −2. The result stays f64."));
+    if (k === "ceil") el(panel, "p", t(
+      "x 以上の最小の整数値を f64 で返します。1.2 → 2、−1.2 → −1、−2 → −2。",
+      "Returns the smallest integer greater than or equal to x as f64. 1.2 → 2, −1.2 → −1, −2 → −2."));
+    if (k === "floor") el(panel, "p", t(
+      "x 以下の最大の整数値を f64 で返します。1.2 → 1、−1.2 → −2、−2 → −2。",
+      "Returns the largest integer less than or equal to x as f64. 1.2 → 1, −1.2 → −2, −2 → −2."));
     if (k === "reciprocal")
       el(panel, "p", t("1 ÷ x を f64 で返します。+0 と −0 はゼロ除算エラーになります。",
         "Returns 1 ÷ x as f64. Both +0 and −0 cause a division-by-zero error."));
