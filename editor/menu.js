@@ -147,6 +147,7 @@
     } catch {
       return;
     }
+    action("array-loop-limit", t("上限を指定して配列を積算", "Sum array with a limit"), () => openArrayLimit(n));
     action("array-loop", t("配列を For で積算", "Sum array in For loop"), () => {
       try {
         addArraySumLoop(n.id);

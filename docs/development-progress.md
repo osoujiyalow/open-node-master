@@ -385,3 +385,9 @@ The template generates ordinary editable nodes. Existing displays remain connect
 [借用の条件](phase11as.md)。数値配列を For 内で添字参照だけに使うとき、反復ごとの複製と全要素検査を省く。Chromium で 1 から 3000 の合計 4501500 を確認。Rust では履歴、0 回、同じ本体への別入力、複数の添字エラーの診断順、配列全体を消費する場合の容量制限を検証。Rust 634 件、スキーマ 35 件、ブラウザーで積算・固定入力・全例題が合格。
 
 The runtime checks eligible arrays once per For invocation, then borrows them for indexing. Tests with one and four workers verify history, diagnostics and the original allocation limit for other consumers.
+
+## 11AT　配列積算の反復上限 / Bounded array sum
+
+[反復上限の操作](phase11at.md)。配列長と上限から回数を決め、初期値の変更が回数に影響しないようにした。100001 要素の先頭 2 件で 5、空配列や 0 回では初期値を確認。日英の不正値・模擬 IME・選択変更の拒否と保存復元を試験。Rust 634 件、スキーマ 35 件、上限付き・通常の積算と全例題が合格。
+
+The optional limit uses a separate zero lower bound. Tests cover a positive seed, a count of zero, a large source with a small limit, cancellation and undo.

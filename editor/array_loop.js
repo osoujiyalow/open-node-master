@@ -1,6 +1,6 @@
 // Templated For loop built from ordinary graph nodes. Reserve dangling
 // references too: adding a template must not repair unrelated draft wires.
-function arrayLoopIds() {
+function arrayLoopIds(bounded) {
   const owner = current();
   const reserved = new Set([owner.output, owner.stop, ...(owner.exports || []),
     ...Object.keys(project.layout.onm3?.[layoutKey()] || {})]);
@@ -57,7 +57,10 @@ function arrayLoopIds() {
     const id = "arraySum" + i++, key = libraryKey({id, version:1});
     if (names.has(id) || ["onm3", "wireRoutes", "annotations"].some(field =>
       Object.hasOwn(project.layout[field] || {}, key))) continue;
-    return {size:fresh("size"), zero:fresh("zero"), loop:fresh("for_loop"), body:id};
+    return {
+      size:fresh("size"), zero:fresh("zero"), loop:fresh("for_loop"), body:id,
+      ...(bounded && {lower:fresh("countZero"), limit:fresh("limit"), clamp:fresh("clamp")}),
+    };
   }
 }
 
@@ -66,10 +69,13 @@ function arrayLoopLayout(sourceId, ids, body) {
   // temporary horizontal gap without saving it to the project.
   const raw = positions(), source = raw.get(sourceId);
   const x = source.x + 234;
+  const loopX = x + (ids.clamp ? 468 : 234);
+  // Clamp needs a third row of constants and its own column.
+  const groupHeight = ids.clamp ? 356 : 224;
   let y = source.y;
   const occupied = [];
   const avoid = (left, top, width, height) => {
-    if (left + width + 24 > x && left < x + 234 + 174 + 24)
+    if (left + width + 24 > x && left < loopX + 174 + 24)
       occupied.push({top, bottom:top + height});
   };
   for (const n of nodes()) {
@@ -77,9 +83,8 @@ function arrayLoopLayout(sourceId, ids, body) {
     avoid(p.x, p.y, 174, height(n));
   }
   for (const p of annotationItems()) avoid(p.x, p.y, 216, 136);
-  // Two 92px cards separated by 40px need a 224px vertical slot.
   for (const {top,bottom} of occupied.sort((a,b) => a.top - b.top)) {
-    if (y + 224 + 32 <= top) break;
+    if (y + groupHeight + 32 <= top) break;
     y = Math.max(y, bottom + 32);
   }
   // Keep auto-placed nodes still when adding dependencies to this graph.
@@ -91,8 +96,15 @@ function arrayLoopLayout(sourceId, ids, body) {
     [layoutKey()]: {
       ...Object.fromEntries(saved),
       [ids.size]: {x, y},
-      [ids.zero]: {x, y:y + 132},
-      [ids.loop]: {x:x + 234, y:y + 66},
+      ...(ids.clamp ? {
+        [ids.lower]: {x, y:y + 132},
+        [ids.limit]: {x, y:y + 264},
+        [ids.clamp]: {x:x + 234, y:y + 66},
+        [ids.zero]: {x:x + 234, y:y + 198},
+      } : {
+        [ids.zero]: {x, y:y + 132},
+      }),
+      [ids.loop]: {x:loopX, y:y + (ids.clamp ? 132 : 66)},
     },
     [libraryKey(body)]: {
       state: {x:0, y:0}, i: {x:0, y:264}, array: {x:0, y:132},
@@ -101,19 +113,23 @@ function arrayLoopLayout(sourceId, ids, body) {
   };
 }
 
-function addArraySumLoop(sourceId) {
+function addArraySumLoop(sourceId, limit = undefined) {
   if (composing || drag)
     throw Error(t("文字入力とドラッグを終了してください。", "Finish text composition and dragging first."));
+  const bounded = limit !== undefined;
+  if (bounded && (!Number.isInteger(limit) || limit < 0 || limit > 100000))
+    throw Error(t("反復上限は0～100000の整数で指定してください。",
+      "Enter an integer iteration limit from 0 to 100000."));
   const owner = current(), list = nodes(), byId = new Map(list.map(n => [n.id, n]));
   const source = byId.get(sourceId);
   if (!sourceId || !source || byId.size !== list.length)
     throw Error(t("配列の出力元を確認してください。", "Check the array source."));
   const links = list.reduce((sum, n) => sum + (n.inputs?.length || 0) + (n.after?.length || 0), 0);
-  if (defs().length >= 256 || list.length + 3 > 1024 || links + 4 > 4096)
+  if (defs().length >= 256 || list.length + (bounded ? 6 : 3) > 1024 || links + (bounded ? 7 : 4) > 4096)
     throw Error(t("サブグラフ、ノードまたは配線の上限を超えます。",
       "The subgraph, node or wiring limit would be exceeded."));
 
-  const ids = arrayLoopIds();
+  const ids = arrayLoopIds(bounded);
   const body = {id:ids.body, version:1, output:"next", graph:{nodes:[
     {id:"state", label:"前回の合計 / Previous sum", op:{param:{index:0, ty:"number"}}},
     {id:"i", label:"反復番号 / Iteration", op:{param:{index:1, ty:"number"}}},
@@ -126,12 +142,18 @@ function addArraySumLoop(sourceId) {
   // vectors and tensors have different indexing contracts and are excluded.
   if (fixedLoopSource(loop, sourceId, byId) !== "array")
     throw Error(t("数値配列の出力を選んでください。", "Choose a number array output."));
-  if (Array.isArray(source.op.constant) && source.op.constant.length > 100000)
+  if (!bounded && Array.isArray(source.op.constant) && source.op.constant.length > 100000)
     throw Error(t("For ループの上限は100000回です。", "For loops are limited to 100000 iterations."));
-  loop.inputs = [ids.size, ids.zero, sourceId];
+  loop.inputs = [ids.clamp ?? ids.size, ids.zero, sourceId];
   const added = [
     {id:ids.size, label:"要素数 / Count", op:"size", inputs:[sourceId]},
     {id:ids.zero, label:"初期値 / Initial", op:{constant:0}},
+    // Editing the accumulator's initial value must never change the trip count.
+    ...(bounded ? [
+      {id:ids.lower, label:"回数の下限 / Minimum count", op:{constant:0}},
+      {id:ids.limit, label:"反復上限 / Iteration limit", op:{constant:limit}},
+      {id:ids.clamp, label:"反復回数 / Iterations", op:"clamp", inputs:[ids.size, ids.lower, ids.limit]},
+    ] : []),
     loop,
   ];
   const onm3 = arrayLoopLayout(sourceId, ids, body);

@@ -1,0 +1,56 @@
+#arrayLimitDialog {
+  width: min(470px, 90vw);
+  max-width: 90vw;
+  max-height: 90vh;
+  padding: 24px;
+  border-radius: 14px;
+  color: #18314b;
+  box-shadow: 0 18px 60px #071d3d45;
+  overflow-wrap: anywhere;
+}
+#arrayLimitDialog::backdrop {
+  background: #0c254973;
+}
+#arrayLimitTitle {
+  margin: 0 0 14px;
+  font-size: 19px;
+}
+#arrayLimitSource {
+  max-height: 15vh;
+  overflow: auto;
+  border-left: 4px solid #007465;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #eef9f6;
+}
+#arrayLimitIntro {
+  color: #405872;
+  line-height: 1.6;
+}
+#arrayLimitDialog label {
+  display: block;
+  color: #254564;
+  font-size: 13px;
+  font-weight: 650;
+}
+#arrayLimitValue {
+  margin-top: 4px;
+  border-color: #8194ab;
+}
+#arrayLimitDialog :focus-visible {
+  outline: 3px solid #1d5691;
+  outline-offset: 2px;
+}
+#arrayLimitValue[aria-invalid="true"] {
+  border-color: #ad193a;
+}
+#arrayLimitError {
+  color: #a01936;
+  margin-top: 12px;
+}
+.arrayLimitActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
