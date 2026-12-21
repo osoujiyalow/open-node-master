@@ -795,6 +795,7 @@ fn output_type(
                 return Err(error("TYPE"));
             }
             match sample {
+                Bool => Ok(Type::BoolTensor { rank: 1 }),
                 Number | Type::Scalar(crate::Kind::F64) => Ok(Type::Array),
                 Type::Scalar(dtype) => Ok(Type::Vector(dtype)),
                 _ => Err(error("TYPE")),

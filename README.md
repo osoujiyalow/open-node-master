@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Collect Boolean values](docs/phase11bb.md) · Keep false samples independently of the acceptance flag.
+
 > [Typed numeric collections](docs/phase11ba.md) · Preserve integer and f32 types even when no samples match.
 
 > [Set up conditional collection](docs/phase11az.md) · Choose a numeric value and an acceptance condition from the For menu.

@@ -20,12 +20,13 @@ const GRAPH: &str = r#"{
     {"id":"final","op":"display","inputs":["loop"]}
   ]},
   "subgraphs":[{"id":"step","version":1,"output":"next","stop":"done",
-    "exports":["sample","keep","skip"],"graph":{"nodes":[
+    "exports":["sample","keep","skip","label"],"graph":{"nodes":[
       {"id":"state","op":{"param":{"index":0,"ty":"number"}}},
       {"id":"i","op":{"param":{"index":1,"ty":"number"}}},
       {"id":"one","op":{"constant":1}},
       {"id":"two","op":{"constant":2}},
       {"id":"next","op":"add","inputs":["state","one"]},
+      {"id":"label","op":{"constant":"false"}},
       {"id":"sample","op":"multiply","inputs":["i","i"]},
       {"id":"keep","op":"greater","inputs":["i","one"]},
       {"id":"skip","op":"bool_not","inputs":["keep"]},
@@ -80,14 +81,14 @@ fn failure(src: &str) -> Diagnostic {
 }
 
 #[test]
-fn only_public_numeric_values_and_boolean_predicates_are_valid() {
+fn collect_requires_public_supported_values_and_boolean_predicates() {
     for (fields, code) in [
         (r#""value":"i","accept":"keep""#, "COLLECT"),
         (r#""value":"next","accept":"keep""#, "COLLECT"),
         (r#""value":"","accept":"keep""#, "COLLECT"),
         (r#""accept":"done""#, "COLLECT"),
         (r#""accept":"""#, "COLLECT"),
-        (r#""value":"skip","accept":"keep""#, "TYPE"),
+        (r#""value":"label","accept":"keep""#, "TYPE"),
         (r#""accept":"sample""#, "TYPE"),
     ] {
         let src = GRAPH.replacen(r#""value":"sample","accept":"keep""#, fields, 1);
@@ -160,7 +161,7 @@ fn nested_collectors_reset_each_invocation() {
 }
 
 #[test]
-fn boolean_state_needs_an_explicit_number_export() {
+fn boolean_state_and_numeric_export_share_the_same_filter() {
     let src = r#"{"schema_version":2,"layout":{},"graph":{"nodes":[
       {"id":"limit","op":{"constant":4}},
       {"id":"seed","op":{"constant":false}},
@@ -179,9 +180,13 @@ fn boolean_state_needs_an_explicit_number_export() {
         run_project(&p, 4).unwrap().outputs["result"],
         Value::Array(vec![1., 3.])
     );
+    let primary = Project::read(src.replace(r#""value":"sample","#, "").as_bytes()).unwrap();
     assert_eq!(
-        failure(&src.replace(r#""value":"sample","#, "")),
-        Diagnostic::new("TYPE", "collect")
+        run_project(&primary, 4).unwrap().outputs["result"],
+        Value::BoolTensor {
+            shape: vec!["2".into()],
+            values: vec![false, false]
+        }
     );
 }
 

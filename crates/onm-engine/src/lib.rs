@@ -621,6 +621,10 @@ impl Runtime<'_, '_> {
                     // is never entered or every acceptance flag is false.
                     let samples = match plan.collect_types.get(&index) {
                         Some(onm_core::Type::Array) => Value::Array(Vec::new()),
+                        Some(onm_core::Type::BoolTensor { rank: 1 }) => Value::BoolTensor {
+                            shape: Vec::new(),
+                            values: Vec::new(),
+                        },
                         Some(onm_core::Type::Vector(dtype)) => Value::Vector(onm_core::Vector {
                             dtype: *dtype,
                             values: Vec::new(),
@@ -688,6 +692,10 @@ impl Runtime<'_, '_> {
                 // from the primary input. Reserve its clone before debugging.
                 let bytes = match &node.op {
                     Op::Port { id } => port_value(&ports, node, id).map_or(0, size),
+                    Op::Collect { .. } => loop_outputs
+                        .get(node.inputs[0].as_str())
+                        .and_then(|outputs| outputs.collectors.get(node.id.as_str()))
+                        .map_or(0, regions::Collector::shape_bytes),
                     _ => allocation(node, &args),
                 };
                 self.reserve(bytes + prefix.len() + node.id.len(), &node.id)
@@ -863,7 +871,7 @@ impl Runtime<'_, '_> {
                                 .get_mut(node.inputs[0].as_str())
                                 .and_then(|outputs| outputs.collectors.remove(node.id.as_str()))
                                 .ok_or_else(|| Diagnostic::new("COLLECT", &id))?;
-                            Ok(Cow::Owned(collector.samples))
+                            Ok(Cow::Owned(collector.finish()))
                         }
                         Op::History => {
                             let a = loop_outputs[node.inputs[0].as_str()]

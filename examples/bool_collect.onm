@@ -1,0 +1,29 @@
+{
+  "schema_version":2,"layout":{},
+  "graph":{"nodes":[
+    {"id":"limit","op":{"constant":8}},
+    {"id":"seed","op":{"constant":false}},
+    {"id":"loop","op":{"for_loop":{"body":{"id":"flip","version":1},"early_exit":true}},"inputs":["limit","seed"]},
+    {"id":"primary","op":{"collect":{"accept":"keep"}},"inputs":["loop"]},
+    {"id":"before","op":{"collect":{"value":"state","accept":"keep"}},"inputs":["loop"]},
+    {"id":"flags","op":{"collect":{"value":"keep","accept":"all"}},"inputs":["loop"]},
+    {"id":"indices","op":{"collect":{"value":"i","accept":"keep"}},"inputs":["loop"]},
+    {"id":"completed","op":"iterations","inputs":["loop"]},
+    {"id":"new","op":"display","inputs":["primary"]},
+    {"id":"old","op":"display","inputs":["before"]},
+    {"id":"mask","op":"display","inputs":["flags"]},
+    {"id":"positions","op":"display","inputs":["indices"]},
+    {"id":"count","op":"display","inputs":["completed"]}
+  ]},
+  "subgraphs":[{"id":"flip","version":1,"output":"next","stop":"done",
+    "exports":["state","keep","all","i"],"graph":{"nodes":[
+      {"id":"state","op":{"param":{"index":0,"ty":"bool"}}},
+      {"id":"i","op":{"param":{"index":1,"ty":"number"}}},
+      {"id":"next","op":"bool_not","inputs":["state"]},
+      {"id":"zero","op":{"constant":0}},
+      {"id":"two","op":{"constant":2}},
+      {"id":"all","op":{"constant":true}},
+      {"id":"keep","op":"greater","inputs":["i","zero"]},
+      {"id":"done","op":"greater","inputs":["i","two"]}
+    ]}}]
+}

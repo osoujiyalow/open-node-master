@@ -26,8 +26,8 @@ function openCollection(n) {
   dialog.oncancel = e => { if (composing) e.preventDefault(); };
   el(dialog, "h2", t("For ループの条件付き収集", "Conditional collection from a For loop")).id = "collectionTitle";
   el(dialog, "p", n.id + " · " + t(
-    "条件が真になった反復の数値を順に表示します。f64 は数値配列、整数と f32 は同じ型のベクトルになります。",
-    "Collect values in iteration order when the condition is true. f64 produces a number array. Integers and f32 produce a vector of the same type."
+    "条件が真になった反復の値を順に表示します。f64 は数値配列、整数と f32 は同じ型のベクトル、真偽値は1次元の真偽値配列になります。",
+    "Collect values in iteration order when the condition is true. f64 produces a number array. Integers and f32 produce a vector of the same type. Booleans produce a rank-1 boolean tensor."
   )).id = "collectionIntro";
 
   function picker(id, caption, ids, initial) {
@@ -49,7 +49,7 @@ function openCollection(n) {
     select.value = ids.includes(initial) ? initial : "";
     return select;
   }
-  const value = picker("collectionValue", t("収集する数値", "Value to collect"), values, body.output);
+  const value = picker("collectionValue", t("収集する値", "Value to collect"), values, body.output);
   const accept = picker("collectionAccept", t("収集条件 (真偽値)", "Accept if true"), accepts, "");
   const notice = el(dialog, "p");
   notice.id = "collectionDisclosure";
@@ -62,7 +62,7 @@ function openCollection(n) {
     value.removeAttribute("aria-invalid");
     accept.removeAttribute("aria-invalid");
     error.textContent = "";
-    const added = [value.value, accept.value].filter(id => id && id !== body.output && !exported.has(id));
+    const added = [...new Set([value.value, accept.value])].filter(id => id && id !== body.output && !exported.has(id));
     if (plan.shared)
       notice.textContent = t("共有本体のため、主出力と既存の追加出力だけを使えます。",
         "This loop body is shared. Only the main output and existing exports are available.");
@@ -74,8 +74,8 @@ function openCollection(n) {
       notice.textContent = t("内部ノードを選ぶと、適用時にプロジェクト内で本体の追加出力として公開します。",
         "Choosing an internal node adds it to the loop body’s outputs within this project when you apply.");
     if (!values.length || !accepts.length)
-      error.textContent = t("本体に利用できる数値と真偽値の両方が必要です。",
-        "The body must provide both a number and a boolean.");
+      error.textContent = t("本体に収集する値と真偽値の条件が必要です。",
+        "The body must provide a value and a boolean condition.");
   }
   value.onchange = accept.onchange = refresh;
   refresh();
@@ -95,7 +95,7 @@ function openCollection(n) {
     if (!values.length || !accepts.length) return refresh();
     const invalid = !values.includes(value.value) ? value : !accepts.includes(accept.value) ? accept : null;
     if (invalid) {
-      error.textContent = t("収集する数値と条件を選択してください。", "Choose a value and a condition.");
+      error.textContent = t("収集する値と条件を選択してください。", "Choose a value and a condition.");
       invalid.setAttribute("aria-invalid", "true");
       invalid.focus();
       return;

@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 
-page = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BA.html"
+page = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BB.html"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     a = browser.new_page(viewport={"width": 1440, "height": 900}, offline=True)
@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     for lang in ["ja", "en"]:
         if lang == "en":
             a.click("#lang")
-        assert a.evaluate("""async () => {
+        failure = a.evaluate("""async () => {
             const [x,y]=document.querySelectorAll('.key')
             y.value='停止'
             for(let i=0;i<100;i++){
@@ -41,10 +41,14 @@ with sync_playwright() as pw:
               x.value='測定開始'
               x.dispatchEvent(new CompositionEvent('compositionend',{data:x.value,bubbles:true}))
               await new Promise(requestAnimationFrame)
-              if(!x.isConnected||y.value!=='停止'||job||performance.now()-start>2000)return false
+              const elapsed = performance.now() - start
+              if(!x.isConnected || y.value !== '停止' || job || elapsed > 2000)
+                return {iteration:i, connected:x.isConnected, preserved:y.value === '停止',
+                        running:!!job, elapsedMs:elapsed}
             }
-            return true
+            return null
         }""")
+        assert failure is None, (lang, failure)
     a.locator(".key").nth(1).fill("測定開始")
     a.click(".primary")
     assert "Duplicate" in a.inner_text("#report")

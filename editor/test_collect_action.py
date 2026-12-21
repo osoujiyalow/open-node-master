@@ -5,7 +5,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BA.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BB.html"
 
 
 def verify_added(original, doc, owner, config):
@@ -145,6 +145,7 @@ with sync_playwright() as pw:
         open_dialog("loop", False)
         assert "unwired" not in options("#collectionValue")
         assert "bad_compare" not in options("#collectionAccept")
+        assert "bad_compare" not in options("#collectionValue")
         assert "state" in options("#collectionValue")
         assert "done" in options("#collectionAccept")
         page.click("#collectionCancel")
@@ -172,7 +173,7 @@ with sync_playwright() as pw:
             }""", [value, accept])
             assert snapshot() == before
         open_dialog("other", True)
-        assert options("#collectionValue") == {"next", "i"}
+        assert options("#collectionValue") == {"next", "i", "keep"}
         assert options("#collectionAccept") == {"keep"}
         choose("i", "keep")
         apply()

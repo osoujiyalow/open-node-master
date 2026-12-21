@@ -5,7 +5,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BA.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BB.html"
 
 # State advances from 2 to 7. The public sample is ten times its distance
 # from 6, so the accepted values include a negative number, zero and a positive.
@@ -99,7 +99,7 @@ with sync_playwright() as pw:
         original = page.evaluate("project")
         run([5, 6, 7])
         inspect_collect("", "keep")
-        assert options("#collectValue") == {"", "sample"}
+        assert options("#collectValue") == {"", "sample", "keep", "reject", "always"}
         assert options("#collectAccept") == {"", "always", "reject", "keep"}
         apply("", "")
         assert page.locator("#report.error").count()

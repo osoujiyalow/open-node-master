@@ -89,6 +89,26 @@ pub(super) struct Collector<'a> {
     pub samples: Value,
 }
 
+impl Collector<'_> {
+    // Samples are charged when accepted. Only the Boolean tensor also
+    // needs a decimal extent, known once the For has finished.
+    pub(super) fn shape_bytes(&self) -> usize {
+        match &self.samples {
+            Value::BoolTensor { values, .. } => {
+                size_of::<String>() + 1 + values.len().checked_ilog10().unwrap_or(0) as usize
+            }
+            _ => 0,
+        }
+    }
+
+    pub(super) fn finish(mut self) -> Value {
+        if let Value::BoolTensor { shape, values } = &mut self.samples {
+            *shape = vec![values.len().to_string()];
+        }
+        self.samples
+    }
+}
+
 pub(super) struct Returned {
     pub output: Value,
     pub exports: std::collections::BTreeMap<String, Value>,
@@ -211,6 +231,10 @@ impl Runtime<'_, '_> {
                         None => &next,
                     };
                     match (&mut collector.samples, selected) {
+                        (Value::BoolTensor { values, .. }, Value::Bool(b)) => {
+                            self.reserve(size_of::<bool>(), site)?;
+                            values.push(*b);
+                        }
                         (Value::Array(values), Value::Number(n)) => {
                             self.reserve(size_of::<f64>(), site)?;
                             values.push(*n);

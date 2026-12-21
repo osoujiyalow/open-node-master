@@ -741,13 +741,13 @@
             },
             "collect": {
               "type": "object",
-              "description": "Collect numeric values from a directly connected For loop in iteration order. Integers and f32 use a typed vector, and f64 uses a numeric array.",
+              "description": "Collect numeric or Boolean values from a directly connected For loop in iteration order. Booleans use a rank-one Boolean tensor. Integers and f32 use a typed vector, and f64 uses a numeric array.",
               "additionalProperties": false,
               "required": ["accept"],
               "properties": {
                 "value": {
                   "type": "string",
-                  "description": "Numeric export ID of the loop body. Omit to collect the primary result."
+                  "description": "Numeric or Boolean export ID of the loop body. Omit to collect the primary result."
                 },
                 "accept": {
                   "type": "string",

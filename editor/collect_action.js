@@ -1,4 +1,4 @@
-// A collection may read the numeric primary result without an export.
+// A collection may read the numeric or boolean primary result without an export.
 // A condition must always be exported, even when it is also the stop signal.
 function collectionChoices(n) {
   const result = {values:[], accepts:[], shared:false};
@@ -76,7 +76,7 @@ function showCollection(n, valueId, acceptId) {
     throw Error(choices.shared
       ? t("共有本体では公開済みの出力だけを選択できます。",
           "Only published outputs are available for a shared body.")
-      : t("メインの For ループから数値と真偽値の条件を選択してください。",
+      : t("メインの For ループから収集する値と真偽値の条件を選択してください。",
           "Choose a value and a Boolean condition from a For loop in the main graph."));
 
   const list = nodes(), body = lookup(n.op.for_loop.body);
@@ -84,7 +84,7 @@ function showCollection(n, valueId, acceptId) {
     throw Error(t("ノード ID の重複を解消してください。", "Resolve duplicate node IDs first."));
   const config = {accept:acceptId};
   if (valueId !== body.output) config.value = valueId;
-  const publish = [config.value, acceptId].filter(id => id && !body.exports?.includes(id));
+  const publish = [...new Set([config.value, acceptId])].filter(id => id && !body.exports?.includes(id));
   const updated = publish.length ? {...body, exports:[...(body.exports || []), ...publish]} : body;
   checkCollect(updated, config);
 

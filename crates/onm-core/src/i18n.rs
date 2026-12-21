@@ -673,9 +673,9 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
     (
         "CTL-009",
         "collect",
-        "条件付き結果収集（数値型を保持）",
-        "Collect accepted samples (preserve numeric type)",
-        "for_loop<S> → [f64] | Vector<T>",
+        "条件付き結果収集（数値・真偽値）",
+        "Collect accepted samples (numeric or Boolean)",
+        "for_loop<S> → [f64] | Vector<T> | Tensor<bool,1>",
     ),
     (
         "CTL-009",
@@ -978,8 +978,8 @@ impl Lang {
                 "The stop condition requires a Boolean node.",
             ),
             "COLLECT" => (
-                "条件付き収集には回数指定ループを直接接続し、本体の公開出力から真偽値の採用条件を指定してください。収集対象は主出力または指定した数値の公開出力です。",
-                "Connect a For loop directly. Choose a public Boolean output for acceptance. Collect the numeric main output or a named public numeric output.",
+                "条件付き収集には回数指定ループを直接接続し、本体の公開出力から真偽値の採用条件を指定してください。主出力または指定した公開出力から数値か真偽値を収集できます。",
+                "Connect a For loop directly. Choose a public Boolean output for acceptance. Collect numeric or Boolean values from the main output or a named public output.",
             ),
             "ITERATIONS" => (
                 "完了した反復回数を取得するには、回数指定ループを直接接続してください。",

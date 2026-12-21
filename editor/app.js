@@ -2064,6 +2064,7 @@ function collectBody(d, n) {
 }
 
 function collectedType(ty) {
+  if (ty === "bool") return { bool_tensor: { rank: 1 } };
   if (ty === "number") return "array";
   if (!ty || !Object.hasOwn(ty, "scalar") || !numericKinds.includes(ty.scalar)) return null;
   return ty.scalar === "f64" ? "array" : { vector: ty.scalar };
@@ -2076,8 +2077,8 @@ function checkCollect(body, config, seen = new Map()) {
   const output = value != null && (!value || !body.exports?.includes(value))
     ? null : collectedType(typeOf(body, value ?? body.output, seen));
   if (!output)
-    throw Error(t("主出力または公開された数値を選んでください。",
-      "Choose a numeric main output or an exported number."));
+    throw Error(t("主出力または追加出力から数値か真偽値を選んでください。",
+      "Choose a number or boolean from the main output or exports."));
   if (!accept || !body.exports?.includes(accept) || typeOf(body, accept, seen) !== "bool")
     throw Error(t("収集条件には公開された真偽値を選んでください。",
       "Choose an exported boolean for the collection condition."));
@@ -2088,30 +2089,27 @@ function collectForm(n) {
   const body = collectBody(current(), n);
   const config = n.op.collect;
   const seen = new Map();
-  function kind(id) {
-    try {
-      const ty = typeOf(body, id, seen);
-      return collectedType(ty) ? "number" : ty;
+  function picker(id, caption, matches, saved, first) {
+    function available(key) {
+      try { return matches(typeOf(body, key, seen)); }
+      catch { return false; } // A broken draft export must not block other choices.
     }
-    catch { return null; } // A broken draft export must not prevent editing other choices.
-  }
-  function picker(id, caption, ty, saved, first) {
     const label = el(panel, "label", caption);
     const pick = el(panel, "select");
     label.htmlFor = pick.id = id;
     pick.style.width = "100%";
     pick.add(new Option(first, ""));
-    if (ty === "number" && body && kind(body.output) !== "number")
+    if (id === "collectValue" && body && !available(body.output))
       pick.options[0].disabled = true;
     const ids = new Set(body?.exports || []);
     for (const key of ids)
-      if (key && kind(key) === ty) pick.add(new Option(key, key));
-    if (saved && (!ids.has(saved) || kind(saved) !== ty))
+      if (key && available(key)) pick.add(new Option(key, key));
+    if (saved && (!ids.has(saved) || !available(saved)))
       pick.add(new Option(t("未解決 · ", "Unresolved · ") + saved, saved));
     pick.value = saved ?? "";
     return pick;
   }
-  const value = picker("collectValue", t("収集する数値", "Value to collect"), "number", config.value,
+  const value = picker("collectValue", t("収集する値", "Value to collect"), collectedType, config.value,
     t("主出力", "Main output") + (body ? " · " + body.output : ""));
   // A stored empty ID is invalid. Only an omitted value selects the main output.
   let unresolved;
@@ -2122,15 +2120,15 @@ function collectForm(n) {
     value.add(new Option(t("未解決 · 空の ID", "Unresolved · empty ID"), unresolved));
     value.value = unresolved;
   }
-  const accept = picker("collectAccept", t("収集条件 (真偽値)", "Accept if true"), "bool", config.accept,
+  const accept = picker("collectAccept", t("収集条件 (真偽値)", "Accept if true"), ty => ty === "bool", config.accept,
     t("条件を選択", "Choose a condition"));
   el(panel, "small", t(
-    "For ループに直接つなぎます。条件が真の反復だけを順に集めます。f64 は数値配列、整数と f32 は同じ型のベクトルになります。追加の数値と条件は、ループ本体の追加出力 ID で公開してください。",
-    "Connect directly to a For loop. Accepted values keep iteration order. f64 produces a number array. Integers and f32 produce a vector of the same type. Publish the condition and any extra numeric value using the loop body's Exports field."));
+    "For ループに直接つなぎます。条件が真の反復だけを順に集めます。f64 は数値配列、整数と f32 は同じ型のベクトル、真偽値は1次元の真偽値配列になります。追加の値と条件は、ループ本体の追加出力 ID で公開してください。",
+    "Connect directly to a For loop. Accepted values keep iteration order. f64 produces a number array. Integers and f32 produce a vector of the same type. Booleans produce a rank-1 boolean tensor. Publish the condition and any extra value using the loop body's Exports field."));
   return () => {
     if (value.value === unresolved)
-      throw Error(t("COLLECT · 主出力または公開された数値を選び直してください。",
-        "COLLECT · Select the main output or an exported number."));
+      throw Error(t("COLLECT · 主出力または追加出力から数値か真偽値を選び直してください。",
+        "COLLECT · Select a numeric or boolean main output or export."));
     const updated = { ...config, accept: accept.value };
     if (value.value) updated.value = value.value;
     else delete updated.value;

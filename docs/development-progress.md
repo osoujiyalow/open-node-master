@@ -433,3 +433,13 @@ The For menu can add a conditional collector and a display in one undoable opera
 [例題と仕様](phase11ba.md)。整数と f32 の結果型を実行前に確定し、0 回と全件不採用でも保持する。u64 の最大値までの 3 個が CLI とブラウザーで一致した。既存の Plan と Program の構築方法を維持。Rust 660 件、スキーマ 38 件、日英の型付き収集・設定・従来の収集・全例題のブラウザー試験が合格。
 
 The typed plan preserves the sample type for empty collections and avoids converting integers to floating point. Tests covered exact integer limits, mixed collectors, memory accounting and work limits.
+
+## 11BB　真偽値の条件付き収集 / Boolean collection
+
+[例題と仕様](phase11bb.md)。採用した 1、2、3 番目の反復で [false,true,false] を収集。0 件でも 1 次元の真偽値配列を維持する。Rust 663 件、スキーマ 38 件、日英の真偽値・型付き数値・収集設定・既存の収集・全例題のブラウザー試験が合格。
+
+The value and the acceptance flag are independent. The CLI and browser kept false values and their original order. Reusing one signal in both fields only adds one export.
+
+全例題試験の初回に模擬 IME の複合判定が 1 回失敗。原因は未特定。単独での再試験と、失敗時に反復番号・入力欄の接続・別欄の値保持・実行状態・経過時間を出すようにした試験はどちらも合格。日英各 100 回、上限 2 秒の条件は維持した。Windows 実機 IME は未確認。
+
+The first simulated IME run failed a combined assertion. Both isolated reruns passed, including the new diagnostic version. The cause remains unknown. Native Windows IME testing is pending.
