@@ -81,7 +81,17 @@ pub fn patch(
         let edit = Change::deserialize(item).map_err(|_| invalid())?;
         apply(graph, &mut project.layout, &key, edit)?;
     }
-    validate_project(&project)?;
+    // A v1 source can gain v2 operations through a batch. Upgrade only the
+    // candidate so preview and undo both preserve the original document.
+    match validate_project(&project) {
+        Err(e) if project.schema_version == 1 && e.code == "VERSION" => {
+            project.schema_version = 2;
+            validate_project(&project)?;
+        }
+        other => {
+            other?;
+        }
+    }
     Ok(project)
 }
 

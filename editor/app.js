@@ -59,6 +59,13 @@ const groups = [
     "↻ ⟳ ⇥ ⋯",
   ],
   ["文字列", "Text", "#b35d18", "concat length byte_length", "ab # B"],
+  [
+    "UTF-8 とバイト列",
+    "UTF-8 & bytes",
+    "#a6550d",
+    "utf8_encode utf8_decode text_slice byte_slice scalar_count utf8_size",
+    "→B B→ a… B… # B",
+  ],
   ["配列", "Arrays", "#4365af", "array size index append sum", "[] # i + Σ"],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
@@ -77,6 +84,9 @@ const title = (k) =>
     call: t("サブグラフ", "Subgraph"),
     length: t("文字数", "Length"),
     byte_length: t("バイト数", "Byte length"),
+    scalar_count: t("文字数 (u64)", "Scalar count (u64)"),
+    utf8_size: t("UTF-8 バイト数 (u64)", "UTF-8 size (u64)"),
+    text_slice: t("部分文字列", "Text slice"),
     for_loop: "For",
     while_loop: "While",
   })[k] || t(items.get(k).ja, items.get(k).eng);
@@ -476,9 +486,19 @@ const params = (d) =>
   d?.graph.nodes
     .filter((n) => op(n) === "param")
     .sort((a, b) => a.op.param.index - b.op.param.index) || [];
+function sliceInput(k, index) {
+  if (k !== "byte_slice" && k !== "text_slice") return "";
+  const bytes = k === "byte_slice";
+  return [
+    bytes ? t("バイト列", "Bytes") : t("文字列", "Text"),
+    t("開始位置 (0 起点)", "Start (zero-based)"),
+    bytes ? t("バイト数", "Byte count") : t("Unicode スカラー数", "Unicode scalar count"),
+  ][index];
+}
 function count(n) {
   const k = op(n),
     size = n.inputs?.length || 0;
+  if (k === "text_slice" || k === "byte_slice") return Math.max(size, 3);
   if (k === "array") return size + 1;
   if (k === "call") return Math.max(size, params(lookup(n.op.call)).length);
   if (k.endsWith("_loop"))
@@ -717,7 +737,10 @@ function describe(n) {
   if (k === "display" && !scope && result?.outputs)
     return brief(result.outputs[n.id]);
   if (k === "call") return n.op.call.id + " @" + n.op.call.version;
-  if (k === "param") return "#" + n.op.param.index + " · " + n.op.param.ty;
+  if (k === "param") {
+    const { index, ty } = n.op.param;
+    return "#" + index + " · " + (ty?.scalar || (ty?.vector ? "[" + ty.vector + "]" : ty));
+  }
   if (k === "port") return n.op.port.id;
   if (k === "case")
     return Object.keys(n.op.case.arms).length + t(" ケース", " cases");
@@ -770,7 +793,7 @@ function draw() {
       p.style.top = (out ? height(n) / 2 : pinY(n, i)) - 8 + "px";
       p.title = out
         ? t("出力", "Output")
-        : "#" + (i + 1) + " " + (n.inputs?.[i] || items.get(k).sig);
+        : ["#" + (i + 1), sliceInput(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
       p.onpointerdown = (e) => {
         if (e.button !== 0 || composing || e.defaultPrevented) return;
         e.stopPropagation();
@@ -918,6 +941,9 @@ function inferType(d, n, seen) {
     v = n.op;
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "utf8_encode" || k === "byte_slice") return { vector: "u8" };
+  if (k === "utf8_decode" || k === "text_slice") return "text";
+  if (k === "scalar_count" || k === "utf8_size") return scalarType("u64");
   if (["add", "subtract", "multiply"].includes(k))
     return promotedType(...[0, 1].map(i => typeOf(d, n.inputs?.[i], seen)));
   if (["index", "sum", "append"].includes(k)) {
@@ -1305,15 +1331,25 @@ function inspect() {
       const c = n.op.constant;
       const text = typeof c === "string";
       const typed = typeof c?.value === "string";
+      const bytes = isByteVector(c);
+      const byteIndex = numericKinds.length + 2;
       const mode = el(panel, "select");
       mode.id = "constantKind";
       mode.style.marginTop = "12px";
-      options(mode, [t("文字列", "Text"), t("数値・真偽・配列", "Number / bool / array"), ...numericKinds],
-        text ? 0 : typed ? numericKinds.indexOf(c.dtype) + 2 : 1);
-      const f = field(t("値", "Value"), text ? c : typed ? c.value : str(c), true);
+      options(mode, [t("文字列", "Text"), t("数値・真偽・配列", "Number / bool / array"),
+        ...numericKinds, t("バイト列 (u8[])", "Bytes (u8[])")],
+        text ? 0 : bytes ? byteIndex : typed ? numericKinds.indexOf(c.dtype) + 2 : 1);
+      const f = field(t("値", "Value"), text ? c : typed ? c.value : str(bytes ? c.values : c), true);
       f.id = "constantValue";
+      const hint = el(panel, "small", t(
+        "0～255 の整数配列を指定します。例 [65,240,159,152,128,66]",
+        "Enter integers from 0 to 255, e.g. [65,240,159,152,128,66].",
+      ));
+      mode.onchange = () => { hint.hidden = mode.selectedIndex !== byteIndex; };
+      mode.onchange();
       read = () => {
         const index = mode.selectedIndex;
+        if (index === byteIndex) return { constant: byteVectorLiteral(f.value) };
         return { constant: index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
           : index ? parse(f.value) : f.value };
       };
@@ -1399,6 +1435,7 @@ function inspect() {
       const caption =
         arg?.label ||
         arg?.id ||
+        sliceInput(k, i) ||
         (k === "for_loop"
           ? [t("回数", "Count"), t("初期値", "Initial")][i]
           : k === "while_loop" && i === 0

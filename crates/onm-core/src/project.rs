@@ -139,6 +139,59 @@ fn graph_error(graph: &Json, path: &str) -> Diagnostic {
     json_error(path)
 }
 
+// Apply the same version rules to decoded and programmatically edited graphs.
+pub(crate) fn check_operations(
+    schema_version: u32,
+    graph: &Graph,
+    subgraphs: &[Subgraph],
+) -> Result<(), Diagnostic> {
+    if schema_version == 1
+        && std::iter::once(graph)
+            .chain(subgraphs.iter().map(|s| &s.graph))
+            .any(|g| {
+                g.nodes
+                    .iter()
+                    .any(|n| matches!(n.op, crate::Op::Acquire { .. }))
+            })
+    {
+        return Err(Diagnostic::new("VERSION", "acquire"));
+    }
+    if schema_version == 1 {
+        use crate::{Op, Type, Value};
+        let typed = |v: &Value| matches!(v, Value::Typed(_) | Value::Vector(_));
+        for n in std::iter::once(graph)
+            .chain(subgraphs.iter().map(|s| &s.graph))
+            .flat_map(|g| &g.nodes)
+        {
+            if match &n.op {
+                Op::Utf8Encode
+                | Op::Utf8Decode
+                | Op::TextSlice
+                | Op::ByteSlice
+                | Op::ScalarCount
+                | Op::Utf8Size
+                | Op::EnumCase { .. }
+                | Op::EnumSelect { .. }
+                | Op::Periodic(_)
+                | Op::TimingTap { .. }
+                | Op::Cast { .. }
+                | Op::Pipeline(_)
+                | Op::StreamTap { .. } => true,
+                Op::Constant(v) => typed(v),
+                Op::Param { ty, default, .. } => {
+                    matches!(ty, Type::Scalar(_) | Type::Vector(_))
+                        || default.as_ref().is_some_and(typed)
+                }
+                Op::Case { arms, default } => typed(default) || arms.values().any(typed),
+                _ => false,
+            } {
+                return Err(Diagnostic::new("VERSION", &n.id));
+            }
+        }
+    }
+    Ok(())
+}
+
 impl Project {
     pub fn read(bytes: &[u8]) -> Result<Self, Diagnostic> {
         let text = std::str::from_utf8(bytes)
@@ -192,44 +245,7 @@ impl Project {
             None if schema_version == 1 => vec![],
             _ => return Err(json_error("/subgraphs")),
         };
-        if schema_version == 1
-            && std::iter::once(&graph)
-                .chain(subgraphs.iter().map(|s| &s.graph))
-                .any(|g| {
-                    g.nodes
-                        .iter()
-                        .any(|n| matches!(n.op, crate::Op::Acquire { .. }))
-                })
-        {
-            return Err(Diagnostic::new("VERSION", "acquire"));
-        }
-        if schema_version == 1 {
-            use crate::{Op, Type, Value};
-            let typed = |v: &Value| matches!(v, Value::Typed(_) | Value::Vector(_));
-            for n in std::iter::once(&graph)
-                .chain(subgraphs.iter().map(|s| &s.graph))
-                .flat_map(|g| &g.nodes)
-            {
-                if match &n.op {
-                    Op::EnumCase { .. }
-                    | Op::EnumSelect { .. }
-                    | Op::Periodic(_)
-                    | Op::TimingTap { .. }
-                    | Op::Cast { .. }
-                    | Op::Pipeline(_)
-                    | Op::StreamTap { .. } => true,
-                    Op::Constant(v) => typed(v),
-                    Op::Param { ty, default, .. } => {
-                        matches!(ty, Type::Scalar(_) | Type::Vector(_))
-                            || default.as_ref().is_some_and(typed)
-                    }
-                    Op::Case { arms, default } => typed(default) || arms.values().any(typed),
-                    _ => false,
-                } {
-                    return Err(Diagnostic::new("VERSION", &n.id));
-                }
-            }
-        }
+        check_operations(schema_version, &graph, &subgraphs)?;
         let layout = match fields.remove("layout") {
             Some(Json::Object(map)) => map.into_iter().collect(),
             None if schema_version == 1 => BTreeMap::new(),

@@ -7,12 +7,19 @@ let dashboardFields = [];
 function dashboardApply(run = false) {
   if (composing || job || $("dashboard").hidden) return false;
   const updates = [];
-  for (const { node, field, read } of dashboardFields) {
+  for (const { node, read } of dashboardFields) {
     try {
       const value = read();
       const original = node.op.enum_select?.selected ?? node.op.constant;
       if (str(value) !== str(original)) updates.push([node, value]);
     } catch (e) {
+      // Discard stale outputs without committing drafts. report() rebuilds the
+      // controls from dashboardDrafts, so focus the replacement field.
+      result = null;
+      trace = false;
+      draw();
+      report();
+      const { field } = dashboardFields.find(entry => entry.node === node);
       field.setAttribute("aria-invalid", "true");
       $("dashError").textContent = node.id + " · " + e.message;
       field.focus();
@@ -56,7 +63,7 @@ function dashboard() {
     return parts?.length === 2 ? t(...parts) : n.label || n.id;
   };
   const kind = (value) =>
-    value?.dtype || (Array.isArray(value)
+    isByteVector(value) ? t("バイト列 (u8[])", "Bytes (u8[])") : value?.dtype || (Array.isArray(value)
       ? t("数値配列", "Array")
       : typeof value === "number"
         ? t("数値", "Number")
@@ -173,6 +180,7 @@ function dashboard() {
       if (field.value === initial) return original;
       if (typed && !array) return numericLiteral(typed, field.value);
       if (!array) return field.value;
+      if (isByteVector(original)) return byteVectorLiteral(field.value);
       let value;
       try {
         value = JSON.parse(field.value);

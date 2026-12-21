@@ -20,6 +20,7 @@ pub mod stream;
 pub mod table;
 #[cfg(not(target_family = "wasm"))]
 pub mod task_group;
+mod text;
 mod timeline;
 pub mod timing;
 pub mod waveform;
@@ -261,6 +262,19 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
         (Op::Concat | Op::Display, _) => args.iter().map(|v| size(v)).sum(),
         (Op::Append, [array, x]) => size(array) + 8 + size(x) + size_of::<String>(),
         (Op::Array, _) => args.len() * 8,
+        // Vector<u8> stores decimal strings, at most three digits per byte.
+        (Op::Utf8Encode, [Value::Text(s)]) => s.len() * (size_of::<String>() + 3),
+        (Op::Utf8Decode, [Value::Vector(v)]) => v.values.len(),
+        (Op::ScalarCount | Op::Utf8Size, _) => 20, // maximum u64 decimal length
+        // Invalid ranges allocate no output. Evaluation reports the precise
+        // error in ordinary graph order, including in detailed parallel runs.
+        (Op::TextSlice, [Value::Text(s), start, count]) => {
+            text::text_slice(s, start, count).map_or(0, str::len)
+        }
+        (Op::ByteSlice, [Value::Vector(v), start, count]) => text::byte_slice(v, start, count)
+            .map_or(0, |slice| {
+                slice.iter().map(|s| size_of::<String>() + s.len()).sum()
+            }),
         _ => 0,
     }
 }
@@ -480,7 +494,11 @@ impl Runtime<'_, '_> {
                             self.reserve(a.len() * 8, &id)?;
                             Ok(Value::Array(a.clone()))
                         }
-                        _ => eval::eval(node, args).map_err(|e| Diagnostic::new(e.code, &id)),
+                        _ => eval::eval(node, args).map_err(|mut error| {
+                            // Retain details such as the invalid UTF-8 byte offset.
+                            error.node.insert_str(0, prefix);
+                            error
+                        }),
                     }?;
                     let mut elapsed = t.elapsed();
                     if let (Some(debug), Some(before)) = (&self.debug, paused) {

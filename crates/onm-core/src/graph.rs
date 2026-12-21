@@ -139,6 +139,12 @@ pub enum Op {
     Concat,
     Length,
     ByteLength,
+    Utf8Encode,
+    Utf8Decode,
+    TextSlice,
+    ByteSlice,
+    ScalarCount,
+    Utf8Size,
     EnumSelect {
         definition: crate::enumeration::EnumDefinition,
         selected: u32,

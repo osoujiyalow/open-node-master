@@ -53,6 +53,20 @@
       ],
       "allOf": [
         {
+          "if": {"properties": {"op": {"enum": ["utf8_encode", "utf8_decode", "scalar_count", "utf8_size"]}}},
+          "then": {
+            "required": ["inputs"],
+            "properties": {"inputs": {"minItems": 1, "maxItems": 1}}
+          }
+        },
+        {
+          "if": {"properties": {"op": {"enum": ["text_slice", "byte_slice"]}}},
+          "then": {
+            "required": ["inputs"],
+            "properties": {"inputs": {"minItems": 3, "maxItems": 3}}
+          }
+        },
+        {
           "if": {"properties": {"op": {"type": "object", "required": ["enum_select"]}}},
           "then": {"properties": {"inputs": {"maxItems": 0}}}
         },
@@ -232,6 +246,12 @@
             "concat",
             "length",
             "byte_length",
+            "utf8_encode",
+            "utf8_decode",
+            "text_slice",
+            "byte_slice",
+            "scalar_count",
+            "utf8_size",
             "display"
           ]
         },

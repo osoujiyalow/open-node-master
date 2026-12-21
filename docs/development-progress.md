@@ -113,3 +113,11 @@ The local stdio test verified denial under read-only access, a coordinate-only s
 Rust 363 件とスキーマ 9 件が合格。Chromium で日英の同期収録、64 ビットの連番、IME、取消、既存 DAQ、ライブ CSV と再実行を確認した。実機の制御やカメラ接続は対象外。
 
 The virtual acquisition test joined images and completion notices by generation, kept partial progress on timeout and verified cleanup. The browser tests used the bundled WASI engine and simulated events. Next is scenario 6 for strict UTF-8 conversion and substring operations.
+
+## 11L　UTF-8 とバイト列 / UTF-8 and bytes
+
+[操作例](phase11l.md)の A😀B は 3 文字（Unicode スカラー値）、6 バイト。文字位置 1 から 1 文字を取得すると 😀、バイト位置 1 から 1 バイトなら 240 となる。不正な UTF-8 は先頭の不正位置を報告する。MCP で新しい演算を加える場合、適用時に形式を更新し、取消で元の版に戻す。
+
+Rust 370 件、スキーマ 10 件、MCP 通信、Chromium の UTF-8、数値、同期収録、総合試験が合格。IME はイベント模擬で、実機の日本語入力は未確認。
+
+The example distinguishes scalar positions from byte offsets. The offline tests cover invalid byte drafts, Japanese and English editing, and simulated IME composition. Native IME testing remains open. Next is the comparison and subgraph validation portion of scenario 5.

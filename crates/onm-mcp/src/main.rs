@@ -293,4 +293,23 @@ mod tests {
                 .any(|n| n["id"] == "gain" && n["label"] == "利得0")
         );
     }
+    #[test]
+    fn preview_and_undo_do_not_migrate_a_v1_source() {
+        let mut s = session("--edit").unwrap();
+        let old = s.project.clone();
+        assert_eq!(old.schema_version, 1);
+        let patch = json!({"revision":0,"changes":[
+            {"op":"add","node":{"id":"追加バイト","op":{"constant":{"dtype":"u8","values":["65"]}}}},
+            {"op":"add","node":{"id":"復号","op":"utf8_decode","inputs":["追加バイト"]}}
+        ]});
+        s.call("onm_preview", patch.clone()).unwrap();
+        assert_eq!(s.project, old);
+        s.call("onm_apply", patch).unwrap();
+        assert_eq!(s.project.schema_version, 2);
+        let bytes = s.project.to_v2_bytes().unwrap();
+        let reopened = onm_core::Project::read(&bytes).unwrap();
+        onm_core::validate_project(&reopened).unwrap();
+        s.call("onm_undo", json!({"revision":1})).unwrap();
+        assert_eq!(s.project, old);
+    }
 }

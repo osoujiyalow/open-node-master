@@ -38,6 +38,7 @@ pub use project::{Project, parse_unique_json};
 
 pub fn validate_project(project: &Project) -> Result<Program, Diagnostic> {
     project::check_version(project.schema_version)?;
+    project::check_operations(project.schema_version, &project.graph, &project.subgraphs)?;
     plan_all(&project.graph, &project.subgraphs)
 }
 

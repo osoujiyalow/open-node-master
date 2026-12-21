@@ -1,4 +1,5 @@
-use onm_core::{Diagnostic, Node, Op, Value};
+use crate::text;
+use onm_core::{Diagnostic, Kind, Node, Op, Value, Vector};
 
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_ARRAY_LEN: usize = 1_000_000;
@@ -17,6 +18,10 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Cast { .. }
         | Op::Length
         | Op::ByteLength
+        | Op::ScalarCount
+        | Op::Utf8Size
+        | Op::Utf8Encode
+        | Op::Utf8Decode
         | Op::Case { .. }
         | Op::Display
         | Op::Size
@@ -29,6 +34,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Concat
         | Op::Index
         | Op::Append => 2,
+        Op::TextSlice | Op::ByteSlice => 3,
         Op::Array => {
             if inputs.len() > MAX_ARRAY_LEN {
                 return Err(error("LIMIT"));
@@ -98,6 +104,29 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         (Op::Case { arms, default }, [Text(key)]) => arms.get(key).unwrap_or(default),
         (Op::Length, [Text(s)]) => return Ok(Number(s.chars().count() as f64)),
         (Op::ByteLength, [Text(s)]) => return Ok(Number(s.len() as f64)),
+        (Op::ScalarCount, [Text(s)]) => return Ok(text::length(s.chars().count())),
+        (Op::Utf8Size, [Text(s)]) => return Ok(text::length(s.len())),
+        (Op::Utf8Encode, [Text(s)]) => {
+            if s.len() > MAX_ARRAY_LEN {
+                return Err(error("LIMIT"));
+            }
+            return Ok(Value::Vector(Vector {
+                dtype: Kind::U8,
+                values: s.as_bytes().iter().map(u8::to_string).collect(),
+            }));
+        }
+        (Op::Utf8Decode, [Value::Vector(v)]) => return text::decode(v, &node.id),
+        (Op::TextSlice, [Text(s), start, count]) => {
+            return Ok(Text(
+                text::text_slice(s, start, count).map_err(error)?.to_owned(),
+            ));
+        }
+        (Op::ByteSlice, [Value::Vector(v), start, count]) => {
+            return Ok(Value::Vector(Vector {
+                dtype: Kind::U8,
+                values: text::byte_slice(v, start, count).map_err(error)?.to_vec(),
+            }));
+        }
         (Op::Size, [Array(a)]) => return Ok(Number(a.len() as f64)),
         (Op::Index, [Array(a), Number(i)]) => {
             if i.fract() != 0.0 || *i < 0.0 || *i >= a.len() as f64 {

@@ -19,6 +19,22 @@ function numericLiteral(dtype, raw) {
   return { dtype, value };
 }
 
+const isByteVector = value => value?.dtype === "u8" && Array.isArray(value.values);
+
+function byteVectorLiteral(raw) {
+  if (raw.length > 8388608 || new TextEncoder().encode(raw).length > 8388608) throw Error("> 8 MiB");
+  // Reject fractions before JSON can round e.g. 255.00000000000001 to 255.
+  let values;
+  if (!/[.eE]/.test(raw)) {
+    try { values = JSON.parse(raw); } catch { /* Show the byte format below. */ }
+  }
+  if (!Array.isArray(values) || values.length > 1000000 ||
+      !values.every(x => typeof x === "string" || (Number.isInteger(x) && x >= 0 && x <= 255)))
+    throw Error(t("0～255 の整数配列を指定してください（最大100万件）。",
+      "Enter an array of integers from 0 to 255 (up to 1,000,000 entries)."));
+  return { dtype: "u8", values: values.map(x => typeof x === "number" ? String(x) : numericLiteral("u8", x).value) };
+}
+
 // Mirror TYP-023 for the editor's generated subgraph port declarations.
 function promotedType(a, b) {
   const types = [a, b].map(x => x === "number" ? "f64" : x.scalar);

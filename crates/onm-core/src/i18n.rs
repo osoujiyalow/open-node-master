@@ -78,6 +78,48 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "String → f64",
     ),
     (
+        "STR-012",
+        "utf8_encode",
+        "UTF-8に符号化",
+        "Encode UTF-8",
+        "String → [u8]",
+    ),
+    (
+        "STR-012",
+        "utf8_decode",
+        "UTF-8を復号",
+        "Decode UTF-8",
+        "[u8] → String",
+    ),
+    (
+        "STR-003",
+        "text_slice",
+        "部分文字列（Unicodeスカラー）",
+        "Text slice (Unicode scalars)",
+        "String, u64, u64 → String",
+    ),
+    (
+        "STR-003",
+        "byte_slice",
+        "バイト列の切り出し",
+        "Byte slice",
+        "[u8], u64, u64 → [u8]",
+    ),
+    (
+        "STR-002",
+        "scalar_count",
+        "文字数（Unicodeスカラー・u64）",
+        "Unicode scalar count (u64)",
+        "String → u64",
+    ),
+    (
+        "STR-002",
+        "utf8_size",
+        "UTF-8バイト数（u64）",
+        "UTF-8 byte count (u64)",
+        "String → u64",
+    ),
+    (
         "ARR-004",
         "array",
         "配列構築",
@@ -343,8 +385,8 @@ impl Lang {
             "NON_FINITE" => ("数値が有限ではありません。", "Non-finite number."),
             "DIV_ZERO" => ("ゼロで除算できません。", "Division by zero."),
             "INDEX" => (
-                "配列の添字には範囲内の整数を指定してください。",
-                "Use an integer index within the array bounds.",
+                "添字または切り出す範囲が無効です。",
+                "Invalid index or slice range.",
             ),
             "COUNT" => ("反復回数の指定が無効です。", "Invalid iteration count."),
             "ITERATION_LIMIT" => (
@@ -539,7 +581,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 31);
+            assert_eq!(lang.search("").len(), 37);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
@@ -563,8 +605,10 @@ mod tests {
         assert_eq!(Lang::Ja.search("条件ループ"), Lang::Ja.search("WHILE_LOOP"));
         assert_eq!(Lang::En.search("配列要素取得"), Lang::En.search("index"));
         assert_eq!(Lang::Ja.search("NUM-002").len(), 2);
-        assert_eq!(Lang::Ja.search("str-002").len(), 2);
-        assert_eq!(Lang::Ja.search("バイト数"), Lang::Ja.search("BYTE_LENGTH"));
+        assert_eq!(Lang::Ja.search("str-002").len(), 4);
+        let mut byte_counts = Lang::Ja.search("BYTE_LENGTH");
+        byte_counts.extend(Lang::Ja.search("UTF8_SIZE"));
+        assert_eq!(Lang::Ja.search("バイト数"), byte_counts);
         assert!(Lang::Ja.search("add")[0].contains("加算 / Add"));
         assert!(Lang::En.search("add")[0].contains("Add / 加算"));
     }

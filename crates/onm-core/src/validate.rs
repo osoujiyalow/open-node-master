@@ -166,6 +166,8 @@ fn output_type(
     signatures: &BTreeMap<GraphRef, Signature>,
 ) -> Result<Type, Diagnostic> {
     use Type::{Bool, Number, Text};
+    const BYTES: Type = Type::Vector(crate::Kind::U8);
+    const COUNT: Type = Type::Scalar(crate::Kind::U64);
 
     let error = |code| Diagnostic::new(code, &node.id);
     let check_value = |value: &Value| {
@@ -341,6 +343,11 @@ fn output_type(
         }
         Op::Concat => signature(&[Text, Text], Text),
         Op::Length | Op::ByteLength => signature(&[Text], Number),
+        Op::Utf8Encode => signature(&[Text], BYTES),
+        Op::Utf8Decode => signature(&[BYTES], Text),
+        Op::TextSlice => signature(&[Text, COUNT, COUNT], Text),
+        Op::ByteSlice => signature(&[BYTES, COUNT, COUNT], BYTES),
+        Op::ScalarCount | Op::Utf8Size => signature(&[Text], COUNT),
         Op::EnumSelect {
             definition,
             selected,

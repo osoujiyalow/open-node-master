@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"raw","label":"入力バイト列 / Bytes","op":{"constant":{"dtype":"u8","values":["65","240","159","152","128","66"]}}},
+    {"id":"decode","label":"復号 / Decode","op":"utf8_decode","inputs":["raw"]},
+    {"id":"decoded","label":"復号結果 / Text","op":"display","inputs":["decode"]},
+    {"id":"scalars","op":"scalar_count","inputs":["decode"]},
+    {"id":"characters","label":"文字数 / Scalars","op":"display","inputs":["scalars"]},
+    {"id":"bytes","op":"utf8_size","inputs":["decode"]},
+    {"id":"size","label":"バイト数 / Bytes","op":"display","inputs":["bytes"]},
+    {"id":"start","label":"開始位置 / Start","op":{"constant":{"dtype":"u64","value":"1"}}},
+    {"id":"count","label":"個数 / Count","op":{"constant":{"dtype":"u64","value":"1"}}},
+    {"id":"slice","op":"text_slice","inputs":["decode","start","count"]},
+    {"id":"emoji","label":"抽出文字 / Character","op":"display","inputs":["slice"]},
+    {"id":"encode","op":"utf8_encode","inputs":["slice"]},
+    {"id":"encoded","label":"再符号化 / Encoded","op":"display","inputs":["encode"]},
+    {"id":"byte","op":"byte_slice","inputs":["raw","start","count"]},
+    {"id":"first_byte","label":"先頭バイト / Lead byte","op":"display","inputs":["byte"]}
+  ]},
+  "subgraphs": [],
+  "layout": {"onm3":{"main":{
+    "raw":{"x":20,"y":275}, "decode":{"x":235,"y":175},
+    "decoded":{"x":450,"y":20},
+    "scalars":{"x":450,"y":135}, "characters":{"x":665,"y":135},
+    "bytes":{"x":450,"y":250}, "size":{"x":665,"y":250},
+    "start":{"x":235,"y":360}, "count":{"x":235,"y":475},
+    "slice":{"x":450,"y":375}, "emoji":{"x":665,"y":375},
+    "encode":{"x":665,"y":500}, "encoded":{"x":880,"y":500},
+    "byte":{"x":450,"y":620}, "first_byte":{"x":665,"y":620}
+  }}}
+}

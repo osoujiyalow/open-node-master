@@ -9,6 +9,10 @@ from jsonschema import Draft202012Validator
 
 HERE = Path(__file__).resolve().parent
 REF = {"id": "測定", "version": 1}
+UTF8_OPS = {
+    "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
+    "text_slice": 3, "byte_slice": 3,
+}
 
 
 def read(path):
@@ -44,6 +48,8 @@ class SchemaTests(unittest.TestCase):
                     converted = {**project(version), **data, "schema_version": version}
                     def requires_v2(node):
                         op = node["op"]
+                        if isinstance(op, str):
+                            return op in UTF8_OPS
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic",
                                   "timing_tap", "enum_select", "enum_case"} & op.keys())
@@ -136,6 +142,20 @@ class SchemaTests(unittest.TestCase):
             {"param": {"index": 0, "ty": "number", "default": runtime}},
         ):
             self.assertFalse(validator.is_valid(project(2, op)))
+
+    def test_v2_utf8_operations_have_fixed_arities(self):
+        for op, arity in UTF8_OPS.items():
+            for version, validator in self.validators.items():
+                doc = project(version, op)
+                node = doc["graph"]["nodes"][0]
+                self.assertFalse(validator.is_valid(doc))
+                for count in range(5):
+                    with self.subTest(version=version, op=op, count=count):
+                        node["inputs"] = [str(i + 1) for i in range(count)]
+                        self.assertEqual(validator.is_valid(doc), version == 2 and count == arity)
+                self.assertFalse(validator.is_valid(project(version, {op: {}})))
+        for version, validator in self.validators.items():
+            validator.validate(project(version, "length", "byte_length"))
 
     def test_version_and_required_sections(self):
         for version, validator in self.validators.items():
