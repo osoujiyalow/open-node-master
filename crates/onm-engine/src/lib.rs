@@ -254,6 +254,7 @@ fn size(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
+        Value::BitSet { bits, .. } => bits.len(),
         Value::Fixed { raw, decimal, .. } => raw.len() + decimal.len(),
         Value::Complex {
             real, imaginary, ..
@@ -405,6 +406,11 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::BitSet { width }, _) => match onm_core::check_bit_width(*width) {
+            Ok(bytes) => bytes,
+            Err("LIMIT") => BYTE_BUDGET + 1,
+            Err(_) => 0,
+        },
         // Raw integer and decimal integer part each need at most 20 bytes,
         // plus a decimal point and up to 63 exact fractional digits.
         (Op::FixedPoint { .. }, _) => 20 + 20 + 1 + 63,

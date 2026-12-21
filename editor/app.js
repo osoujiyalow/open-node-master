@@ -75,7 +75,7 @@ const groups = [
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
   ["論理演算", "Boolean logic", "#087f74", [...booleanOps].join(" "), "∧ ∨ ⊻ ¬"],
   ["真偽値配列", "Boolean tensors", "#087f74", "bool_tensor bool_all tensor_mask", "▦ ∀ ✓"],
-  ["ビット演算", "Bitwise operations", "#3168c5", [...bitwiseOps].join(" "), "& ^ ~ ⇥ ↻ ⌗"],
+  ["ビット演算", "Bitwise operations", "#3168c5", [...bitwiseOps, "bit_set"].join(" "), "& ^ ~ ⇥ ↻ ⌗ 01"],
   [
     "制御",
     "Control",
@@ -472,6 +472,7 @@ function add(k, x, y, definition) {
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
     if (k === "inverse_trig") value = { inverse_trig: { function: "asin" } };
     if (k === "rng_state") value = { rng_state: { method: "splitmix64", version: 1, state: "0" } };
+    if (k === "bit_set") value = { bit_set: { width: 8 } };
     if (k === "fixed_point") value = { fixed_point: { fraction_bits: 0 } };
     if (k === "div_rem") value = { div_rem: { rounding: "toward_zero" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
@@ -561,6 +562,7 @@ function stackPort(k, index) {
   return "item" + (k === "tensor_stack" ? index : index - 1);
 }
 const namedPorts = {
+  bit_set: { inputs: ["positions"], output: "out" },
   fixed_point: { inputs: ["raw"], output: "out" },
   make_complex: { inputs: ["real", "imaginary"], output: "out" },
   split_complex: { inputs: ["z"], output: "real" },
@@ -596,6 +598,7 @@ function inputCaption(k, index) {
   if (k === "tensor_stack") return t("数値または配列", "Number or tensor") + " · input=" + index;
   if (k === "tensor_stack_padded")
     return (index === 0 ? t("補完値 (数値)", "Fill value (number)") : t("配列 ", "Tensor ") + index) + " · input=" + index;
+  if (k === "bit_set") return t("ビット位置 (1次元 u32 配列)", "Positions (rank-1 u32 tensor)");
   if (k === "fixed_point") return t("raw · 原値 (整数)", "raw · Raw integer");
   if (k === "make_complex") return [
     t("実部 (f32 / f64)", "Real part (f32 / f64)"),
@@ -883,7 +886,15 @@ function lines(m) {
     }
   }
 }
+function isBitSetValue(value) {
+  return Number.isInteger(value?.width) && typeof value.bits === "string";
+}
 function brief(value) {
+  if (isBitSetValue(value)) {
+    const bits = value.bits;
+    const preview = bits.length > 64 ? bits.slice(0, 32) + "…" + bits.slice(-32) : bits;
+    return preview + " · " + value.width + t(" ビット", value.width === 1 ? " bit" : " bits");
+  }
   if (Object.is(value, -0)) return "-0";
   if (value?.method === "splitmix64" && value.version === 1 && typeof value.state === "string")
     return "SplitMix64 v1 · " + value.state;
@@ -921,6 +932,7 @@ function describe(n) {
   if (k === "inverse_trig") return n.op.inverse_trig.function + "(x) → rad";
   if (k === "log") return n.inputs?.[1] ? "logᵦ(x)" : "ln(x)";
   if (k === "cast") return "→ " + n.op.cast.dtype;
+  if (k === "bit_set") return t("幅 ", "Width ") + n.op.bit_set.width;
   if (k === "fixed_point") return "raw × 2^(−" + n.op.fixed_point.fraction_bits + ")";
   if (k === "div_rem")
     return n.op.div_rem.rounding === "floor" ? t("負の無限大方向", "Floor") : t("ゼロ方向", "Toward zero");
@@ -1213,6 +1225,13 @@ function typeOf(d, id, seen = new Map()) {
 function scalarKind(ty) {
   return ty === "number" ? "f64" : ty.scalar;
 }
+function bitSetWidth(width) {
+  if (!Number.isInteger(width) || width < 1 || width > 1000000)
+    throw Error(t("ビット幅は 1～1000000 の整数で指定してください。",
+      "Enter an integer width between 1 and 1,000,000 bits."));
+  return width;
+}
+
 function checkFractionBits(bits, width) {
   if (!Number.isInteger(bits) || bits < 0 || bits >= width)
     throw Error(t("小数部ビット数は 0 以上 " + width + " 未満の整数にしてください。",
@@ -1272,6 +1291,13 @@ function inferType(d, n, seen) {
     return "number";
   }
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "bit_set") {
+    const { tensor } = typeOf(d, n.inputs?.[0], seen);
+    if (n.inputs.length !== 1 || tensor?.rank !== 1 || tensor.dtype !== "u32")
+      throw Error(t("ビット位置には1次元の u32 配列を接続してください。",
+        "Connect a rank-1 u32 tensor for the bit positions."));
+    return { bit_set: { width: bitSetWidth(v.bit_set.width) } };
+  }
   if (k === "fixed_point") {
     if (n.inputs?.length !== 1)
       throw Error(t("原値を1つ接続してください。", "Connect one raw input."));
@@ -1361,6 +1387,7 @@ function inferType(d, n, seen) {
       throw Error(t("条件に真偽値を接続してください。", "Connect a boolean condition."));
     if (scalarKind(a) && scalarKind(b)) return promotedType(a, b);
     if (a !== "enum" && (a === b || (a.vector && a.vector === b.vector) ||
+        (a.bit_set && a.bit_set.width === b.bit_set?.width) ||
         (isFixedType(a) && isFixedType(b) && a.fixed.dtype === b.fixed.dtype && a.fixed.fraction_bits === b.fixed.fraction_bits) ||
         (a.complex && a.complex === b.complex) ||
         (a.bool_tensor && a.bool_tensor.rank === b.bool_tensor?.rank) ||
@@ -1599,6 +1626,9 @@ function extract() {
         if (selected.has(src)) return src;
         if (!mapping.has(src)) {
           const ty = typeOf(current(), src);
+          if (ty.bit_set)
+            throw Error(t("ビット集合は引数にできません。ビット集合ノードも選択してください。",
+              "Bit sets cannot be parameters. Include the Bit set node in the selection."));
           if (isFixedType(ty))
             throw Error(t("固定小数点数は引数にできません。固定小数点ノードも選択してください。",
               "Fixed-point values cannot be parameters. Include the Fixed point node in the selection."));
@@ -1763,6 +1793,21 @@ function rngStateForm(config) {
   return () => {
     const target = replace?.checked ? { method: "splitmix64", version: 1 } : config;
     return { rng_state: { ...target, state: rngStateValue(target, input.value) } };
+  };
+}
+
+function bitSetForm(config) {
+  const label = t("ビット幅 (1～1000000)", "Bit width (1–1,000,000)");
+  const input = field(label, config.width);
+  input.id = "bitSetWidth";
+  input.inputMode = "numeric";
+  input.setAttribute("aria-label", label);
+  el(panel, "small", t(
+    "右端の最下位ビットが位置 0 です。位置は幅未満とし、重複は無視します。幅 4 で [0,2,2] は 0101 です。64 ビットを超えると両端の 32 ビットずつを表示します。",
+    "Position 0 is the rightmost, least significant bit. Positions must be below the width. Duplicates are ignored. At width 4, [0,2,2] gives 0101. Above 64 bits, only the first and last 32 bits are shown."));
+  return () => {
+    const width = bitSetWidth(/^[0-9]+$/.test(input.value) ? Number(input.value) : NaN);
+    return { bit_set: { ...config, width } };
   };
 }
 
@@ -2415,6 +2460,7 @@ function inspect() {
     else if (k === "in_range") read = rangeForm(n.op.in_range);
     else if (k === "inverse_trig") read = inverseTrigForm(n.op.inverse_trig);
     else if (k === "rng_state") read = rngStateForm(n.op.rng_state);
+    else if (k === "bit_set") read = bitSetForm(n.op.bit_set);
     else if (k === "fixed_point") read = fixedPointForm(n);
     else if (k === "div_rem") read = divRemForm(n.op.div_rem);
     else if (k === "bool_tensor") read = booleanTensorForm(n.op.bool_tensor);
@@ -2453,6 +2499,8 @@ function inspect() {
         if (index === byteIndex) return { constant: byteVectorLiteral(f.value) };
         const constant = index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
           : index ? parse(f.value) : f.value;
+        if (constant && Object.hasOwn(constant, "bits"))
+          throw Error(t("ビット集合ノードを使用してください。", "Use a Bit set node."));
         if (constant && Object.hasOwn(constant, "fraction_bits"))
           throw Error(t("固定小数点ノードを使用してください。", "Use a Fixed point node."));
         if (constant && (Object.hasOwn(constant, "real") || Object.hasOwn(constant, "imaginary")))
@@ -2538,6 +2586,8 @@ function inspect() {
         const v = parse(f.value);
         if (k === "param" && v?.ty?.bool_tensor)
           throw Error(t("真偽値配列は引数にできません。", "Boolean tensors cannot be parameters."));
+        if (k === "param" && v?.ty?.bit_set)
+          throw Error(t("ビット集合は引数にできません。", "Bit sets cannot be parameters."));
         if (k === "param" && isFixedType(v?.ty))
           throw Error(t("固定小数点数は引数にできません。", "Fixed-point values cannot be parameters."));
         if (k === "param" && v?.ty?.complex)

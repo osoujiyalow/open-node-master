@@ -321,3 +321,9 @@ All 720 CLI results matched Python Fraction(raw, 2**f) exactly, including the si
 ブラウザーで文字列の継承メソッド fixed と固定小数点の型を区別し、通常の数値入力を含む部分を「計算」として切り出せるよう修正した。模擬計測 400 標本の配列を渡す試験では再読込後の配線と結果が一致した。
 
 Offline Chromium passed the full example suite, simulated IME input, fixed-point checks, stacking and subgraph extraction after the String.prototype.fixed regression was corrected.
+
+## 11AK　ビット集合 / Bit sets
+
+[例題 bit_set](phase11ak.md) の位置 [0,2,2] と幅 4 で CLI が 0101 を返した。先頭ゼロ、重複、範囲外の位置、取り消しを検証。Rust 589 件、スキーマ 31 件、日英ブラウザーでのビット集合・固定小数点・全例題の試験が合格した。
+
+The bit set preserves its declared width up to one million bits. Debug previews shorten long values while final outputs retain all bits. Chromium exercised simulated IME events and UTF-8 round trips. Native Windows IME remains unverified.

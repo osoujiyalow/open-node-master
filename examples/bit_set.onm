@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"位置 / Positions","op":{"constant":{"dtype":"u32","values":["0","2","2"]}}},
+    {"id":"positions","label":"位置配列 / Array","op":{"reshape":{"shape":["3"]}},"inputs":["source"]},
+    {"id":"set","label":"ビット集合 / Bit set","op":{"bit_set":{"width":4}},"inputs":["positions"]},
+    {"id":"out","label":"結果 / Result","op":"display","inputs":["set"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":80}, "positions":{"x":245,"y":80},
+    "set":{"x":470,"y":80}, "out":{"x":695,"y":80}
+  }}}
+}

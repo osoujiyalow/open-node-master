@@ -181,6 +181,15 @@ impl Type {
     }
 }
 
+/// Validate the configured width before allocating the displayed bit string.
+pub fn check_bit_width(width: u32) -> Result<usize> {
+    match width {
+        0 => Err("BIT_WIDTH"),
+        1..=1_000_000 => usize::try_from(width).map_err(|_| "LIMIT"),
+        _ => Err("LIMIT"),
+    }
+}
+
 /// Format raw / 2^fraction_bits without passing through floating point.
 /// Long division terminates in at most fraction_bits digits. The remainder
 /// is always below 2^63, so multiplying by ten fits safely in u128.
@@ -327,6 +336,14 @@ impl Value {
             } => {
                 if fixed_decimal(*dtype, *fraction_bits, raw)? != *decimal {
                     return Err("NUM_RANGE");
+                }
+            }
+            Self::BitSet { width, bits } => {
+                if bits.len() != check_bit_width(*width)? {
+                    return Err("BIT_WIDTH");
+                }
+                if !bits.bytes().all(|byte| matches!(byte, b'0' | b'1')) {
+                    return Err("BIT_RANGE");
                 }
             }
             Self::Complex {

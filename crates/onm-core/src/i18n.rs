@@ -36,6 +36,13 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Fixed-point number (raw integer, fraction bits)",
         "iw | uw → Fixed<w,f> | UFixed<w,f>",
     ),
+    (
+        "TYP-013",
+        "bit_set",
+        "ビット集合（最下位が位置0）",
+        "Bit set (position 0 is the least significant bit)",
+        "Tensor<u32,1> → BitSet<w>",
+    ),
     ("TYP-022", "cast", "数値変換", "Numeric cast", "T → U"),
     (
         "SYN-013",
@@ -659,9 +666,13 @@ impl Lang {
                 "チャネル数は先頭に0を付けず、1～1024の整数で指定してください。",
                 "Use a channel count from 1 to 1024 without leading zeros.",
             ),
+            "BIT_WIDTH" => (
+                "ビット幅は1〜1,000,000で指定し、ビット列の長さと一致させてください。",
+                "Use a bit width from 1 to 1,000,000 matching the bit string length.",
+            ),
             "BIT_RANGE" => (
-                "シフト量または抽出範囲が無効です。入力のビット幅を確認してください。",
-                "Invalid shift amount or extraction range. Check the input bit width.",
+                "ビット位置、シフト量または抽出範囲が無効です。ビット幅を確認してください。",
+                "Invalid bit position, shift amount or extraction range. Check the bit width.",
             ),
             "INVALID_BOUNDS" => (
                 "下限と上限を確認してください。下限は上限以下にしてください。",
@@ -1008,6 +1019,7 @@ mod tests {
             "TABLE_COLUMN",
             "STEP_ZERO",
             "CHANNEL_COUNT",
+            "BIT_WIDTH",
             "BIT_RANGE",
             "INVALID_BOUNDS",
             "MASK_LENGTH",
@@ -1054,7 +1066,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 104);
+            assert_eq!(lang.search("").len(), 105);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

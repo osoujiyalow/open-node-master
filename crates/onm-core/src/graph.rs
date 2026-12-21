@@ -258,6 +258,9 @@ pub enum Op {
     FixedPoint {
         fraction_bits: u8,
     },
+    BitSet {
+        width: u32,
+    },
     MakeComplex,
     SplitComplex,
     Equal,
@@ -422,6 +425,12 @@ pub enum Value {
         raw: String,
         decimal: String,
     },
+    /// Most significant bit first. Position zero is the final character.
+    #[serde(skip_deserializing)]
+    BitSet {
+        width: u32,
+        bits: String,
+    },
     /// Runtime-only components retain their original floating precision.
     #[serde(skip_deserializing)]
     Complex {
@@ -452,6 +461,10 @@ pub enum Type {
     IndexOption,
     #[serde(skip_deserializing)]
     Complex(Kind),
+    #[serde(skip_deserializing)]
+    BitSet {
+        width: u32,
+    },
     #[serde(skip_deserializing)]
     Fixed {
         dtype: Kind,
@@ -493,6 +506,7 @@ impl Value {
                 dtype: *dtype,
                 fraction_bits: *fraction_bits,
             },
+            Self::BitSet { width, .. } => Type::BitSet { width: *width },
             Self::Complex { dtype, .. } => Type::Complex(*dtype),
             Self::Enum(_) => Type::Enum,
             Self::IndexOption { .. } => Type::IndexOption,

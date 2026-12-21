@@ -211,6 +211,7 @@ fn output_type(
                 | Value::RngState { .. }
                 | Value::Complex { .. }
                 | Value::Fixed { .. }
+                | Value::BitSet { .. }
                 | Value::BoolTensor { .. }
         ) {
             return Err(error("TYPE"));
@@ -258,6 +259,7 @@ fn output_type(
             ty:
                 Type::IndexOption
                 | Type::Fixed { .. }
+                | Type::BitSet { .. }
                 | Type::Complex(_)
                 | Type::RngState
                 | Type::BoolTensor { .. },
@@ -334,6 +336,16 @@ fn output_type(
             }
             _ => Err(error("ARITY")),
         },
+        Op::BitSet { width } => {
+            crate::check_bit_width(*width).map_err(error)?;
+            signature(
+                &[Type::Tensor {
+                    dtype: crate::Kind::U32,
+                    rank: 1,
+                }],
+                Type::BitSet { width: *width },
+            )
+        }
         Op::MakeComplex => match inputs {
             [real, imaginary] => {
                 let a = real.numeric().map_err(error)?;

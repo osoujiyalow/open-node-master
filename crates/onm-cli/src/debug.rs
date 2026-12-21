@@ -8,9 +8,22 @@ use std::io::{self, BufRead, Read, Write};
 const MAX_INPUTS: usize = 64;
 const ARRAY_PREVIEW: usize = 64;
 const TEXT_PREVIEW: usize = 256;
+const BIT_EDGE: usize = 32;
 
 fn preview(value: &Value) -> Json {
     match value {
+        // Use scalar boundaries rather than trusting the declared width or
+        // assuming an in-memory bit string contains only ASCII.
+        Value::BitSet { bits, .. } => match (
+            bits.char_indices().nth(BIT_EDGE),
+            bits.char_indices().nth_back(BIT_EDGE - 1),
+        ) {
+            (Some((end, _)), Some((start, _))) if end < start => json!({
+                "kind": "bit_set", "preview": format!("{}…{}", &bits[..end], &bits[start..]),
+                "length": BIT_EDGE * 2 + bits[end..start].chars().count(),
+            }),
+            _ => json!(value),
+        },
         Value::Array(a) if a.len() > ARRAY_PREVIEW => {
             json!({"preview": &a[..ARRAY_PREVIEW], "length": a.len()})
         }
@@ -158,6 +171,56 @@ mod tests {
             assert_eq!(events[0]["kind"], "before");
         }
         assert_eq!(line(&mut &b"xyz\n"[..], 2).unwrap_err().code, "LIMIT");
+    }
+
+    #[test]
+    fn bit_set_previews_preserve_both_edges_and_count_actual_characters() {
+        let prefix = "0".repeat(32);
+        let suffix = "1".repeat(32);
+        let full = Value::BitSet {
+            width: 64,
+            bits: format!("{prefix}{suffix}"),
+        };
+        assert_eq!(preview(&full), json!(full));
+        for width in [65, 1_000_000] {
+            let bits = format!("{prefix}{}{suffix}", "0".repeat(width as usize - 64));
+            assert_eq!(
+                preview(&Value::BitSet { width, bits }),
+                json!({"kind":"bit_set","preview": format!("{prefix}…{suffix}"), "length": width})
+            );
+        }
+        let malformed = Value::BitSet {
+            width: 1,
+            bits: "測".repeat(65),
+        };
+        let edge = "測".repeat(32);
+        assert_eq!(
+            preview(&malformed),
+            json!({"kind":"bit_set","preview":format!("{edge}…{edge}"),"length":65})
+        );
+    }
+
+    #[test]
+    fn only_debug_steps_shorten_bit_sets() {
+        let mut input: Json =
+            serde_json::from_str(include_str!("../../../examples/bit_set.onm")).unwrap();
+        input["graph"]["nodes"][2]["op"]["bit_set"]["width"] = json!(65);
+        let request = format!("{input}\ngo\ngo\ngo\ngo\n");
+        let mut bytes = Vec::new();
+        exchange(&mut request.as_bytes(), &mut bytes).unwrap();
+        let events: Vec<Json> = serde_json::Deserializer::from_slice(&bytes)
+            .into_iter()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        let short = json!({"kind":"bit_set","preview":format!("{}…{}101", "0".repeat(32), "0".repeat(29)), "length":65});
+        assert_eq!(events[5]["value"], short);
+        assert_eq!(events[6]["inputs"][0], short);
+        assert_eq!(events[7]["value"], short);
+        assert_eq!(events[8]["kind"], "done");
+        assert_eq!(
+            events[8]["outputs"]["out"],
+            json!({"width":65, "bits":format!("{}101", "0".repeat(62))})
+        );
     }
 
     #[test]

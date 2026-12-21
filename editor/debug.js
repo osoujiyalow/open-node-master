@@ -18,6 +18,9 @@ function debugKey(graph, id) {
   return str([graph?.id, graph?.version, id]);
 }
 function debugValue(value) {
+  if (isBitSetValue(value)) return brief(value);
+  if (value?.kind === "bit_set" && typeof value.preview === "string")
+    return value.preview + " (" + value.length + t(" ビット)", " bits)");
   if (value && Object.hasOwn(value, "preview"))
     return str(value.preview) + " … (" + value.length + ")";
   return str(value);

@@ -62,7 +62,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS or op in ("log", "tensor_stack", "tensor_stack_padded")
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
-                                  "fixed_point", "rng_state", "div_rem", "inverse_trig",
+                                  "bit_set", "fixed_point", "rng_state", "div_rem", "inverse_trig",
                                   "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse", "tensor_channels",
@@ -247,25 +247,45 @@ class SchemaTests(unittest.TestCase):
                     node["op"] = {"tensor_slice": {**spec, key: ["0", value]}}
                     self.assertFalse(validator.is_valid(doc))
 
-    def test_fixed_point_arity_and_fraction_bits(self):
-        for version, validator in self.validators.items():
-            doc = project(version, {"fixed_point": {"fraction_bits": 2}})
-            node = doc["graph"]["nodes"][0]
-            self.assertFalse(validator.is_valid(doc))
-            for count in range(3):
-                node["inputs"] = ["raw"] * count
-                self.assertEqual(validator.is_valid(doc), version == 2 and count == 1)
-            node["inputs"] = ["raw"]
-            for bits in (0, 7, 15, 31, 63):
-                node["op"] = {"fixed_point": {"fraction_bits": bits}}
-                self.assertEqual(validator.is_valid(doc), version == 2)
-            for bits in (-1, 64, 255, 1.5, "2", None, True):
-                node["op"] = {"fixed_point": {"fraction_bits": bits}}
+    def test_unary_integer_configuration(self):
+        # Width zero is structurally valid so ONM can diagnose it at the node.
+        for op, key, valid, invalid in (
+            ("bit_set", "width", (0, 1, 4, 2**32 - 1), (-1, 2**32)),
+            ("fixed_point", "fraction_bits", (0, 2, 7, 15, 31, 63), (-1, 64, 255)),
+        ):
+            for version, validator in self.validators.items():
+                doc = project(version, {op: {key: valid[1]}})
+                node = doc["graph"]["nodes"][0]
                 self.assertFalse(validator.is_valid(doc))
-            for invalid in ("fixed_point", {"fixed_point": None}, {"fixed_point": {}},
-                            {"fixed_point": {"fraction_bits": 2, "dtype": "i8"}}):
-                node["op"] = invalid
-                self.assertFalse(validator.is_valid(doc))
+                for count in range(3):
+                    node["inputs"] = ["src"] * count
+                    self.assertEqual(validator.is_valid(doc), version == 2 and count == 1)
+                node["inputs"] = ["src"]
+                for n in valid:
+                    node["op"] = {op: {key: n}}
+                    self.assertEqual(validator.is_valid(doc), version == 2)
+                for n in (*invalid, 1.5, "2", None, True):
+                    node["op"] = {op: {key: n}}
+                    self.assertFalse(validator.is_valid(doc))
+                for bad in (op, {op: None}, {op: {}}, {op: {key: 2, "dtype": "i8"}}):
+                    node["op"] = bad
+                    self.assertFalse(validator.is_valid(doc))
+
+    def test_bit_set_runtime_only_values(self):
+        validator = self.validators[2]
+        doc = project(2, {"constant": {"dtype": "u32", "values": ["0", "2", "2"]}},
+                      {"reshape": {"shape": ["3"]}}, {"bit_set": {"width": 4}})
+        raw, positions, bits = doc["graph"]["nodes"]
+        positions["inputs"] = [raw["id"]]
+        bits["inputs"] = [positions["id"]]
+        validator.validate(doc)
+        result = {"width": 4, "bits": "0101"}
+        for op in (
+            {"constant": result}, {"constant": {"bit_set": result}},
+            {"param": {"index": 0, "ty": {"bit_set": {"width": 4}}}},
+            {"param": {"index": 0, "ty": "number", "default": result}},
+        ):
+            self.assertFalse(validator.is_valid(project(2, op)))
 
     def test_fixed_point_runtime_only_values(self):
         validator = self.validators[2]

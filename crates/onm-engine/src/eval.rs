@@ -32,6 +32,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Absolute
         | Op::Negate
         | Op::Reciprocal
+        | Op::BitSet { .. }
         | Op::FixedPoint { .. }
         | Op::BoolAll
         | Op::BitNot
@@ -170,6 +171,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 Op::Select
                     | Op::TensorShape
                     | Op::TensorCount
+                    | Op::BitSet { .. }
                     // Parse ordering keys once in the operation so its
                     // diagnostic can identify the first invalid element.
                     | Op::TensorSort { .. }
@@ -187,6 +189,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Value::Typed(_)
         | Value::Vector(_)
         | Value::Tensor(_)
+        | Value::BitSet { .. }
         | Value::Fixed { .. }
         | Value::Complex { .. }
         | Value::RngState { .. }
@@ -381,6 +384,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         (_, [a, b]) if comparison => {
             return crate::arithmetic::compare(&node.op, a, b).map_err(error);
         }
+        (Op::BitSet { width }, [Value::Tensor(t)]) => {
+            return crate::tensor::bit_set(*width, t).map_err(error);
+        }
         (Op::FixedPoint { fraction_bits }, [x]) => {
             return crate::arithmetic::fixed_point(x, *fraction_bits).map_err(error);
         }
@@ -467,6 +473,38 @@ mod tests {
 
     fn failure(code: &'static str) -> Result<Value, Diagnostic> {
         Err(Diagnostic::new(code, "op"))
+    }
+
+    #[test]
+    fn bit_set_checks_bounds_before_indexing_and_keeps_leading_zeroes() {
+        let make = |width, positions: &[&str]| {
+            let t = Value::Tensor(Tensor {
+                shape: vec![positions.len().to_string()],
+                data: Vector {
+                    dtype: Kind::U32,
+                    values: positions.iter().map(|s| s.to_string()).collect(),
+                },
+            });
+            run(Op::BitSet { width }, &[&t])
+        };
+        assert_eq!(
+            make(4, &["0", "2", "02"]),
+            Ok(Value::BitSet {
+                width: 4,
+                bits: "0101".into()
+            })
+        );
+        assert_eq!(
+            make(4, &[]),
+            Ok(Value::BitSet {
+                width: 4,
+                bits: "0000".into()
+            })
+        );
+        assert_eq!(make(4, &["0", "4294967295"]), failure("BIT_RANGE"));
+        assert_eq!(make(4, &["-1"]), failure("NUM_RANGE"));
+        assert_eq!(make(0, &[]), failure("BIT_WIDTH"));
+        assert_eq!(make(u32::MAX, &[]), failure("LIMIT"));
     }
 
     #[test]

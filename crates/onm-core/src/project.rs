@@ -72,7 +72,7 @@ fn operation_shape(op: &Json) -> bool {
     };
     fields.iter().all(|(tag, arg)| match tag.as_str() {
         "constant" => value_shape(arg),
-        "in_range" | "bool_tensor" | "rng_state" => arg.is_object(),
+        "in_range" | "bool_tensor" | "rng_state" | "bit_set" => arg.is_object(),
         "fixed_point" => {
             arg.is_object()
                 && arg["fraction_bits"]
@@ -226,6 +226,7 @@ pub(crate) fn check_operations(
                     | Value::RngState { .. }
                     | Value::Complex { .. }
                     | Value::Fixed { .. }
+                    | Value::BitSet { .. }
                     | Value::BoolTensor { .. }
             )
         };
@@ -250,6 +251,7 @@ pub(crate) fn check_operations(
                 | Op::Ceil
                 | Op::Floor
                 | Op::FixedPoint { .. }
+                | Op::BitSet { .. }
                 | Op::MakeComplex
                 | Op::SplitComplex
                 | Op::RandomUniform
@@ -325,6 +327,7 @@ pub(crate) fn check_operations(
                             | Type::RngState
                             | Type::Complex(_)
                             | Type::Fixed { .. }
+                            | Type::BitSet { .. }
                             | Type::BoolTensor { .. }
                     ) || default.as_ref().is_some_and(typed)
                 }

@@ -9,6 +9,30 @@ pub(super) mod ranges;
 pub(super) mod sampling;
 pub(super) mod stack;
 
+/// TYP-013 positions are counted from the least significant bit. Build
+/// ASCII in display order so the sole output buffer can become the string.
+pub(super) fn bit_set(width: u32, t: &Tensor) -> Result<Value, &'static str> {
+    if t.shape.len() != 1 || t.data.dtype != Kind::U32 {
+        return Err("TYPE");
+    }
+    let len = onm_core::check_bit_width(width)?;
+    let mut bits = vec![b'0'; len];
+    for position in &t.data.values {
+        let onm_core::Numeric::Int(n) = Kind::U32.parse(position)? else {
+            return Err("TYPE");
+        };
+        let index = usize::try_from(n).map_err(|_| "BIT_RANGE")?;
+        if index >= len {
+            return Err("BIT_RANGE");
+        }
+        bits[len - 1 - index] = b'1';
+    }
+    Ok(Value::BitSet {
+        width,
+        bits: String::from_utf8(bits).expect("ASCII bit digits"),
+    })
+}
+
 pub(super) fn reshape(shape: &[String], data: &Vector, id: &str) -> Result<Value, Diagnostic> {
     let count = tensor_size(shape).map_err(|code| Diagnostic::new(code, id))?;
     if count != data.values.len() as u64 {

@@ -127,7 +127,8 @@
           "if": {"properties": {"op": {
             "type": "object",
             "anyOf": [
-              {"required": ["fixed_point"]}, {"required": ["inverse_trig"]}, {"required": ["text_case"]}, {"required": ["text_trim"]},
+              {"required": ["bit_set"]}, {"required": ["fixed_point"]}, {"required": ["inverse_trig"]},
+              {"required": ["text_case"]}, {"required": ["text_trim"]},
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
               {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
               {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]},
@@ -414,6 +415,13 @@
           "maxProperties": 1,
           "additionalProperties": false,
           "properties": {
+            "bit_set": {
+              "$comment": "Width is a u32. ONM diagnoses zero width, resource limits and out-of-range bit positions.",
+              "type": "object",
+              "required": ["width"],
+              "additionalProperties": false,
+              "properties": {"width": {"$ref": "#/$defs/u32"}}
+            },
             "fixed_point": {
               "$comment": "ONM additionally requires fraction_bits to be less than the width of the integer input.",
               "type": "object",
