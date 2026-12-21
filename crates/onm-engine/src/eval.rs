@@ -15,7 +15,9 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Acquire { .. } => return Err(error("DAQ")),
         Op::Constant(_) | Op::EnumSelect { .. } => 0,
         Op::EnumCase { .. } => 1,
-        Op::Cast { .. }
+        Op::BoolNot
+        | Op::BitNot
+        | Op::Cast { .. }
         | Op::Reshape { .. }
         | Op::NdIndex { .. }
         | Op::TensorShape
@@ -37,7 +39,12 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Display
         | Op::Size
         | Op::Sum => 1,
-        Op::Add
+        Op::BoolAnd
+        | Op::BoolOr
+        | Op::BoolXor
+        | Op::BitAnd
+        | Op::BitXor
+        | Op::Add
         | Op::Subtract
         | Op::Multiply
         | Op::Divide
@@ -278,6 +285,15 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
                 .convert(v.numeric().map_err(error)?, *rounding)
                 .map_err(error);
         }
+        // All data inputs have arrived and passed validation, even for
+        // false AND and true OR. Numeric values are never truthy here.
+        (Op::BoolAnd, [Value::Bool(a), Value::Bool(b)]) => return Ok(Value::Bool(*a & *b)),
+        (Op::BoolOr, [Value::Bool(a), Value::Bool(b)]) => return Ok(Value::Bool(*a | *b)),
+        (Op::BoolXor, [Value::Bool(a), Value::Bool(b)]) => return Ok(Value::Bool(*a ^ *b)),
+        (Op::BoolNot, [Value::Bool(a)]) => return Ok(Value::Bool(!*a)),
+        (Op::BitAnd | Op::BitXor | Op::BitNot, _) => {
+            return crate::arithmetic::bitwise(&node.op, inputs).map_err(error);
+        }
         (Op::Select, [Value::Bool(condition), yes, no]) => {
             return crate::arithmetic::select(*condition, yes, no).map_err(error);
         }
@@ -364,6 +380,35 @@ mod tests {
 
     fn failure(code: &'static str) -> Result<Value, Diagnostic> {
         Err(Diagnostic::new(code, "op"))
+    }
+
+    #[test]
+    fn bitwise_operators_reject_coercion_even_before_graph_validation() {
+        let typed = |dtype, s: &str| {
+            Value::Typed(onm_core::Scalar {
+                dtype,
+                value: s.into(),
+            })
+        };
+        let one = typed(Kind::U8, "1");
+        assert_eq!(run(Op::BitNot, &[&one]), Ok(typed(Kind::U8, "254")));
+        assert_eq!(
+            run(Op::BitNot, &[&typed(Kind::I8, "1")]),
+            Ok(typed(Kind::I8, "-2"))
+        );
+        assert_eq!(
+            run(Op::BitNot, &[&typed(Kind::U64, "0")]),
+            Ok(typed(Kind::U64, "18446744073709551615"))
+        );
+        assert_eq!(run(Op::BoolNot, &[&one]), failure("TYPE"));
+        assert_eq!(run(Op::BitNot, &[&Bool(true)]), failure("TYPE"));
+        for op in [Op::BitAnd, Op::BitXor] {
+            for incompatible in [typed(Kind::I8, "1"), typed(Kind::U16, "1"), Number(1.)] {
+                assert_eq!(run(op.clone(), &[&one, &incompatible]), failure("TYPE"));
+            }
+        }
+        assert_eq!(run(Op::BoolAnd, &[&Bool(false)]), failure("ARITY"));
+        assert_eq!(run(Op::BoolOr, &[&Bool(true), &one]), failure("TYPE"));
     }
 
     #[test]

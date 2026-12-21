@@ -1,5 +1,8 @@
 use onm_core::{Kind, Numeric, Op, Rounding, Type, Value, tensor_length};
-use std::cmp::Ordering;
+use std::{
+    cmp::Ordering,
+    ops::{BitAnd, BitXor, Not},
+};
 
 fn real(x: Numeric) -> f64 {
     match x {
@@ -142,6 +145,47 @@ pub(crate) fn select(condition: bool, yes: &Value, no: &Value) -> Result<Value, 
         return Ok(chosen.clone());
     }
     common(yes, no, false)?.convert(chosen.numeric()?, Rounding::Exact)
+}
+
+// Bit operations are evaluated at the declared width, without promoting
+// either input. In particular, !1_u8 and !1_i8 have different results.
+fn bits<T>(op: &Op, inputs: &[&Value]) -> Result<i128, &'static str>
+where
+    T: TryFrom<i128> + Into<i128> + BitAnd<Output = T> + BitXor<Output = T> + Not<Output = T>,
+{
+    let integer = |value: &Value| match value.numeric()? {
+        Numeric::Int(n) => T::try_from(n).map_err(|_| "NUM_RANGE"),
+        Numeric::Float(_) => Err("TYPE"),
+    };
+    let result = match (op, inputs) {
+        (Op::BitNot, [a]) => !integer(a)?,
+        (Op::BitAnd, [a, b]) => integer(a)? & integer(b)?,
+        (Op::BitXor, [a, b]) => integer(a)? ^ integer(b)?,
+        _ => return Err("ARITY"),
+    };
+    Ok(result.into())
+}
+
+pub(crate) fn bitwise(op: &Op, inputs: &[&Value]) -> Result<Value, &'static str> {
+    let Some(Value::Typed(first)) = inputs.first() else {
+        return Err("TYPE");
+    };
+    let dtype = first.dtype;
+    if inputs.iter().any(|v| v.ty() != dtype.scalar()) {
+        return Err("TYPE");
+    }
+    let result = match dtype {
+        Kind::I8 => bits::<i8>(op, inputs),
+        Kind::I16 => bits::<i16>(op, inputs),
+        Kind::I32 => bits::<i32>(op, inputs),
+        Kind::I64 => bits::<i64>(op, inputs),
+        Kind::U8 => bits::<u8>(op, inputs),
+        Kind::U16 => bits::<u16>(op, inputs),
+        Kind::U32 => bits::<u32>(op, inputs),
+        Kind::U64 => bits::<u64>(op, inputs),
+        Kind::F32 | Kind::F64 => Err("TYPE"),
+    }?;
+    dtype.convert(Numeric::Int(result), Rounding::Exact)
 }
 
 pub fn binary(op: &Op, a: &Value, b: &Value) -> Result<Value, &'static str> {

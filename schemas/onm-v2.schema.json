@@ -54,6 +54,7 @@
       "allOf": [
         {
           "if": {"properties": {"op": {"enum": [
+            "bool_not", "bit_not",
             "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
             "tensor_shape", "tensor_count", "transpose", "tensor_unique", "tensor_extrema"
           ]}}},
@@ -64,7 +65,10 @@
         },
         {
           "if": {"properties": {"op": {"anyOf": [
-            {"enum": ["equal", "not_equal", "less", "less_equal", "greater_equal"]},
+            {"enum": [
+              "equal", "not_equal", "less", "less_equal", "greater_equal",
+              "bool_and", "bool_or", "bool_xor", "bit_and", "bit_xor"
+            ]},
             {"type": "object", "anyOf": [
               {"required": ["tensor_replace"]}, {"required": ["tensor_insert"]}, {"required": ["tensor_concat"]}
             ]}
@@ -312,6 +316,13 @@
             "greater_equal",
             "clamp",
             "select",
+            "bool_and",
+            "bool_or",
+            "bool_xor",
+            "bool_not",
+            "bit_and",
+            "bit_xor",
+            "bit_not",
             "concat",
             "length",
             "byte_length",

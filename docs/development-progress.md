@@ -229,3 +229,9 @@ All six comparisons preserve integer precision. Text equality compares the origi
 Bounds use the common type of all three original inputs. The range test has independent inclusion flags. Clamp uses a closed interval. Select waits for both candidates and reports either failure. Enum selection remains unsupported.
 
 日英 Chromium で上限を除くと判定が false、選択値が 9 になること、制限値は 5 のままであること、上下限の逆転を取り消せることを確認した。
+
+## 11Y　論理演算とビット演算 / Boolean and bitwise operations
+
+[例題 logic](phase11y.md) で true と false の論理積は false、論理和と排他的論理和は true、true の否定は false。CLI で u8 のビット積 12、排他的論理和 165、反転 254 も確認した。Rust 475 件、スキーマ 17 件が合格。日英 Chromium で入力端子数、型の推定、数値と真偽値の混在拒否、異なる整数幅の拒否と取り消しを確認した。
+
+Both inputs must arrive even if one boolean determines the outcome. Tests cover all eight signed and unsigned integer types. The warning-only test extracts a failure flag via the Rust API. Extracting this flag inside a graph remains pending.

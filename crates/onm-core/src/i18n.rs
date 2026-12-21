@@ -95,6 +95,37 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "bool, T, U → common",
     ),
     (
+        "LOG-010",
+        "bool_and",
+        "論理積",
+        "Boolean AND",
+        "bool, bool → bool",
+    ),
+    ("LOG-010", "bit_and", "ビット積", "Bitwise AND", "I, I → I"),
+    (
+        "LOG-011",
+        "bool_or",
+        "論理和",
+        "Boolean OR",
+        "bool, bool → bool",
+    ),
+    (
+        "LOG-012",
+        "bool_xor",
+        "排他的論理和",
+        "Boolean XOR",
+        "bool, bool → bool",
+    ),
+    (
+        "LOG-012",
+        "bit_xor",
+        "ビット排他的論理和",
+        "Bitwise XOR",
+        "I, I → I",
+    ),
+    ("LOG-013", "bool_not", "否定", "Boolean NOT", "bool → bool"),
+    ("LOG-013", "bit_not", "ビット反転", "Bitwise NOT", "I → I"),
+    (
         "STR-001",
         "concat",
         "文字列連結",
@@ -781,7 +812,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 64);
+            assert_eq!(lang.search("").len(), 71);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

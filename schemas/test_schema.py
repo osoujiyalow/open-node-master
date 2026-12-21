@@ -14,6 +14,8 @@ V2_FIXED_OPS = {
     "text_slice": 3, "byte_slice": 3, "text_find": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
     "clamp": 3, "select": 3,
+    "bool_and": 2, "bool_or": 2, "bool_xor": 2, "bool_not": 1,
+    "bit_and": 2, "bit_xor": 2, "bit_not": 1,
     "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1, "tensor_extrema": 1,
 }
 

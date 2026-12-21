@@ -348,8 +348,18 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
         // Vector<u8> stores decimal strings, at most three digits per byte.
         (Op::Utf8Encode, [Value::Text(s)]) => s.len() * (size_of::<String>() + 3),
         (Op::Utf8Decode, [Value::Vector(v)]) => v.values.len(),
-        // Decimal u64 payload, including the Some branch of index options.
-        (Op::ScalarCount | Op::Utf8Size | Op::TensorCount | Op::TextFind | Op::TensorFind, _) => 20,
+        // Decimal integers up to i64/u64, including the Some branch of index options.
+        (
+            Op::BitAnd
+            | Op::BitXor
+            | Op::BitNot
+            | Op::ScalarCount
+            | Op::Utf8Size
+            | Op::TensorCount
+            | Op::TextFind
+            | Op::TensorFind,
+            _,
+        ) => 20,
         // Invalid ranges allocate no output. Evaluation reports the precise
         // error in ordinary graph order, including in detailed parallel runs.
         (Op::TextSlice, [Value::Text(s), start, count]) => {

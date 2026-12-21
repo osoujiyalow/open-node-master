@@ -204,6 +204,13 @@ pub(crate) fn check_operations(
                 | Op::InRange { .. }
                 | Op::Clamp
                 | Op::Select
+                | Op::BoolAnd
+                | Op::BoolOr
+                | Op::BoolXor
+                | Op::BoolNot
+                | Op::BitAnd
+                | Op::BitXor
+                | Op::BitNot
                 | Op::Utf8Encode
                 | Op::Utf8Decode
                 | Op::TextSlice

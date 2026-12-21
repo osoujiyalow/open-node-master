@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11Y logic](docs/phase11y.md) · Compare boolean results with fixed-width integer operations.
+
 > [Phase 11X bounds and selection](docs/phase11x.md) · Check ranges, clamp a value and select between computed results.
 
 > [Phase 11W comparisons](docs/phase11w.md) · Compare numbers, text, booleans and optional indices.

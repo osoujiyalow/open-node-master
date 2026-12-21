@@ -51,6 +51,9 @@ impl Kind {
             Type::Scalar(self)
         }
     }
+    pub fn is_integer(self) -> bool {
+        self.bounds().is_some()
+    }
     fn bounds(self) -> Option<(i128, i128)> {
         let (signed, width) = match self {
             I8 => (true, 8),

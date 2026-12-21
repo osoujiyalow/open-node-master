@@ -39,6 +39,8 @@ const items = new Map(
     }),
 );
 const comparisonOps = new Set(["equal", "not_equal", "greater", "less", "greater_equal", "less_equal"]);
+const booleanOps = new Set(["bool_and", "bool_or", "bool_xor", "bool_not"]);
+const bitwiseOps = new Set(["bit_and", "bit_xor", "bit_not"]);
 const groups = [
   ["計測", "Acquisition", "#057a89", "acquire", "∿"],
   ["同期", "Synchronization", "#0c7363", "pipeline stream_tap", "⇶ ◫"],
@@ -48,6 +50,8 @@ const groups = [
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
   ["数値", "Math", "#3168c5", "add subtract multiply divide cast", "+ − × ÷ ⇢"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
+  ["論理演算", "Boolean logic", "#087f74", [...booleanOps].join(" "), "∧ ∨ ⊻ ¬"],
+  ["ビット演算", "Bitwise operations", "#3168c5", [...bitwiseOps].join(" "), "& ^ ~"],
   [
     "制御",
     "Control",
@@ -510,7 +514,15 @@ const extremaPorts = new Map([
 ]);
 const hasRemovedPort = source => source && ["tensor_delete", "tensor_split"].includes(op(source));
 const exactMatchHelp = () => t("格納値の完全一致・許容差なし", "Exact match on stored values, no tolerance");
+function logicInputs(k) {
+  return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
+}
 function inputCaption(k, index) {
+  if (booleanOps.has(k) || bitwiseOps.has(k)) {
+    const id = logicInputs(k)[index];
+    if (!id) return "";
+    return id + " · " + (booleanOps.has(k) ? t("真偽値", "Boolean") : t("整数", "Integer"));
+  }
   if (k === "in_range" || k === "clamp")
     return [t("値", "Value"), t("下限", "Lower bound"), t("上限", "Upper bound")][index];
   if (k === "select")
@@ -546,6 +558,7 @@ function count(n) {
   if (["text_slice", "byte_slice", "text_find", "tensor_find", "in_range", "clamp", "select"].includes(k))
     return Math.max(size, 3);
   if (comparisonOps.has(k)) return Math.max(size, 2);
+  if (booleanOps.has(k) || bitwiseOps.has(k)) return Math.max(size, logicInputs(k).length);
   if (k === "array") return size + 1;
   if (k === "call") return Math.max(size, params(lookup(n.op.call)).length);
   if (k.endsWith("_loop"))
@@ -873,6 +886,12 @@ function draw() {
       p.title = out
         ? t("出力", "Output")
         : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
+      if (booleanOps.has(k) || bitwiseOps.has(k)) {
+        const id = out ? "out" : logicInputs(k)[i];
+        if (id) p.dataset.port = id;
+        if (out) p.title = "out · " + p.title;
+        p.setAttribute("aria-label", p.title);
+      }
       if (!out && k === "tensor_find" && i === 0) p.title += " · " + exactMatchHelp();
       p.onpointerdown = (e) => {
         if (e.button !== 0 || composing || e.defaultPrevented) return;
@@ -1031,6 +1050,19 @@ function inferType(d, n, seen) {
   if (k === "param") return v.param.ty;
   if (k === "cast") return scalarType(v.cast.dtype);
   if (comparisonOps.has(k) || k === "in_range") return "bool";
+  if (booleanOps.has(k) || bitwiseOps.has(k)) {
+    const types = logicInputs(k).map((_, i) => typeOf(d, n.inputs?.[i], seen));
+    if (booleanOps.has(k)) {
+      if (types.some(ty => ty !== "bool"))
+        throw Error(t("論理演算には真偽値を接続してください。", "Boolean operations require boolean inputs."));
+      return "bool";
+    }
+    const kind = scalarKind(types[0]);
+    if (!numericKinds.includes(kind) || kind.startsWith("f") || types.some(ty => scalarKind(ty) !== kind))
+      throw Error(t("ビット演算には同じ型の整数を接続してください。",
+        "Bitwise operations require integers of the same width and signedness."));
+    return scalarType(kind);
+  }
   if (k === "clamp") return promotedType(...[0, 1, 2].map(i => typeOf(d, n.inputs?.[i], seen)));
   if (k === "select") {
     const [condition, a, b] = [0, 1, 2].map(i => typeOf(d, n.inputs?.[i], seen));
@@ -1709,6 +1741,18 @@ function inspect() {
     icon(row, k);
     el(row, "b", title(k));
     el(panel, "small", n.id + "  ·  " + items.get(k).sig);
+    if (booleanOps.has(k))
+      el(panel, "p", k === "bool_not"
+        ? t("真偽値を反転します。数値の 0 や 1 は使えません。",
+            "Inverts a boolean. Numeric 0 and 1 are not accepted.")
+        : t("両方の真偽値が揃うまで待ちます。どちらの入力のエラーも伝わります。",
+            "Waits for both boolean inputs. Errors from either input propagate."));
+    if (bitwiseOps.has(k))
+      el(panel, "p", k === "bit_not"
+        ? t("整数のビット幅を保ち、符号ビットを含む全ビットを反転します。",
+            "Flips every bit, including the sign bit, preserving the integer width.")
+        : t("ビット幅と符号の有無が同じ整数を接続します。結果も同じ整数型です。",
+            "Connect integers of matching width and signedness. The result keeps that integer type."));
     if (k === "clamp") el(panel, "p", t(
       "下限より小さい値は下限に、上限より大きい値は上限に制限します。下限が上限を超えるとエラーになります。",
       "Values below or above the bounds become the lower or upper bound respectively. A lower bound above the upper bound is an error."));

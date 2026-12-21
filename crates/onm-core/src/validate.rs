@@ -542,6 +542,21 @@ fn output_type(
                 Bool
             })
         }
+        Op::BoolAnd | Op::BoolOr | Op::BoolXor => signature(&[Bool, Bool], Bool),
+        Op::BoolNot => signature(&[Bool], Bool),
+        // Keep the original width and signedness. No numeric promotion.
+        Op::BitAnd | Op::BitXor => match inputs {
+            [Type::Scalar(kind), other] if kind.is_integer() && kind.scalar() == *other => {
+                Ok(*other)
+            }
+            [_, _] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::BitNot => match inputs {
+            [Type::Scalar(kind)] if kind.is_integer() => Ok(kind.scalar()),
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
         Op::Select => match inputs {
             // Enum is a runtime marker without the definition identity needed
             // to prove that both choices have the same type.

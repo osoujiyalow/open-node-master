@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"a","label":"真偽値 / A","op":{"constant":true}},
+    {"id":"b","label":"真偽値 / B","op":{"constant":false}},
+    {"id":"bool_and","op":"bool_and","inputs":["a","b"]},
+    {"id":"bool_and_out","label":"論理積 / AND","op":"display","inputs":["bool_and"]},
+    {"id":"bool_or","op":"bool_or","inputs":["a","b"]},
+    {"id":"bool_or_out","label":"論理和 / OR","op":"display","inputs":["bool_or"]},
+    {"id":"bool_xor","op":"bool_xor","inputs":["a","b"]},
+    {"id":"bool_xor_out","label":"排他的論理和 / XOR","op":"display","inputs":["bool_xor"]},
+    {"id":"bool_not","op":"bool_not","inputs":["a"]},
+    {"id":"bool_not_out","label":"否定 / NOT","op":"display","inputs":["bool_not"]},
+
+    {"id":"ac","label":"入力 / 0xAC","op":{"constant":{"dtype":"u8","value":"172"}}},
+    {"id":"aa","label":"入力 / 0xAA","op":{"constant":{"dtype":"u8","value":"170"}}},
+    {"id":"mask","label":"マスク / 0x0F","op":{"constant":{"dtype":"u8","value":"15"}}},
+    {"id":"one","label":"入力 / 0x01","op":{"constant":{"dtype":"u8","value":"1"}}},
+    {"id":"bit_and","op":"bit_and","inputs":["ac","mask"]},
+    {"id":"bit_and_out","label":"ビット積 / Bit AND","op":"display","inputs":["bit_and"]},
+    {"id":"bit_xor","op":"bit_xor","inputs":["aa","mask"]},
+    {"id":"bit_xor_out","label":"ビットXOR / Bit XOR","op":"display","inputs":["bit_xor"]},
+    {"id":"bit_not","op":"bit_not","inputs":["one"]},
+    {"id":"bit_not_out","label":"ビット反転 / Bit NOT","op":"display","inputs":["bit_not"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "a":{"x":20,"y":110}, "b":{"x":20,"y":245},
+    "bool_not":{"x":245,"y":20}, "bool_not_out":{"x":465,"y":20},
+    "bool_and":{"x":245,"y":155}, "bool_and_out":{"x":465,"y":155},
+    "bool_or":{"x":245,"y":290}, "bool_or_out":{"x":465,"y":290},
+    "bool_xor":{"x":245,"y":425}, "bool_xor_out":{"x":465,"y":425},
+    "ac":{"x":715,"y":20}, "mask":{"x":715,"y":155}, "aa":{"x":715,"y":290}, "one":{"x":715,"y":425},
+    "bit_and":{"x":935,"y":85}, "bit_and_out":{"x":1155,"y":85},
+    "bit_xor":{"x":935,"y":225}, "bit_xor_out":{"x":1155,"y":225},
+    "bit_not":{"x":935,"y":425}, "bit_not_out":{"x":1155,"y":425}
+  }}}
+}
