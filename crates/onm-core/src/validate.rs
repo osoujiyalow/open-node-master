@@ -52,7 +52,7 @@ impl Planner<'_> {
             };
             match &node.op {
                 Op::Call(target)
-                | Op::ForLoop { body: target }
+                | Op::ForLoop { body: target, .. }
                 | Op::WhileLoop { body: target, .. } => visit(target)?,
                 Op::Sequence { steps, cleanup } => {
                     for target in steps.iter().chain(cleanup) {
@@ -697,7 +697,7 @@ fn output_type(
             }
             Ok(current)
         }
-        Op::ForLoop { body } | Op::WhileLoop { body, .. } => {
+        Op::ForLoop { body, .. } | Op::WhileLoop { body, .. } => {
             let callee = resolve(body)?;
             let args = if let Op::WhileLoop { max_iterations, .. } = &node.op {
                 if !(1..=100_000).contains(max_iterations) {
@@ -708,6 +708,16 @@ fn output_type(
                 }
                 inputs
             } else {
+                if matches!(
+                    node.op,
+                    Op::ForLoop {
+                        early_exit: true,
+                        ..
+                    }
+                ) && !callee.has_stop
+                {
+                    return Err(error("STOP"));
+                }
                 let [count, rest @ ..] = inputs else {
                     return Err(error("ARITY"));
                 };
@@ -727,6 +737,11 @@ fn output_type(
             }
             check(extra, params, *state)
         }
+        Op::Iterations => match inputs {
+            [_] if matches!(producer, Some(Op::ForLoop { .. })) => Ok(Number),
+            [_] => Err(error("ITERATIONS")),
+            _ => Err(error("ARITY")),
+        },
         Op::History => match inputs {
             [Number] => Ok(Type::Array),
             [_] => Err(error("HISTORY")),
@@ -1386,7 +1401,14 @@ mod tests {
             vec![
                 number("n"),
                 node("a", Op::Array, &[]),
-                node("f", Op::ForLoop { body: key("step") }, &["n", "n", "a"]),
+                node(
+                    "f",
+                    Op::ForLoop {
+                        body: key("step"),
+                        early_exit: false,
+                    },
+                    &["n", "n", "a"],
+                ),
                 node("h", Op::History, &["f"]),
                 node(
                     "w",

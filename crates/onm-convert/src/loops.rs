@@ -232,7 +232,10 @@ fn build(spec: &Accumulator) -> Result<Project, Diagnostic> {
         nodes.push(number("count", count as f64));
         nodes.push(node(
             "loop",
-            Op::ForLoop { body: body.key() },
+            Op::ForLoop {
+                body: body.key(),
+                early_exit: false,
+            },
             &["count", "initial"],
         ));
     }

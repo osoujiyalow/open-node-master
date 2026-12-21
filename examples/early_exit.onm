@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"count","label":"最大回数 / Maximum count","op":{"constant":5}},
+    {"id":"seed","label":"初期値 / Initial","op":{"constant":2}},
+    {"id":"loop","label":"しきい値まで加算 / Add until threshold","op":{"for_loop":{"body":{"id":"step","version":1},"early_exit":true}},"inputs":["count","seed"]},
+    {"id":"times","label":"完了回数 / Completed iterations","op":"iterations","inputs":["loop"]},
+    {"id":"values","label":"反復履歴 / History","op":"history","inputs":["loop"]},
+    {"id":"final","label":"最終値 / Final value","op":"display","inputs":["loop"]},
+    {"id":"completed","label":"実行した回数 / Actual count","op":"display","inputs":["times"]},
+    {"id":"history","label":"各回の値 / Updated values","op":"display","inputs":["values"]}
+  ]},
+  "subgraphs": [{
+    "id":"step","version":1,"output":"next","stop":"done",
+    "graph":{"nodes":[
+      {"id":"state","op":{"param":{"index":0,"ty":"number"}}},
+      {"id":"i","op":{"param":{"index":1,"ty":"number"}}},
+      {"id":"one","op":{"constant":1}},
+      {"id":"limit","label":"しきい値 / Threshold","op":{"constant":4}},
+      {"id":"next","op":"add","inputs":["state","one"]},
+      {"id":"done","op":"greater","inputs":["next","limit"]}
+    ]}
+  }],
+  "layout":{}
+}

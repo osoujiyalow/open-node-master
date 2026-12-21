@@ -81,8 +81,8 @@ const groups = [
     "制御",
     "Control",
     "#904aba",
-    "for_loop while_loop sequence history",
-    "↻ ⟳ ⇥ ⋯",
+    "for_loop while_loop sequence history iterations",
+    "↻ ⟳ ⇥ ⋯ #",
   ],
   ["文字列", "Text", "#b35d18", "concat length byte_length text_replace text_case text_trim path", "ab # B ⇆ Aa ↦ ../"],
   [
@@ -569,6 +569,7 @@ function listPort(k, index) {
   return "item" + (k === "tensor_stack" ? index : index - 1);
 }
 const namedPorts = {
+  iterations: { inputs: ["loop"], output: "out" },
   bit_set: { inputs: ["positions"], output: "out" },
   fixed_point: { inputs: ["raw"], output: "out" },
   timestamp: { inputs: ["seconds", "nanos"], output: "out" },
@@ -610,6 +611,7 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (k === "iterations") return t("For ループの出力", "For loop output");
   if (k === "array_trip_count") return t("数値配列 ", "Number array ") + (index + 1);
   if (k === "tensor_stack") return t("数値または配列", "Number or tensor") + " · input=" + index;
   if (k === "tensor_stack_padded")
@@ -1181,6 +1183,8 @@ function disconnectInputs(n, remove) {
 }
 
 function connect(n, i, id) {
+  if (op(n) === "iterations" && id && !node(id)?.op.for_loop)
+    return fail(t("For ループの出力に直接接続してください。", "Connect directly to a For loop output."));
   if (op(n) === "enum_case" && id) {
     const source = node(id)?.op.enum_select;
     if (!source)
@@ -1446,6 +1450,11 @@ function inferType(d, n, seen) {
     if (n.inputs?.length !== 1)
       throw Error(t("原値を1つ接続してください。", "Connect one raw input."));
     return fixedType(typeOf(d, n.inputs[0], seen), v.fixed_point.fraction_bits);
+  }
+  if (k === "iterations") {
+    if (n.inputs?.length !== 1 || !d.graph.nodes.find(source => source.id === n.inputs[0])?.op.for_loop)
+      throw Error(t("For ループの出力に直接接続してください。", "Connect directly to a For loop output."));
+    return "number";
   }
   if (k === "array_trip_count") {
     if ((n.inputs?.length || 0) < 2)
@@ -1741,13 +1750,13 @@ function extract() {
     nodes().some(
       (n) =>
         n.after?.some((x) => crosses(n, x)) ||
-        (["port", "history"].includes(op(n)) && crosses(n, n.inputs?.[0])),
+        (["port", "history", "iterations"].includes(op(n)) && crosses(n, n.inputs?.[0])),
     )
   )
     return fail(
       t(
-        "表示・引数・模擬収録は外に残し、順序線・追加出力・履歴の接続を分割しないでください。",
-        "Keep Display, parameters and Virtual DAQ outside. Keep order, port and history links together.",
+        "表示・引数・模擬収録は外に残し、順序線・追加出力・履歴・完了回数の接続を分割しないでください。",
+        "Keep Display, parameters and Virtual DAQ outside. Keep order, port, history and iteration count links together.",
       ),
     );
   // A path that exits and re-enters the selection would make the call depend on itself.
@@ -1861,6 +1870,12 @@ function extract() {
 }
 function remove() {
   change(() => {
+    const d = current();
+    if (scope && d.stop && selected.has(d.stop)) {
+      checkStopChange(d, null);
+      // Keep early exit enabled so its terminal remains available for rewiring.
+      d.stop = null;
+    }
     const saved = project.layout.onm3?.[layoutKey()];
     if (saved && typeof saved === "object")
       for (const id of selected) delete saved[id];
@@ -2609,6 +2624,9 @@ function inspect() {
     if (k === "floor") el(panel, "p", t(
       "x 以下の最大の整数値を f64 で返します。1.2 → 1、−1.2 → −2、−2 → −2。",
       "Returns the largest integer less than or equal to x as f64. 1.2 → 1, −1.2 → −2, −2 → −2."));
+    if (k === "iterations") el(panel, "p", t(
+      "For ループに直接つなぐと、実際に完了した反復の回数を返します。早期終了した場合、停止条件が真になった反復も含みます。",
+      "Connect directly to a For loop to get the completed iteration count. Early exit includes the iteration that made the stop condition true."));
     if (k === "tensor_stack") el(panel, "p", t(
       "同型の数値を1個以上つなぐと1次元配列になります。同型・同形の配列をつなぐと先頭に新しい軸を加え、入力順に積みます。末尾の空き端子で入力を追加できます。",
       "Connect one or more numbers of the same type for a rank-1 tensor, or stack tensors of the same type and shape along a new first axis in input order. Use the last free pin to add an input."));
@@ -2955,6 +2973,7 @@ function inspect() {
         const a = parse(extra.value);
         if (!Array.isArray(a) || a.some((x) => typeof x !== "string"))
           throw Error(t("ID の配列が必要です", "Expected ID array"));
+        checkStopChange(d, until.value);
         d.output = output.value;
         d.exports = a;
         d.stop = until.value || null;

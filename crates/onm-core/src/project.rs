@@ -128,7 +128,8 @@ fn operation_shape(op: &Json) -> bool {
                 && value_shape(&arg["default"])
         }
         "call" | "port" => arg.is_object(),
-        "for_loop" | "while_loop" => arg["body"].is_object(),
+        "for_loop" => arg["body"].is_object() && arg.get("early_exit").is_none_or(Json::is_boolean),
+        "while_loop" => arg["body"].is_object(),
         "sequence" => {
             arg["steps"]
                 .as_array()
@@ -168,7 +169,7 @@ fn extended_complex(op: &Json) -> bool {
     })
 }
 
-fn check_graph_shape(graph: &Json, path: &str) -> Result<(), Diagnostic> {
+fn check_graph_shape(graph: &Json, path: &str, version: u32) -> Result<(), Diagnostic> {
     if !graph.is_object() {
         return Err(json_error(path));
     }
@@ -177,6 +178,13 @@ fn check_graph_shape(graph: &Json, path: &str) -> Result<(), Diagnostic> {
     };
     for (i, node) in nodes.iter().enumerate() {
         let op = &node["op"];
+        // Once decoded, explicit false and an omitted v1 field look identical.
+        if version == 1 && op["for_loop"].get("early_exit").is_some() {
+            return Err(Diagnostic::new(
+                "VERSION",
+                node["id"].as_str().unwrap_or(path),
+            ));
+        }
         if op.is_object() && extended_complex(op) {
             return Err(Diagnostic::new(
                 "UNSUPPORTED_TYPE",
@@ -268,6 +276,10 @@ pub(crate) fn check_operations(
                 | Op::RandomUniform
                 | Op::RngState { .. }
                 | Op::BoolTensor { .. }
+                | Op::ForLoop {
+                    early_exit: true, ..
+                }
+                | Op::Iterations
                 | Op::ArrayTripCount { .. }
                 | Op::MakeSet
                 | Op::SetCount
@@ -391,7 +403,7 @@ impl Project {
             .map_err(|_| json_error("/schema_version"))?;
         check_version(schema_version)?;
         let raw = fields.remove("graph").ok_or_else(|| json_error("/graph"))?;
-        check_graph_shape(&raw, "/graph")?;
+        check_graph_shape(&raw, "/graph", schema_version)?;
         let graph = Graph::deserialize(&raw).map_err(|_| graph_error(&raw, "/graph"))?;
         drop(raw);
         let subgraphs = match fields.remove("subgraphs") {
@@ -403,7 +415,7 @@ impl Project {
                     if !item.is_object() {
                         return Err(json_error(&path));
                     }
-                    check_graph_shape(&item["graph"], &format!("{path}/graph"))?;
+                    check_graph_shape(&item["graph"], &format!("{path}/graph"), schema_version)?;
                     Subgraph::deserialize(&item).map_err(|_| {
                         if Graph::deserialize(&item["graph"]).is_err() {
                             graph_error(&item["graph"], &format!("{path}/graph"))

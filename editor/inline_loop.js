@@ -99,7 +99,7 @@ function renderLoopDiagram(card, n, body) {
       if (child.op.param?.index === 1) role("loopIteration", t("反復番号", "Iteration"));
       if (child.op.param?.index >= 2) role("loopFixed", t("固定入力", "Fixed input"));
       if (child.id === body.output) role("loopNext", t("次回値", "Next"));
-      if (op(n) === "while_loop" && child.id === body.stop) role("loopStop", t("停止条件", "Stop"));
+      if (usesLoopStop(n) && child.id === body.stop) role("loopStop", t("停止条件", "Stop"));
       const labels = child.label?.split(" / ");
       const label = labels?.length === 2 ? t(...labels) : child.label || child.id;
       const operation = items.has(k) ? title(k) : k;

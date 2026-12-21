@@ -220,7 +220,10 @@ pub enum Op {
     },
     ForLoop {
         body: GraphRef,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        early_exit: bool,
     },
+    Iterations,
     History,
     WhileLoop {
         body: GraphRef,

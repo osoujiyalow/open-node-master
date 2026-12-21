@@ -11,7 +11,7 @@ fn qualify(def: &mut Subgraph, prefix: &str) {
     for node in &mut def.graph.nodes {
         match &mut node.op {
             Op::Call(target)
-            | Op::ForLoop { body: target }
+            | Op::ForLoop { body: target, .. }
             | Op::WhileLoop { body: target, .. } => rewrite(target),
             Op::Sequence { steps, cleanup } => {
                 for target in steps.iter_mut().chain(cleanup) {
@@ -340,6 +340,7 @@ mod tests {
                         "f",
                         Op::ForLoop {
                             body: target.clone(),
+                            early_exit: false,
                         },
                         vec![],
                     ),
@@ -378,7 +379,8 @@ mod tests {
         assert_eq!(
             nodes[1].op,
             Op::ForLoop {
-                body: expected.clone()
+                body: expected.clone(),
+                early_exit: false
             }
         );
         assert_eq!(

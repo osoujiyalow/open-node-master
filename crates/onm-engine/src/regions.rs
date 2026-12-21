@@ -68,6 +68,13 @@ impl<'a> IndexedInputs<'a> {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum LoopMode {
+    For,
+    ForWithStop,
+    While,
+}
+
 pub(super) struct Returned {
     pub output: Value,
     pub exports: std::collections::BTreeMap<String, Value>,
@@ -136,21 +143,23 @@ impl Runtime<'_, '_> {
         body: &GraphRef,
         args: &[&Value],
         count: u32,
-        post_test: bool,
+        mode: LoopMode,
         mut history: Option<&mut Vec<f64>>,
         site: &str,
-    ) -> Result<Value, Diagnostic> {
+    ) -> Result<(Value, u32), Diagnostic> {
         self.reserve(size(args[0]), site)?;
-        if history.is_some() {
-            self.reserve(count as usize * 8, site)?;
+        if history.is_some() && mode != LoopMode::ForWithStop {
+            self.reserve(count as usize * size_of::<f64>(), site)?;
         }
         let mut state = args[0].clone();
-        let indexed =
-            if !post_test && count != 0 && args[1..].iter().any(|v| matches!(v, Value::Array(_))) {
-                IndexedInputs::for_body(self.bodies[body].0, args)
-            } else {
-                IndexedInputs::default()
-            };
+        let indexed = if mode != LoopMode::While
+            && count != 0
+            && args[1..].iter().any(|v| matches!(v, Value::Array(_)))
+        {
+            IndexedInputs::for_body(self.bodies[body].0, args)
+        } else {
+            IndexedInputs::default()
+        };
         for i in 0..count {
             let index = Value::Number(f64::from(i));
             let mut inputs = vec![&state, &index];
@@ -159,17 +168,23 @@ impl Runtime<'_, '_> {
                 output: next, stop, ..
             } = self.call_inner(body, &inputs, &format!("{site}[{i}]"), &indexed)?;
             if let (Some(values), Value::Number(n)) = (&mut history, &next) {
+                // A stopping For may finish long before its upper bound.
+                // Charge each committed sample, including the stopping one.
+                if mode == LoopMode::ForWithStop {
+                    self.reserve(size_of::<f64>(), site)?;
+                }
                 values.push(*n);
             }
             state = next;
-            if post_test && stop {
-                return Ok(state);
+            // Commit both the sample and the state before honoring a stop.
+            if mode != LoopMode::For && stop {
+                return Ok((state, i + 1));
             }
         }
-        if post_test {
+        if mode == LoopMode::While {
             Err(Diagnostic::new("ITERATION_LIMIT", site))
         } else {
-            Ok(state)
+            Ok((state, count))
         }
     }
 

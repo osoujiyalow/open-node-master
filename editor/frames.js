@@ -52,6 +52,16 @@ function frameSelect(parent, id, caption, list, value) {
   return select;
 }
 
+function usesLoopStop(owner) {
+  return op(owner) === "while_loop" || owner.op.for_loop?.early_exit === true;
+}
+
+function checkStopChange(d, id) {
+  if ((id || null) !== (d.stop || null) && loopBodyUses(d) > 1)
+    throw Error(t("共有されている本体の停止条件は変更できません。",
+      "Cannot change the stop condition of a shared body."));
+}
+
 function framePorts(parent, owner, n, kind) {
   const row = el(parent, "div", undefined, "frameRow");
   const d = current(),
@@ -77,8 +87,19 @@ function framePorts(parent, owner, n, kind) {
     nodes(),
     d.output,
   );
-  let stop, max;
-  if (kind === "while_loop") {
+  let stop, max, early;
+  if (kind === "for_loop") {
+    const label = el(row, "label");
+    early = el(label, "input");
+    early.id = "frameEarlyExit";
+    early.type = "checkbox";
+    early.checked = config.early_exit === true;
+    early.setAttribute("aria-controls", "frameStop");
+    label.append(t("早期終了", "Early exit"));
+    label.title = t("停止条件が真になった反復を完了して終了します。",
+      "Finish the iteration that makes the stop condition true, then exit.");
+  }
+  if (early || kind === "while_loop") {
     stop = frameSelect(
       row,
       "frameStop",
@@ -86,6 +107,12 @@ function framePorts(parent, owner, n, kind) {
       nodes(),
       d.stop,
     );
+  }
+  if (early) {
+    stop.disabled = !early.checked;
+    early.onchange = () => { stop.disabled = !early.checked; };
+  }
+  if (kind === "while_loop") {
     max = el(el(row, "label", t("上限", "Limit")), "input");
     Object.assign(max, {
       id: "frameMax",
@@ -101,9 +128,10 @@ function framePorts(parent, owner, n, kind) {
     row,
     t("適用", "Apply"),
     () => {
-      if (max && !max.reportValidity()) return;
+      if (composing || current() !== d || !row.isConnected || (max && !max.reportValidity())) return;
+      const stopping = stop && (!early || early.checked);
       change(() => {
-        if (!output.value || (stop && !stop.value))
+        if (!output.value || (stopping && !stop.value))
           throw Error(
             t(
               "出力と停止条件を確認してください",
@@ -112,7 +140,7 @@ function framePorts(parent, owner, n, kind) {
           );
         if (kind === "for_loop" || kind === "while_loop") {
           if (output.value !== d.output) checkLoopLink(d, "output", output.value);
-          if (stop && stop.value !== d.stop) checkLoopLink(d, "stop", stop.value);
+          if (stopping && (early || stop.value !== d.stop)) checkLoopLink(d, "stop", stop.value);
         }
         if (links.length) {
           const inputs = (n.inputs ??= []);
@@ -120,10 +148,11 @@ function framePorts(parent, owner, n, kind) {
           while (inputs.length && !inputs.at(-1)) inputs.pop();
         }
         d.output = output.value;
-        if (stop) {
-          d.stop = stop.value;
-          config.max_iterations = max.valueAsNumber;
-        }
+        if (early && (early.checked || Object.hasOwn(config, "early_exit")))
+          config.early_exit = early.checked;
+        // Disabling early exit keeps the body's stop ID intact for other uses.
+        if (stopping) d.stop = stop.value;
+        if (max) config.max_iterations = max.valueAsNumber;
       });
     },
     "primary",
@@ -339,6 +368,7 @@ function loopBorder(m) {
 }
 
 function checkLoopLink(d, role, id) {
+  if (role === "stop") checkStopChange(d, id);
   const ty = typeOf(d, id);
   if (role === "stop" && ty !== "bool")
     throw Error(t("停止条件には真偽値を接続してください。", "Wire a Boolean to Stop."));
@@ -413,7 +443,7 @@ function drawLoopBorder(m) {
     if (wire) b.classList.add("armed");
   }
   sink("output", t("次回値 ▶","Next ▶"), h/2);
-  if (!isFor) sink("stop", t("■ 停止条件","■ Stop if true"), h-30);
+  if (usesLoopStop(owner)) sink("stop", t("■ 停止条件","■ Stop if true"), h-30);
 }
 
 function loopBorderWires(m) {
@@ -427,7 +457,7 @@ function loopBorderWires(m) {
     path(x+53,y+v,p.x,p.y+height(n)/2,"loopLink");
   }
   for (const [role,v] of [["output",h/2],["stop",h-30]]) {
-    if (role === "stop" && op(owner) !== "while_loop") continue;
+    if (role === "stop" && !usesLoopStop(owner)) continue;
     const id = current()[role], p = m.get(id);
     if (p) path(p.x+viewWidth(node(id)),p.y+viewHeight(node(id))/2,x+w-53,y+v,"loopLink "+role);
   }

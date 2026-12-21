@@ -56,7 +56,7 @@
           "if": {"properties": {"op": {"enum": [
             "negate", "absolute", "reciprocal", "sqrt", "exp", "sin", "cos", "tan",
             "round_even", "ceil", "floor", "random_uniform", "split_complex",
-            "bool_not", "bit_not", "bool_all", "make_set", "set_count",
+            "bool_not", "bit_not", "bool_all", "make_set", "set_count", "iterations",
             "to_bytes", "from_bytes", "utf8_encode", "utf8_decode", "scalar_count", "utf8_size",
             "tensor_shape", "tensor_count", "transpose", "tensor_unique", "tensor_extrema"
           ]}}},
@@ -357,6 +357,7 @@
           "type": "string",
           "enum": [
             "history",
+            "iterations",
             "array",
             "size",
             "index",
@@ -745,6 +746,11 @@
                 "body"
               ],
               "properties": {
+                "early_exit": {
+                  "description": "Stop after a completed iteration when the body stop output is true.",
+                  "type": "boolean",
+                  "default": false
+                },
                 "body": {
                   "$ref": "#/$defs/graphRef"
                 }

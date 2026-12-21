@@ -184,3 +184,13 @@ path.loopLink {
   pointer-events: none;
 }
 path.loopLink.stop { stroke: #b72b46; }
+
+.frameRow:has(#frameEarlyExit) {
+  flex-wrap: wrap;
+}
+#frameEarlyExit {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #2358ad;
+}

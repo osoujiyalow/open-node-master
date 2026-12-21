@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Early exit from a For loop](docs/phase11ax.md) · Stop on a Boolean condition and read the completed count.
+
 > [Build a dot product loop](docs/phase11aw.md) · Select two numeric arrays and choose how to handle unequal lengths.
 
 > [Iterate over multiple arrays](docs/phase11av.md) · Reject unequal lengths by default or explicitly select the shortest.

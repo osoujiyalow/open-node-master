@@ -1,3 +1,16 @@
+function loopBodyUses(body) {
+  let uses = 0;
+  for (const graph of [project, ...defs()]) {
+    for (const {op: operation} of graph.graph.nodes) {
+      const sequence = operation.sequence;
+      for (const ref of [operation.call, operation.for_loop?.body, operation.while_loop?.body,
+        ...(sequence?.steps || []), sequence?.cleanup])
+        if (ref && same(body, ref)) uses++;
+    }
+  }
+  return uses;
+}
+
 // Changing a body signature is safe only when this loop owns the sole use.
 // Count each step separately: a sequence can refer to a body more than once.
 function fixedLoopBody(loop) {
@@ -9,16 +22,7 @@ function fixedLoopBody(loop) {
   const body = target && libraryIndex(defs()).get(libraryKey(target));
   if (!body || body === current())
     throw Error(t("ループ本体の参照先を確認してください。", "Check the loop body reference."));
-  let uses = 0;
-  for (const graph of [project, ...defs()]) {
-    for (const {op: operation} of graph.graph.nodes) {
-      const sequence = operation.sequence;
-      for (const ref of [operation.call, operation.for_loop?.body, operation.while_loop?.body,
-        ...(sequence?.steps || []), sequence?.cleanup])
-        if (ref && same(body, ref)) uses++;
-    }
-  }
-  if (uses !== 1)
+  if (loopBodyUses(body) !== 1)
     throw Error(t("共有されているループ本体には入力を追加できません。",
       "Cannot add an input to a shared loop body."));
   return body;

@@ -24,7 +24,7 @@ fn closure<'a>(defs: &'a [Subgraph], entry: &GraphRef) -> Result<Vec<&'a Subgrap
         for node in &d.graph.nodes {
             match &node.op {
                 Op::Call(target)
-                | Op::ForLoop { body: target }
+                | Op::ForLoop { body: target, .. }
                 | Op::WhileLoop { body: target, .. } => stack.push(target),
                 Op::Sequence { steps, cleanup } => stack.extend(steps.iter().chain(cleanup)),
                 _ => {}

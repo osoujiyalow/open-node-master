@@ -47,16 +47,16 @@ function loopWrapPlan() {
 
   const users = new Map(list.map(n => [n.id, []]));
   const pending = new Map();
-  const special = new Set(["port", "history", "timing_tap", "stream_tap", "enum_case"]);
+  const special = new Set(["port", "history", "iterations", "timing_tap", "stream_tap", "enum_case"]);
   for (const n of list) {
     const crosses = id => selected.has(id) !== selected.has(n.id);
     const restricted = id => {
       const source = byId.get(id);
-      return crosses(id) && (special.has(op(n)) || (source && ["port", "history"].includes(op(source))));
+      return crosses(id) && (special.has(op(n)) || (source && ["port", "history", "iterations"].includes(op(source))));
     };
     if (n.after?.some(crosses) || n.inputs?.some(restricted))
       throw Error(t("順序線・追加出力・履歴・専用端子を分割できません。",
-        "Keep order, port, history and dedicated connections together."));
+        "Keep order, port, history, iteration count and dedicated connections together."));
     const dependencies = [...(n.inputs || []), ...(n.after || [])];
     pending.set(n.id, dependencies.length);
     for (const id of dependencies) users.get(id)?.push(n.id);
@@ -103,7 +103,7 @@ function loopWrapPlan() {
       "A numeric initial input and numeric output are required."));
   const stops = inside.filter(n => type(n.id) === "bool").map(n => n.id);
   const counts = outside.filter(n => {
-    if (!ready.has(n.id) || downstream.has(n.id) || ["port", "history", "display"].includes(op(n))) return false;
+    if (!ready.has(n.id) || downstream.has(n.id) || ["port", "history", "iterations", "display"].includes(op(n))) return false;
     if (op(n) === "constant") {
       const raw = n.op.constant;
       let v = raw;

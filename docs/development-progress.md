@@ -409,3 +409,9 @@ The v2 count operation checks all connected numeric arrays before applying a sep
 [操作手順](phase11aw.md)。数値配列を二つ選択し、等長を要求するか短い方に合わせるかを選ぶ。日英で等長 200、異長の拒否、最短 80、空 0、既存配線、取り消しと保存復元を確認。Rust 638 件、スキーマ 36 件、Chromium の積和・複数配列・全例題が合格。
 
 The generated For reads both arrays at the same index. Changes to lengths are checked each time it runs. Existing consumers keep their original inputs.
+
+## 11AX　早期終了と完了回数 / Early exit and completed count
+
+[早期終了の例題](phase11ax.md)。CTL-007 に沿って、明示設定した For が停止を要求した回の値と回数を含めて終了する。最大 5 回で 3 回目に停止し、最終値 5、履歴 [3,4,5] を CLI と Chromium で確認。未指定の For、While、入れ子、0 回、初回停止、共有本体での変更拒否、保存復元、取り消しを試験した。Rust 646 件、スキーマ 37 件、ブラウザーの早期終了・枠配線・履歴・全例題が合格。
+
+The opt-in stop test preserves legacy behavior. The iteration counter works independently of numeric history. An early-exit loop charges history storage as iterations finish. Browser IME events were simulated. Native Windows IME remains unverified.

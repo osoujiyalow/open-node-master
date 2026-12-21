@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 HERE = Path(__file__).resolve().parent
 REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
+    "iterations": 1,
     "negate": 1, "absolute": 1, "reciprocal": 1,
     "power": 2, "sqrt": 1, "exp": 1, "sin": 1, "cos": 1, "tan": 1,
     "round_even": 1, "ceil": 1, "floor": 1, "random_uniform": 1,
@@ -71,6 +72,7 @@ class SchemaTests(unittest.TestCase):
                                   "tensor_fill", "tensor_replace", "tensor_reverse", "tensor_channels",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
                                   "tensor_sort", "tensor_rotate", "tensor_delete", "tensor_split"} & op.keys())
+                            or "early_exit" in op.get("for_loop", {})
                             or isinstance(op.get("param", {}).get("ty"), dict)
                             or isinstance(op.get("constant"), dict)
                         )
@@ -457,6 +459,24 @@ class SchemaTests(unittest.TestCase):
                     self.assertEqual(validator.is_valid(str(i)), 0 <= i <= maximum)
         for bad in ("", "01", "00", "+1", "-0", "1.0", "1e0", "２", " 2", "2\n"):
             self.assertFalse(validator.is_valid(bad))
+
+    def test_for_loop_early_exit_and_iterations(self):
+        for version, validator in self.validators.items():
+            loop = {"for_loop": {"body": REF}}
+            doc = project(version, loop)
+            validator.validate(doc)
+            for flag in (True, False):
+                loop["for_loop"]["early_exit"] = flag
+                self.assertEqual(validator.is_valid(doc), version == 2)
+            for invalid in (None, 0, 1, "true", [], {}):
+                loop["for_loop"]["early_exit"] = invalid
+                self.assertFalse(validator.is_valid(doc))
+            for invalid in ({"early_exit": True}, {"body": REF, "early_exit": True, "extra": 1}):
+                self.assertFalse(validator.is_valid(project(version, {"for_loop": invalid})))
+            for settings in ({}, {"early_exit": True}):
+                doc = project(version, {"for_loop": {"body": REF, **settings}}, "iterations")
+                doc["graph"]["nodes"][1]["inputs"] = ["0"]
+                self.assertEqual(validator.is_valid(doc), version == 2)
 
     def test_array_trip_count_options_and_arity(self):
         for version, validator in self.validators.items():

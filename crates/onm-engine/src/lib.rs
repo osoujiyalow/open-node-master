@@ -602,6 +602,12 @@ impl Runtime<'_, '_> {
         let mut ports = Ports::new();
         let mut timings: BTreeMap<&str, timing::Snapshot> = BTreeMap::new();
         let mut snapshots: BTreeMap<&str, timeline::Snapshot> = BTreeMap::new();
+        let mut iterations: BTreeMap<&str, u32> = graph
+            .nodes
+            .iter()
+            .filter(|n| matches!(n.op, Op::Iterations))
+            .map(|n| (n.inputs[0].as_str(), 0))
+            .collect();
         let mut histories: BTreeMap<&str, Vec<f64>> = graph
             .nodes
             .iter()
@@ -644,6 +650,7 @@ impl Runtime<'_, '_> {
                         | Op::Sequence { .. }
                         | Op::WhileLoop { .. }
                         | Op::ForLoop { .. }
+                        | Op::Iterations
                         | Op::History
                         | Op::Param { .. }
                 );
@@ -783,24 +790,43 @@ impl Runtime<'_, '_> {
                             body,
                             max_iterations,
                         } => self
-                            .repeat(body, args, *max_iterations, true, None, &id)
-                            .map(Cow::Owned),
-                        Op::ForLoop { body } => {
+                            .repeat(
+                                body,
+                                args,
+                                *max_iterations,
+                                regions::LoopMode::While,
+                                None,
+                                &id,
+                            )
+                            .map(|(state, _)| Cow::Owned(state)),
+                        Op::ForLoop { body, early_exit } => {
                             let Value::Number(n) = args[0] else {
                                 return Err(Diagnostic::new("TYPE", &id));
                             };
                             if !(0.0..=100_000.0).contains(n) || n.fract() != 0.0 {
                                 return Err(Diagnostic::new("COUNT", &id));
                             }
-                            self.repeat(
+                            let mode = if *early_exit {
+                                regions::LoopMode::ForWithStop
+                            } else {
+                                regions::LoopMode::For
+                            };
+                            let (state, completed) = self.repeat(
                                 body,
                                 &args[1..],
                                 *n as u32,
-                                false,
+                                mode,
                                 histories.get_mut(node.id.as_str()),
                                 &id,
-                            )
-                            .map(Cow::Owned)
+                            )?;
+                            if let Some(slot) = iterations.get_mut(node.id.as_str()) {
+                                *slot = completed;
+                            }
+                            Ok(Cow::Owned(state))
+                        }
+                        Op::Iterations => {
+                            let n = iterations[node.inputs[0].as_str()];
+                            Ok(Cow::Owned(Value::Number(f64::from(n))))
                         }
                         Op::History => {
                             let a = &histories[node.inputs[0].as_str()];

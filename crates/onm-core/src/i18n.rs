@@ -656,6 +656,13 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "S, T… → S",
     ),
     (
+        "CTL-007",
+        "iterations",
+        "完了した反復回数",
+        "Completed iterations",
+        "for_loop<S> → f64",
+    ),
+    (
         "CTL-008",
         "array_trip_count",
         "複数配列の反復回数",
@@ -963,6 +970,10 @@ impl Lang {
                 "終了条件には真偽値を返すノードを指定してください。",
                 "The stop condition requires a Boolean node.",
             ),
+            "ITERATIONS" => (
+                "完了した反復回数を取得するには、回数指定ループを直接接続してください。",
+                "Connect a For loop directly to read its completed iteration count.",
+            ),
             "HISTORY" => (
                 "履歴には数値状態の回数指定ループを直接接続してください。",
                 "Connect history directly to a for loop with numeric state.",
@@ -1078,6 +1089,7 @@ mod tests {
             "PARAM",
             "OUTPUT",
             "STOP",
+            "ITERATIONS",
             "HISTORY",
             "DEPTH",
             "LIMIT",
@@ -1144,7 +1156,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 114);
+            assert_eq!(lang.search("").len(), 115);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {
