@@ -81,7 +81,10 @@
         },
         {
           "if": {"properties": {"op": {"anyOf": [
-            {"enum": ["text_slice", "byte_slice", "text_find", "tensor_find", "clamp", "select", "bit_extract"]},
+            {"enum": [
+              "text_slice", "byte_slice", "text_find", "tensor_find",
+              "clamp", "select", "bit_extract", "tensor_stride"
+            ]},
             {"type": "object", "required": ["in_range"]}
           ]}}},
           "then": {
@@ -100,7 +103,7 @@
               {"required": ["enum_case"]}, {"required": ["reshape"]}, {"required": ["nd_index"]},
               {"required": ["tensor_fill"]}, {"required": ["tensor_reverse"]}, {"required": ["tensor_slice"]},
               {"required": ["tensor_sort"]}, {"required": ["tensor_rotate"]},
-              {"required": ["tensor_delete"]}, {"required": ["tensor_split"]}
+              {"required": ["tensor_delete"]}, {"required": ["tensor_split"]}, {"required": ["tensor_channels"]}
             ]
           }}},
           "then": {
@@ -347,6 +350,7 @@
             "tensor_unique",
             "tensor_extrema",
             "tensor_find",
+            "tensor_stride",
             "display"
           ]
         },
@@ -368,6 +372,19 @@
             },
             "reshape": {"$ref": "#/$defs/shapeConfig"},
             "tensor_fill": {"$ref": "#/$defs/shapeConfig"},
+            "tensor_channels": {
+              "type": "object",
+              "required": ["count"],
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "$comment": "Canonical decimal channel count, 1 through 1024. Channel 0 is primary.",
+                  "type": "string",
+                  "pattern": "^([1-9][0-9]{0,2}|10[01][0-9]|102[0-4])$",
+                  "not": {"pattern": "[^0-9]"}
+                }
+              }
+            },
             "tensor_replace": {
               "type": "object",
               "required": ["indices"],

@@ -177,6 +177,19 @@ impl Type {
         }
     }
 }
+/// ARR-018 channel counts are positive canonical decimal strings. Check the
+/// resource bound before narrowing to usize so WASM and native agree.
+pub fn channel_count(text: &str) -> Result<usize> {
+    if text.starts_with('0') {
+        return Err("CHANNEL_COUNT");
+    }
+    let count = tensor_length(text).map_err(|_| "CHANNEL_COUNT")?;
+    if count > 1024 {
+        return Err("LIMIT");
+    }
+    Ok(count as usize)
+}
+
 /// Shape dimensions and explicit slice counts share an unsigned decimal syntax.
 pub fn tensor_length(text: &str) -> Result<u64> {
     if text.starts_with('+') {

@@ -243,3 +243,11 @@ Both inputs must arrive even if one boolean determines the outcome. Tests cover 
 Unsigned inputs retain their original width. Shifts reject distances at least as large as the width, while rotations take the distance modulo the width. The example uses direction-neutral labels so changing a direction keeps the diagram accurate.
 
 日英 Chromium で回転・シフト方向の切り替え、範囲外の BIT_RANGE と取り消しを確認した。
+
+## 11AA　間引きとチャネル分離 / Sampling and channel separation
+
+[例題 stride](phase11aa.md) は 0 から 4 の 5 点を使う。CLI で開始 0、間隔 2 の結果は [0,2,4]、2 チャネル分離では [0,2,4] と [1,3] の全 5 点を確認した。Rust 490 件とスキーマ 19 件が合格。空列、最大の u64 の間隔、未配線の出力も含むメモリ上限を試験した。
+
+Stride accepts a signed start and an unsigned step. Channel separation preserves the final partial group. The count is a saved setting capped at 1,024 channels. Both operations currently accept rank-one numeric tensors.
+
+日英 Chromium で 3 チャネルへ変更し、追加出力を ch1 から ch2 に切り替えると [2] が得られた。取り消し、間隔 0 の診断、既存の行列分離も確認した。

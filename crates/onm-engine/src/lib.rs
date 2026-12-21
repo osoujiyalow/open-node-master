@@ -271,6 +271,14 @@ fn local_value<'g>(
     ports: &mut Ports<'g>,
 ) -> Result<Value, Diagnostic> {
     match &node.op {
+        Op::TensorChannels { count } => {
+            let [Value::Tensor(t)] = args else {
+                return Err(Diagnostic::new("TYPE", &node.id));
+            };
+            let (first, secondary) = tensor::sampling::channels(t, count, &node.id)?;
+            ports.insert(node.id.as_str(), secondary);
+            Ok(first)
+        }
         Op::TensorExtrema => {
             let [Value::Tensor(t)] = args else {
                 return Err(Diagnostic::new("TYPE", &node.id));
@@ -319,6 +327,12 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             strings_size(shape) + strings_size(&data.values)
         }
         (Op::NdIndex { indices }, [Value::Tensor(t)]) => tensor::allocation(t, indices),
+        (Op::TensorChannels { count }, [Value::Tensor(t)]) => {
+            tensor::sampling::channels_allocation(t, count)
+        }
+        (Op::TensorStride, [Value::Tensor(t), start, step]) => {
+            tensor::sampling::stride_allocation(t, start, step)
+        }
         (Op::TensorExtrema, [Value::Tensor(t)]) => tensor::ordering::extrema_allocation(t),
         (Op::TensorDelete { .. } | Op::TensorSplit { .. }, [Value::Tensor(t)]) => {
             tensor::ranges::removal_allocation(&node.op, t)
@@ -442,6 +456,7 @@ impl Runtime<'_, '_> {
                     Op::Port { .. }
                         | Op::TensorDelete { .. }
                         | Op::TensorSplit { .. }
+                        | Op::TensorChannels { .. }
                         | Op::TensorExtrema
                 );
                 independent &= !matches!(

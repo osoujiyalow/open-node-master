@@ -248,6 +248,10 @@ pub enum Op {
         direction: SplitDirection,
         position: String,
     },
+    TensorStride,
+    TensorChannels {
+        count: String,
+    },
     TensorExtrema,
     TensorFind,
     TensorShape,

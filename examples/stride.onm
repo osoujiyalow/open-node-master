@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"標本 / Samples","op":{"constant":{"dtype":"u8","values":["0","1","2","3","4"]}}},
+    {"id":"array","label":"配列 / Array","op":{"reshape":{"shape":["5"]}},"inputs":["source"]},
+    {"id":"start","label":"開始位置 / Start","op":{"constant":{"dtype":"i64","value":"0"}}},
+    {"id":"step","label":"間隔 / Step","op":{"constant":{"dtype":"u64","value":"2"}}},
+    {"id":"stride","label":"間引き / Stride","op":"tensor_stride","inputs":["array","start","step"]},
+    {"id":"sampled","label":"間引き結果 / Sampled","op":"display","inputs":["stride"]},
+    {"id":"channels","label":"チャネル分離 / Channels","op":{"tensor_channels":{"count":"2"}},"inputs":["array"]},
+    {"id":"ch0","label":"チャネル0 / Channel 0","op":"display","inputs":["channels"]},
+    {"id":"ch1_port","label":"出力端子 / Port","op":{"port":{"id":"ch1"}},"inputs":["channels"]},
+    {"id":"ch1","label":"追加出力 / Secondary output","op":"display","inputs":["ch1_port"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":240}, "array":{"x":245,"y":240},
+    "start":{"x":245,"y":15}, "step":{"x":245,"y":125},
+    "stride":{"x":470,"y":105}, "sampled":{"x":695,"y":105},
+    "channels":{"x":470,"y":350}, "ch0":{"x":695,"y":285},
+    "ch1_port":{"x":695,"y":420}, "ch1":{"x":920,"y":420}
+  }}}
+}

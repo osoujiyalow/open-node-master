@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11AA sampling](docs/phase11aa.md) · Sample at a fixed stride or separate interleaved channels.
+
 > [Phase 11Z bit fields](docs/phase11z.md) · Shift, rotate and extract unsigned bits.
 
 > [Phase 11Y logic](docs/phase11y.md) · Compare boolean results with fixed-width integer operations.

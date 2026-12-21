@@ -69,6 +69,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::TextSlice
         | Op::ByteSlice
         | Op::TextFind
+        | Op::TensorStride
         | Op::TensorFind => 3,
         Op::Array => {
             if inputs.len() > MAX_ARRAY_LEN {
@@ -88,6 +89,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         Op::Param { .. }
         | Op::Port { .. }
+        | Op::TensorChannels { .. }
         | Op::TensorExtrema
         | Op::TensorDelete { .. }
         | Op::TensorSplit { .. }
@@ -111,8 +113,11 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Equal | Op::NotEqual | Op::Greater | Op::GreaterEqual | Op::Less | Op::LessEqual
     );
 
-    // Search checks the target and the scanned elements at their original
-    // precision. It can stop at the first match without scanning the suffix.
+    // These operations validate the shape and scalar arguments themselves.
+    // Avoid rescanning the full tensor for sparse strides and early matches.
+    if let (Op::TensorStride, [Value::Tensor(t), start, step]) = (&node.op, inputs) {
+        return crate::tensor::sampling::stride(t, start, step, &node.id);
+    }
     if let (Op::TensorFind, [Value::Tensor(t), needle, start]) = (&node.op, inputs) {
         return crate::tensor::ordering::find(t, needle, start, &node.id);
     }

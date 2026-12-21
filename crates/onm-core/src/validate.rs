@@ -364,6 +364,23 @@ fn output_type(
             [_] => Err(error("TYPE")),
             _ => Err(error("ARITY")),
         },
+        Op::TensorStride => match inputs {
+            [
+                tensor @ Type::Tensor { rank: 1, .. },
+                Type::Scalar(crate::Kind::I64),
+                COUNT,
+            ] => Ok(*tensor),
+            [_, _, _] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
+        Op::TensorChannels { count } => match inputs {
+            [tensor @ Type::Tensor { rank: 1, .. }] => {
+                crate::channel_count(count).map_err(error)?;
+                Ok(*tensor)
+            }
+            [_] => Err(error("TYPE")),
+            _ => Err(error("ARITY")),
+        },
         Op::TensorFind => match inputs {
             [
                 Type::Tensor { dtype, rank: 1 },
@@ -447,6 +464,19 @@ fn output_type(
                     .get(id)
                     .copied()
                     .ok_or_else(|| error("OUTPUT")),
+                (Some(Op::TensorChannels { count }), _) => {
+                    // Channel zero is the primary output. The remaining ports
+                    // use the exact positive decimal suffix, with no aliases.
+                    let channels = crate::channel_count(count).map_err(error)?;
+                    let index = id
+                        .strip_prefix("ch")
+                        .and_then(|n| crate::channel_count(n).ok());
+                    if index.is_some_and(|i| i < channels) {
+                        Ok(*source)
+                    } else {
+                        Err(error("OUTPUT"))
+                    }
+                }
                 (Some(Op::TensorExtrema), _) => match id.as_str() {
                     crate::MIN_PORT => Ok(*source),
                     crate::MAX_INDEX_PORT | crate::MIN_INDEX_PORT => Ok(COUNT),

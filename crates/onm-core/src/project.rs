@@ -72,7 +72,7 @@ fn operation_shape(op: &Json) -> bool {
         "reshape" | "nd_index" | "tensor_fill" | "tensor_replace" | "tensor_reverse"
         | "tensor_slice" | "tensor_insert" | "tensor_concat" | "tensor_rotate" => arg.is_object(),
         "tensor_sort" => arg.is_object() && arg["order"].is_string(),
-        "tensor_delete" => arg.is_object(),
+        "tensor_delete" | "tensor_channels" => arg.is_object(),
         "tensor_split" | "bit_shift" | "bit_rotate" => {
             arg.is_object() && arg["direction"].is_string()
         }
@@ -190,6 +190,8 @@ pub(crate) fn check_operations(
                 | Op::TensorUnique
                 | Op::TensorDelete { .. }
                 | Op::TensorSplit { .. }
+                | Op::TensorStride
+                | Op::TensorChannels { .. }
                 | Op::TensorExtrema
                 | Op::TensorFind
                 | Op::TextFind

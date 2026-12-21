@@ -16,6 +16,7 @@ V2_FIXED_OPS = {
     "clamp": 3, "select": 3,
     "bool_and": 2, "bool_or": 2, "bool_xor": 2, "bool_not": 1,
     "bit_and": 2, "bit_xor": 2, "bit_not": 1, "bit_extract": 3,
+    "tensor_stride": 3,
     "tensor_shape": 1, "tensor_count": 1, "transpose": 1, "tensor_unique": 1, "tensor_extrema": 1,
 }
 
@@ -59,7 +60,7 @@ class SchemaTests(unittest.TestCase):
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
                                   "bit_shift", "bit_rotate",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
-                                  "tensor_fill", "tensor_replace", "tensor_reverse",
+                                  "tensor_fill", "tensor_replace", "tensor_reverse", "tensor_channels",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
                                   "tensor_sort", "tensor_rotate", "tensor_delete", "tensor_split"} & op.keys())
                             or isinstance(op.get("param", {}).get("ty"), dict)
@@ -143,6 +144,31 @@ class SchemaTests(unittest.TestCase):
                 output["inputs"] = [source["id"]]
             self.assertEqual(validator.is_valid(doc), version == 2)
             source["op"] = {"tensor_extrema": {"ports": ports}}
+            self.assertFalse(validator.is_valid(doc))
+
+    def test_tensor_channels(self):
+        validator = self.validators[2]
+        spec = {"count": "1024"}
+        doc = project(2, {"tensor_channels": spec}, {"port": {"id": "ch1023"}})
+        source, last = doc["graph"]["nodes"]
+        last["inputs"] = [source["id"]]
+        self.assertFalse(validator.is_valid(doc))
+        for count in range(3):
+            source["inputs"] = ["tensor"] * count
+            self.assertEqual(validator.is_valid(doc), count == 1)
+        source["inputs"] = ["tensor"]
+        self.assertFalse(self.validators[1].is_valid(dict(doc, schema_version=1)))
+        doc["graph"]["nodes"].pop()
+        for n in (1, 9, 10, 99, 100, 999, 1000, 1009, 1010, 1019, 1020, 1024):
+            spec["count"] = str(n)
+            validator.validate(doc)
+        for bad in (None, True, 1, "", "0", "01", "0001", "+1", "-1", "２", "1.0", "1e0",
+                    "1\n", " 1", "1025", "1030", "1100", "9999", str(2**64)):
+            with self.subTest(count=bad):
+                spec["count"] = bad
+                self.assertFalse(validator.is_valid(doc))
+        for bad in (None, {}, {"count": "2", "ports": ["ch1"]}):
+            source["op"] = {"tensor_channels": bad}
             self.assertFalse(validator.is_valid(doc))
 
     def test_tensor_delete_and_split(self):

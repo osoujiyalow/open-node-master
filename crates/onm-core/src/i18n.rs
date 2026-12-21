@@ -287,6 +287,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Tensor<T,2> → Tensor<T,2> + removed: Tensor<T,1>",
     ),
     (
+        "ARR-018",
+        "tensor_stride",
+        "間引き（開始位置と間隔）",
+        "Take every nth element",
+        "Tensor<T,1>, i64, u64 → Tensor<T,1>",
+    ),
+    (
+        "ARR-018",
+        "tensor_channels",
+        "チャネル分離（順番に振り分け）",
+        "Split interleaved channels",
+        "Tensor<T,1> → ch0 … ch(k−1): Tensor<T,1>",
+    ),
+    (
         "ARR-019",
         "tensor_extrema",
         "最大最小（最大値・最小値と先頭の添字）",
@@ -389,7 +403,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "port",
         "追加出力端子",
         "Output port",
-        "Call | tensor_delete | tensor_split | tensor_extrema → T",
+        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels → T",
     ),
     (
         "SUB-001",
@@ -471,6 +485,14 @@ impl Lang {
             ),
             "TABLE_ROWS" => ("表の行数が一致しません。", "Table row counts do not match."),
             "TABLE_COLUMN" => ("列番号が範囲外です。", "Column index out of range."),
+            "STEP_ZERO" => (
+                "間引きの間隔には1以上の整数を指定してください。",
+                "The stride must be a positive integer.",
+            ),
+            "CHANNEL_COUNT" => (
+                "チャネル数は先頭に0を付けず、1～1024の整数で指定してください。",
+                "Use a channel count from 1 to 1024 without leading zeros.",
+            ),
             "BIT_RANGE" => (
                 "シフト量または抽出範囲が無効です。入力のビット幅を確認してください。",
                 "Invalid shift amount or extraction range. Check the input bit width.",
@@ -793,6 +815,8 @@ mod tests {
             "TABLE_EOL",
             "TABLE_ROWS",
             "TABLE_COLUMN",
+            "STEP_ZERO",
+            "CHANNEL_COUNT",
             "BIT_RANGE",
             "INVALID_BOUNDS",
             "EMPTY_NEEDLE",
@@ -838,7 +862,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 74);
+            assert_eq!(lang.search("").len(), 76);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

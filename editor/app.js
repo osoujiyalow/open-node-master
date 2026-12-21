@@ -73,8 +73,8 @@ const groups = [
     "多次元配列",
     "Multidimensional arrays",
     "#4365af",
-    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat tensor_sort tensor_rotate tensor_unique tensor_delete tensor_split tensor_extrema tensor_find",
-    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥ ⇅ ↷ ≠ − ⫶ ↕ ⌕",
+    "reshape nd_index tensor_shape tensor_count transpose tensor_fill tensor_replace tensor_reverse tensor_slice tensor_insert tensor_concat tensor_sort tensor_rotate tensor_unique tensor_delete tensor_split tensor_extrema tensor_find tensor_stride tensor_channels",
+    "▦ ij [n] # T ▤ ↦ ⇆ ▧ ⊕ ∥ ⇅ ↷ ≠ − ⫶ ↕ ⌕ ⋯ ⇉",
   ],
   ["サブグラフ", "Subgraphs", "#087f74", "param port", "→ ⇉"],
 ];
@@ -452,6 +452,7 @@ function add(k, x, y, definition) {
     if (k === "nd_index" || k === "tensor_replace") value = { [k]: { indices: ["1", "0"] } };
     if (k === "tensor_reverse" || k === "tensor_concat") value = { [k]: { axis: "0" } };
     if (k === "tensor_insert") value = { tensor_insert: { position: "1" } };
+    if (k === "tensor_channels") value = { tensor_channels: { count: "2" } };
     if (k === "tensor_delete") value = { tensor_delete: { start: "1", count: "2" } };
     if (k === "tensor_split") value = { tensor_split: { direction: "row", position: "0" } };
     if (k === "tensor_sort") value = { tensor_sort: { order: "ascending" } };
@@ -508,7 +509,7 @@ const params = (d) =>
   d?.graph.nodes
     .filter((n) => op(n) === "param")
     .sort((a, b) => a.op.param.index - b.op.param.index) || [];
-const rankOneOps = new Set(["tensor_sort", "tensor_rotate", "tensor_unique", "tensor_delete", "tensor_extrema"]);
+const rankOneOps = new Set(["tensor_sort", "tensor_rotate", "tensor_unique", "tensor_delete", "tensor_extrema", "tensor_stride", "tensor_channels"]);
 const extremaPorts = new Map([
   ["max_index", ["最大値の位置", "Maximum index"]],
   ["min", ["最小値", "Minimum"]],
@@ -521,7 +522,13 @@ function logicInputs(k) {
   if (k === "bit_extract") return ["x", "p", "n"];
   return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
 }
+const channelInputs = { tensor_stride: ["tensor", "start", "step"], tensor_channels: ["tensor"] };
 function inputCaption(k, index) {
+  if (k === "tensor_stride") return [
+    t("1次元の数値配列", "Rank-1 numeric tensor"),
+    t("開始位置 (0 起点・i64)", "Start (zero-based i64)"),
+    t("間隔 (正の u64)", "Step (positive u64)"),
+  ][index];
   if (booleanOps.has(k) || bitwiseOps.has(k)) {
     const id = logicInputs(k)[index];
     if (!id) return "";
@@ -566,6 +573,7 @@ function count(n) {
     size = n.inputs?.length || 0;
   if (["text_slice", "byte_slice", "text_find", "tensor_find", "in_range", "clamp", "select"].includes(k))
     return Math.max(size, 3);
+  if (channelInputs[k]) return Math.max(size, channelInputs[k].length);
   if (comparisonOps.has(k)) return Math.max(size, 2);
   if (booleanOps.has(k) || bitwiseOps.has(k)) return Math.max(size, logicInputs(k).length);
   if (k === "array") return size + 1;
@@ -817,6 +825,7 @@ function describe(n) {
   if (k === "tensor_insert") return t("位置 ", "Position ") + n.op.tensor_insert.position;
   if (k === "tensor_sort") return n.op.tensor_sort.order === "ascending" ? t("昇順", "Ascending") : t("降順", "Descending");
   if (k === "tensor_rotate") return t("移動量 ", "Shift ") + n.op.tensor_rotate.shift;
+  if (k === "tensor_channels") return t("チャネル数 ", "Channels ") + n.op.tensor_channels.count + " · ch0";
   if (k === "tensor_delete") {
     const { start, count } = n.op.tensor_delete;
     return t("開始 ", "Start ") + start + t(" · 個数 ", " · Count ") + count;
@@ -896,10 +905,10 @@ function draw() {
       p.title = out
         ? t("出力", "Output")
         : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
-      if (booleanOps.has(k) || bitwiseOps.has(k)) {
-        const id = out ? "out" : logicInputs(k)[i];
+      if (booleanOps.has(k) || bitwiseOps.has(k) || channelInputs[k]) {
+        const id = out ? (k === "tensor_channels" ? "ch0" : "out") : (channelInputs[k] || logicInputs(k))[i];
         if (id) p.dataset.port = id;
-        if (out) p.title = "out · " + p.title;
+        if (out) p.title = id + " · " + p.title;
         p.setAttribute("aria-label", p.title);
       }
       if (!out && k === "tensor_find" && i === 0) p.title += " · " + exactMatchHelp();
@@ -965,6 +974,8 @@ function connect(n, i, id) {
       const source = node(id);
       if (hasRemovedPort(source)) n.op.port.id = "removed";
       if (source?.op === "tensor_extrema") n.op.port.id = "max_index";
+      if (source?.op.tensor_channels && channelCount(source.op.tensor_channels.count) > 1)
+        n.op.port.id = "ch1";
     }
     while (a.length && !a.at(-1)) a.pop();
   });
@@ -1098,6 +1109,10 @@ function inferType(d, n, seen) {
     const { tensor } = typeOf(d, n.inputs?.[0], seen);
     if (tensor?.rank !== 1 || !numericKinds.includes(tensor.dtype))
       throw Error(t("1次元の数値配列を接続してください。", "Connect a rank-1 numeric tensor."));
+    if (k === "tensor_stride" && (scalarKind(typeOf(d, n.inputs?.[1], seen)) !== "i64" ||
+        scalarKind(typeOf(d, n.inputs?.[2], seen)) !== "u64"))
+      throw Error(t("開始位置に i64、間隔に u64 を接続してください。", "Connect an i64 start and a u64 step."));
+    if (k === "tensor_channels") channelCount(v.tensor_channels.count);
     return k === "tensor_extrema" ? scalarType(tensor.dtype) : { tensor: { ...tensor } };
   }
   if (k === "tensor_split") {
@@ -1185,6 +1200,12 @@ function inferType(d, n, seen) {
     return typeOf(d, n.inputs?.[k === "for_loop" ? 1 : 0], seen);
   if (k === "port") {
     const source = d.graph.nodes.find(x => x.id === n.inputs?.[0]);
+    if (source?.op.tensor_channels) {
+      const count = channelCount(source.op.tensor_channels.count);
+      if (!/^ch[1-9][0-9]{0,3}$/.test(v.port.id) || Number(v.port.id.slice(2)) >= count)
+        throw Error(t("有効な追加チャネルを選択してください。", "Select an available additional channel."));
+      return typeOf(d, source.id, seen);
+    }
     if (source?.op === "tensor_extrema") {
       if (!extremaPorts.has(v.port.id))
         throw Error(t("最大最小の追加出力を選択してください。", "Select an extrema output port."));
@@ -1411,20 +1432,45 @@ function rangeForm(config) {
   return () => ({ in_range: { ...config, include_lower: lower.checked, include_upper: upper.checked } });
 }
 
+function channelCount(text) {
+  if (typeof text !== "string" || !/^[1-9][0-9]{0,3}$/.test(text) || Number(text) > 1024)
+    throw Error("CHANNEL_COUNT · " + t("先頭に 0 を付けず 1～1024 の整数を入力してください。",
+      "Enter an integer from 1 to 1024 without leading zeros."));
+  return Number(text);
+}
+
+function channelPortForm(port, source) {
+  // Invalid draft counts must never allocate a large option list or prevent editing.
+  let count = 0;
+  try { count = channelCount(source.count); } catch { /* Prompt for a correction below. */ }
+  const choices = new Map();
+  for (let i = 1; i < count; i++) choices.set("ch" + i, ["チャネル " + i, "Channel " + i]);
+  const help = count > 1 ? t("ch0 は主出力です。", "Use the main output for ch0.")
+    : t("追加出力にはチャネル数を 2～1024 に設定してください。",
+      "Set the source channel count to 2–1024 to use an additional output.");
+  return tensorPortPicker(port, choices, help,
+    t("有効な追加チャネルを選択してください。", "Select an available additional channel."));
+}
+
 function extremaPortForm(port) {
+  return tensorPortPicker(port, extremaPorts,
+    t("位置は 0 起点の u64 です。同値のときは最初の位置を返します。",
+      "Indices are zero-based u64 values. Ties use the first occurrence."),
+    t("最大最小の追加出力を選択してください。", "Select an extrema output port."));
+}
+
+function tensorPortPicker(port, choices, help, error) {
   const label = el(panel, "label", t("追加出力", "Output port"));
   const pick = el(panel, "select");
   label.htmlFor = pick.id = "tensorPortId";
-  for (const [id, names] of extremaPorts)
+  for (const [id, names] of choices)
     pick.add(new Option(t(...names) + " · " + id, id));
-  if (!extremaPorts.has(port.id))
+  if (!choices.has(port.id))
     pick.add(new Option(t("未解決", "Unresolved") + " · " + port.id, port.id));
   pick.value = port.id;
-  el(panel, "small", t("位置は 0 起点の u64 です。同値のときは最初の位置を返します。",
-    "Indices are zero-based u64 values. Ties use the first occurrence."));
+  el(panel, "small", help);
   return () => {
-    if (!extremaPorts.has(pick.value))
-      throw Error(t("最大最小の追加出力を選択してください。", "Select an extrema output port."));
+    if (!choices.has(pick.value)) throw Error(error);
     return { port: { ...port, id: pick.value } };
   };
 }
@@ -1443,6 +1489,20 @@ function tensorIntegerField(id, label, value, dtype) {
 }
 
 function tensorForm(k, config) {
+  if (k === "tensor_channels") {
+    const label = t("チャネル数 (1～1024)", "Channels (1–1024)");
+    const f = field(label, config.count);
+    f.id = "tensorChannelCount";
+    f.setAttribute("aria-label", label);
+    f.inputMode = "numeric";
+    el(panel, "small", t(
+      "入力の先頭から各チャネルへ順番に振り分けます。主出力は ch0 です。ch1 以降は追加出力端子を直接つないで選択します。空のチャネルも保持します。",
+      "Distributes elements across channels in turn, preserving empty channels. The main output is ch0. Connect an Output port directly to select ch1 or higher."));
+    return () => {
+      channelCount(f.value);
+      return { tensor_channels: { ...config, count: f.value } };
+    };
+  }
   if (k === "tensor_delete") {
     const start = tensorIntegerField("tensorDeleteStart", t("開始位置 (0 起点)", "Start (zero-based)"), config.start, "i64");
     const count = tensorIntegerField("tensorDeleteCount", t("削除個数", "Count to remove"), config.count, "u64");
@@ -1813,6 +1873,9 @@ function inspect() {
     if (k === "text_find") el(panel, "p", t(
       "開始位置以降で最初に一致した位置を Unicode スカラー単位で返します。正規表現は使わず、空の検索語は受け付けません。",
       "Returns the first literal match at or after the start in Unicode scalar units. The search text must be nonempty."));
+    if (k === "tensor_stride") el(panel, "p", t(
+      "開始位置から指定した間隔で要素を取り出します。開始位置が配列の長さなら空配列、間隔が 0 なら STEP_ZERO になります。",
+      "Takes elements at the specified interval from the start position. Starting at the array length returns an empty tensor. A zero step gives STEP_ZERO."));
     if (k === "tensor_extrema") el(panel, "p", t(
       "主出力は最大値です。追加出力端子を直接つなぐと、最大値の位置・最小値・最小値の位置を選べます。同値では先頭を選び、空配列はエラーになります。",
       "The main output is the maximum. Connect an Output port directly to select its index, the minimum or the minimum’s index. Ties use the first occurrence. Empty tensors cause an error."));
@@ -1837,7 +1900,7 @@ function inspect() {
     else if (k === "enum_select") read = enumSelectForm(n.op.enum_select);
     else if (k === "enum_case") read = enumCaseForm(n);
     else if (["reshape", "nd_index", "tensor_fill", "tensor_replace", "tensor_reverse",
-      "tensor_slice", "tensor_insert", "tensor_concat", "tensor_sort", "tensor_rotate", "tensor_delete", "tensor_split"].includes(k))
+      "tensor_slice", "tensor_insert", "tensor_concat", "tensor_sort", "tensor_rotate", "tensor_delete", "tensor_split", "tensor_channels"].includes(k))
       read = tensorForm(k, n.op[k]);
     else if (k === "pipeline") read = pipelineForm(n.op.pipeline);
     else if (k === "periodic") read = periodicForm(n.op.periodic);
@@ -1894,6 +1957,8 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
+    } else if (k === "port" && node(n.inputs?.[0])?.op.tensor_channels) {
+      read = channelPortForm(n.op.port, node(n.inputs[0]).op.tensor_channels);
     } else if (k === "port" && node(n.inputs?.[0])?.op === "tensor_extrema") {
       read = extremaPortForm(n.op.port);
     } else if (k === "port" && hasRemovedPort(node(n.inputs?.[0]))) {
