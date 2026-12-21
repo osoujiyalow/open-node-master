@@ -144,6 +144,11 @@ pub enum TrigFunction {
     Atan,
 }
 
+/// Reproducible simulation only. Never use this generator for secrets.
+pub const RNG_METHOD: &str = "splitmix64";
+pub const RNG_VERSION: u32 = 1;
+pub const STATE_PORT: &str = "state";
+
 /// DivRem returns the quotient on its primary output.
 pub const REMAINDER_PORT: &str = "remainder";
 
@@ -238,6 +243,12 @@ pub enum Op {
     RoundEven,
     Ceil,
     Floor,
+    RandomUniform,
+    RngState {
+        method: String,
+        version: u32,
+        state: String,
+    },
     Equal,
     NotEqual,
     Greater,
@@ -383,6 +394,13 @@ pub enum Value {
         shape: Vec<String>,
         values: Vec<bool>,
     },
+    /// Only a validated resume node or a generator can create a state.
+    #[serde(skip_deserializing)]
+    RngState {
+        method: String,
+        version: u32,
+        state: String,
+    },
     /// Searches distinguish no match from an exact position, including zero.
     /// Decimal text preserves all u64 indices through JSON and JavaScript.
     #[serde(skip_deserializing)]
@@ -404,6 +422,8 @@ pub enum Type {
     Enum,
     #[serde(skip_deserializing)]
     IndexOption,
+    #[serde(skip_deserializing)]
+    RngState,
     #[serde(skip_deserializing)]
     BoolTensor {
         rank: usize,
@@ -429,6 +449,7 @@ impl Value {
                 rank: t.shape.len(),
             },
             Self::BoolTensor { shape, .. } => Type::BoolTensor { rank: shape.len() },
+            Self::RngState { .. } => Type::RngState,
             Self::Enum(_) => Type::Enum,
             Self::IndexOption { .. } => Type::IndexOption,
             Self::Number(_) => Type::Number,

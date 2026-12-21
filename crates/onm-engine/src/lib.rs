@@ -12,6 +12,8 @@ pub mod input_events;
 #[cfg(not(target_family = "wasm"))]
 pub mod periodic;
 mod regions;
+mod rng;
+pub use rng::random_uniform;
 pub mod spectrum;
 pub mod state;
 pub mod statistics;
@@ -250,6 +252,7 @@ fn size(value: &Value) -> usize {
         Value::Text(s) | Value::IndexOption { index: Some(s) } => s.len(),
         Value::Array(a) => a.len() * 8,
         Value::Typed(x) => x.value.len(),
+        Value::RngState { method, state, .. } => method.len() + state.len(),
         Value::Vector(v) => strings_size(&v.values),
         Value::BoolTensor { shape, values } => {
             strings_size(shape) + std::mem::size_of_val(values.as_slice())
@@ -274,6 +277,18 @@ fn local_value<'g>(
     ports: &mut Ports<'g>,
 ) -> Result<Value, Diagnostic> {
     match &node.op {
+        Op::RandomUniform => {
+            let [input] = args else {
+                return Err(Diagnostic::new("ARITY", &node.id));
+            };
+            let (sample, state) =
+                random_uniform(input).map_err(|code| Diagnostic::new(code, &node.id))?;
+            ports.insert(
+                node.id.as_str(),
+                BTreeMap::from([(onm_core::STATE_PORT.to_owned(), state)]),
+            );
+            Ok(sample)
+        }
         Op::DivRem { rounding } => {
             let [a, b] = args else {
                 return Err(Diagnostic::new("ARITY", &node.id));
@@ -364,6 +379,8 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
             tensor::sampling::mask_allocation(t, values)
         }
         (Op::Constant(v), _) => size(v),
+        (Op::RngState { method, state, .. }, _) => method.len() + state.len(),
+        (Op::RandomUniform, _) => onm_core::RNG_METHOD.len() + 20 + onm_core::STATE_PORT.len(),
         (Op::DivRem { .. }, _) => 2 * 20 + onm_core::REMAINDER_PORT.len(),
         (Op::Absolute | Op::Negate | Op::Reciprocal, [x]) => arithmetic::unary_allocation(x),
         (Op::Clamp, [x, lo, hi]) => arithmetic::clamp_allocation(x, lo, hi),
@@ -519,6 +536,7 @@ impl Runtime<'_, '_> {
                     Op::Port { .. }
                         | Op::TensorDelete { .. }
                         | Op::TensorSplit { .. }
+                        | Op::RandomUniform
                         | Op::DivRem { .. }
                         | Op::TensorMask
                         | Op::TextReplace

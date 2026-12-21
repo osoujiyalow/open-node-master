@@ -13,7 +13,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Op::Periodic(_) | Op::TimingTap { .. } => return Err(error("TIME_SOURCE")),
         Op::Pipeline(_) | Op::StreamTap { .. } => return Err(error("SYNC_SOURCE")),
         Op::Acquire { .. } => return Err(error("DAQ")),
-        Op::Constant(_) | Op::EnumSelect { .. } | Op::BoolTensor { .. } => 0,
+        Op::Constant(_) | Op::RngState { .. } | Op::EnumSelect { .. } | Op::BoolTensor { .. } => 0,
         Op::EnumCase { .. } => 1,
         Op::Power
         | Op::Sqrt
@@ -108,6 +108,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         }
         Op::Param { .. }
         | Op::Port { .. }
+        | Op::RandomUniform
         | Op::DivRem { .. }
         | Op::TensorMask
         | Op::TextReplace
@@ -175,6 +176,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         Value::Typed(_)
         | Value::Vector(_)
         | Value::Tensor(_)
+        | Value::RngState { .. }
         | Value::BoolTensor { .. }
         | Value::IndexOption { .. } => value.check_typed().map_err(error),
         Number(n) if !n.is_finite() => Err(error("NON_FINITE")),
@@ -211,6 +213,21 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             .get(&v.id)
             .or(default.as_ref())
             .ok_or_else(|| error("ENUM_MISSING"))?,
+        (
+            Op::RngState {
+                method,
+                version,
+                state,
+            },
+            [],
+        ) => {
+            onm_core::check_rng_state(method, *version, state).map_err(error)?;
+            return Ok(Value::RngState {
+                method: method.clone(),
+                version: *version,
+                state: state.clone(),
+            });
+        }
         (Op::BoolTensor { shape, values }, []) => {
             onm_core::check_bool_tensor(shape, values).map_err(error)?;
             return Ok(Value::BoolTensor {

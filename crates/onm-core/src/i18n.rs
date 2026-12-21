@@ -124,6 +124,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "Floor (toward negative infinity)",
         "f64 → f64",
     ),
+    (
+        "NUM-021",
+        "random_uniform",
+        "一様乱数（シミュレーション専用・暗号用途不可）",
+        "Uniform random number (simulation only, non-cryptographic)",
+        "u64 | RngState → f64 [0,1) + state: RngState",
+    ),
+    (
+        "NUM-021",
+        "rng_state",
+        "乱数の状態を復元",
+        "Restore simulation RNG state",
+        "splitmix64 v1 → RngState",
+    ),
     ("LOG-001", "equal", "一致", "Equal", "T, U → bool"),
     ("LOG-002", "not_equal", "不一致", "Not equal", "T, U → bool"),
     (
@@ -520,7 +534,7 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "port",
         "追加出力端子",
         "Output port",
-        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask | div_rem → T",
+        "Call | tensor_delete | tensor_split | tensor_extrema | tensor_channels | text_replace | tensor_mask | div_rem | random_uniform → T",
     ),
     (
         "SUB-001",
@@ -634,6 +648,10 @@ impl Lang {
             "DISPLAY_DIGITS" => (
                 "小数桁数は 0〜15 で指定してください。",
                 "Choose between 0 and 15 decimal places.",
+            ),
+            "RNG_STATE" => (
+                "乱数の方式と版は splitmix64 版1、状態は余分な先頭ゼロのない u64 の十進文字列で指定してください。",
+                "Use splitmix64 version 1 and a decimal u64 state string without extra leading zeros.",
             ),
             "DOMAIN" => (
                 "入力値が関数の定義域外です。",
@@ -916,6 +934,7 @@ mod tests {
             "TYPE",
             "NON_FINITE",
             "DIV_ZERO",
+            "RNG_STATE",
             "DOMAIN",
             "NUM_RANGE",
             "SHAPE",
@@ -990,7 +1009,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 97);
+            assert_eq!(lang.search("").len(), 99);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

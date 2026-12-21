@@ -69,6 +69,7 @@ const groups = [
   ["範囲と選択", "Range & selection", "#3168c5", "in_range clamp select", "∈ ⊣ ?"],
   ["列挙", "Enums", "#906016", "enum_select enum_case", "≡ ⇢"],
   ["数値", "Math", "#3168c5", "add subtract multiply divide div_rem negate absolute reciprocal cast", "+ − × ÷ % ± |x| 1/x ⇢"],
+  ["擬似乱数", "Pseudorandom", "#3168c5", "random_uniform rng_state", "⚄ ↻"],
   ["実関数", "Real functions", "#3168c5", [...realFunctions].join(" "), "xʸ √ log eˣ sin cos tan ∠ ≈ ⌈x⌉ ⌊x⌋"],
   ["比較", "Comparisons", "#3168c5", [...comparisonOps].join(" "), "= ≠ > < ≥ ≤"],
   ["論理演算", "Boolean logic", "#087f74", [...booleanOps].join(" "), "∧ ∨ ⊻ ¬"],
@@ -466,6 +467,7 @@ function add(k, x, y, definition) {
       value = { periodic: { mode: "boundary", period_us: 10000, offset_us: 3000 } };
     if (k === "timing_tap") value = { timing_tap: { field: "intervals" } };
     if (k === "inverse_trig") value = { inverse_trig: { function: "asin" } };
+    if (k === "rng_state") value = { rng_state: { method: "splitmix64", version: 1, state: "0" } };
     if (k === "div_rem") value = { div_rem: { rounding: "toward_zero" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
     if (k === "constant") value = { constant: 0 };
@@ -549,6 +551,8 @@ function logicInputs(k) {
   return k === "bool_not" || k === "bit_not" ? ["a"] : ["a", "b"];
 }
 const namedPorts = {
+  random_uniform: { inputs: ["seed"], output: "out" },
+  rng_state: { inputs: [], output: "out" },
   div_rem: { inputs: ["a", "b"], output: "quotient" },
   negate: { inputs: ["x"], output: "out" },
   absolute: { inputs: ["x"], output: "out" },
@@ -576,6 +580,7 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (k === "random_uniform") return t("シード (u64) または前回の状態", "Seed (u64) or previous state");
   if (k === "div_rem") return [t("a · 被除数 (整数)", "a · Dividend (integer)"),
     t("b · 除数 (整数)", "b · Divisor (integer)")][index];
   if (k === "negate") return t("x · 符号付き整数または浮動小数点", "x · Signed integer or float");
@@ -857,6 +862,8 @@ function lines(m) {
 }
 function brief(value) {
   if (Object.is(value, -0)) return "-0";
+  if (value?.method === "splitmix64" && value.version === 1 && typeof value.state === "string")
+    return "SplitMix64 v1 · " + value.state;
   if (value && Object.hasOwn(value, "index"))
     return value.index === null ? t("未検出", "Not found") : t("位置 ", "Index ") + value.index;
   if (Array.isArray(value?.shape) && (value.data?.dtype || Array.isArray(value.values))) {
@@ -923,6 +930,8 @@ function describe(n) {
     return enumCaption(definition.items, selected);
   }
   if (k === "enum_case") return n.op.enum_case.type_id + " · " + Object.keys(n.op.enum_case.arms).length + t(" ケース", " cases");
+  if (k === "rng_state") return brief(n.op.rng_state);
+  if (k === "random_uniform") return "SplitMix64 v1 · [0, 1)";
   if (k === "bool_tensor") return brief(n.op.bool_tensor);
   if (k === "constant") return brief(n.op.constant);
   if (k === "display" && !scope && result?.outputs)
@@ -1055,6 +1064,7 @@ function connect(n, i, id) {
       const source = node(id);
       if (hasRemovedPort(source)) n.op.port.id = "removed";
       if (source?.op === "tensor_extrema") n.op.port.id = "max_index";
+      if (source?.op === "random_uniform") n.op.port.id = "state";
       if (source?.op.div_rem) n.op.port.id = "remainder";
       if (source?.op === "text_replace") n.op.port.id = "count";
       if (source?.op === "tensor_mask") n.op.port.id = "indices";
@@ -1163,6 +1173,17 @@ function inferType(d, n, seen) {
     return "number";
   }
   if (k === "cast") return scalarType(v.cast.dtype);
+  if (k === "rng_state") {
+    rngStateValue(v.rng_state, v.rng_state.state);
+    return "rng_state";
+  }
+  if (k === "random_uniform") {
+    const input = typeOf(d, n.inputs?.[0], seen);
+    if (n.inputs.length !== 1 || (input !== "rng_state" && scalarKind(input) !== "u64"))
+      throw Error(t("シード (u64) または前回の状態を接続してください。",
+        "Connect a u64 seed or the previous state."));
+    return "number";
+  }
   if (k === "div_rem") {
     const common = promotedType(...[0, 1].map(i => typeOf(d, n.inputs?.[i], seen)));
     if (!common.scalar || common.scalar.startsWith("f"))
@@ -1325,6 +1346,12 @@ function inferType(d, n, seen) {
     return typeOf(d, n.inputs?.[k === "for_loop" ? 1 : 0], seen);
   if (k === "port") {
     const source = d.graph.nodes.find(x => x.id === n.inputs?.[0]);
+    if (source?.op === "random_uniform") {
+      if (v.port.id !== "state")
+        throw Error(t("次状態の出力 ID は state です。", "Use state for the next state output."));
+      typeOf(d, source.id, seen);
+      return "rng_state";
+    }
     if (source?.op.div_rem) {
       if (v.port.id !== "remainder")
         throw Error(t("余りの出力 ID は remainder です。", "Use remainder for the remainder output."));
@@ -1442,6 +1469,9 @@ function extract() {
         if (selected.has(src)) return src;
         if (!mapping.has(src)) {
           const ty = typeOf(current(), src);
+          if (ty === "rng_state")
+            throw Error(t("乱数状態は引数にできません。状態の生成元も選択してください。",
+              "RNG states cannot be parameters. Include the source of the state in the selection."));
           if (ty.bool_tensor)
             throw Error(t("真偽値配列は引数にできません。配列の生成元も選択してください。",
               "Boolean tensors cannot be parameters. Include the source of the boolean tensor in the selection."));
@@ -1555,6 +1585,49 @@ function bitDirectionForm(k, config) {
     if (!["left", "right"].includes(direction.value))
       throw Error(t("方向を選択してください。", "Choose a direction."));
     return { [k]: { ...config, direction: direction.value } };
+  };
+}
+
+const supportedRng = config => config.method === "splitmix64" && config.version === 1;
+const rngIdentity = config => t("方式 ", "Method ") + str(config.method) + t(" · 版 ", " · Version ") + str(config.version);
+
+// Keep the decimal digits intact. The state can exceed the exact integer range of Number.
+function rngStateValue(config, state) {
+  if (!supportedRng(config))
+    throw Error(t("RNG_STATE · 未対応の乱数状態です。ノードの設定で置き換えてください。",
+      "RNG_STATE · Unsupported RNG state. Replace it in the node settings."));
+  if (typeof state !== "string" ||
+      !/^(0|[1-9][0-9]{0,19})$/.test(state) || BigInt(state) > 18446744073709551615n)
+    throw Error(t("RNG_STATE · SplitMix64 v1 の状態は先頭に余分な 0 のない u64 十進文字列で指定してください。",
+      "RNG_STATE · SplitMix64 v1 requires a decimal u64 string without leading zeros."));
+  return state;
+}
+
+function rngStateForm(config) {
+  el(panel, "p", rngIdentity(config)).id = "rngStateIdentity";
+  let replace;
+  if (!supportedRng(config)) {
+    el(panel, "small", t(
+      "RNG_STATE · この方式または版には未対応です。置き換えると元の乱数列は再現できません。",
+      "RNG_STATE · Unsupported method or version. Replacing the state will not reproduce the original sequence."));
+    const row = el(panel, "div", undefined, "row");
+    replace = el(row, "input");
+    replace.type = "checkbox";
+    replace.id = "rngStateReplace";
+    el(row, "label", t("適用時に状態全体を下記の値で SplitMix64 v1 に置き換える",
+      "On Apply, replace the entire state with SplitMix64 v1 using the value below")).htmlFor = replace.id;
+  }
+  const label = t("再開する状態 (u64 十進文字列)", "Resume state (decimal u64 string)");
+  const input = field(label, config.state);
+  input.id = "rngStateValue";
+  input.inputMode = "numeric";
+  input.setAttribute("aria-label", label);
+  el(panel, "small", t(
+    "SplitMix64 v1 の state を貼り付けて一様乱数に接続します。範囲は 0～18446744073709551615 です。",
+    "Paste the SplitMix64 v1 state and connect this node to Uniform random. Range: 0 to 18446744073709551615."));
+  return () => {
+    const target = replace?.checked ? { method: "splitmix64", version: 1 } : config;
+    return { rng_state: { ...target, state: rngStateValue(target, input.value) } };
   };
 }
 
@@ -2119,6 +2192,9 @@ function inspect() {
     if (k === "floor") el(panel, "p", t(
       "x 以下の最大の整数値を f64 で返します。1.2 → 1、−1.2 → −2、−2 → −2。",
       "Returns the largest integer less than or equal to x as f64. 1.2 → 1, −1.2 → −2, −2 → −2."));
+    if (k === "random_uniform") el(panel, "p", t(
+      "SplitMix64 v1 で 0 以上 1 未満の f64 を生成します。シード 0 も有効です。次の値には追加出力 state を接続してください。シミュレーション用で、暗号用途には使えません。",
+      "SplitMix64 v1 generates an f64 in [0, 1). Zero is a valid seed. Connect the state output to the next generator to continue the sequence. For simulations only. Unsuitable for cryptography."));
     if (k === "reciprocal")
       el(panel, "p", t("1 ÷ x を f64 で返します。+0 と −0 はゼロ除算エラーになります。",
         "Returns 1 ÷ x as f64. Both +0 and −0 cause a division-by-zero error."));
@@ -2174,6 +2250,7 @@ function inspect() {
     if (k === "case") read = caseForm(n.op.case);
     else if (k === "in_range") read = rangeForm(n.op.in_range);
     else if (k === "inverse_trig") read = inverseTrigForm(n.op.inverse_trig);
+    else if (k === "rng_state") read = rngStateForm(n.op.rng_state);
     else if (k === "div_rem") read = divRemForm(n.op.div_rem);
     else if (k === "bool_tensor") read = booleanTensorForm(n.op.bool_tensor);
     else if (k === "text_case" || k === "text_trim") read = textTransformForm(k, n.op[k]);
@@ -2211,6 +2288,8 @@ function inspect() {
         if (index === byteIndex) return { constant: byteVectorLiteral(f.value) };
         const constant = index >= 2 ? numericLiteral(numericKinds[index - 2], f.value)
           : index ? parse(f.value) : f.value;
+        if (constant && Object.hasOwn(constant, "state"))
+          throw Error(t("乱数状態ノードを使用してください。", "Use an RNG state node."));
         if (constant && Object.hasOwn(constant, "index"))
           throw Error(t("検索結果は定数に指定できません。", "Search results cannot be constants."));
         if (constant?.shape && constant?.values)
@@ -2240,6 +2319,10 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
+    } else if (k === "port" && node(n.inputs?.[0])?.op === "random_uniform") {
+      read = outputPortPicker(n.op.port, new Map([["state", ["次状態", "Next state"]]]),
+        t("次の一様乱数ノードに接続して同じ系列を続けます。", "Connect to the next generator to continue the sequence."),
+        t("次状態の出力 ID は state です。", "Use state for the next state output."), "rngPortId");
     } else if (k === "port" && node(n.inputs?.[0])?.op.div_rem) {
       read = outputPortPicker(n.op.port, new Map([["remainder", ["余り", "Remainder"]]]),
         t("商と同じ整数型で余りを返します。", "Returns the remainder in the same integer type as the quotient."),
@@ -2278,6 +2361,8 @@ function inspect() {
         const v = parse(f.value);
         if (k === "param" && v?.ty?.bool_tensor)
           throw Error(t("真偽値配列は引数にできません。", "Boolean tensors cannot be parameters."));
+        if (k === "param" && v?.ty === "rng_state")
+          throw Error(t("乱数状態は引数にできません。", "RNG states cannot be parameters."));
         if (k === "param" && v?.ty === "index_option")
           throw Error(t("検索結果は引数に指定できません。", "Search results cannot be parameters."));
         if (

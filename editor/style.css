@@ -288,6 +288,11 @@ path.flow {
   margin-top: 9px;
   font-size: 13px;
 }
+.row input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+}
 .row input {
   flex: 1;
 }

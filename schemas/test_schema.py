@@ -12,7 +12,7 @@ REF = {"id": "測定", "version": 1}
 V2_FIXED_OPS = {
     "negate": 1, "absolute": 1, "reciprocal": 1,
     "power": 2, "sqrt": 1, "exp": 1, "sin": 1, "cos": 1, "tan": 1,
-    "round_even": 1, "ceil": 1, "floor": 1,
+    "round_even": 1, "ceil": 1, "floor": 1, "random_uniform": 1,
     "utf8_encode": 1, "utf8_decode": 1, "scalar_count": 1, "utf8_size": 1,
     "text_slice": 3, "byte_slice": 3, "text_find": 3, "text_replace": 3, "tensor_find": 3,
     "equal": 2, "not_equal": 2, "less": 2, "less_equal": 2, "greater_equal": 2,
@@ -61,7 +61,7 @@ class SchemaTests(unittest.TestCase):
                             return op in V2_FIXED_OPS or op == "log"
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
-                                  "div_rem", "inverse_trig", "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
+                                  "rng_state", "div_rem", "inverse_trig", "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
                                   "tensor_fill", "tensor_replace", "tensor_reverse", "tensor_channels",
                                   "tensor_slice", "tensor_insert", "tensor_concat",
@@ -244,6 +244,50 @@ class SchemaTests(unittest.TestCase):
                 with self.subTest(key=key, value=value):
                     node["op"] = {"tensor_slice": {**spec, key: ["0", value]}}
                     self.assertFalse(validator.is_valid(doc))
+
+    def test_rng_state_and_resume_port(self):
+        validator = self.validators[2]
+        state = {"method": "splitmix64", "version": 1, "state": "0"}
+        doc = project(2, {"rng_state": state}, "random_uniform", {"port": {"id": "state"}}, "random_uniform")
+        source, first, port, second = doc["graph"]["nodes"]
+        first["inputs"] = [source["id"]]
+        port["inputs"] = [first["id"]]
+        second["inputs"] = [port["id"]]
+        validator.validate(doc)
+        self.assertFalse(self.validators[1].is_valid(project(1, {"rng_state": state})))
+        source["inputs"] = []
+        state["state"] = str(2**64 - 1)
+        validator.validate(doc)
+        source["inputs"] = ["src"]
+        self.assertFalse(validator.is_valid(doc))
+        for key in state:
+            partial = state.copy()
+            del partial[key]
+            self.assertFalse(validator.is_valid(project(2, {"rng_state": partial})))
+        for changes in (
+            {"method": "SplitMix64"}, {"version": True}, {"version": "1"}, {"version": 2},
+            {"extra": 0}, {"state": 0}, {"state": None}, {"state": "00"}, {"state": str(2**64)},
+        ):
+            self.assertFalse(validator.is_valid(project(2, {"rng_state": {**state, **changes}})))
+        for op in (
+            {"constant": state}, {"constant": {"rng_state": state}},
+            {"param": {"index": 0, "ty": "rng_state"}},
+            {"param": {"index": 0, "ty": {"rng_state": state}}},
+            {"param": {"index": 0, "ty": "number", "default": state}},
+        ):
+            self.assertFalse(validator.is_valid(project(2, op)))
+
+    def test_canonical_u64_boundaries(self):
+        validator = Draft202012Validator(self.validators[2].schema["$defs"]["canonicalU64"])
+        maximum = 2**64 - 1
+        for n in range(21):
+            step = 10**n
+            boundary = maximum // step * step
+            for i in (boundary - 1, boundary, boundary + 1, boundary + step):
+                with self.subTest(state=i):
+                    self.assertEqual(validator.is_valid(str(i)), 0 <= i <= maximum)
+        for bad in ("", "01", "00", "+1", "-0", "1.0", "1e0", "２", " 2", "2\n"):
+            self.assertFalse(validator.is_valid(bad))
 
     def test_bool_tensor_source_and_mask_port(self):
         validator = self.validators[2]

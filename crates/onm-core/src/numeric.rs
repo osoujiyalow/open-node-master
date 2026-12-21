@@ -177,6 +177,20 @@ impl Type {
         }
     }
 }
+
+/// Accept a simulation checkpoint only for the exact method and version.
+/// Use a canonical decimal string so JavaScript never rounds a 64-bit state.
+pub fn check_rng_state(method: &str, version: u32, state: &str) -> Result<u64> {
+    if method != crate::RNG_METHOD
+        || version != crate::RNG_VERSION
+        || state.starts_with('+')
+        || (state.starts_with('0') && state != "0")
+    {
+        return Err("RNG_STATE");
+    }
+    state.parse().map_err(|_| "RNG_STATE")
+}
+
 /// ARR-018 channel counts are positive canonical decimal strings. Check the
 /// resource bound before narrowing to usize so WASM and native agree.
 pub fn channel_count(text: &str) -> Result<usize> {
@@ -251,6 +265,13 @@ impl Value {
                 x.dtype.parse(&x.value)?;
             }
             Self::BoolTensor { shape, values } => check_bool_tensor(shape, values)?,
+            Self::RngState {
+                method,
+                version,
+                state,
+            } => {
+                check_rng_state(method, *version, state)?;
+            }
             Self::IndexOption { index: Some(text) } => {
                 tensor_length(text).map_err(|_| "INDEX")?;
             }

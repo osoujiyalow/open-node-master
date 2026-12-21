@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"seed","label":"初期値 / Seed","op":{"constant":{"dtype":"u64","value":"0"}}},
+    {"id":"first","label":"初回 / First draw","op":"random_uniform","inputs":["seed"]},
+    {"id":"sample","label":"最初の乱数 / Sample","op":"display","inputs":["first"]},
+    {"id":"state_port","label":"状態端子 / State port","op":{"port":{"id":"state"}},"inputs":["first"]},
+    {"id":"next_state","label":"次の状態 / Next state","op":"display","inputs":["state_port"]},
+    {"id":"second","label":"次の乱数 / Next draw","op":"random_uniform","inputs":["state_port"]},
+    {"id":"direct","label":"直接接続 / Direct","op":"display","inputs":["second"]},
+    {"id":"saved","label":"保存状態 / Saved state","op":{"rng_state":{"method":"splitmix64","version":1,"state":"11400714819323198485"}}},
+    {"id":"restart","label":"再開 / Resume","op":"random_uniform","inputs":["saved"]},
+    {"id":"resumed","label":"再開後 / Resumed","op":"display","inputs":["restart"]},
+    {"id":"match","label":"比較 / Compare","op":"equal","inputs":["second","restart"]},
+    {"id":"same","label":"一致 / Same result","op":"display","inputs":["match"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "seed":{"x":20,"y":20}, "first":{"x":240,"y":20}, "sample":{"x":460,"y":20},
+    "state_port":{"x":460,"y":155}, "next_state":{"x":685,"y":20},
+    "second":{"x":685,"y":155}, "direct":{"x":910,"y":155},
+    "saved":{"x":460,"y":425}, "restart":{"x":685,"y":425}, "resumed":{"x":910,"y":425},
+    "match":{"x":910,"y":290}, "same":{"x":1135,"y":290}
+  }}}
+}

@@ -68,7 +68,7 @@ fn operation_shape(op: &Json) -> bool {
     };
     fields.iter().all(|(tag, arg)| match tag.as_str() {
         "constant" => value_shape(arg),
-        "in_range" | "bool_tensor" => arg.is_object(),
+        "in_range" | "bool_tensor" | "rng_state" => arg.is_object(),
         "reshape" | "nd_index" | "tensor_fill" | "tensor_replace" | "tensor_reverse"
         | "tensor_slice" | "tensor_insert" | "tensor_concat" | "tensor_rotate" => arg.is_object(),
         "tensor_sort" => arg.is_object() && arg["order"].is_string(),
@@ -178,6 +178,7 @@ pub(crate) fn check_operations(
                     | Value::Vector(_)
                     | Value::Tensor(_)
                     | Value::IndexOption { .. }
+                    | Value::RngState { .. }
                     | Value::BoolTensor { .. }
             )
         };
@@ -201,6 +202,8 @@ pub(crate) fn check_operations(
                 | Op::RoundEven
                 | Op::Ceil
                 | Op::Floor
+                | Op::RandomUniform
+                | Op::RngState { .. }
                 | Op::BoolTensor { .. }
                 | Op::BoolAll
                 | Op::TensorMask
@@ -267,6 +270,7 @@ pub(crate) fn check_operations(
                             | Type::Vector(_)
                             | Type::Tensor { .. }
                             | Type::IndexOption
+                            | Type::RngState
                             | Type::BoolTensor { .. }
                     ) || default.as_ref().is_some_and(typed)
                 }

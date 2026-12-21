@@ -10,7 +10,7 @@ function dashboardApply(run = false) {
   for (const { node, read } of dashboardFields) {
     try {
       const value = read();
-      const original = node.op.enum_select?.selected ?? node.op.bool_tensor?.values ?? node.op.constant;
+      const original = node.op.enum_select?.selected ?? node.op.bool_tensor?.values ?? node.op.rng_state?.state ?? node.op.constant;
       if (str(value) !== str(original)) updates.push([node, value]);
     } catch (e) {
       // Discard stale outputs without committing drafts. report() rebuilds the
@@ -33,6 +33,7 @@ function dashboardApply(run = false) {
       for (const [node, value] of updates) {
         if (node.op.enum_select) node.op.enum_select.selected = value;
         else if (node.op.bool_tensor) node.op.bool_tensor.values = value;
+        else if (node.op.rng_state) node.op.rng_state.state = value;
         else node.op.constant = value;
       }
     });
@@ -57,7 +58,7 @@ function dashboard() {
     );
     return;
   }
-  const inputs = project.graph.nodes.filter((n) => ["constant", "enum_select", "bool_tensor"].includes(op(n)));
+  const inputs = project.graph.nodes.filter((n) => ["constant", "enum_select", "bool_tensor", "rng_state"].includes(op(n)));
   const displays = project.graph.nodes.filter((n) => op(n) === "display");
   const label = (n) => {
     const parts = n.label?.split(" / ");
@@ -125,7 +126,8 @@ function dashboard() {
   dashboardFields = inputs.map((node, index) => {
     const enumeration = node.op.enum_select;
     const booleans = node.op.bool_tensor;
-    const original = enumeration?.selected ?? booleans?.values ?? node.op.constant;
+    const rng = node.op.rng_state;
+    const original = enumeration?.selected ?? booleans?.values ?? rng?.state ?? node.op.constant;
     const typed = original?.dtype;
     const array = Array.isArray(original) || Boolean(typed && original.values);
     const display = typed ? (original.value ?? str(original.values)) : array || typeof original === "number" ? str(original) : original;
@@ -136,10 +138,12 @@ function dashboard() {
     const caption = el(row, "label", label(node));
     el(caption, "small", booleans
       ? t("真偽値配列 ", "Boolean tensor ") + brief(booleans.shape)
+      : rng ? rngIdentity(rng)
       : enumeration ? enumeration.definition.type_id : kind(original));
     const field = el(row, enumeration ? "select" : number || toggle ? "input" : "textarea");
     field.id = caption.htmlFor = "dashInput" + index;
     field.disabled = !!job;
+    if (rng && !supportedRng(rng)) field.readOnly = true;
     field.spellcheck = false;
     field.title = node.id;
     field.setAttribute("aria-describedby", alert.id);
@@ -172,6 +176,7 @@ function dashboard() {
     field.oninput = edit;
     field.oncompositionend = edit;
     const read = () => {
+      if (rng) return rngStateValue(rng, field.value);
       if (enumeration) return Number(field.value);
       if (toggle) return field.checked;
       if (number) {

@@ -287,3 +287,13 @@ The new functions take finite f64 inputs and use radians. The tests cover signed
 [例題 rounding](phase11af.md) の CLI で 2.5、3.5、−2.5 の偶数丸めは 2、4、−2 になった。−1.2 は切り上げで −1、切り捨てで −2。Rust 540 件、スキーマ 23 件に合格。日英 Chromium で −0.5 の丸め結果が負のゼロであること、整数入力の拒否と取り消しを確認した。
 
 The three rounding operations return f64. Tests cover both neighbors of an exact tie, the last half-integer before 2⁵², subnormal numbers, signed zeros, finite extremes and rejection of non-finite input.
+
+## 11AG　乱数列の再現 / Reproducible simulation draws
+
+[例題 random_uniform](phase11ag.md) の CLI でシード 0 の最初の値は 0.8833108082136426。直接接続と保存状態からの再開の両方で次の値が 0.43152799704850997 になった。Rust 547 件、スキーマ 25 件が合格。シード 0 の独立な 1,000 個の系列をビット比較し、500 個目の状態を保存・再読込して残りの 500 個を再現した。
+
+SplitMix64 version 1 is for simulation only. The state port connects directly to the next draw. The long sequence tests use the Rust API. Subgraph parameters and loop-carried values cannot yet take a generator state.
+
+英語の長いラベルで確認欄の幅がゼロになる問題を修正。オフライン Chromium で、日英双方の未対応版の置き換え確認、取り消しと日本語名の再読込を検証した。
+
+The offline editor test now checks explicit replacement of an unsupported RNG version in both languages. Browser IME tests use simulated input. Native Windows IME remains unverified.
