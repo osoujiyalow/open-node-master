@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Phase 11M correction and comparison](docs/phase11m.md) · Check inclusive thresholds and identify missing subgraph inputs.
+
 > [Phase 11L UTF-8 and bytes](docs/phase11l.md) · Encode, decode and slice by Unicode scalar or byte position.
 
 > [Phase 11K synchronized capture](docs/phase11k.md) · Simulate output, images, retriggers and deadlines.

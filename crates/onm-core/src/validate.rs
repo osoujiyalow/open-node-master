@@ -5,7 +5,7 @@ const MAX_DEPTH: usize = 32;
 
 struct Signature {
     params: Vec<Type>,
-    required: usize,
+    required: BTreeMap<usize, String>,
     result: Type,
     exports: BTreeMap<String, Type>,
     has_stop: bool,
@@ -44,7 +44,7 @@ impl Planner<'_> {
 
         let mut depth = 1;
         let mut params = BTreeMap::new();
-        let mut required = 0;
+        let mut required = BTreeMap::new();
         for node in &body.graph.nodes {
             let mut visit = |target: &GraphRef| -> Result<(), Diagnostic> {
                 depth = depth.max(1 + self.prepare(target, &node.id)?);
@@ -66,7 +66,7 @@ impl Planner<'_> {
                 }
                 Op::Param { index, ty, default } => {
                     if default.is_none() {
-                        required = required.max(index.saturating_add(1));
+                        required.insert(*index, node.id.clone());
                     }
                     params.insert(*index, *ty);
                 }
@@ -266,7 +266,7 @@ fn output_type(
         }
         Op::Call(target) => {
             let callee = resolve(target)?;
-            if inputs.len() < callee.required || inputs.len() > callee.params.len() {
+            if inputs.len() > callee.params.len() {
                 return Err(error("ARITY"));
             }
             signature(&callee.params[..inputs.len()], callee.result)
@@ -326,7 +326,7 @@ fn output_type(
         },
         Op::Acquire { .. } => signature(&[], Type::Array),
         Op::Constant(value) => signature(&[], check_value(value)?),
-        Op::Add | Op::Subtract | Op::Multiply | Op::Divide | Op::Greater => {
+        Op::Add | Op::Subtract | Op::Multiply | Op::Divide | Op::Greater | Op::GreaterEqual => {
             let [a, b] = inputs else {
                 return Err(error("ARITY"));
             };
@@ -335,7 +335,7 @@ fn output_type(
                 .map_err(error)?
                 .common(b.numeric().map_err(error)?, matches!(node.op, Op::Divide))
                 .map_err(error)?;
-            Ok(if matches!(node.op, Op::Greater) {
+            Ok(if matches!(node.op, Op::Greater | Op::GreaterEqual) {
                 Bool
             } else {
                 ty.scalar()
@@ -405,6 +405,34 @@ pub fn validate(graph: &Graph) -> Result<Plan, Diagnostic> {
     Ok(plan_all(graph, &[])?.main)
 }
 
+// SUB-003. The editor retains empty slots when a wire is removed. Report
+// these together with omitted trailing inputs, in port order, before resolving
+// source IDs or scheduling any part of the graph.
+fn check_required_inputs(
+    node: &Node,
+    signatures: &BTreeMap<GraphRef, Signature>,
+) -> Result<(), Diagnostic> {
+    let Op::Call(target) = &node.op else {
+        return Ok(());
+    };
+    let Some(callee) = signatures.get(target) else {
+        // Preserve the existing UNKNOWN_GRAPH diagnostic during type checking.
+        return Ok(());
+    };
+    let mut missing = Vec::new();
+    for (&index, id) in &callee.required {
+        if node.inputs.get(index).is_none_or(String::is_empty) {
+            missing.push(id);
+        }
+    }
+    if !missing.is_empty() {
+        let ports = serde_json::to_string(&missing).expect("string IDs are JSON serializable");
+        let context = format!("{} missing={ports}", node.id);
+        return Err(Diagnostic::new("ARITY", &context));
+    }
+    Ok(())
+}
+
 fn plan_graph<'a>(
     graph: &'a Graph,
     signatures: &BTreeMap<GraphRef, Signature>,
@@ -426,6 +454,7 @@ fn plan_graph<'a>(
     let mut ready = Vec::new();
     for &i in ids.values() {
         let node = &nodes[i];
+        check_required_inputs(node, signatures)?;
         // Count each occurrence, including a source wired to both input ports.
         for id in node.inputs.iter().chain(&node.after) {
             let Some(&source) = ids.get(id.as_str()) else {

@@ -121,3 +121,11 @@ The virtual acquisition test joined images and completion notices by generation,
 Rust 370 件、スキーマ 10 件、MCP 通信、Chromium の UTF-8、数値、同期収録、総合試験が合格。IME はイベント模擬で、実機の日本語入力は未確認。
 
 The example distinguishes scalar positions from byte offsets. The offline tests cover invalid byte drafts, Japanese and English editing, and simulated IME composition. Native IME testing remains open. Next is the comparison and subgraph validation portion of scenario 5.
+
+## 11M　補正と比較 / Correction and comparison
+
+[比較の例題](phase11m.md) で u8 の 255 に i8 の −1 を加え、i16 の 254 を得た。254 以上は真、255 以上は偽。通常のサブグラフ呼出しで 2 本の線を外すと、実行前に端子 ID を両方報告する。配列からの読出しは 11N で扱う。
+
+Rust 377 件、スキーマ 10 件が合格。オフライン Chromium で日英の例題、未接続時の診断と取消、UTF-8 と数値の保存・再読込を確認した。
+
+The CLI and browser returned identical thresholds. Missing required inputs prevented execution, and undo restored the example. The scalar comparison covers LOG-005. Optional argument omission remains positional and trailing.

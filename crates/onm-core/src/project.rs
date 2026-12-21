@@ -164,7 +164,8 @@ pub(crate) fn check_operations(
             .flat_map(|g| &g.nodes)
         {
             if match &n.op {
-                Op::Utf8Encode
+                Op::GreaterEqual
+                | Op::Utf8Encode
                 | Op::Utf8Decode
                 | Op::TextSlice
                 | Op::ByteSlice

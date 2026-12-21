@@ -1,0 +1,35 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"測定値 / Reading","op":{"constant":{"dtype":"u8","value":"255"}}},
+    {"id":"offset","label":"補正値 / Offset","op":{"constant":{"dtype":"i8","value":"-1"}}},
+    {"id":"adjust","label":"補正 / Correct","op":{"call":{"id":"correction","version":1}},"inputs":["source","offset"]},
+    {"id":"corrected","label":"補正結果 / Corrected","op":"display","inputs":["adjust"]},
+    {"id":"low","label":"下限 / Low","op":{"constant":{"dtype":"i16","value":"254"}}},
+    {"id":"high","label":"上限 / High","op":{"constant":{"dtype":"i16","value":"255"}}},
+    {"id":"check_low","op":"greater_equal","inputs":["adjust","low"]},
+    {"id":"check_high","op":"greater_equal","inputs":["adjust","high"]},
+    {"id":"at_low","label":"254以上 / At least 254","op":"display","inputs":["check_low"]},
+    {"id":"at_high","label":"255以上 / At least 255","op":"display","inputs":["check_high"]}
+  ]},
+  "subgraphs": [{
+    "id":"correction","version":1,"output":"sum",
+    "graph":{"nodes":[
+      {"id":"value","label":"測定値 / Reading","op":{"param":{"index":0,"ty":{"scalar":"u8"}}}},
+      {"id":"補正","label":"補正値 / Offset","op":{"param":{"index":1,"ty":{"scalar":"i8"}}}},
+      {"id":"sum","op":"add","inputs":["value","補正"]}
+    ]}
+  }],
+  "layout":{"onm3":{
+    "main":{
+      "source":{"x":20,"y":20}, "offset":{"x":20,"y":155},
+      "adjust":{"x":250,"y":90}, "corrected":{"x":480,"y":20},
+      "low":{"x":250,"y":235}, "high":{"x":250,"y":380},
+      "check_low":{"x":480,"y":190}, "check_high":{"x":480,"y":335},
+      "at_low":{"x":710,"y":190}, "at_high":{"x":710,"y":335}
+    },
+    "{\"id\":\"correction\",\"version\":1}":{
+      "value":{"x":20,"y":20}, "補正":{"x":20,"y":155}, "sum":{"x":250,"y":90}
+    }
+  }}
+}

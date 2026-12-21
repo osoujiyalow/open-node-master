@@ -31,6 +31,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Multiply
         | Op::Divide
         | Op::Greater
+        | Op::GreaterEqual
         | Op::Concat
         | Op::Index
         | Op::Append => 2,
@@ -61,6 +62,12 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
     };
     if inputs.len() != arity {
         return Err(error("ARITY"));
+    }
+
+    // LOG-005 handles NaN as unordered. Let the common numeric path check
+    // both types and values before the generic finite-only input guard.
+    if let (Op::GreaterEqual, [a, b]) = (&node.op, inputs) {
+        return crate::arithmetic::binary(&node.op, a, b).map_err(error);
     }
 
     let check = |value: &Value| match value {
@@ -250,6 +257,35 @@ mod tests {
         assert_eq!(run(Op::Divide, &args), Ok(Number(3.5)));
         assert_eq!(run(Op::Greater, &args), Ok(Bool(true)));
         assert_eq!(run(Op::Greater, &[args[0], args[0]]), Ok(Bool(false)));
+    }
+
+    #[test]
+    fn greater_equal_treats_nan_as_unordered_only_for_this_comparison() {
+        let x = Number(1.0);
+        for nan in [
+            Number(f64::NAN),
+            Value::Typed(onm_core::Scalar {
+                dtype: Kind::F32,
+                value: "NaN".into(),
+            }),
+            Value::Typed(onm_core::Scalar {
+                dtype: Kind::F64,
+                value: "-NaN".into(),
+            }),
+        ] {
+            for inputs in [[&nan, &x], [&x, &nan], [&nan, &nan]] {
+                assert_eq!(run(Op::GreaterEqual, &inputs), Ok(Bool(false)));
+                assert_eq!(run(Op::Greater, &inputs), failure("NON_FINITE"));
+            }
+            assert_eq!(
+                run(Op::GreaterEqual, &[&nan, &Bool(false)]),
+                failure("TYPE")
+            );
+        }
+        assert_eq!(
+            run(Op::GreaterEqual, &[&x, &Number(f64::INFINITY)]),
+            failure("NON_FINITE")
+        );
     }
 
     #[test]

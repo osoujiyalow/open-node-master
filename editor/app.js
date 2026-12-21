@@ -48,8 +48,8 @@ const groups = [
     "数値と比較",
     "Math & logic",
     "#3168c5",
-    "add subtract multiply divide greater cast",
-    "+ − × ÷ > ⇢",
+    "add subtract multiply divide greater greater_equal cast",
+    "+ − × ÷ > ≥ ⇢",
   ],
   [
     "制御",
@@ -516,6 +516,7 @@ function count(n) {
             "divide",
             "subtract",
             "greater",
+            "greater_equal",
             "index",
             "append",
             "concat",
@@ -977,7 +978,7 @@ function inferType(d, n, seen) {
   }
   return ["acquire", "array", "append", "history", "pipeline", "stream_tap", "periodic", "timing_tap"].includes(k)
     ? "array"
-    : k === "greater"
+    : k === "greater" || k === "greater_equal"
       ? "bool"
       : k === "concat"
         ? "text"

@@ -57,6 +57,13 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
         "f64, f64 → bool",
     ),
     (
+        "LOG-005",
+        "greater_equal",
+        "以上",
+        "Greater than or equal",
+        "T, U → bool",
+    ),
+    (
         "STR-001",
         "concat",
         "文字列連結",
@@ -380,7 +387,10 @@ impl Lang {
             "DUPLICATE_ID" => ("ノードIDが重複しています。", "Duplicate node ID."),
             "UNKNOWN_NODE" => ("参照先のノードがありません。", "Referenced node not found."),
             "CYCLE" => ("依存関係が循環しています。", "Dependency cycle detected."),
-            "ARITY" => ("入力の数が合いません。", "Incorrect number of inputs."),
+            "ARITY" => (
+                "入力の数が合いません。必須端子の接続を確認してください。",
+                "Incorrect number of inputs. Check the required port connections.",
+            ),
             "TYPE" => ("データ型が一致しません。", "Data type mismatch."),
             "NON_FINITE" => ("数値が有限ではありません。", "Non-finite number."),
             "DIV_ZERO" => ("ゼロで除算できません。", "Division by zero."),
@@ -581,7 +591,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 37);
+            assert_eq!(lang.search("").len(), 38);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

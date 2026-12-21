@@ -60,6 +60,13 @@
           }
         },
         {
+          "if": {"properties": {"op": {"const": "greater_equal"}}},
+          "then": {
+            "required": ["inputs"],
+            "properties": {"inputs": {"minItems": 2, "maxItems": 2}}
+          }
+        },
+        {
           "if": {"properties": {"op": {"enum": ["text_slice", "byte_slice"]}}},
           "then": {
             "required": ["inputs"],
@@ -243,6 +250,7 @@
             "multiply",
             "divide",
             "greater",
+            "greater_equal",
             "concat",
             "length",
             "byte_length",

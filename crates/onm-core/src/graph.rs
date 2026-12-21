@@ -136,6 +136,7 @@ pub enum Op {
     Multiply,
     Divide,
     Greater,
+    GreaterEqual,
     Concat,
     Length,
     ByteLength,
