@@ -12,6 +12,7 @@ pub mod input_events;
 #[cfg(not(target_family = "wasm"))]
 pub mod periodic;
 mod regions;
+pub mod spectrum;
 pub mod state;
 pub mod statistics;
 #[cfg(not(target_family = "wasm"))]
@@ -21,6 +22,7 @@ pub mod table;
 pub mod task_group;
 mod timeline;
 pub mod timing;
+pub mod waveform;
 
 use onm_core::{
     Diagnostic, Graph, GraphRef, Node, Op, Plan, Program, Project, Subgraph, Value, plan_all,

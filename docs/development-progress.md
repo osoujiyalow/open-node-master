@@ -83,3 +83,11 @@ The engine exposes one-shot waits for a subscription set. The state example rece
 [操作例](phase11g.md)。受入シナリオ 7 の列平均 1.875 と表示 1.88、同じ形の複数表の行別平均、行・列の不一致、空入力を検証した。UTF-8、引用符と改行、数値の厳密な変換、偶数丸め、日英診断の試験を追加した。入力変更時は実行中の計算を中断して前の結果を消す。11E の操作パネル試験は高負荷時に 5 秒で期限切れとなり、30 秒に変更して同じ HTML で再試験し合格した。
 
 The standalone CSV calculator and CLI share Rust parsing and aggregation. All 312 Rust tests and 9 schema tests passed. Offline Chromium verified the sample, invalid UTF-8, stale results and 201-row pagination. General-purpose table wiring and file handles are still pending. Scenario 8 covers time axes and FFT round trips next.
+
+## 11H　波形と周波数変換 / Waveforms and FFT
+
+[操作例](phase11h.md)。シナリオ 8 の 4 点で相対時刻 [0, 0.25, 0.5, 0.75] 秒、CLI で最大往復誤差 0 を確認した。非 2 冪長は同じ長さの変換を返す。開始時刻の 1 ns 繰り上げ、1904 年基準と Unix 基準の変換、間隔 0 のとき変換呼出し 0 回、欠測で線を分ける表示を試験した。
+
+Rust 326 件、スキーマ 9 件が合格。Chromium で日英表示、欠測、空の軸、ページ切替、処理取消を確認した。実機への接続は行っていない。
+
+The bundled waveform panel passed the offline browser test in both languages. Rust coverage includes arbitrary-length transforms and epoch boundaries. The panel remains separate from graph wiring. Next is authorization for simulated device operations with independent grants.

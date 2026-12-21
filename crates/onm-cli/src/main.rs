@@ -3,6 +3,7 @@
 mod bridge;
 mod convert;
 mod measurement;
+mod signal;
 mod state;
 #[cfg(not(target_os = "wasi"))]
 mod stream;
@@ -114,7 +115,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11G\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11H\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -154,6 +155,12 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
         }
         #[cfg(not(target_os = "wasi"))]
         (Some("mean"), _, _) => println!("{}", measurement::files(&rest[1..])?),
+        #[cfg(not(target_os = "wasi"))]
+        (Some("signal"), Some(path), 2) => {
+            let file = File::open(path).map_err(|_| Diagnostic::new("IO", path))?;
+            println!("{}", signal::run(file)?);
+        }
+        (Some("editor-signal"), None, 1) => println!("{}", signal::run(std::io::stdin())?),
         (Some("editor-measurement"), None, 1) => println!("{}", measurement::worker()?),
         (Some("editor-state"), None, 1) => println!("{}", state::worker(std::io::stdin())?),
         #[cfg(not(target_os = "wasi"))]

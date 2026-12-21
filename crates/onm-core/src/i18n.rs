@@ -280,6 +280,14 @@ impl Lang {
                 "状態の更新中に別の状態操作を呼び出せません。",
                 "Nested state access during an update is not allowed.",
             ),
+            "FFT_EMPTY" => (
+                "周波数変換する標本がありません。",
+                "No samples to transform.",
+            ),
+            "WAVE_CONFIG" => (
+                "標本間隔と開始時刻のナノ秒を確認してください。",
+                "Check the sample interval and start time nanoseconds.",
+            ),
             "TIME_CONFIG" => (
                 "待機方式・周期・開始時刻・反復回数を確認してください。",
                 "Check the wait mode, period, start offset and iteration count.",
@@ -502,6 +510,8 @@ mod tests {
             "ENUM_MISSING",
             "STATE_MISSING",
             "STATE_NESTED",
+            "FFT_EMPTY",
+            "WAVE_CONFIG",
             "TIME_CONFIG",
             "TIME_RANGE",
             "TIME_SOURCE",
