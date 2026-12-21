@@ -107,12 +107,18 @@ impl Runtime<'_, '_> {
         }
         // Cleanup receives the original argument even when a step failed.
         // Keep the first failure if cleanup fails as well.
+        let before_cleanup = self.related.as_ref().map_or(0, Vec::len);
         let finish = cleanup
             .map(|key| self.call(key, &[input], &format!("{site}[cleanup]")))
             .transpose();
         if self.debug.as_ref().is_some_and(|debug| debug.aborted) {
             // The observer may also disconnect during cleanup itself.
             return finish.and(result);
+        }
+        // Nested cleanup can append its own related failures first. Insert
+        // its primary before those, without duplicating a cleanup-only error.
+        if let (Err(_), Err(error), Some(related)) = (&result, &finish, &mut self.related) {
+            related.insert(before_cleanup, error.clone());
         }
         result.and_then(|value| finish.map(|_| value))
     }
@@ -139,6 +145,7 @@ mod tests {
             bytes: super::super::BYTE_BUDGET,
             jobs: 1,
             debug: None,
+            related: None,
         };
         let err = rt
             .frame(&p.graph, &program.main, &[], "", None)

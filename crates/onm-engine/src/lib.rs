@@ -88,6 +88,36 @@ pub fn run_project(project: &Project, jobs: usize) -> Result<Report, Diagnostic>
     )
 }
 
+/// A failed run has no partial outputs. Related failures are ordered by
+/// stable scheduler order, followed by failures from unwinding cleanups.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunFailure {
+    pub primary: Diagnostic,
+    pub related: Vec<Diagnostic>,
+}
+
+impl From<Diagnostic> for RunFailure {
+    fn from(primary: Diagnostic) -> Self {
+        Self {
+            primary,
+            related: vec![],
+        }
+    }
+}
+
+/// Collect independent errors on a pure level, even with one worker.
+/// The original run_project API keeps its first-error scheduling semantics.
+pub fn run_project_detailed(project: &Project, jobs: usize) -> Result<Report, RunFailure> {
+    execute_inner(
+        &project.graph,
+        &project.subgraphs,
+        validate_project(project)?,
+        jobs,
+        None,
+        true,
+    )
+}
+
 /// Observe a validated project in serial execution order. The observer may
 /// pause synchronously; no engine workers run concurrently with the callback.
 /// An observer error aborts the debug session immediately, including any
@@ -124,6 +154,7 @@ struct Runtime<'a, 'obs> {
     trace: Vec<Measurement>,
     bytes: usize,
     jobs: usize,
+    related: Option<Vec<Diagnostic>>,
     debug: Option<Debugger<'obs>>,
 }
 
@@ -146,6 +177,7 @@ impl<'a, 'obs> Runtime<'a, 'obs> {
             bodies,
             trace: Vec::new(),
             bytes: BYTE_BUDGET,
+            related: None,
             jobs,
             debug,
         }
@@ -159,12 +191,29 @@ fn execute(
     jobs: usize,
     debug: Option<Debugger<'_>>,
 ) -> Result<Report, Diagnostic> {
+    execute_inner(graph, defs, program, jobs, debug, false).map_err(|failure| failure.primary)
+}
+
+fn execute_inner(
+    graph: &Graph,
+    defs: &[Subgraph],
+    program: Program,
+    jobs: usize,
+    debug: Option<Debugger<'_>>,
+    detailed: bool,
+) -> Result<Report, RunFailure> {
     if !(1..=MAX_JOBS).contains(&jobs) {
-        return Err(Diagnostic::new("JOBS", ""));
+        return Err(Diagnostic::new("JOBS", "").into());
     }
     let start = Instant::now();
     let mut rt = Runtime::new(defs, &program, jobs, debug);
-    let mut values = rt.frame(graph, &program.main, &[], "", None)?;
+    rt.related = detailed.then(Vec::new);
+    let mut values = rt
+        .frame(graph, &program.main, &[], "", None)
+        .map_err(|primary| RunFailure {
+            primary,
+            related: rt.related.take().unwrap_or_default(),
+        })?;
     let outputs = graph
         .nodes
         .iter()
@@ -290,6 +339,8 @@ impl Runtime<'_, '_> {
             let mut results = Vec::with_capacity(tasks.len());
             if pure && self.jobs > 1 && tasks.len() > 1 && prefix.is_empty() {
                 results = parallel(&tasks, self.jobs)?;
+            } else if pure && self.related.is_some() && tasks.len() > 1 {
+                results.extend(tasks.iter().map(leaf));
             } else {
                 for (node, args) in &tasks {
                     let t = Instant::now();
@@ -428,6 +479,22 @@ impl Runtime<'_, '_> {
                         notify(self, Some(&result), elapsed)?;
                     }
                     results.push(Ok((result, elapsed)));
+                }
+            }
+            if let Some(related) = &mut self.related {
+                // Independent nodes have no explicit input ordering. The
+                // schedule and parallel joins preserve stable ID order even
+                // when a v2 save reorders the graph's node array.
+                if results.iter().any(Result::is_err) {
+                    let mut failures = results.into_iter().filter_map(Result::err).map(|mut e| {
+                        if !prefix.is_empty() {
+                            e.node.insert_str(0, prefix);
+                        }
+                        e
+                    });
+                    let primary = failures.next().expect("failed level");
+                    related.extend(failures);
+                    return Err(primary);
                 }
             }
             for (&index, result) in indices.iter().zip(results) {
