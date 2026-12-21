@@ -36,6 +36,7 @@ use onm_core::{
     plan_all, validate_project,
 };
 use std::{
+    borrow::Cow,
     collections::BTreeMap,
     thread,
     time::{Duration, Instant},
@@ -80,8 +81,8 @@ pub struct DebugEvent<'a> {
     pub reserved: usize,
 }
 
-type Step = Result<(Value, Duration), Diagnostic>;
-type Values<'a> = BTreeMap<&'a str, Value>;
+type Step<'p> = Result<(Cow<'p, Value>, Duration), Diagnostic>;
+type Values<'g, 'p> = BTreeMap<&'g str, Cow<'p, Value>>;
 type Task<'a> = (&'a Node, Vec<&'a Value>);
 
 /// Retain the Phase 2 API for graphs without a definition library.
@@ -220,7 +221,14 @@ fn execute_inner(
     let mut rt = Runtime::new(defs, &program, jobs, debug);
     rt.related = detailed.then(Vec::new);
     let mut values = rt
-        .frame(graph, &program.main, &[], "", None)
+        .frame(
+            graph,
+            &program.main,
+            &[],
+            "",
+            None,
+            &regions::IndexedInputs::default(),
+        )
         .map_err(|primary| RunFailure {
             primary,
             related: rt.related.take().unwrap_or_default(),
@@ -232,7 +240,10 @@ fn execute_inner(
         .map(|n| {
             (
                 n.id.clone(),
-                values.remove(n.id.as_str()).expect("validated display"),
+                values
+                    .remove(n.id.as_str())
+                    .expect("validated display")
+                    .into_owned(),
             )
         })
         .collect();
@@ -288,8 +299,16 @@ fn local_value<'g>(
     node: &'g Node,
     args: &[&Value],
     ports: &mut Ports<'g>,
+    locals: &Values<'_, '_>,
 ) -> Result<Value, Diagnostic> {
     match &node.op {
+        // Only validated, invariant For parameters can be borrowed.
+        Op::Index if matches!(locals.get(node.inputs[0].as_str()), Some(Cow::Borrowed(_))) => {
+            match args {
+                [Value::Array(a), Value::Number(i)] => eval::array_index(a, *i, &node.id),
+                _ => eval::eval(node, args),
+            }
+        }
         Op::SplitTimestamp { epoch } => {
             let [input] = args else {
                 return Err(Diagnostic::new("ARITY", &node.id));
@@ -533,11 +552,11 @@ fn allocation(node: &Node, args: &[&Value]) -> usize {
         _ => 0,
     }
 }
-fn leaf((node, args): &Task<'_>) -> Step {
+fn leaf((node, args): &Task<'_>) -> Step<'static> {
     let t = Instant::now();
-    eval::eval(node, args).map(|v| (v, t.elapsed()))
+    eval::eval(node, args).map(|v| (Cow::Owned(v), t.elapsed()))
 }
-fn parallel(tasks: &[Task<'_>], jobs: usize) -> Result<Vec<Step>, Diagnostic> {
+fn parallel(tasks: &[Task<'_>], jobs: usize) -> Result<Vec<Step<'static>>, Diagnostic> {
     thread::scope(|scope| {
         let mut handles = Vec::new();
         for chunk in tasks.chunks(tasks.len().div_ceil(jobs)) {
@@ -565,14 +584,15 @@ impl Runtime<'_, '_> {
 
     // Each invocation owns its node values and history. Nested calls reuse the
     // validated plan, never the preceding invocation's locals or thread pool.
-    fn frame<'g>(
+    fn frame<'g, 'p>(
         &mut self,
         graph: &'g Graph,
         plan: &Plan,
         params: &[&Value],
         prefix: &str,
         graph_ref: Option<&GraphRef>,
-    ) -> Result<Values<'g>, Diagnostic> {
+        indexed: &regions::IndexedInputs<'p>,
+    ) -> Result<Values<'g, 'p>, Diagnostic> {
         let frame = self.debug.as_mut().map_or(0, |debug| {
             let id = debug.next_frame;
             debug.next_frame += 1;
@@ -594,7 +614,11 @@ impl Runtime<'_, '_> {
             let mut uses_ports = false;
             for &index in indices {
                 let node = &graph.nodes[index];
-                let args: Vec<_> = node.inputs.iter().map(|id| &values[id.as_str()]).collect();
+                let args: Vec<_> = node
+                    .inputs
+                    .iter()
+                    .map(|id| values[id.as_str()].as_ref())
+                    .collect();
                 uses_ports |= matches!(
                     node.op,
                     Op::Port { .. }
@@ -636,7 +660,7 @@ impl Runtime<'_, '_> {
                     })?;
                 tasks.push((node, args));
             }
-            let mut results = Vec::with_capacity(tasks.len());
+            let mut results: Vec<Step<'p>> = Vec::with_capacity(tasks.len());
             if independent && !uses_ports && self.jobs > 1 && tasks.len() > 1 && prefix.is_empty() {
                 results = parallel(&tasks, self.jobs)?;
             } else if independent && self.related.is_some() && tasks.len() > 1 {
@@ -645,7 +669,10 @@ impl Runtime<'_, '_> {
                 // including levels mixing secondary outputs and other operators.
                 for (node, args) in &tasks {
                     let t = Instant::now();
-                    results.push(local_value(node, args, &mut ports).map(|v| (v, t.elapsed())));
+                    results.push(
+                        local_value(node, args, &mut ports, &values)
+                            .map(|v| (Cow::Owned(v), t.elapsed())),
+                    );
                 }
             } else {
                 for (node, args) in &tasks {
@@ -677,10 +704,6 @@ impl Runtime<'_, '_> {
                     // callbacks are excluded from every enclosing operation.
                     let paused = self.debug.as_ref().map(|debug| debug.paused);
                     notify(self, None, Duration::ZERO)?;
-                    let copy = |rt: &mut Self, v: &Value| {
-                        rt.reserve(size(v), &id)?;
-                        eval::copy_value(v, &id)
-                    };
                     let result = match &node.op {
                         Op::Periodic(config) => {
                             let Value::Array(work) = args[0] else {
@@ -693,7 +716,7 @@ impl Runtime<'_, '_> {
                                 .map_err(|code| Diagnostic::new(code, &id))?;
                             let starts = std::mem::take(&mut snapshot.starts);
                             timings.insert(node.id.as_str(), snapshot);
-                            Ok(Value::Array(starts))
+                            Ok(Cow::Owned(Value::Array(starts)))
                         }
                         Op::TimingTap { field } => {
                             use onm_core::TimingField::*;
@@ -708,7 +731,7 @@ impl Runtime<'_, '_> {
                                 Skipped => &snap.skipped,
                             };
                             self.reserve(data.len() * size_of::<f64>(), &id)?;
-                            Ok(Value::Array(data.clone()))
+                            Ok(Cow::Owned(Value::Array(data.clone())))
                         }
                         Op::Pipeline(config) => {
                             let Value::Array(samples) = args[0] else {
@@ -719,7 +742,7 @@ impl Runtime<'_, '_> {
                             let snapshot = timeline::simulate(samples, config)
                                 .map_err(|code| Diagnostic::new(code, &id))?;
                             snapshots.insert(node.id.as_str(), snapshot);
-                            Ok(Value::Array(samples.clone()))
+                            Ok(Cow::Owned(Value::Array(samples.clone())))
                         }
                         Op::StreamTap { field } => {
                             use onm_core::StreamField::*;
@@ -733,7 +756,7 @@ impl Runtime<'_, '_> {
                                 WaitMs => &snap.wait_ms,
                             };
                             self.reserve(data.len() * size_of::<f64>(), &id)?;
-                            Ok(Value::Array(data.clone()))
+                            Ok(Cow::Owned(Value::Array(data.clone())))
                         }
                         Op::Param { index, default, .. } => {
                             let value = params
@@ -741,20 +764,27 @@ impl Runtime<'_, '_> {
                                 .copied()
                                 .or(default.as_ref())
                                 .ok_or_else(|| Diagnostic::new("ARITY", &id))?;
-                            copy(self, value)
+                            if let Some(array) = indexed.get(&node.id) {
+                                Ok(Cow::Borrowed(array))
+                            } else {
+                                self.reserve(size(value), &id)?;
+                                eval::copy_value(value, &id).map(Cow::Owned)
+                            }
                         }
                         Op::Call(key) => {
                             let called = self.call(key, args, &id)?;
                             ports.insert(node.id.as_str(), called.exports);
-                            Ok(called.output)
+                            Ok(Cow::Owned(called.output))
                         }
-                        Op::Sequence { steps, cleanup } => {
-                            self.sequence(steps, cleanup.as_ref(), args[0], &id)
-                        }
+                        Op::Sequence { steps, cleanup } => self
+                            .sequence(steps, cleanup.as_ref(), args[0], &id)
+                            .map(Cow::Owned),
                         Op::WhileLoop {
                             body,
                             max_iterations,
-                        } => self.repeat(body, args, *max_iterations, true, None, &id),
+                        } => self
+                            .repeat(body, args, *max_iterations, true, None, &id)
+                            .map(Cow::Owned),
                         Op::ForLoop { body } => {
                             let Value::Number(n) = args[0] else {
                                 return Err(Diagnostic::new("TYPE", &id));
@@ -770,17 +800,20 @@ impl Runtime<'_, '_> {
                                 histories.get_mut(node.id.as_str()),
                                 &id,
                             )
+                            .map(Cow::Owned)
                         }
                         Op::History => {
                             let a = &histories[node.inputs[0].as_str()];
                             self.reserve(a.len() * 8, &id)?;
-                            Ok(Value::Array(a.clone()))
+                            Ok(Cow::Owned(Value::Array(a.clone())))
                         }
-                        _ => local_value(node, args, &mut ports).map_err(|mut error| {
-                            // Retain details such as the invalid UTF-8 byte offset.
-                            error.node.insert_str(0, prefix);
-                            error
-                        }),
+                        _ => local_value(node, args, &mut ports, &values)
+                            .map(Cow::Owned)
+                            .map_err(|mut error| {
+                                // Retain details such as the invalid UTF-8 byte offset.
+                                error.node.insert_str(0, prefix);
+                                error
+                            }),
                     }?;
                     let mut elapsed = t.elapsed();
                     if let (Some(debug), Some(before)) = (&self.debug, paused) {

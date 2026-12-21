@@ -1,4 +1,72 @@
 use super::{Diagnostic, GraphRef, Runtime, Value, size};
+use onm_core::{Op, Subgraph, Type};
+use std::collections::BTreeMap;
+
+// Only For extras (parameters 2 and above) are invariant. Keep the exact
+// checked argument references, so a later iteration cannot accidentally
+// apply the result of validation to a different input.
+#[derive(Default)]
+pub(super) struct IndexedInputs<'a>(BTreeMap<&'a str, &'a Value>);
+
+impl<'a> IndexedInputs<'a> {
+    pub(super) fn get(&self, id: &str) -> Option<&'a Value> {
+        self.0.get(id).copied()
+    }
+
+    fn for_body(def: &'a Subgraph, args: &[&'a Value]) -> Self {
+        let mut candidates = BTreeMap::new();
+        for node in &def.graph.nodes {
+            if let Op::Param {
+                index,
+                ty: Type::Array,
+                ..
+            } = node.op
+            {
+                // repeat receives [state, extra0, ...]. The iteration index
+                // will be inserted at parameter 1 just before each call.
+                if index < 2 {
+                    continue;
+                }
+                if let Some(v @ Value::Array(_)) = args.get(index - 1).copied() {
+                    candidates.insert(node.id.as_str(), (v, false));
+                }
+            }
+        }
+        if candidates.is_empty() {
+            return Self::default();
+        }
+        candidates.remove(def.output.as_str());
+        for id in def.exports.iter().chain(&def.stop) {
+            candidates.remove(id.as_str());
+        }
+        for node in &def.graph.nodes {
+            for (port, id) in node.inputs.iter().enumerate() {
+                if port == 0 && matches!(node.op, Op::Index) {
+                    if let Some((_, used)) = candidates.get_mut(id.as_str()) {
+                        *used = true;
+                    }
+                } else {
+                    candidates.remove(id.as_str());
+                }
+            }
+        }
+        // A single wire can feed multiple parameters. Cache by identity
+        // only for this check, while all borrowed inputs remain alive.
+        let mut checked = BTreeMap::new();
+        let mut result = Self::default();
+        for (id, (value, used)) in candidates {
+            let Value::Array(a) = value else { continue };
+            if used
+                && *checked.entry(std::ptr::from_ref(value)).or_insert_with(|| {
+                    a.len() <= super::eval::MAX_ARRAY_LEN && a.iter().all(|n| n.is_finite())
+                })
+            {
+                result.0.insert(id, value);
+            }
+        }
+        result
+    }
+}
 
 pub(super) struct Returned {
     pub output: Value,
@@ -13,12 +81,22 @@ impl Runtime<'_, '_> {
         args: &[&Value],
         site: &str,
     ) -> Result<Returned, Diagnostic> {
+        self.call_inner(key, args, site, &IndexedInputs::default())
+    }
+
+    fn call_inner(
+        &mut self,
+        key: &GraphRef,
+        args: &[&Value],
+        site: &str,
+        indexed: &IndexedInputs<'_>,
+    ) -> Result<Returned, Diagnostic> {
         let (def, plan) = self.bodies[key];
         let path = format!("{site}/{}@{}/", key.id, key.version);
         if let Some(debug) = &mut self.debug {
             debug.depth += 1;
         }
-        let result = self.frame(&def.graph, plan, args, &path, Some(key));
+        let result = self.frame(&def.graph, plan, args, &path, Some(key), indexed);
         // Restore the caller's depth on error too: a failed step may be
         // followed by a sibling cleanup invocation.
         if let Some(debug) = &mut self.debug {
@@ -28,17 +106,21 @@ impl Runtime<'_, '_> {
         let stop = def
             .stop
             .as_ref()
-            .is_some_and(|id| matches!(locals[id.as_str()], Value::Bool(true)));
+            .is_some_and(|id| matches!(locals[id.as_str()].as_ref(), Value::Bool(true)));
         let result = locals
             .remove(def.output.as_str())
-            .expect("validated output");
+            .expect("validated output")
+            .into_owned();
         let exports = def
             .exports
             .iter()
             .map(|id| {
                 (
                     id.clone(),
-                    locals.remove(id.as_str()).expect("validated port"),
+                    locals
+                        .remove(id.as_str())
+                        .expect("validated port")
+                        .into_owned(),
                 )
             })
             .collect();
@@ -63,13 +145,19 @@ impl Runtime<'_, '_> {
             self.reserve(count as usize * 8, site)?;
         }
         let mut state = args[0].clone();
+        let indexed =
+            if !post_test && count != 0 && args[1..].iter().any(|v| matches!(v, Value::Array(_))) {
+                IndexedInputs::for_body(self.bodies[body].0, args)
+            } else {
+                IndexedInputs::default()
+            };
         for i in 0..count {
             let index = Value::Number(f64::from(i));
             let mut inputs = vec![&state, &index];
             inputs.extend_from_slice(&args[1..]);
             let Returned {
                 output: next, stop, ..
-            } = self.call(body, &inputs, &format!("{site}[{i}]"))?;
+            } = self.call_inner(body, &inputs, &format!("{site}[{i}]"), &indexed)?;
             if let (Some(values), Value::Number(n)) = (&mut history, &next) {
                 values.push(*n);
             }
@@ -129,6 +217,64 @@ mod tests {
     use super::*;
     use onm_core::{Project, validate_project};
     #[test]
+    fn only_private_index_only_parameters_borrow_the_exact_array() {
+        let project =
+            Project::read(include_bytes!("../../../examples/phase25/energy.onm")).unwrap();
+        let def = &project.subgraphs[0];
+        let state = Value::Number(1.0);
+        let samples = Value::Array(vec![2.0, 4.0]);
+        let args = [&state, &samples, &state];
+        let selected = IndexedInputs::for_body(def, &args);
+        assert!(std::ptr::eq(selected.get("samples").unwrap(), &samples));
+        assert!(
+            IndexedInputs::for_body(def, &[&state])
+                .get("samples")
+                .is_none()
+        );
+        for invalid in [
+            Value::Array(vec![1.0, f64::NAN]),
+            Value::Array(vec![0.; super::super::eval::MAX_ARRAY_LEN + 1]),
+        ] {
+            assert!(
+                IndexedInputs::for_body(def, &[&state, &invalid, &state])
+                    .get("samples")
+                    .is_none()
+            );
+        }
+        let mut changed = def.clone();
+        changed.exports.push("samples".into());
+        assert!(
+            IndexedInputs::for_body(&changed, &args)
+                .get("samples")
+                .is_none()
+        );
+        changed.exports.clear();
+        changed.output = "samples".into();
+        assert!(
+            IndexedInputs::for_body(&changed, &args)
+                .get("samples")
+                .is_none()
+        );
+        changed.output = def.output.clone();
+        let mut other = def
+            .graph
+            .nodes
+            .iter()
+            .find(|n| n.id == "power")
+            .unwrap()
+            .clone();
+        other.id = "also_sum".into();
+        other.op = Op::Sum;
+        other.inputs.truncate(1);
+        changed.graph.nodes.push(other);
+        assert!(
+            IndexedInputs::for_body(&changed, &args)
+                .get("samples")
+                .is_none()
+        );
+    }
+
+    #[test]
     fn failed_step_skips_remaining_steps_but_runs_cleanup_once() {
         let source = include_str!("../../../examples/phase25/warmup.onm")
             .replace("\"max_iterations\": 12", "\"max_iterations\": 1");
@@ -148,7 +294,14 @@ mod tests {
             related: None,
         };
         let err = rt
-            .frame(&p.graph, &program.main, &[], "", None)
+            .frame(
+                &p.graph,
+                &program.main,
+                &[],
+                "",
+                None,
+                &IndexedInputs::default(),
+            )
             .unwrap_err();
         assert_eq!(err.code, "ITERATION_LIMIT");
         assert!(!rt.trace.iter().any(|m| m.id.contains("readout@")));

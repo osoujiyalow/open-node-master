@@ -379,3 +379,9 @@ Fixed inputs preserve parent wiring and existing parameter indices. Click and dr
 [操作例](phase11ar.md)。CTL-008 のうち単一の数値配列について、要素数を回数に接続し、反復番号で値を取り出して累積する For を作れる。空配列で 0、[2,3,4] で 9。日英、保存再読込、既存配線・未解決参照の維持、取り消しと再実行、誤操作の拒否を確認。Rust 627 件、スキーマ 35 件、Chromium の積算・固定入力・全例題に合格。回数上限の指定と複数配列は未対応。
 
 The template generates ordinary editable nodes. Existing displays remain connected. A new display is a separate action. Browser tests include simulated IME events. Native Windows IME remains unverified.
+
+## 11AS　固定配列の参照 / Indexed fixed inputs
+
+[借用の条件](phase11as.md)。数値配列を For 内で添字参照だけに使うとき、反復ごとの複製と全要素検査を省く。Chromium で 1 から 3000 の合計 4501500 を確認。Rust では履歴、0 回、同じ本体への別入力、複数の添字エラーの診断順、配列全体を消費する場合の容量制限を検証。Rust 634 件、スキーマ 35 件、ブラウザーで積算・固定入力・全例題が合格。
+
+The runtime checks eligible arrays once per For invocation, then borrows them for indexing. Tests with one and four workers verify history, diagnostics and the original allocation limit for other consumers.

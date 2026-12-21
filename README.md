@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Indexed For inputs](docs/phase11as.md) · Read individual elements without copying the entire fixed array on each iteration.
+
 > [Sum an array in a For loop](docs/phase11ar.md) · Generate an editable loop from a numeric array.
 
 > [Add fixed loop inputs](docs/phase11aq.md) · Wire a parent value to the frame and reuse it across iterations.

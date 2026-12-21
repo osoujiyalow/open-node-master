@@ -5,7 +5,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11AR.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11AS.html"
 
 
 def fixture(values):
@@ -124,6 +124,15 @@ with sync_playwright() as pw:
         assert page.evaluate("project") == before
 
     captions = set()
+    # A full copy per iteration would use over 64 MiB for these elements.
+    samples = list(range(1, 3001))
+    page.evaluate("doc => load(doc, '固定配列')", fixture(samples))
+    page.evaluate("""() => {
+        const loopId = addArraySumLoop("size1");
+        connect(node("for_loop1"), 0, loopId);
+    }""")
+    run({"for_loop1": 4501500})
+
     for language in ("ja", "en"):
         if language == "en":
             page.click("#lang")

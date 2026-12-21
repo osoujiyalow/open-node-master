@@ -4,6 +4,18 @@ use onm_core::{Diagnostic, Kind, Node, Op, Tensor, Value, Vector, tensor_size};
 pub(super) const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
 pub(super) const MAX_ARRAY_LEN: usize = 1_000_000;
 
+// The ordinary and borrowed paths share all index validation. The caller
+// must have already checked the array length and every element's finiteness.
+pub(super) fn array_index(a: &[f64], i: f64, id: &str) -> Result<Value, Diagnostic> {
+    if !i.is_finite() {
+        return Err(Diagnostic::new("NON_FINITE", id));
+    }
+    if i.fract() != 0.0 || i < 0.0 || i >= a.len() as f64 {
+        return Err(Diagnostic::new("INDEX", id));
+    }
+    Ok(Value::Number(a[i as usize]))
+}
+
 /// Evaluate one node from its ordered data inputs, without performing any I/O.
 pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> {
     use Value::{Array, Number, Text};
@@ -375,12 +387,7 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
             return crate::tensor::index(t, indices, &node.id);
         }
         (Op::Size, [Array(a)]) => return Ok(Number(a.len() as f64)),
-        (Op::Index, [Array(a), Number(i)]) => {
-            if i.fract() != 0.0 || *i < 0.0 || *i >= a.len() as f64 {
-                return Err(error("INDEX"));
-            }
-            return Ok(Number(a[*i as usize]));
-        }
+        (Op::Index, [Array(a), Number(i)]) => return array_index(a, *i, &node.id),
         (Op::Append, [Array(a), Number(n)]) => {
             if a.len() == MAX_ARRAY_LEN {
                 return Err(error("LIMIT"));
