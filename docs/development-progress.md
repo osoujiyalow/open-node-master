@@ -473,3 +473,9 @@ Both languages were tested for keyboard focus, simulated IME, pending wires, unc
 [手順と型の注意点](phase11bg.md)。しきい値を 4 から 5 に変更すると完了回数は 4、最終値は 6 になった。メイン画面で単独使用の本体だけに鉛筆を表示。Rust 663 件、スキーマ 38 件、数値編集・枠内表示・停止条件・全例題のブラウザー試験が合格。
 
 Browser checks covered Japanese and English, exact u64 storage, out-of-range input, cancellation, simulated IME, undo, reopening files and keeping shared and nested bodies out of the shortcut.
+
+## 11BH　展開時の配線 / Frame-aware data wires
+
+[動作と制約](phase11bh.md)。展開枠の裏に隠れた倍率の線を迂回し、実行結果 42 と保存データを維持した。始点が上側にある場合も端子と照合するよう試験を修正。Rust 663 件、スキーマ 38 件、日英の配線・ケース・順次領域・ループ・デバッグ・全例題のブラウザー試験に合格。
+
+Automatic wires detour around expanded frames. Tests checked the SVG endpoints, four directions, manual waypoints and restoration on collapse.

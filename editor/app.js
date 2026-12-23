@@ -889,6 +889,21 @@ function lines(m) {
   $("wires").replaceChildren();
   loopBorderWires(m);
   const byId = new Map(nodes().map((n) => [n.id, n]));
+  const pivot = expandedLoop && m.get(expandedLoop.id);
+  const frame = pivot && {
+    id: expandedLoop.id, left: pivot.x, top: pivot.y,
+    right: pivot.x + viewWidth(expandedLoop), bottom: pivot.y + viewHeight(expandedLoop),
+    obstacles: [],
+  };
+  if (frame) {
+    frame.obstacles = nodes().filter(n => n !== expandedLoop).map(n => {
+      const {x, y} = m.get(n.id);
+      const right = x + viewWidth(n), bottom = y + viewHeight(n);
+      const dx = Math.max(0, frame.left - right, x - frame.right);
+      const dy = Math.max(0, frame.top - bottom, y - frame.bottom);
+      return {id:n.id, left:x, top:y, right, bottom, distance:dx * dx + dy * dy};
+    }).sort((a,b) => a.distance - b.distance || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0,64);
+  }
   for (const n of nodes()) {
     const { x, y } = m.get(n.id);
     for (const [i, id] of (n.inputs || []).entries()) {
@@ -903,7 +918,7 @@ function lines(m) {
         );
         edge.dataset.source = id;
         edge.dataset.target = n.id;
-        routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i));
+        routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i), frame);
       }
     }
     for (const id of n.after || []) {

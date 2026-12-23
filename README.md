@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Route wires around expanded frames](docs/phase11bh.md) · Keep automatic data wires visible.
+
 > [Edit loop constants in place](docs/phase11bg.md) · Adjust a number while keeping parent wiring in view.
 
 > [Open loop stop settings](docs/phase11bf.md) · Jump directly to the While condition or For early exit setting.

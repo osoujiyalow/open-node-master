@@ -1,9 +1,13 @@
 // ED-018. Endpoint tuples keep fan-out and repeated inputs distinct.
 // The tuple is an opaque JSON key. IDs may contain separators or quotes.
-function routePath(edge, source, target, index, x, y, u, v) {
+function routePath(edge, source, target, index, x, y, u, v, frame) {
   edge.dataset.inputIndex = index;
   const points = wirePoints(source, target, index);
-  if (!points.length) return; // Keep the original automatic curve.
+  if (!points.length) {
+    if (frame && source !== frame.id && target !== frame.id)
+      avoidExpandedFrame(edge, frame, x, y, u, v);
+    return;
+  }
   const via = points.map(p => "L" + p.x + " " + p.y).join(" ");
   edge.setAttribute("d", "M" + x + " " + y + " " + via + " L" + u + " " + v);
   edge.classList.add("routed");
