@@ -16,7 +16,7 @@ function viewPositions() {
   if (!expandedLoop) return m;
   const n = expandedLoop;
   const pivot = m.get(n.id);
-  if (!pivot || node(n.id) !== n || (!n.op.case && !n.op.sequence && (!n.op[op(n)]?.body || !lookup(n.op[op(n)].body)))) {
+  if (!pivot || node(n.id) !== n || (!n.op.case && !n.op.enum_case && !n.op.sequence && (!n.op[op(n)]?.body || !lookup(n.op[op(n)].body)))) {
     expandedLoop = null;
     return m;
   }
@@ -32,7 +32,7 @@ function viewPositions() {
 
 function loopToggle(card, header, n) {
   const k = op(n);
-  const isCase = k === "case";
+  const isCase = k === "case" || k === "enum_case";
   const isSequence = k === "sequence";
   if (!isSequence && !isCase && k !== "for_loop" && k !== "while_loop") return;
   const body = isCase || isSequence ? null : lookup(n.op[k].body);

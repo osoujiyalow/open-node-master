@@ -479,3 +479,9 @@ Browser checks covered Japanese and English, exact u64 storage, out-of-range inp
 [動作と制約](phase11bh.md)。展開枠の裏に隠れた倍率の線を迂回し、実行結果 42 と保存データを維持した。始点が上側にある場合も端子と照合するよう試験を修正。Rust 663 件、スキーマ 38 件、日英の配線・ケース・順次領域・ループ・デバッグ・全例題のブラウザー試験に合格。
 
 Automatic wires detour around expanded frames. Tests checked the SVG endpoints, four directions, manual waypoints and restoration on collapse.
+
+## 11BI　列挙ケースの展開 / Inline enum cases
+
+[操作例](phase11bi.md)。#2 の名称を計測中から収録中へ変更して並べ替え、英語で再読込しても分岐結果は 42。重複・型違いは未解決にし、既定なしと既定 false を区別。Rust 663 件、スキーマ 38 件、日英の列挙・文字列・IME 取消・配線・全例題のブラウザー試験に合格。
+
+The preview tracks the enum type and permanent item ID. Tests included 101 items, renaming, reordering, an empty arm map, unresolved IDs and preserving the runtime selector.

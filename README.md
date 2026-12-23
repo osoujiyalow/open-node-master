@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Inspect enum cases by item ID](docs/phase11bi.md)
+
 > [Route wires around expanded frames](docs/phase11bh.md) · Keep automatic data wires visible.
 
 > [Edit loop constants in place](docs/phase11bg.md) · Adjust a number while keeping parent wiring in view.
