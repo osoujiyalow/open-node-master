@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[画面から自己再帰を試す](docs/phase11dw.md)**
+
 **[CLIで階乗と再帰上限を試す](docs/phase11dv.md)**
 
 **[深さを制限した自己再帰と相互再帰](docs/phase11du.md)**

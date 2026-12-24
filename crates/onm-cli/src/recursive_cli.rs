@@ -74,6 +74,35 @@ pub fn run(project: Project, bytes: &[u8]) -> Result<Value, Diagnostic> {
     library.invoke(&request.entry, request.args, request.limit)
 }
 
+/// NUL cannot occur unescaped in JSON. Parse user arguments in Rust so
+/// duplicate members and numeric strings survive the browser transport.
+pub fn preview(bytes: &[u8]) -> Result<Value, Diagnostic> {
+    let invalid = || Diagnostic::new("JSON", "request");
+    let mut parts = bytes.splitn(3, |&b| b == 0);
+    let mut roles = parse_unique_json(parts.next().ok_or_else(invalid)?).map_err(|_| invalid())?;
+    let args = parse_unique_json(parts.next().ok_or_else(invalid)?).map_err(|_| invalid())?;
+    let project = Project::read(parts.next().ok_or_else(invalid)?)?;
+    let fields = roles.as_object_mut().ok_or_else(invalid)?;
+    let limit = fields.remove("limit").ok_or_else(invalid)?;
+    if fields.contains_key("key") || fields.contains_key("target") {
+        return Err(invalid());
+    }
+    let version = project
+        .subgraphs
+        .iter()
+        .filter(|d| d.id == "onm_recursive")
+        .map(|d| d.version)
+        .collect::<std::collections::BTreeSet<_>>();
+    let next = (1..=u32::MAX)
+        .find(|n| !version.contains(n))
+        .ok_or_else(invalid)?;
+    let entry = serde_json::json!({"id":"onm_recursive","version":next});
+    fields.insert("key".into(), entry.clone());
+    fields.insert("target".into(), entry.clone());
+    let req = serde_json::json!({"entry":entry,"args":args,"definitions":[roles],"limit":limit});
+    run(project, &serde_json::to_vec(&req).map_err(|_| invalid())?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

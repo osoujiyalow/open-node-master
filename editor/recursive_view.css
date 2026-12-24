@@ -1,0 +1,13 @@
+#recursiveDialog { width:min(40rem,90vw); max-height:90vh; overflow:auto; box-sizing:border-box; border:1px solid #bfd2e1; border-radius:14px; color:#17334c; padding:1.25rem; }
+#recursiveDialog::backdrop { background:#112b4366; }
+#recursiveDialog :is(.recHeader,.recActions) { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem; }
+#recursiveDialog h2 { margin:0; }
+.recRoles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr)); gap:.75rem; margin-bottom:.8rem; }
+#recursiveDialog label { display:block; min-width:0; }
+#recursiveDialog :is(select,textarea,input) { display:block; width:100%; box-sizing:border-box; margin:.35rem 0; }
+#recursiveDialog small { color:#4c6173; }
+#recursiveDialog .recActions { margin-top:1rem; }
+#recRun { background:#095c69; color:white; }
+#recResult { white-space:pre-wrap; overflow-wrap:anywhere; max-height:25vh; overflow:auto; }
+#recResult:not(:empty) { padding:.8rem; background:#edf8f5; border-left:3px solid #087766; }
+#recError { color:#a02c25; overflow-wrap:anywhere; }

@@ -877,3 +877,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-009](phase11dv.md) run-recursive は再帰定義を個別の JSON から登録。The factorial example returns 6 without executing main.
 - Linux Rust 783, schema 40, Chromium 5 suites. Windows 未確認 / unverified.
+
+## 11DW　画面から自己再帰を試す / Try recursion in the editor
+
+- [SUB-009](phase11dw.md) 4つの役割を選んで単独で実行。Run one recursive entry without main or edits. Reject fractional limits before numeric rounding.
+- Linux Rust 783, schema 40, Chromium 7 suites. Windows IME 未確認 / unverified.
