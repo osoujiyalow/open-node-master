@@ -1,0 +1,7 @@
+#bindDialog { width:min(32rem,88vw); max-height:85vh; overflow:auto; }
+#bindDialog section { max-height:32vh; overflow:auto; margin:1em 0; }
+#bindDialog label { display:flex; align-items:center; gap:.6em; padding:.3em; overflow-wrap:anywhere; }
+#bindDialog input { width:auto; }
+#bindDialog footer { display:flex; flex-wrap:wrap; gap:.5em; margin-top:1em; }
+#bindError { color:#b43c29; }
+#bindDialog [role] { overflow-wrap:anywhere; }

@@ -832,3 +832,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-005](phase11dm.md) 上流から推論し厳密変換を追加、新規保存。Infer types, insert exact casts and validate before writing a new file.
 - Linux Rust 744, schema 40, Chromium 6 suites. typed_call 0 → 16. Windows IME 未確認 / unverified.
+
+## 11DN　呼び出し先と変換のプレビュー / Preview call targets and casts
+
+- [SUB-005](phase11dn.md) 適用前の確認と一括取り消し。Preview, apply and undo together. 同一内容の別文書への適用を防止 / discard stale previews on reload.
+- Linux Rust 744, schema 40, Chromium 7 suites. Windows IME 未確認 / unverified.

@@ -490,6 +490,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  $("bindDialog")?.close();
   $("targetDialog")?.close();
   $("dependencyDialog")?.close();
   closePanelMirror();
@@ -3088,6 +3089,7 @@ function inspect() {
       read = () => ({ cast: { dtype: numericKinds[kind.selectedIndex],
         rounding: rounding.selectedIndex ? "nearest_even" : "exact" } });
     } else if (k === "call") {
+      if (!scope) button(panel,t("配線型で選択…","Choose by input types…"),() => openBinding(n.id)).id = "bindOpen";
       const pick = el(panel, "select");
       pick.style.cssText = "margin-top:12px;width:100%";
       options(
