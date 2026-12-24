@@ -84,3 +84,31 @@ button.loopBodyNode {
   color: var(--body-accent);
   background: white;
 }
+
+.loopDiagramStage > :is(.innerOutput,.innerInput) {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  cursor: crosshair;
+  padding: 0;
+  border: 2px solid #31547d;
+  background: white;
+  width: 14px;
+  height: 14px;
+}
+.loopDiagramStage > .innerInput {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: bold;
+}
+.loopDiagramStage > .innerOutput[aria-pressed=true],
+.loopDiagramStage > .innerInput {
+  color: white;
+  background: #214d88;
+}
+.loopDiagramStage > :is(.innerOutput,.innerInput):is(:hover,:focus-visible) {
+  outline: 2px solid #008673;
+  outline-offset: 1px;
+}

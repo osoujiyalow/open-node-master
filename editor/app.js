@@ -3233,7 +3233,7 @@ document.onkeydown = (e) => {
     e.keyCode === 229 ||
     e.defaultPrevented ||
     e.target.isContentEditable ||
-    e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton,.loopConstantEdit,.loopTarget") ||
+    e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton,.loopConstantEdit,.loopTarget,.innerOutput,.innerInput") ||
     document.querySelector("dialog[open]")
   )
     return;

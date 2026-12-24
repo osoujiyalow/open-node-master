@@ -85,6 +85,7 @@ function renderLoopDiagram(card, n, body) {
   svg.setAttribute("height", h);
   svg.setAttribute("aria-hidden", "true");
   stage.append(svg);
+  const addInnerPins = innerPins(stage, n, body);
   for (const column of columns) {
     column.forEach((block, row) => {
       const { child, col } = block, k = op(child);
@@ -99,6 +100,7 @@ function renderLoopDiagram(card, n, body) {
       b.style.height = height + "px";
       addConstantEditor(stage, b, child);
       if (wire) drawLoopTargets(stage, b, n, child);
+      else addInnerPins(block, width, height);
       const roles = [];
       function role(cls, text) {
         b.classList.add(cls);
@@ -148,4 +150,80 @@ function renderLoopDiagram(card, n, body) {
     }
     svg.append(edge);
   }
+}
+
+// Keep the pending connection local to this diagram. Redrawing or changing
+// scope discards it without touching the parent's wire or the saved graph.
+function innerPins(stage, loop, body) {
+  if (scope || wire || loopBodyUses(body) !== 1) return () => {};
+  const inputs = [];
+  let source, active;
+  function choose(pin, child) {
+    if (active) active.setAttribute("aria-pressed", "false");
+    active = pin;
+    source = child;
+    if (active) active.setAttribute("aria-pressed", "true");
+    for (const input of inputs) {
+      if (active) stage.append(input);
+      else input.remove();
+    }
+  }
+  function ready(e) {
+    return !composing && !drag && !wire && !e.defaultPrevented &&
+      stage.isConnected && loopExpanded(loop);
+  }
+  function pin(cls, text, id, x, y, help) {
+    const p = el(stage, "button", text, cls);
+    p.type = "button";
+    p.dataset.bodyId = id;
+    p.style.left = x + "px";
+    p.style.top = y + "px";
+    p.title = id + " · " + help;
+    p.setAttribute("aria-label", p.title);
+    p.onpointerdown = p.ondblclick = e => e.stopPropagation();
+    return p;
+  }
+  stage.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !active || e.isComposing || e.keyCode === 229 || !ready(e)) return;
+    e.preventDefault();
+    active.focus({preventScroll:true});
+    choose(null, null);
+  });
+  return ({child, x, y}, width, height) => {
+    const types = loopTargetTypes(child);
+    if (!types && !["constant", "param"].includes(op(child))) return;
+    if (!types) {
+      try {
+        if (!["number", "bool", "text", "array"].includes(typeOf(body, child.id))) return;
+      } catch { return; }
+    }
+    const output = pin("innerOutput", "", child.id, x + width - 8, y - 7,
+      t("枠内の出力を選択", "Select output inside loop"));
+    output.setAttribute("aria-pressed", "false");
+    output.onclick = e => {
+      e.stopPropagation();
+      if (!ready(e)) return;
+      if (active === output) choose(null, null);
+      else choose(output, child);
+    };
+    if (!types) return;
+    for (const [index, type] of types.entries()) {
+      if (index < (child.inputs?.length ?? 0) && child.inputs[index] !== "") continue;
+      const input = pin("innerInput", String(index + 1), child.id, x - 10,
+        y - height / 2 + height * (index + 0.5) / types.length - 9,
+        t("枠内で接続", "Connect inside loop") + " #" + (index + 1) + " · " + type);
+      input.dataset.index = index;
+      input.remove();
+      inputs.push(input);
+      input.onclick = e => {
+        e.stopPropagation();
+        if (!ready(e) || !source) return;
+        try {
+          connectInnerWire(loop, body, source, child, index);
+        } catch (error) {
+          fail(error.message);
+        }
+      };
+    }
+  };
 }

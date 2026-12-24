@@ -4,7 +4,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BK.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BL.html"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -28,7 +28,7 @@ with sync_playwright() as pw:
         parent = page.locator(f'#nodes [data-id="{owner}"]')
         toggle = parent.locator("button.loopExpand")
         diagram = page.locator(".inlineLoop .loopDiagram")
-        item = diagram.locator(f'[data-body-id="{child}"]')
+        item = diagram.locator(f'.loopBodyNode[data-body-id="{child}"]')
         before = snapshot()
         context = page.evaluate("[scope, frameTrail().length]")
         assert run()[result_id] == expected
@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     page.select_option("#example", label="energy")
     page.click('[data-id="integral"] .loopExpand')
     # A context click on a child must not offer deletion of the parent.
-    page.locator('[data-body-id="increment"]').click(button="right")
+    page.locator('.loopBodyNode[data-body-id="increment"]').click(button="right")
     assert page.locator("#menu").is_hidden()
     page.click('[data-id="initial"] .out')
     page.click('[data-id="integral"] .pin[data-index="0"]')

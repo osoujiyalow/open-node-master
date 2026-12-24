@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Connect nodes inside an expanded loop](docs/phase11bl.md)
+
 > [Connect arrays and text to loop operands](docs/phase11bk.md)
 
 > [Wire parent outputs into open loop inputs](docs/phase11bj.md)

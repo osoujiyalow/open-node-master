@@ -497,3 +497,9 @@ One undo restores both graphs. Tests exercised click and drag, conflicting IDs, 
 [対象一覧](phase11bk.md)。枠内への直接配線を 19 演算に拡張。配列と数値を逆順につないでも、要素取得で 19、末尾追加で [7, 19, 1] を確認。Rust 663 件、スキーマ 38 件、端子型・直接配線・固定入力・枠内表示・配列ループ・全例題の試験が合格。
 
 Each input now has its own expected type. Tests checked both wiring orders, an incompatible existing operand, single-input nodes, Undo and reopening saved files.
+
+## 11BL　枠内での直接配線 / Wiring inside loops
+
+[操作手順](phase11bl.md)。親画面のまま単独使用のループ本体のノード間を配線できる。接続先は出力選択中だけ生成する。Rust 663 件、スキーマ 38 件、日英の内部配線・直接配線・停止条件・定数編集・枠内表示・全例題のブラウザー試験が合格。
+
+The browser exercised all supported operand positions, connecting comparisons to Boolean nodes, cancellation, IME handling, cycle checks, undo and save/reload. No new parent inputs are needed for inner wiring.

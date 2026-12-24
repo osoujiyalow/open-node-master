@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[枠の中でノードを配線](docs/phase11bl.md)**
+
 **[枠内の配列・文字列への配線](docs/phase11bk.md)**
 
 **[枠内の空き端子へ直接配線](docs/phase11bj.md)**
