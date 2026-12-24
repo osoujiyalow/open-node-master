@@ -992,3 +992,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-009](phase11es.md) For本体の値を条件指定なしで収集。空、早期終了、停止条件の変更、共有拒否、再利用、取り消し、型付き収集を確認。Rust 824件、スキーマ40件。
 - Tested all-iteration collection independently of stop flags, including undo and reuse.
+
+## 11ET　配線の通過数と再生時刻 / Transfer replay schedule
+
+- [DBG-010](phase11et.md) フレームをまたいだ端子別集計と再生時刻を計算。速度133種を独立照合。時刻逆行、精度、欠落、グラフ省略を確認。Rust 836件、スキーマ40件、Chromiumのデバッグと履歴を検証。
+- Verified exact nanosecond scaling, incomplete traces and invalid speeds without executing a project.

@@ -1,0 +1,10 @@
+{
+  "run_id": "測定 01",
+  "incomplete": true,
+  "events": [
+    {"at_ns": 10, "graph": null, "source": "seed", "target": "sum", "index": 0, "frame": 0},
+    {"at_ns": 10, "graph": null, "source": "seed", "target": "sum", "index": 1, "frame": 0},
+    {"at_ns": 1010, "graph": {"id": "集計", "version": 1}, "source": "previous", "target": "next", "index": 0, "frame": 1},
+    {"at_ns": 2010, "graph": {"id": "集計", "version": 1}, "source": "previous", "target": "next", "index": 0, "frame": 2}
+  ]
+}

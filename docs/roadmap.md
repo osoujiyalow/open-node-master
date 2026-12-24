@@ -175,6 +175,7 @@
 | 11EQ | [既存のForループに配列を要素ごとに渡す](phase11eq.md) | Feed array elements into an existing For loop |
 | 11ER | [Forの2配列目と長さの扱い](phase11er.md) | Choose how a second For inlet handles unequal lengths |
 | 11ES | [Forの全反復から値を収集](phase11es.md) | Collect values from every For iteration |
+| 11ET | [配線ごとの通過数と再生時刻](phase11et.md) | Count wire transfers and compute replay times |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
