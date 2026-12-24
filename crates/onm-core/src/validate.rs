@@ -1143,35 +1143,12 @@ fn plan_graph<'a>(
     main: bool,
 ) -> Result<(TypedPlan, BTreeMap<&'a str, Type>), Diagnostic> {
     let nodes = &graph.nodes;
-    let mut ids = BTreeMap::new();
-    for (i, node) in nodes.iter().enumerate() {
-        if node.id.trim().is_empty() {
-            return Err(Diagnostic::new("EMPTY_ID", &node.id));
-        }
-        if ids.insert(node.id.as_str(), i).is_some() {
-            return Err(Diagnostic::new("DUPLICATE_ID", &node.id));
-        }
-    }
-
-    let mut pending = vec![0usize; nodes.len()];
-    let mut consumers = vec![Vec::new(); nodes.len()];
-    let mut ready = Vec::new();
-    for &i in ids.values() {
-        let node = &nodes[i];
-        check_required_inputs(node, signatures)?;
-        // Count each occurrence, including a source wired to both input ports.
-        for id in node.inputs.iter().chain(&node.after) {
-            let Some(&source) = ids.get(id.as_str()) else {
-                return Err(Diagnostic::new("UNKNOWN_NODE", &node.id));
-            };
-            consumers[source].push(i);
-            pending[i] += 1;
-        }
-        if pending[i] == 0 {
-            ready.push(i);
-        }
-    }
-
+    let crate::cycle::Dependencies {
+        ids,
+        mut pending,
+        consumers,
+        mut ready,
+    } = crate::cycle::dependencies(graph, |node| check_required_inputs(node, signatures))?;
     let mut outputs = BTreeMap::new();
     let mut levels = Vec::new();
     let mut collect_types = BTreeMap::new();
@@ -1210,23 +1187,8 @@ fn plan_graph<'a>(
         ready = next;
     }
 
-    // A blocked consumer need not be on the cycle. Follow unresolved predecessors
-    // until a node repeats, without recursing on potentially deep user graphs.
-    if let Some(&start) = ids.values().find(|&&i| pending[i] != 0) {
-        let mut seen = vec![false; nodes.len()];
-        let mut i = start;
-        while !seen[i] {
-            seen[i] = true;
-            let node = &nodes[i];
-            i = node
-                .inputs
-                .iter()
-                .chain(&node.after)
-                .map(|id| ids[id.as_str()])
-                .find(|&source| pending[source] != 0)
-                .expect("pending edge has an unresolved predecessor");
-        }
-        return Err(Diagnostic::new("CYCLE", &nodes[i].id));
+    if let Some(edge) = crate::cycle::unresolved_cycle(nodes, &ids, &pending).first() {
+        return Err(Diagnostic::new("CYCLE", &edge.source));
     }
     Ok((
         TypedPlan {

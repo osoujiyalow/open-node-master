@@ -967,3 +967,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-004](phase11en.md) 項目の並べ替え・翻訳・追加削除、選択ID、分岐値の入力を日英切替でも維持。変換中クリック、行操作後のDelete、適用、Undoを確認。Rust 813件、スキーマ40件。
 - Tested bilingual enum drafts, partial JSON, stable IDs and exact original line endings.
+
+## 11EO　循環経路の解析 / Dependency cycle paths
+
+- [ED-008](phase11eo.md) 順序指定を含む閉路を実行せず抽出。Rust 824件、スキーマ40件、Chromiumのケース、ループ、履歴、サンプルを確認。追加で300件を独立計算と照合。
+- Shared dependency discovery with validation and tested directed paths, self-edges and deep nonrecursive traversal.

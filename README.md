@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Trace dependency cycles edge by edge](docs/phase11eo.md)
+
 > [Preserve enum item and case drafts](docs/phase11en.md)
 
 > [Keep case drafts across language changes](docs/phase11em.md)

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[循環する配線と順序指定を特定](docs/phase11eo.md)**
+
 **[列挙項目と分岐の下書きを維持](docs/phase11en.md)**
 
 **[言語切替時にケースの下書きを維持](docs/phase11em.md)**

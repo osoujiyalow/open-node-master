@@ -1,6 +1,7 @@
 //! Shared typed graph model, validation and project metadata.
 #![forbid(unsafe_code)]
 pub mod call_history;
+pub mod cycle;
 
 /// Working display name. File formats and IDs must not depend on this text.
 pub const DISPLAY_NAME: &str = "Open Node Master";
