@@ -902,3 +902,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-013](phase11ea.md) 版固定、独立した呼び出し、成功時のみ新規 CSV を発行。Pinned calls on a phased schedule, 20 samples measured locally.
 - Linux Rust 801, schema 40, Chromium 5 suites. Windows・実機未確認 / Windows and hardware unverified.
+
+## 11EB　周期ログ / Timing CSV
+
+- [TIM-008～010](phase11eb.md) 位相と超過を検証し偏差をグラフ表示。Integer nanosecond measurements, including beyond 2^53, checked against a 20-row local trace.
+- Linux Rust 801, schema 40, Chromium 6 suites. Windows・実機未確認 / Windows and hardware unverified.

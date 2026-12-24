@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[実測CSVでジッターと超過を確認](docs/phase11eb.md)**
+
 **[サブグラフの周期実行と実測CSV](docs/phase11ea.md)**
 
 **[位相を維持する周期実行](docs/phase11dz.md)**

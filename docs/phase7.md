@@ -4,11 +4,11 @@
 
 エディターと CLI は同じ Rust 製の変換器を使う。ソースを構文解析し、名前と型を解決して検証済みの ONM v2 を生成する。取り込んだ関数はサブグラフになる。変換時にソースの実行、モジュールのロード、マクロの展開、ビルド、グラフの自動実行は行わない。
 
-Open ONM-Phase11EA.html, select EN, then Convert. Pick Python or Rust, choose Use example and Import. Close the dialog, set the input constant to 20 and run the diagram to get 42. Double-click the function call to edit the body. Reopen Convert, choose the target language, export and download the generated function. For a flat graph, select the affine example. See [Phase 7.5](phase75.md) for additional supported forms.
+Open ONM-Phase11EB.html, select EN, then Convert. Pick Python or Rust, choose Use example and Import. Close the dialog, set the input constant to 20 and run the diagram to get 42. Double-click the function call to edit the body. Reopen Convert, choose the target language, export and download the generated function. For a flat graph, select the affine example. See [Phase 7.5](phase75.md) for additional supported forms.
 
 ## まず試す
 
-1. `ONM-Phase11EA.html` を開き、上部の「変換」を選ぶ。Python を選び「例を入力」または [gain.py](../examples/conversion/gain.py) を開く。ファイルを開くだけでは取り込まない。
+1. `ONM-Phase11EB.html` を開き、上部の「変換」を選ぶ。Python を選び「例を入力」または [gain.py](../examples/conversion/gain.py) を開く。ファイルを開くだけでは取り込まない。
 2. 「Python → ONM 取り込み」を押す。未保存の作業があれば置換前に確認する。未対応のコードには診断を表示し、現在の配線図を維持する。
 3. ダイアログを閉じる。メインに入力定数 x、関数呼出、表示ノードが並ぶ。入力は初期値 0 で結果は 2。定数を 20 に変えて適用し、「実行」すると 42 になる。関数呼出をダブルクリックすると乗算と加算の配線を確認できる。
 4. 「変換」で Rust を選択し「ONM → Rust 書き出し」を押す。生成コードを確認してダウンロードする。出力対象は現在の配線図。左のソース欄を編集した場合は再度取り込む。

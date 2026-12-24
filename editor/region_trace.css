@@ -1,0 +1,18 @@
+#traceDialog { width:min(72rem,95vw); box-sizing:border-box; max-height:94vh; border:1px solid #bcd1df; border-radius:14px; padding:1.4rem; color:#16334c; }
+#traceDialog::backdrop { background:#112b4366; }
+#traceDialog h2 { margin:0; }
+#traceFile { width:auto; max-width:100%; }
+#traceError { color:#a32e25; }
+.traceBar { display:flex; align-items:center; justify-content:space-between; gap:.5em; }
+.traceMetrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr)); gap:.6rem; }
+.traceMetrics div { background:#eef6fa; border-radius:8px; padding:.75rem; }
+.traceMetrics strong { display:block; font-size:1.1rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; margin-top:.25rem; }
+.traceScroll { overflow:auto; max-height:43vh; margin-top:1rem; }
+.traceScroll table { width:100%; border-spacing:0; font:13px monospace; text-align:right; white-space:nowrap; }
+.traceScroll :is(th,td) { padding:.55rem; border-bottom:1px solid #d4e2ea; }
+.traceScroll th { position:sticky; top:0; background:#17354d; color:white; z-index:1; }
+.traceScroll .late { background:#fff1df; }
+.tracePlot { position:relative; width:128px; height:12px; background:linear-gradient(to right,transparent 49.5%,#94aabb 49.5% 50.5%,transparent 50.5%); }
+.tracePlot i { position:absolute; height:100%; }
+.tracePlot .early { right:50%; background:#137778; }
+.tracePlot .delayed { left:50%; background:#bc4c24; }

@@ -100,6 +100,9 @@ function renderTree() {
   replace.parentNode.classList.add("treeTools");
   const plan = button(replace.parentNode, t("実行計画", "Plan"), openTargetPlan);
   plan.id = "targetPlan";
+  const traceButton = button(replace.parentNode,t("周期ログ","Timing CSV"),openRegionTrace);
+  traceButton.id = "traceOpen";
+  traceButton.setAttribute("aria-haspopup","dialog");
   const recursive = button(replace.parentNode,t("再帰を試す","Try recursion"),openRecursive);
   recursive.id = "recursiveOpen";
   recursive.setAttribute("aria-haspopup","dialog");
