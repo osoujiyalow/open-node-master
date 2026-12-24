@@ -171,6 +171,7 @@
 | 11EM | [言語切替時にケースの下書きを維持](phase11em.md) | Keep case drafts across language changes |
 | 11EN | [列挙項目と分岐の下書きを維持](phase11en.md) | Preserve enum item and case drafts |
 | 11EO | [循環する配線と順序指定を特定](phase11eo.md) | Trace dependency cycles edge by edge |
+| 11EP | [循環経路から接続先へ移動](phase11ep.md) | Navigate from cycle paths to their targets |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

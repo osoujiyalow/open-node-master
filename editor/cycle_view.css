@@ -1,0 +1,10 @@
+#cycleDialog { width:min(52rem,94vw); box-sizing:border-box; max-height:90vh; border:1px solid #bfd2e1; border-radius:14px; color:#17334c; padding:1.4rem; overflow-wrap:anywhere; }
+#cycleDialog::backdrop { background:#112b4366; }
+#cycleDialog h2 { margin:.3em 0; }
+.cycleHeader,.cycleTools,.cyclePager { display:flex; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap:wrap; margin-bottom:.8rem; }
+#cycleError { color:#a02c25; }
+.cycleTable { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.cycleTable :is(th,td) { text-align:left; padding:.6rem; border-bottom:1px solid #d2e1ec; }
+.cycleTable th { background:#17354d; color:white; position:sticky; top:0; }
+.cycleTable tbody tr:nth-child(even) { background:#f1f6fa; }
+.cycleTable button { white-space: nowrap; color: #174b70; background: #e5f1fb; }

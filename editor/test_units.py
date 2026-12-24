@@ -4,7 +4,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11EO.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11EP.html"
 project = {
     "schema_version": 2, "subgraphs": [], "layout": {},
     "graph": {"nodes": [

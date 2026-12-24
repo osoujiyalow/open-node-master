@@ -2,12 +2,12 @@
 
 ONM のエディターは引き続きオフラインで動く。MCP 対応ホストから保存済みのプロジェクトを操作するには、別プロセスの Rust 版 `onm-mcp` を使う。逆方向に外部ツールの候補を調べる場合は [Python クライアント](mcp-client.md) を使う。
 
-Open ONM-Phase11EO.html, choose EN and open MCP. Enter the absolute paths of the trusted onm-mcp executable and a saved project. Select Read, generate JSON and copy the entry into a compatible stdio host. Try “Inspect the graph, explain the wiring and validate it.” The browser only generates configuration. The host starts the server. Each launch loads a fresh snapshot at revision 0. Review any saved copy before authorizing a new run.
+Open ONM-Phase11EP.html, choose EN and open MCP. Enter the absolute paths of the trusted onm-mcp executable and a saved project. Select Read, generate JSON and copy the entry into a compatible stdio host. Try “Inspect the graph, explain the wiring and validate it.” The browser only generates configuration. The host starts the server. Each launch loads a fresh snapshot at revision 0. Review any saved copy before authorizing a new run.
 
 ## Windows で試す
 
 1. 配布 ZIP を展開する。ソースから作る場合は下記のビルド手順を使う。
-2. `ONM-Phase11EO.html` を開き、上部の「MCP」を選ぶ。サーバー実行ファイルに `onm-mcp.exe`、プロジェクトに `examples\bilingual.onm` をそれぞれ絶対パスで指定する。編集中の画面を渡すには先に保存する。
+2. `ONM-Phase11EP.html` を開き、上部の「MCP」を選ぶ。サーバー実行ファイルに `onm-mcp.exe`、プロジェクトに `examples\bilingual.onm` をそれぞれ絶対パスで指定する。編集中の画面を渡すには先に保存する。
 3. まず読取だけにチェックを入れる。「設定を生成」で内容を確認し、対応ホストの設定に onm エントリーを追加する。既存の設定を上書きしない。ホストにより設定の書式は異なる。HTML 単体ではプロセスを起動しない。
 4. ホストから「onm_inspect と onm_validate で、補正後の値までの配線と検証結果を日本語で説明して」と頼む。数値を知るには実行許可が別途必要。
 5. 編集を試すには編集権限と、信頼できるフォルダー内の新しい出力ファイルを設定して再接続する。下の変更案をプレビューし、内容を確認して適用、保存する。保存したコピーをエディターの「開く」で確認できる。
@@ -85,4 +85,4 @@ python editor/build.py
 python editor/test_mcp.py
 ```
 
-サーバーは target/release、HTML は target/ONM-Phase11EO.html に生成する。最後の試験は Playwright と Chromium を使用する。
+サーバーは target/release、HTML は target/ONM-Phase11EP.html に生成する。最後の試験は Playwright と Chromium を使用する。

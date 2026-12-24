@@ -105,6 +105,9 @@ function renderTree() {
   traceButton.setAttribute("aria-haspopup","dialog");
   const recursive = button(replace.parentNode,t("再帰を試す","Try recursion"),openRecursive);
   recursive.id = "recursiveOpen";
+  const cycles = button(replace.parentNode, t("循環経路", "Cycle paths"), openCycles);
+  cycles.id = "cyclesOpen";
+  cycles.setAttribute("aria-haspopup", "dialog");
   recursive.setAttribute("aria-haspopup","dialog");
   plan.setAttribute("aria-haspopup","dialog");
   const importer = button(tools, "＋", () => $("libraryFile").click());

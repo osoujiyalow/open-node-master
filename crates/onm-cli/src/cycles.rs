@@ -33,7 +33,12 @@ pub fn report(project: &Project) -> Result<(), Diagnostic> {
             body,
         )
     })) {
-        let edges = cycle_path(body)?;
+        let edges = cycle_path(body).map_err(|mut issue| {
+            if let Some(reference) = &graph {
+                issue.node = format!("{} @{} · {}", reference.id, reference.version, issue.node);
+            }
+            issue
+        })?;
         if !edges.is_empty() {
             paths.push(Path { graph, edges });
         }

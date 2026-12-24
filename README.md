@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Navigate from cycle paths to their targets](docs/phase11ep.md)
+
 > [Trace dependency cycles edge by edge](docs/phase11eo.md)
 
 > [Preserve enum item and case drafts](docs/phase11en.md)

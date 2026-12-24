@@ -972,3 +972,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-008](phase11eo.md) 順序指定を含む閉路を実行せず抽出。Rust 824件、スキーマ40件、Chromiumのケース、ループ、履歴、サンプルを確認。追加で300件を独立計算と照合。
 - Shared dependency discovery with validation and tested directed paths, self-edges and deep nonrecursive traversal.
+
+## 11EP　循環経路から接続先を確認 / Go to cycle targets
+
+- [ED-008](phase11ep.md) 版と接続先を照合して対象に移動。101辺のページ送り、参照欠落時の版表示、履歴維持、変更後の誤移動抑止、非実行を確認。Rust 824件、スキーマ40件。
+- Tested read-only inspection, target selection across versions and stale-result protection in Chromium.
