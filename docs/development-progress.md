@@ -742,3 +742,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-014](phase11cu.md) タスク・チャンネル別に表示点数を設定。各3点表示で全600件のCSVを照合。Chart resizing preserves the full CSV independently of retained points.
 - Linux fmt, Clippy, Rust 716, schema 40, offline Chromium 8 passed. 模擬収録のみ。Simulated acquisition only.
+
+## 11CV　RGBA8 画像表示 / RGBA8 image viewer
+
+- [UI-016](phase11cv.md) バイト列と u8 配列を不透明背景に合成。長辺の分割と端の1画素を確認。Straight alpha compositing, scrollable tiles and last-pixel checks.
+- Linux fmt, Clippy, Rust 716, schema 40, offline Chromium 7 passed. 分割寸法の最終調整後は画像試験を再実行。Repeated the image suite after final tile sizing.

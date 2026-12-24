@@ -278,6 +278,7 @@ function dashboard() {
         out.className = value ? "dash-on" : "dash-off";
       if (typeof value === "string") out.className = "dash-text";
       if (Number.isFinite(value)) addGauge(card, node, value, out, label(node));
+      if (isByteVector(value) || Array.isArray(value?.bytes)) addImageButton(card, node, value, label(node));
       if (Array.isArray(value?.shape) && value.shape.length === 2)
         addTableButton(card, node, value, label(node));
     }

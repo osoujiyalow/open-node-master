@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "graph": {"nodes": [
+    {"id":"source","label":"画素 / RGBA8","op":{"constant":{"dtype":"u8","values":[
+      "255","0","0","255", "0","0","255","255",
+      "255","0","0","0", "255","0","0","128"
+    ]}}},
+    {"id":"array","op":{"reshape":{"shape":["16"]}},"inputs":["source"]},
+    {"id":"pack","op":"to_bytes","inputs":["array"]},
+    {"id":"pixels","label":"画像 / Image","op":"display","inputs":["pack"]},
+    {"id":"vector","label":"配列 / Vector","op":"display","inputs":["source"]}
+  ]},
+  "subgraphs": [],
+  "layout":{"onm3":{"main":{
+    "source":{"x":20,"y":80}, "array":{"x":240,"y":80}, "pack":{"x":460,"y":80},
+    "pixels":{"x":680,"y":80}, "vector":{"x":240,"y":240}
+  }}}
+}
