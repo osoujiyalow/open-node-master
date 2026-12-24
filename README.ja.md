@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ループ内の微調整と自動配置](docs/phase11ei.md)**
+
 **[展開したループ内でノードを移動](docs/phase11eh.md)**
 
 **[ループ枠で未使用の固定入力を削除](docs/phase11eg.md)**

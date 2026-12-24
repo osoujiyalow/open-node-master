@@ -6,7 +6,7 @@ import shutil
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-html = root / "target/ONM-Phase11EH.html"
+html = root / "target/ONM-Phase11EI.html"
 example = json.loads((root / "examples/conditional_regions.onm").read_text(encoding="utf-8"))
 
 with sync_playwright() as pw:

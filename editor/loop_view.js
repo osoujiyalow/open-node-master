@@ -92,6 +92,7 @@ function loopToggle(card, header, n) {
   drawLoopRemoveInput(card, n, body);
   const editable = canEditInnerLoop(n, body);
   if (editable) drawInnerAdd(header, toggle, n, body);
+  if (editable) drawLoopReset(header, toggle, n, body);
   drawLoopStop(card, n, body);
   if (k === "for_loop") drawLoopOutputs(card, n);
   card.style.width = viewWidth(n) + "px";

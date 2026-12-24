@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Nudge loop nodes and restore automatic layout](docs/phase11ei.md)
+
 > [Move nodes inside expanded loops](docs/phase11eh.md)
 
 > [Remove an unused input on a loop frame](docs/phase11eg.md)

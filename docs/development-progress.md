@@ -937,3 +937,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-003・CTL-010](phase11eh.md) 枠内の移動と位置保存、配線追従、スクロール維持、逆方向配線の外周経路を追加。日英・ズーム・Esc・取り消し・再読込を確認。Rust 813件、スキーマ40件。
 - Tested dragging in both loop types, including large diagrams and reversed link routing.
+
+## 11EI　枠内の微調整と自動配置 / Keyboard positioning and automatic layout
+
+- [ED-003・CTL-010](phase11ei.md) Alt＋矢印で移動し、本体の版ごとに自動配置に戻せます。IME・配線中の抑止、スクロール追従、Undo/Redoを日英のChromiumで確認。Rust 813件、スキーマ40件。
+- Verified four-direction movement, focus, scrolling, and version-specific reset in the browser.

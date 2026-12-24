@@ -135,7 +135,7 @@ button.loopBodyNode {
 #innerWireDialog [role=alert] { color:#a01936 }
 #innerWireCancel { float:right; margin-top:10px }
 
-.nodeTitle .loopAddNode {
+.nodeTitle :is(.loopAddNode,.loopResetLayout) {
   margin-left: auto;
   flex: 0 0 auto;
   border-radius: 6px;
@@ -145,7 +145,7 @@ button.loopBodyNode {
   color: #184371;
   background: #e4efff;
 }
-.nodeTitle .loopAddNode + .loopExpand { margin-left: 0 }
+.nodeTitle .loopResetLayout, .nodeTitle :is(.loopAddNode,.loopResetLayout) + .loopExpand { margin-left: 0 }
 #innerAddDialog {
   width: min(410px, 92vw);
   max-height: 90vh;

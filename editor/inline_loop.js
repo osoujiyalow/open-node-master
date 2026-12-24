@@ -132,6 +132,7 @@ function renderLoopDiagram(card, n, body, editable) {
       el(b, "small", roles.length && k !== "param" ? operation + " · " + detail : detail);
       b.title = [caption, operation, label, child.id, detail].filter((v, i, all) => all.indexOf(v) === i).join(" · ");
       b.setAttribute("aria-label", t("ループ内で開く · ", "Open in loop · ") + b.title);
+      if (editable) bindInnerKeyboard(b, n, body, child);
       if (editable && (loopTargetTypes(child) || k === "constant")) {
         const openActions = e => {
           if (child.inputs?.some(Boolean))
