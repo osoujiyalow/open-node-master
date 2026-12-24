@@ -218,3 +218,6 @@ main:has(> #dashboard) {
 .dash-field .rangeSettings label { display:grid; grid-template-columns:5em minmax(0,1fr); gap:5px; margin:6px 0; }
 .rangeSettings select, .rangeSettings input { min-width:0; width:100%; }
 #dashCorrection:not(:empty) { background:#fff4d6; color:#744509; padding:10px 24px; max-height:20%; overflow:auto; }
+.holdControls { display:flex; align-items:center; gap:6px; margin:6px 0; flex-wrap:wrap; }
+.holdButton[aria-pressed=true], .lockInput[aria-pressed=true] { background:#116455; color:white; border-color:#116455; }
+.heldNotice { padding:8px 24px; color:#11574c; background:#e0f7ef; max-height:15%; overflow:auto; }

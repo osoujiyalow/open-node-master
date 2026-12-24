@@ -6,6 +6,12 @@ let dashboardFields = [];
 
 function dashboardApply(run = false) {
   if (composing || job || $("dashboard").hidden) return false;
+  // The run may sample a press, but a draft, an undo record or a file never does.
+  const held = [];
+  for (const {node, hold} of dashboardFields) {
+    if (run && hold?.active()) held.push(node.id);
+    hold?.release();
+  }
   const updates = [];
   const corrections = [];
   rangeNotices.delete(project);
@@ -43,12 +49,13 @@ function dashboardApply(run = false) {
       }
     });
   } else if (!run) dashboard();
-  if (run) execute(true);
+  if (run) execute(true, undefined, undefined, false, false, held);
   return true;
 }
 
 function dashboard() {
   const root = $("dashboard");
+  for (const entry of dashboardFields) entry.hold?.release();
   if (root.hidden) {
     root.replaceChildren();
     dashboardFields = [];
@@ -118,6 +125,8 @@ function dashboard() {
   if ($("report").classList.contains("error"))
     alert.textContent = $("report").textContent;
   showCorrections(root);
+  if (result?.held?.length)
+    el(root, "div", heldSummary(result.held), "heldNotice");
   const body = el(root, "div", undefined, "dash-body");
   const controls = el(body, "div", undefined, "dash-inputs");
   heading(controls, t("入力", "Inputs"), inputs.length);
@@ -229,7 +238,8 @@ function dashboard() {
     };
     const bounds = (typeof node.op.constant === "number" ||
       (numericKinds.includes(typed) && !array)) ? setupRange(row, node, original) : null;
-    return { node, field, read, bounds };
+    const hold = toggle ? setupHold(row, node, field) : null;
+    return { node, field, read, bounds, hold };
   });
   markPending();
 

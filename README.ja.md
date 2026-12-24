@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[押しボタンと操作ロック](docs/phase11da.md)**
+
 **[入力範囲と補正通知](docs/phase11cz.md)**
 
 **[プロジェクトの相対パス解決](docs/phase11cy.md)**

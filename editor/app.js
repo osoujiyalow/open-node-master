@@ -289,11 +289,17 @@ function stop(completed=false) {
   }
   $("run").textContent = "▶  " + t("実行", "Run");
 }
-function execute(run, buffer, fileName, save = false, restored = false) {
+function execute(run, buffer, fileName, save = false, restored = false, held = []) {
   stop();
   resetDebug();
   dbg.open = false;
-  const input = buffer || new TextEncoder().encode(str(project)).buffer;
+  const source = held.length ? clone(project) : project;
+  if (held.length) {
+    const pressed = new Set(held);
+    for (const n of source.graph.nodes)
+      if (pressed.has(n.id) && n.op.constant === false) n.op.constant = true;
+  }
+  const input = buffer || new TextEncoder().encode(str(source)).buffer;
   job = new Worker(workerUrl);
   const activeJob=job;
   job.live=run && project.graph.nodes.some(n=>op(n)==="acquire");
@@ -345,6 +351,7 @@ function execute(run, buffer, fileName, save = false, restored = false) {
       if (data.issue) fail(data.issue);
     } else {
       result = data;
+      if (held.length) result.held = held;
       draw();
       report();
     }
@@ -391,6 +398,8 @@ function report() {
     );
     return;
   }
+  if (result.held?.length)
+    el(a, "small", heldSummary(result.held), "heldSummary");
   if (trace) {
     for (const m of result.trace.slice(0, 1000))
       el(
@@ -417,7 +426,7 @@ function report() {
         if (!$("formatTime")) open.id = "formatTime";
       }
     }
-    if (!a.children.length)
+    if (!Object.keys(result.outputs).length)
       el(a, "small", t("表示ノードがありません", "No Display nodes"));
   }
 }

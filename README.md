@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Momentary buttons and input locks](docs/phase11da.md)
+
 > [Input bounds and correction notices](docs/phase11cz.md)
 
 > [Project-relative paths](docs/phase11cy.md)

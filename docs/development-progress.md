@@ -767,3 +767,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-001, UI-019](phase11cz.md) 型別の閉区間、既定拒否、明示補正と通知、一括確定。Typed validation, atomic updates and opt-in clamping.
 - Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 12 passed. f32 の二重丸めを修正し境界6例で Rust の実行結果と照合。Six binary32 boundary cases matched Rust after the rounding fix.
+
+## 11DA　押しボタンと操作ロック / Momentary buttons and input locks
+
+- [UI-002, UI-020](phase11da.md) 真偽値の一時押下、解除、今回だけの実行とロック。One-run Boolean override without saving a transient value.
+- Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 9 passed. 配線図の表示追加後に押下試験を再実行。Repeated the hold suite after adding the diagram result notice.
