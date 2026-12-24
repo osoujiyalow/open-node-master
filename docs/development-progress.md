@@ -977,3 +977,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-008](phase11ep.md) 版と接続先を照合して対象に移動。101辺のページ送り、参照欠落時の版表示、履歴維持、変更後の誤移動抑止、非実行を確認。Rust 824件、スキーマ40件。
 - Tested read-only inspection, target selection across versions and stale-result protection in Chromium.
+
+## 11EQ　既存Forの要素入力 / Indexed For inlet
+
+- [CTL-008](phase11eq.md) 元の回数と配列長で反復を制限し、現在の要素を枠内で配線可能にしました。空、上限0、累積結果、Undo、共有拒否、大きな本体への移動を確認。Rust 824件、スキーマ40件。
+- Tested the bounded indexed inlet and live array length with existing frame and array loop tools.

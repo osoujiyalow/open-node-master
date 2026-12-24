@@ -1,9 +1,14 @@
 // This target adds a new argument, so it must not be a numbered .pin.
-function drawLoopInlet(card, n) {
-  const inlet = el(card, "button", t("＋ 固定入力", "+ Fixed input"), "loopInlet");
+function drawLoopInlet(card, n, indexed = false) {
+  const source = wire;
+  const inlet = el(card, "button", indexed ? t("要素入力", "Elements") : t("＋ 固定入力", "+ Fixed input"),
+    indexed ? "loopIndexInlet" : "loopInlet");
   inlet.type = "button";
-  inlet.dataset.role = "fixed";
-  const help = t(
+  inlet.dataset.role = indexed ? "elements" : "fixed";
+  const help = indexed ? t(
+    "配列の要素を順番に取り出します。元の回数定数と配列長の小さい方が上限です。",
+    "Read one element per iteration, up to the original constant count or the array length, whichever is smaller."
+  ) : t(
     "親グラフの出力をここに配線すると、すべての反復で同じ値を使う入力を追加できます。",
     "Wire a parent output here to add an input whose value stays the same across iterations."
   );
@@ -18,7 +23,10 @@ function drawLoopInlet(card, n) {
       return;
     }
     try {
-      addFixedLoopInput(n, wire);
+      if (indexed) {
+        if (wire !== source || job || dbg.worker || scope || document.querySelector("dialog[open]")) return;
+        addIndexedLoopInput(n, source);
+      } else addFixedLoopInput(n, wire);
     } catch (error) {
       fail(error.message);
     }

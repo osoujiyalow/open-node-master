@@ -89,6 +89,7 @@ function loopToggle(card, header, n) {
   }
   card.classList.add("inlineLoop", k === "for_loop" ? "inlineFor" : "inlineWhile");
   drawLoopInlet(card, n);
+  if (wire && !scope && n.op.for_loop) drawLoopInlet(card, n, true);
   drawLoopRemoveInput(card, n, body);
   const editable = canEditInnerLoop(n, body);
   if (editable) drawInnerAdd(header, toggle, n, body);
