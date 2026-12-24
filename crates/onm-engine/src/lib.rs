@@ -19,6 +19,8 @@ mod invoke;
 pub use invoke::{CallResult, invoke_subgraph, invoke_subgraph_cancellable};
 #[cfg(not(target_family = "wasm"))]
 pub mod periodic;
+mod recursive;
+pub use recursive::{RecursiveDef, RecursiveLibrary};
 mod regions;
 mod rng;
 pub use rng::random_uniform;

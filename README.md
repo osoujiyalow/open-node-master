@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Bound self and mutual recursion](docs/phase11du.md)
+
 > [Cancel a single subgraph invocation](docs/phase11dt.md)
 
 > [Open port help from a call node](docs/phase11ds.md)

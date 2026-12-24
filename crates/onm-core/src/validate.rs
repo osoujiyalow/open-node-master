@@ -226,6 +226,22 @@ fn prepare_library(subgraphs: &[Subgraph]) -> Result<Planner<'_>, Diagnostic> {
     Ok(planner)
 }
 
+/// Public outputs for every version after a single library validation.
+pub fn library_types(
+    defs: &[Subgraph],
+) -> Result<BTreeMap<GraphRef, BTreeMap<String, Type>>, Diagnostic> {
+    let planner = prepare_library(defs)?;
+    Ok(planner
+        .signatures
+        .into_iter()
+        .map(|(key, sig)| {
+            let mut outputs = sig.exports;
+            outputs.insert(planner.definitions[&key].output.clone(), sig.result);
+            (key, outputs)
+        })
+        .collect())
+}
+
 /// Public output types in the same validated library used by the scheduler.
 /// Only the primary output and declared exports are visible to callers.
 pub fn public_types(

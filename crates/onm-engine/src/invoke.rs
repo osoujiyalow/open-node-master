@@ -47,6 +47,35 @@ pub fn invoke_subgraph_cancellable(
     invoke_inner(defs, key, args, call_id, jobs, None, Some(control))
 }
 
+pub(super) fn argument_types(
+    args: &[Value],
+    key: &GraphRef,
+    site: &str,
+) -> Result<Vec<onm_core::Type>, Diagnostic> {
+    // Reject oversized input before allocating the type and reference lists.
+    // Actual copies remain charged by Param inside the isolated frame.
+    let limit = || Diagnostic::new("LIMIT", site);
+    if args.len() > NODE_BUDGET || key.id.len() > BYTE_BUDGET {
+        return Err(limit());
+    }
+    let mut remaining = BYTE_BUDGET;
+    let mut inputs = Vec::with_capacity(args.len());
+    for (index, value) in args.iter().enumerate() {
+        remaining = remaining.checked_sub(size(value)).ok_or_else(limit)?;
+        let error = |code| Diagnostic::new(code, &format!("{site} input={index}"));
+        match value {
+            Value::Enum(_) => return Err(error("ENUM_TYPE")),
+            Value::Number(x) if !x.is_finite() => return Err(error("NON_FINITE")),
+            Value::Array(xs) if xs.iter().any(|x| !x.is_finite()) => {
+                return Err(error("NON_FINITE"));
+            }
+            _ => value.check_typed().map_err(error)?,
+        }
+        inputs.push(value.ty());
+    }
+    Ok(inputs)
+}
+
 fn invoke_inner<'obs>(
     defs: &[Subgraph],
     key: &GraphRef,
@@ -60,27 +89,7 @@ fn invoke_inner<'obs>(
         return Err(Diagnostic::new("JOBS", "").into());
     }
     let site = format!("call_{call_id}");
-    // Reject oversized input before allocating the type and reference lists.
-    // Actual copies remain charged by Param inside the isolated frame.
-    let limit = || Diagnostic::new("LIMIT", &site);
-    if args.len() > NODE_BUDGET || key.id.len() > BYTE_BUDGET {
-        return Err(limit().into());
-    }
-    let mut remaining = BYTE_BUDGET;
-    let mut inputs = Vec::with_capacity(args.len());
-    for (index, value) in args.iter().enumerate() {
-        remaining = remaining.checked_sub(size(value)).ok_or_else(limit)?;
-        let error = |code| Diagnostic::new(code, &format!("{site} input={index}"));
-        match value {
-            Value::Enum(_) => return Err(error("ENUM_TYPE").into()),
-            Value::Number(x) if !x.is_finite() => return Err(error("NON_FINITE").into()),
-            Value::Array(xs) if xs.iter().any(|x| !x.is_finite()) => {
-                return Err(error("NON_FINITE").into());
-            }
-            _ => value.check_typed().map_err(error)?,
-        }
-        inputs.push(value.ty());
-    }
+    let inputs = argument_types(args, key, &site)?;
     let program = plan_invocation(defs, key, &inputs, &site)?;
     drop(inputs);
     let mut runtime = Runtime::new(defs, &program, jobs, debug);

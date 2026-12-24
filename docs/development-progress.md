@@ -867,3 +867,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-010](phase11dt.md) 二重停止時も子から親の順で後始末を各1回。Repeated stop retains the cancellation and both cleanup failures without publishing outputs.
 - Linux Rust 773, schema 40, Chromium 4 suites. Windows 未確認 / unverified.
+
+## 11DU　深さを制限した自己再帰と相互再帰 / Bounded recursion
+
+- [SUB-001・009](phase11du.md) 定義群を一括登録し明示スタックで実行。Atomic registration, shared budget, depth checked before descent. 3! = 6 at depth 4, DEPTH at 3.
+- Linux Rust 779 on rerun after concurrent rebuild interrupted CLI tests, schema 40, Chromium 5 suites. Windows 未確認 / unverified.
