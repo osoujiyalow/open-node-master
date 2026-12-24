@@ -221,3 +221,10 @@ main:has(> #dashboard) {
 .holdControls { display:flex; align-items:center; gap:6px; margin:6px 0; flex-wrap:wrap; }
 .holdButton[aria-pressed=true], .lockInput[aria-pressed=true] { background:#116455; color:white; border-color:#116455; }
 .heldNotice { padding:8px 24px; color:#11574c; background:#e0f7ef; max-height:15%; overflow:auto; }
+#dashTabs[aria-pressed=true] { background:#e0f7ef; color:#11574c; border-color:#2a8278; }
+.panelTabs:not([hidden]) { display:flex; background:white; padding:0 16px; border-bottom:1px solid #dce4ed; gap:6px; }
+.panelTabs button { border:0; border-radius:0; border-bottom:3px solid transparent; padding:8px 20px; }
+.panelTabs button[aria-selected=true] { color:#075f56; border-bottom-color:#087f74; background:#f1faf7; font-weight:650; }
+.dash-body.tabbed { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
+.dash-body.tabbed > [hidden] { display:none; }
+.dash-body.tabbed .dash-inputs .dash-field { max-width:800px; }

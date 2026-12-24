@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Front panel tabs](docs/phase11db.md)
+
 > [Momentary buttons and input locks](docs/phase11da.md)
 
 > [Input bounds and correction notices](docs/phase11cz.md)

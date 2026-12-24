@@ -772,3 +772,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-002, UI-020](phase11da.md) 真偽値の一時押下、解除、今回だけの実行とロック。One-run Boolean override without saving a transient value.
 - Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 9 passed. 配線図の表示追加後に押下試験を再実行。Repeated the hold suite after adding the diagram result notice.
+
+## 11DB　入出力タブ / Front panel tabs
+
+- [UI-011](phase11db.md) 入出力のタブ切替時に未適用の値を保持し、入力エラーを表示。Draft-preserving tabs, keyboard navigation and validation focus.
+- Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 9 passed. Linux Chromium のみ。Native Windows IME unverified.

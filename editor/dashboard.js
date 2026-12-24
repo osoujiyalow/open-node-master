@@ -25,10 +25,13 @@ function dashboardApply(run = false) {
     } catch (e) {
       // Discard stale outputs without committing drafts. report() rebuilds the
       // controls from dashboardDrafts, so focus the replacement field.
+      const layout = panelLayouts.get(project);
+      if (layout?.tabbed) layout.page = "inputs";
       result = null;
       trace = false;
       draw();
       report();
+      // report() recreates the controls. Reveal a rejected draft before focus.
       const { field } = dashboardFields.find(entry => entry.node === node);
       field.setAttribute("aria-invalid", "true");
       $("dashError").textContent = node.id + " · " + e.message;
@@ -244,6 +247,7 @@ function dashboard() {
   markPending();
 
   const outputs = el(body, "div", undefined, "dash-outputs");
+  addPanelTabs(toolbar, body, controls, outputs);
   const h = heading(outputs, t("出力", "Outputs"), displays.length);
   const status = el(
     h,

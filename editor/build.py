@@ -8,7 +8,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "editor"
-output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11DA.html"
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11DB.html"
 
 
 def read(p):
@@ -33,7 +33,7 @@ sample = read(root / "examples/plugins/gain.onmp")
 licenses = ["LICENSE-MIT", "LICENSE-APACHE", "LICENSE-BRAND", "THIRD-PARTY-LICENSES.txt"]
 components = ["rgba", "xy", "table_view", "gauge", "dial", "slider", "time_format", "compare", "dependencies", "branch_editor", "wave", "dashboard", "frames", "inline_loop", "inline_branch", "inline_case", "inline_sequence", "loop_view", "wrap_dialog", "array_limit", "collect_dialog", "marquee", "loop_inlet", "loop_outputs", "loop_stop", "loop_constant", "menu", "recovery", "tree", "debug", "debugbar", "markers", "watch", "mcp", "convert", "plugins", "daq", "bridge", "state", "enumeration", "annotations", "routes", "measurement", "signal", "sync_capture"]
 styles = "\n".join(read(ui / f"{name}.css") for name in ["style", *components])
-scripts = "\n;\n".join(read(ui / f"{name}.js") for name in ["numeric", "range", "hold", "wave_trace", "history", "digits", "units", "app", "wrap_graph", "loop_input", "array_loop", "pair_loop", "loop_history", "frame_route", "inner_wire", "inner_add", "inner_remove", "inner_terminal", "branch_starter", "collect_action", "files", "library", *components])
+scripts = "\n;\n".join(read(ui / f"{name}.js") for name in ["numeric", "range", "hold", "panel_tabs", "wave_trace", "history", "digits", "units", "app", "wrap_graph", "loop_input", "array_loop", "pair_loop", "loop_history", "frame_route", "inner_wire", "inner_add", "inner_remove", "inner_terminal", "branch_starter", "collect_action", "files", "library", *components])
 page = (read(ui / "index.html")
         .replace("/*CSS*/", styles)
         .replace("/*WORKER*/", "const WASM='" + base64.b64encode(wasm).decode() + "';\n" + read(ui / "worker.js"))
