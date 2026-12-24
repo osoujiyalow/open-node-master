@@ -490,6 +490,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  $("targetDialog")?.close();
   closePanelMirror();
   $("liveDAQ").hidden=true;
   resetPlugins();

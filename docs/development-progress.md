@@ -807,3 +807,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [IDE-003](phase11dh.md) 計算のみと模擬収録ありの対象で対応確認し、検証済みの実行順を再構築。CLI and SDK return unsupported IDs or a new schedule without execution.
 - Linux fmt, Clippy, Rust 730, schema 40, offline Chromium 5 passed. 実機アクセスなし。No device access.
+
+## 11DI　対象環境と実行計画の表示 / Target plan viewer
+
+- [IDE-003](phase11di.md) ブラウザーで検証・計画表示のみを実行。古い応答を破棄し、文書の読み替え時は閉じる。Worker-based preview with no acquisition or execution.
+- Linux fmt, Clippy, Rust 730, schema 40, offline Chromium 7 passed. 画面幅と文書切替の修正後に表示試験を再実行。Repeated target tests after narrow-window and project-switch fixes.

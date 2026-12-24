@@ -1,0 +1,10 @@
+#targetDialog { box-sizing:border-box; width:min(680px,94vw); max-height:92vh; padding:22px; border:1px solid #bfd2e1; border-radius:14px; color:#17334c; overflow-wrap:anywhere; }
+#targetDialog::backdrop { background:#112b4366; }
+#planTitle { margin:0; font-size:19px; }
+#planTarget { width:auto; margin-left:12px; padding:6px; }
+.planHeader, .planPager:not([hidden]) { display:flex; gap:8px; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+.planRows { max-height:46vh; overflow:auto; margin-top:10px; }
+.planRows > div { white-space:pre-wrap; padding:9px; border-top:1px solid #d8e5ec; }
+.planNode { color:#085b50; }
+.unsupportedNode, #planError { color:#973315; }
+#planStatus { font-weight:600; }

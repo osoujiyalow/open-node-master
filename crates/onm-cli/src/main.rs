@@ -90,6 +90,19 @@ fn write_outputs(
         .map_err(|_| Diagnostic::new("IO", ""))
 }
 
+fn print_target_plan(project: &Project, target: &str) -> Result<(), Diagnostic> {
+    use onm_sdk::target_plan::{Target, plan_target};
+    let target = match target {
+        "compute" => Target::Compute,
+        "mock" => Target::Mock,
+        _ => return Err(Diagnostic::new("ARGUMENT", "target")),
+    };
+    let plan = plan_target(project, target)?;
+    let json = serde_json::to_string(&plan).map_err(|_| Diagnostic::new("JSON", ""))?;
+    println!("{json}");
+    Ok(())
+}
+
 fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     let arg = || Diagnostic::new("ARGUMENT", "");
     let mut args = env::args_os()
@@ -130,7 +143,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11DH\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11DI\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -273,15 +286,11 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
         )?,
         #[cfg(not(target_os = "wasi"))]
         (Some("plan-target"), Some(target), 3) => {
-            use onm_sdk::target_plan::{Target, plan_target};
-            let target = match target.as_str() {
-                "compute" => Target::Compute,
-                "mock" => Target::Mock,
-                _ => return Err(arg().into()),
-            };
-            let project = read_project(&rest[2])?;
-            let plan = plan_target(&project, target)?;
-            println!("{}", serde_json::to_string(&plan).map_err(|_| arg())?);
+            print_target_plan(&read_project(&rest[2])?, target)?;
+        }
+        (Some("editor-plan"), Some(target), 2) => {
+            let bytes = read_limited(std::io::stdin().lock(), "")?;
+            print_target_plan(&Project::read(&bytes)?, target)?;
         }
         #[cfg(not(target_os = "wasi"))]
         (Some("resolve-path"), Some(base), 3) => {
