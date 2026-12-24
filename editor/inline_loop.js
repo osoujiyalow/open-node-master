@@ -234,3 +234,53 @@ function innerPins(stage, loop, body) {
     }
   };
 }
+
+function drawInnerAdd(header, toggle, loop, body) {
+  if (scope || loopBodyUses(body) !== 1) return;
+  const control = el(header, "button", t("＋ 枠内に追加", "+ Add inside"), "loopAddNode");
+  header.insertBefore(control, toggle);
+  control.type = "button";
+  control.disabled = !!wire;
+  control.setAttribute("aria-haspopup", "dialog");
+  control.onpointerdown = control.ondblclick = e => e.stopPropagation();
+  control.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); };
+  control.onclick = e => {
+    e.stopPropagation();
+    if (composing || wire || drag || e.defaultPrevented || !control.isConnected ||
+        !loopExpanded(loop) || document.querySelector("dialog[open]")) return;
+    const dialog = el(document.body, "dialog");
+    dialog.id = "innerAddDialog";
+    dialog.setAttribute("aria-labelledby", "innerAddTitle");
+    dialog.onclose = () => dialog.remove();
+    dialog.oncancel = e => { if (composing) e.preventDefault(); };
+    el(dialog, "h2", t("枠内にノードを追加", "Add a node inside the loop")).id = "innerAddTitle";
+    const label = el(dialog, "label", t("ノードの種類", "Node type"));
+    const kind = el(dialog, "select");
+    label.htmlFor = kind.id = "innerAddKind";
+    for (const op of items.keys())
+      if (op === "constant" || loopTargetTypes({op}))
+        kind.add(new Option(title(op) + " · " + op, op));
+    kind.value = "constant";
+    const error = el(dialog, "div");
+    error.setAttribute("role", "alert");
+    const row = el(dialog, "div", undefined, "loopConstantActions");
+    button(row, t("取消", "Cancel"), () => {
+      if (!composing) dialog.close();
+    }).id = "innerAddCancel";
+    button(row, t("追加", "Add"), () => {
+      if (composing || !dialog.open || !control.isConnected) return;
+      try {
+        const id = addInnerNode(loop, body, kind.value);
+        dialog.close();
+        const added = Array.from($("nodes").querySelectorAll(".loopBodyNode"))
+          .find(b => b.dataset.bodyId === id);
+        added?.focus({preventScroll:true});
+        added?.scrollIntoView({block:"nearest", inline:"nearest"});
+      } catch (e) {
+        error.textContent = e.message;
+      }
+    }, "primary").id = "innerAddApply";
+    dialog.showModal();
+    kind.focus();
+  };
+}

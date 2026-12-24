@@ -1,0 +1,92 @@
+// A new node must not accidentally resolve a missing wire, output, or layout entry.
+function innerNodeId(loop, body, kind, saved) {
+  const reserved = new Set([body.output, body.stop, ...(body.exports || []), ...Object.keys(saved)]);
+  for (const n of body.graph.nodes) {
+    reserved.add(n.id);
+    for (const id of [...(n.inputs || []), ...(n.after || [])]) reserved.add(id);
+  }
+  for (const n of nodes()) {
+    if (n.inputs?.[0] !== loop.id || !n.op.collect) continue;
+    reserved.add(n.op.collect.value);
+    reserved.add(n.op.collect.accept);
+  }
+  for (const key of Object.keys(project.layout.wireRoutes?.[libraryKey(body)] || {})) {
+    try {
+      const edge = JSON.parse(key);
+      if (Array.isArray(edge)) {
+        reserved.add(edge[0]);
+        reserved.add(edge[1]);
+      }
+    } catch { /* Preserve opaque route keys. */ }
+  }
+  let i = 1;
+  while (reserved.has(kind + i)) ++i;
+  return kind + i;
+}
+
+// Automatic body positions are nonnegative. Place the new card in the first
+// free slot to their left without materializing or moving any other position.
+function innerNodePosition(body, saved, added) {
+  const x = -234, occupied = [];
+  function include(p, width, h) {
+    if (Number.isFinite(p?.x) && Number.isFinite(p?.y) &&
+        p.x + width + 24 > x && p.x < x + 174 + 24)
+      occupied.push({top:p.y, bottom:p.y + h});
+  }
+  for (const n of body.graph.nodes) include(saved[n.id], 174, height(n));
+  const notes = project.layout.annotations?.[libraryKey(body)];
+  if (Array.isArray(notes)) for (const note of notes) include(note, 216, 136);
+  let y = 0;
+  const h = height(added);
+  for (const slot of occupied.sort((a, b) => a.top - b.top)) {
+    if (y + h + 40 <= slot.top) break;
+    y = Math.max(y, slot.bottom + 40);
+  }
+  return {x, y};
+}
+
+function addInnerNode(loop, body, kind) {
+  if (wire || composing || drag)
+    throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
+      "Finish parent wiring, text composition and dragging first."));
+  if (scope || !loop || !body || fixedLoopBody(loop) !== body)
+    throw Error(t("メイン画面のループを開き直してください。",
+      "Reopen the loop in the main diagram."));
+  if (!items.has(kind) || (kind !== "constant" && !loopTargetTypes({op:kind})))
+    throw Error(t("このノードは本体の編集画面で追加してください。",
+      "Add this node in the loop body editor."));
+
+  const list = body.graph.nodes;
+  const unique = group => new Set(group.map(n => n.id)).size === group.length;
+  if (!unique(nodes()) || !unique(list))
+    throw Error(t("ノード ID の重複を解消してください。", "Resolve duplicate node IDs first."));
+  const links = list.reduce((sum, n) =>
+    sum + (n.inputs?.length || 0) + (n.after?.length || 0), 0);
+  if (list.length >= 1024 || links > 4096)
+    throw Error(t("ノード数または配線数の上限を超えます。",
+      "The node or wiring limit would be exceeded."));
+
+  const key = libraryKey(body);
+  const positions = project.layout.onm3 ?? {};
+  const saved = positions[key] ?? {};
+  if ([positions, saved].some(p => typeof p !== "object" || Array.isArray(p)))
+    throw Error(t("配置情報を確認してください。", "Check the layout data."));
+  const id = innerNodeId(loop, body, kind, saved);
+  const added = {id, op:kind === "constant" ? {constant:0} : kind, inputs:[]};
+  const onm3 = {...positions, [key]:{...saved, [id]:innerNodePosition(body, saved, added)}};
+  const next = [...list, added];
+  const updated = {...body, graph:{...body.graph, nodes:next}};
+  const candidate = {...project, layout:{...project.layout, onm3},
+    subgraphs:defs().map(d => d === body ? updated : d)};
+  if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
+    throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
+
+  const diagram = measureLoopDiagram(next);
+  change(() => {
+    list.push(added);
+    project.layout.onm3 = onm3;
+    inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
+  });
+  fit();
+  return id;
+}

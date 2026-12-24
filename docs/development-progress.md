@@ -509,3 +509,9 @@ The browser exercised all supported operand positions, connecting comparisons to
 [手順と対象](phase11bm.md)。同じ出力を両方の端子で使っても指定した側だけ解除し、親グラフと残りの線を維持する。Rust 663 件、スキーマ 38 件、日英の個別解除・再接続・手動経路・ループ表示・親からの配線・定数・全例題の試験が合格。
 
 Both context click and Shift+F10 were tested. Undo restores the removed route. Tests covered shared bodies, IME, cancellation, running the reconnected graph and saving it.
+
+## 11BN　枠内のノード追加 / Insert a child node
+
+[操作手順](phase11bn.md)。定数を追加して 2 に編集し、加算への配線を切り替えると、親の配線を維持したまま履歴が [4, 6] になった。Rust 663 件、スキーマ 38 件、日英での追加・編集・接続・解除・固定入力・表示・全例題が合格。
+
+The new control offers 20 choices. Browser tests covered cancellation, IME, shared definitions, undo, saving and running the rewired graph after reloading.

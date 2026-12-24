@@ -78,6 +78,7 @@ function loopToggle(card, header, n) {
   }
   card.classList.add("inlineLoop", k === "for_loop" ? "inlineFor" : "inlineWhile");
   drawLoopInlet(card, n);
+  drawInnerAdd(header, toggle, n, body);
   drawLoopStop(card, n, body);
   if (k === "for_loop") drawLoopOutputs(card, n);
   card.style.width = viewWidth(n) + "px";

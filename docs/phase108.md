@@ -2,7 +2,7 @@
 
 ## ブラウザで送信待ちを試す
 
-ONM-Phase11BM.html を開き、例から **pipeline** を選んで「実行」を押す。[配線図](../examples/pipeline.onm)には、生産者・消費者ノードと、同じ実行結果を読み取る同期モニター4個がある。入力は通常の f64 配列。単位は仮想ミリ秒で、パソコンの負荷やスレッド数には依存しない。
+ONM-Phase11BN.html を開き、例から **pipeline** を選んで「実行」を押す。[配線図](../examples/pipeline.onm)には、生産者・消費者ノードと、同じ実行結果を読み取る同期モニター4個がある。入力は通常の f64 配列。単位は仮想ミリ秒で、パソコンの負荷やスレッド数には依存しない。
 
 | 表示 | 初期値での結果 | 読み方 |
 |---|---|---|
@@ -51,6 +51,6 @@ ONM-Phase11BM.html を開き、例から **pipeline** を選んで「実行」�
 
 ## English quick start
 
-Open ONM-Phase11BM.html, switch to EN, select **pipeline** and run. A bounded FIFO records six samples. The stream monitors report latest values [2, 5], versions [3, 6], queue depth and send waits. Set Preview every N samples to zero to detach the preview. With the original capacity and rates, a zero send timeout stops the sixth submission. A timeout of 1 ms succeeds. The graph uses a deterministic virtual clock and accepts ordinary f64 arrays.
+Open ONM-Phase11BN.html, switch to EN, select **pipeline** and run. A bounded FIFO records six samples. The stream monitors report latest values [2, 5], versions [3, 6], queue depth and send waits. Set Preview every N samples to zero to detach the preview. With the original capacity and rates, a zero send timeout stops the sixth submission. A timeout of 1 ms succeeds. The graph uses a deterministic virtual clock and accepts ordinary f64 arrays.
 
 For native threaded acquisition, run the two commands above with the appropriate executable. This virtual device produces 600 samples. The two final CSV files should be identical. Capacity counts pending frames and the timeout limits real waiting per send. Display may skip intermediate versions. The consumer stages up to 8 MiB of CSV in memory. Publication requires successful acquisition and graph execution and a new destination. The Rust APIs also provide versioned notifications, semaphores, reusable barriers, keyed exclusion, cooperative cancellation and bounded joins. External callbacks must return cooperatively. No physical device or hard real-time behavior is implied.
