@@ -922,3 +922,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-011](phase11ee.md) 開始順の履歴、同期親・非同期起動元、終了状態を表示。外部JSONを実行せず読み込み、64ビットIDを保持。ローカルでRust 813件、スキーマ40件、Chromiumの履歴・デバッグ・計時・再配線・IME取消とサンプルを確認。
 - Show a debugger snapshot or inspect imported events without execution. Local Chromium checks included Japanese and English history and exact u64 IDs.
+
+## 11EF　デバッグ履歴の保存 / Save debugger events
+
+- [DBG-011](phase11ef.md) ブラウザーの履歴から端子値を含まないJSONを保存。Chromiumで日英の途中・完了記録をダウンロードし、CLIとブラウザーで再読込を確認。Rust 813件、スキーマ40件、既存の履歴・デバッグ・IME取消・サンプルも通過。
+- Save call metadata in original order. Verified paused and completed downloads with the CLI and browser.

@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Save debugger events as JSON](docs/phase11ef.md)
+
 > [Inspect call history in the debugger](docs/phase11ee.md)
 
 > [Record call events during debugging](docs/phase11ed.md)

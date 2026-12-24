@@ -1,7 +1,7 @@
 // Debug data belongs to the open document only. Never persist values in
 // the project, recovery snapshots or libraries.
 const dbg = {
-  open: false, calls: [], callsTruncated: false,
+  open: false, calls: [], callEvents: [], callsTruncated: false,
   breaks: new Map(),
   probes: new Map(),
   state: "idle",
@@ -92,6 +92,7 @@ function resetDebug(replace = false) {
     $("watch").dataset.tab = "probes";
   }
   dbg.calls = [];
+  dbg.callEvents = [];
   dbg.callsTruncated = false;
   dbg.values.clear();
   dbg.edges.clear();
@@ -137,8 +138,18 @@ function trackInputs(ev) {
 function debugMessage(data) {
   if (data.callsTruncated) dbg.callsTruncated = true;
   for (const event of data.calls || []) {
-    if (event.start) dbg.calls.push({...event.start, status:null});
-    else if (event.end && dbg.calls[event.end.id]) dbg.calls[event.end.id].status = event.end.status;
+    // Keep the original event order separately from the start-ordered table.
+    // Only retain the CallEvent fields. Node values and debug data stay out.
+    if (event.start) {
+      const {id, graph, parent, origin} = event.start;
+      const start = {id, graph:graph ? ref(graph) : null, parent, origin};
+      dbg.callEvents.push({start});
+      dbg.calls.push({...start, status:null});
+    } else if (event.end && dbg.calls[event.end.id]) {
+      const {id, status} = event.end;
+      dbg.callEvents.push({end:{id, status}});
+      dbg.calls[id].status = status;
+    }
   }
   for (const item of data.values || []) {
     const key = debugKey(item.graph, item.id);

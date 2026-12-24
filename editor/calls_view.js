@@ -3,6 +3,11 @@
 function openCalls() {
   if (composing || $("callsDialog") || document.querySelector("dialog[open]")) return;
   const snapshot = clone(dbg.calls || []);
+  // Freeze the event stream at the same instant as the rows. Never invent
+  // an End record for a paused, interrupted or truncated invocation.
+  const events = dbg.callEvents || [];
+  const bytes = events.length ? new TextEncoder().encode(JSON.stringify(events)) : null;
+  const oversized = bytes && bytes.byteLength > 8388608;
   const truncated = !!dbg.callsTruncated;
   const active = dbg.worker && !truncated ? dbg.state : null;
   const dialog = el(document.body, "dialog");
@@ -22,6 +27,14 @@ function openCalls() {
     show(snapshot, null);
   });
   restore.id = "callsRestore";
+  const save = button(tools, t("履歴を保存（JSON）", "Save events (JSON)"), () => {
+    if (composing || !dialog.open || save.disabled || rows !== snapshot) return;
+    downloadBytes(bytes, truncated || snapshot.some(row => row.status === null) ? "call-history-partial.json" : "call-history.json");
+  });
+  save.id = "callsSave";
+  save.title = oversized ? t("8 MiB を超える記録は保存できません。", "Cannot save more than 8 MiB.") :
+    t("開いた時点の呼び出しイベントを保存します。値は含みません。",
+      "Save the call events recorded at open, without node values.");
   const source = el(dialog, "p");
   source.id = "callsSource";
   source.setAttribute("role", "status");
@@ -86,6 +99,7 @@ function openCalls() {
   function show(records, name) {
     rows = records;
     warning.hidden = rows !== snapshot || !truncated;
+    save.disabled = rows !== snapshot || !rows.length || !bytes || oversized;
     source.textContent = name === null ? t("開いた時点のデバッグ履歴", "Debugger snapshot at open") :
       t("読み込んだ記録 · ", "Imported events · ") + name;
     draw(0);
