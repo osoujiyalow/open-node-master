@@ -221,6 +221,74 @@ function innerPins(stage, loop, body) {
     return !composing && !drag && !wire && !e.defaultPrevented &&
       stage.isConnected && loopExpanded(loop);
   }
+  // A captured pointer can generate a click on the source even after a drop.
+  // Consume that click only, never a keyboard activation or the next press.
+  function suppressClick(id) {
+    const guard = new AbortController();
+    const options = {capture:true, signal:guard.signal};
+    window.addEventListener("pointerdown", () => guard.abort(), options);
+    window.addEventListener("click", e => {
+      if (!e.detail || (e.pointerId !== undefined && e.pointerId !== id)) return;
+      guard.abort();
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, options);
+  }
+  function startDrag(down, output, child) {
+    down.stopPropagation();
+    if (!down.isPrimary || down.button !== 0 || !ready(down)) return;
+    const id = down.pointerId;
+    const events = new AbortController();
+    const options = {capture:true, signal:events.signal};
+    let preview, hovered;
+    function targetAt(e) {
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      if (!hit || hit.disabled || !card.contains(hit)) return null;
+      return inputs.includes(hit) || terminals.some(t => t.target === hit) ? hit : null;
+    }
+    function finish(target) {
+      events.abort();
+      preview?.remove();
+      if (output.hasPointerCapture(id)) output.releasePointerCapture(id);
+      suppressClick(id);
+      if (target && active === output) target.click();
+      if (active) choose(null, null);
+    }
+    function cancel() { finish(null); }
+    window.addEventListener("pointermove", e => {
+      if (e.pointerId !== id) return;
+      if (e.buttons !== 1 || !ready(e) || !output.isConnected) return cancel();
+      if (!preview) {
+        if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 4) return;
+        try { output.setPointerCapture(id); } catch { return cancel(); }
+        choose(output, child);
+        preview = innerDragPreview(output);
+      }
+      hovered = targetAt(e);
+      preview.move(e.clientX, e.clientY, hovered);
+    }, options);
+    window.addEventListener("pointerup", e => {
+      if (e.pointerId !== id) return;
+      if (e.button !== 0 || !ready(e) || !output.isConnected) return cancel();
+      if (!preview) return events.abort(); // Ordinary click.
+      // Never commit to a different socket after a layout change.
+      finish(hovered === targetAt(e) ? hovered : null);
+    }, options);
+    for (const type of ["pointercancel", "lostpointercapture"]) {
+      window.addEventListener(type, e => {
+        if (e.pointerId === id) cancel();
+      }, options);
+    }
+    window.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      if (!e.isComposing && !composing) e.preventDefault();
+      cancel();
+    }, options);
+    window.addEventListener("scroll", () => { if (preview) cancel(); }, options);
+    window.addEventListener("resize", cancel, options);
+    window.addEventListener("compositionstart", cancel, options);
+    window.addEventListener("blur", cancel, {signal:events.signal});
+  }
   function pin(cls, text, id, x, y, help) {
     const p = el(stage, "button", text, cls);
     p.type = "button";
@@ -247,8 +315,9 @@ function innerPins(stage, loop, body) {
       } catch { return; }
     }
     const output = pin("innerOutput", "", child.id, x + width - 8, y - 7,
-      t("枠内の出力を選択", "Select output inside loop"));
+      t("枠内の出力を選択またはドラッグ", "Select or drag output inside loop"));
     output.setAttribute("aria-pressed", "false");
+    output.onpointerdown = e => startDrag(e, output, child);
     output.onclick = e => {
       e.stopPropagation();
       if (!ready(e)) return;
@@ -363,4 +432,42 @@ function openInnerRemoveDialog(event, block, loop, body, child) {
   }).id = "innerRemoveApply";
   dialog.showModal();
   cancel.focus();
+}
+
+// The cursor and the socket rects are in viewport coordinates. Keep the
+// temporary path out of the scaled, scrollable diagram and its hit tests.
+function innerDragPreview(output) {
+  const ns = "http://www.w3.org/2000/svg";
+  const overlay = document.createElementNS(ns, "svg");
+  overlay.classList.add("innerDragPreview");
+  overlay.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  overlay.append(path);
+  document.body.append(overlay);
+  let socket;
+  function highlight(next) {
+    socket?.classList.remove("innerDropTarget");
+    socket = next;
+    socket?.classList.add("innerDropTarget");
+  }
+  return {
+    move(x, y, target) {
+      if (target !== socket) highlight(target);
+      const from = output.getBoundingClientRect();
+      const sx = from.left + from.width / 2, sy = from.top + from.height / 2;
+      if (socket) {
+        const to = socket.getBoundingClientRect();
+        x = to.left;
+        y = to.top + to.height / 2;
+      }
+      const bend = Math.max(22, Math.min(120, Math.abs(x - sx) / 2));
+      path.setAttribute("d", "M " + sx + " " + sy + " C " + (sx + bend) + " " + sy +
+        " " + (x - bend) + " " + y + " " + x + " " + y);
+      path.classList.toggle("snapped", !!socket);
+    },
+    remove() {
+      highlight(null);
+      overlay.remove();
+    },
+  };
 }

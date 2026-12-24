@@ -569,3 +569,10 @@ Rust 685 / schema 38 / Chromium inner_add, inner_remove, loop_constant, inner_bo
 Verified sum to Next, empty arrays, negative zero, invalid entries and a million-element draft exceeding the serialized byte budget. A detached save check protects array edits.
 
 Rust 685 / schema 38 / Chromium inner_array, inner_add, inner_remove, inner_text, inner_bool, loop_constant, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11BW　ドラッグ配線 / Drag wiring
+
+[枠内の出力から入力と境界端子へ](phase11bw.md) プレビューを表示しながらドラッグ。Esc、枠外、スクロール、フォーカス喪失、IME の取消、型不一致と取り消しを検査。クリック配線も維持。
+Drag to empty inputs, Next and Stop with a preview. Verified cancellation, click compatibility, type refusal, execution, undo and redo.
+
+Rust 685 / schema 38 / Chromium inner_drag, inner_wire, inner_terminal, inner_bool, inner_array, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・タッチ端末・実機未確認 / no native IME, touch or hardware tests.

@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Drag wires inside expanded loops](docs/phase11bw.md)
+
 > [Edit numeric array constants inside loops](docs/phase11bv.md)
 
 > [Edit multiline text inside loops](docs/phase11bu.md)

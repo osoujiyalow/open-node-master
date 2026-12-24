@@ -192,3 +192,21 @@ button.loopBodyNode {
   outline: 2px solid #20385a;
   outline-offset: 2px;
 }
+.loopDiagramStage > .innerOutput { touch-action: none; cursor: crosshair }
+svg.innerDragPreview {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10000;
+  pointer-events: none;
+}
+.innerDragPreview path {
+  pointer-events: none;
+  fill: none;
+  stroke: #185aa0;
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+.innerDragPreview path.snapped { stroke-dasharray: none }
+.inlineLoop .innerDropTarget { outline: 3px solid #1976bf; outline-offset: 3px }
