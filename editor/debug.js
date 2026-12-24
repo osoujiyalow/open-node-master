@@ -3,6 +3,7 @@
 const dbg = {
   open: false, calls: [], callEvents: [], callsTruncated: false,
   transfers: [], transfersTruncated: false, transferRun: null,
+  transferCounts: new Map(),
   breaks: new Map(),
   probes: new Map(),
   state: "idle",
@@ -94,6 +95,7 @@ function resetDebug(replace = false) {
   }
   dbg.calls = [];
   dbg.transfers = [];
+  dbg.transferCounts.clear();
   dbg.transfersTruncated = false;
   dbg.transferRun = null;
   dbg.callEvents = [];
@@ -140,7 +142,11 @@ function trackInputs(ev) {
     dbg.edges.add(debugKey(ev.graph, [source, ev.id]));
 }
 function debugMessage(data) {
-  for (const event of data.transfers || []) dbg.transfers.push(event);
+  for (const event of data.transfers || []) {
+    dbg.transfers.push(event);
+    const key = debugKey(event.graph, [event.source, event.target, event.index]);
+    dbg.transferCounts.set(key, (dbg.transferCounts.get(key) || 0) + 1);
+  }
   if (data.transfersTruncated) dbg.transfersTruncated = true;
   if (data.callsTruncated) dbg.callsTruncated = true;
   for (const event of data.calls || []) {

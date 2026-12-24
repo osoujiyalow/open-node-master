@@ -1,6 +1,6 @@
 # Phase 4　プロジェクト管理 / Projects
 
-配布版は `ONM-Phase11EW.html` をデスクトップブラウザーで開く。日英の操作パネルと配線図は [Phase 3.5](phase35.md) の手順で試せる。起動時に例を読み込む。ファイルを開いたとき、ライブラリを取り込んだとき、復元したときには自動実行しない。
+配布版は `ONM-Phase11EX.html` をデスクトップブラウザーで開く。日英の操作パネルと配線図は [Phase 3.5](phase35.md) の手順で試せる。起動時に例を読み込む。ファイルを開いたとき、ライブラリを取り込んだとき、復元したときには自動実行しない。
 
 Choose EN to switch languages. Open a v1 or v2 project, search its graph tree, then save a new UTF-8 v2 copy. The arrow next to a definition exports it with its dependencies. The plus next to the project name imports a library. The history button opens up to five local recovery snapshots. Always save a file for long-term use.
 
@@ -48,7 +48,7 @@ cargo run --locked -p onm-cli -- run bilingual-v2.onm
 
 ## ビルドと試験
 
-Rust stable、Python 3.10 以降を使う。スキーマ試験には jsonschema 4.18 以降、ブラウザー試験には Python Playwright と Chromium が必要。出力先は target/ONM-Phase11EW.html。
+Rust stable、Python 3.10 以降を使う。スキーマ試験には jsonschema 4.18 以降、ブラウザー試験には Python Playwright と Chromium が必要。出力先は target/ONM-Phase11EX.html。
 
 ```sh
 rustup target add wasm32-wasip1

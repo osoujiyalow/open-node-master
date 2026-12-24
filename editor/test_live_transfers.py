@@ -7,7 +7,7 @@ import subprocess
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-html = root / "target/ONM-Phase11EW.html"
+html = root / "target/ONM-Phase11EX.html"
 cli = root / "target/debug/onm-cli"
 graph = {"id": "計測", "version": 2}
 project = {
@@ -159,6 +159,9 @@ with sync_playwright() as pw:
     debug("Start", "paused")
     debug("Continue", "done")
     assert page.evaluate("dbg.transfersTruncated && dbg.transfers.length > 1900")
+    expect(page.locator("#wires path.debugEdge")).to_have_count(page.evaluate("dbg.transfers.length"))
+    expect(page.locator("#wires path.debugEdge title").first).to_contain_text("at least")
+    expect(page.locator("#wires path[data-index='2199'] title")).to_have_count(0)
     button.click()
     expect(warning).to_be_visible()
     expect(rows).to_have_count(100)

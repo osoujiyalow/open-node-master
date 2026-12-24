@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Observed transfers per input](docs/phase11ex.md)
+
 > [Replay and export debugger wire transfers](docs/phase11ew.md)
 
 > [Replay recorded wire transfers](docs/phase11ev.md)

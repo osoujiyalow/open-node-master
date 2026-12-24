@@ -1012,3 +1012,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-010](phase11ew.md) 一時停止中と終了後の転送を保存・再生。長い日本語IDでも上限内で打ち切りを表示。Snapshot observed input deliveries, preserve partial status and reserve space for playback.
 - Rust 841, schema 40, offline Chromium JA/EN, CLI replay, large trace and simulated IME passed.
+
+## 11EX　入力端子ごとの通過回数 / Observed transfers per input
+
+- [DBG-010](phase11ex.md) 入力番号・版別に記録を集計し、打ち切り時は下限を表示。Only observed wires are highlighted, including during wiring previews.
+- Rust 841, schema 40, offline Chromium JA/EN, repeated slots, version isolation, truncation, fresh runs and simulated IME passed.
