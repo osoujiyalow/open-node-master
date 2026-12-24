@@ -132,6 +132,7 @@
 | 11CZ | [入力範囲と補正通知](phase11cz.md) | Input bounds and correction notices |
 | 11DA | [押しボタンと操作ロック](phase11da.md) | Momentary buttons and input locks |
 | 11DB | [入出力タブ](phase11db.md) | Front panel tabs |
+| 11DC | [サブグラフの一括開閉](phase11dc.md) | Collapsible subgraph tree |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[サブグラフの一括開閉](docs/phase11dc.md)**
+
 **[入出力タブ](docs/phase11db.md)**
 
 **[押しボタンと操作ロック](docs/phase11da.md)**

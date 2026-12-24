@@ -50,6 +50,7 @@ function renderTree() {
   if (treeProject !== project) {
     treeProject = project;
     treeExpanded.clear();
+    treeExpanded.add('subgraphs');
     treeQuery = "";
   }
   const recoveryOpen = $("treeRecovery")?.hidden === false;
@@ -109,6 +110,9 @@ function renderTree() {
   function showRows() {
     list.replaceChildren();
     const query = treeQuery.trim().toLowerCase();
+    const rows = [], graphs = new Map();
+    const expandedIds = new Set();
+    let count = 0;
     for (const [index, graph] of [project, ...defs()].entries()) {
       const text = index
         ? graph.id + " @" + graph.version
@@ -125,10 +129,45 @@ function renderTree() {
             ),
           );
       if (!graphMatch && !matches.length) continue;
+      if (index) count++;
+      if (index && count === 1) {
+        rows.push({id:"subgraphs", parent:null});
+        if (query || treeExpanded.has("subgraphs")) expandedIds.add("subgraphs");
+      }
+      // Row identity is local to this render. Keep expansion by stable graph
+      // reference even if a subgraph moves in the definition list.
+      const id = "graph-" + index;
+      rows.push({id, parent:index ? "subgraphs" : null});
+      graphs.set(id, {index, graph, text, key, matches});
+      if (query || treeExpanded.has(key)) {
+        expandedIds.add(id);
+        rows.push({id:id + "-nodes", parent:id});
+      }
+    }
+    const visible = new Set(visibleTreeRows(rows, expandedIds));
+    for (const id of visible) {
+      if (id === "subgraphs") {
+        const open = expandedIds.has(id);
+        const group = button(list, (open ? "▾ " : "▸ ") + t("サブグラフ", "Subgraphs") + " · " + count, () => {
+          if (composing || !group.isConnected) return;
+          const scroll = list.scrollTop;
+          if (open) treeExpanded.delete(id);
+          else treeExpanded.add(id);
+          showRows();
+          list.scrollTop = scroll;
+          $("treeGroup")?.focus();
+        });
+        group.id = "treeGroup";
+        group.disabled = !!query;
+        group.setAttribute("aria-expanded", String(open));
+        continue;
+      }
+      if (!graphs.has(id)) continue;
+      const {index, graph, text, key, matches} = graphs.get(id);
       const branch = el(list, "div");
       branch.dataset.treeScope = index;
       const row = el(branch, "div", undefined, "tree-line");
-      const expanded = !!query || treeExpanded.has(key);
+      const expanded = visible.has(id + "-nodes");
       const arrow = button(
         row,
         expanded ? "▾" : "▸",
@@ -190,11 +229,14 @@ function renderTree() {
     }
     if (!list.children.length) el(list, "small", t("一致なし", "No matches"));
   }
-  search.oninput = () => {
+  function filterTree() {
+    if (!search.isConnected || activeCompositions.has(search) || search.value === treeQuery) return;
     treeQuery = search.value;
     showRows();
     list.scrollTop = 0;
-  };
+  }
+  search.oninput = e => { if (!e.isComposing) filterTree(); };
+  search.addEventListener("compositionend", () => queueMicrotask(filterTree));
   showRows();
   list.scrollTop = previousScroll;
 }

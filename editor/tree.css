@@ -111,3 +111,5 @@
 #treeRecovery #recovery h4 {
   margin: 6px 0;
 }
+#treeGroup { width:100%; text-align:left; background:#ecf2f7; color:#274f68; padding:4px; border:0; border-radius:5px; font-size:13px; font-weight:650; }
+#treeList [data-tree-scope]:not([data-tree-scope="0"]) { margin-left:7px; padding-left:3px; border-left:1px solid #ccdce8; }

@@ -777,3 +777,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-011](phase11db.md) 入出力のタブ切替時に未適用の値を保持し、入力エラーを表示。Draft-preserving tabs, keyboard navigation and validation focus.
 - Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 9 passed. Linux Chromium のみ。Native Windows IME unverified.
+
+## 11DC　サブグラフの一括開閉 / Collapsible subgraph tree
+
+- [UI-012](phase11dc.md) 展開を保持するグループ、検索と IME 取消の整合、循環拒否。Preserved expansion, composition-aware filtering and validated tree traversal.
+- Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 7 passed. IME 修正後はツリーとプロジェクト試験を再実行。Repeated tree and project suites after fixing IME cancellation.
