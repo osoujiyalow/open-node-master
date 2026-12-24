@@ -1,0 +1,8 @@
+{
+  "target": {"id": "計測", "version": 3},
+  "args": [8],
+  "period_us": 10000,
+  "phase_us": 2000,
+  "iterations": 20,
+  "strict": false
+}

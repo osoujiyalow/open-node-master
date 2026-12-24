@@ -38,7 +38,11 @@ pub mod task_group;
 mod tensor;
 mod text;
 #[cfg(not(target_family = "wasm"))]
+mod timed_call;
+#[cfg(not(target_family = "wasm"))]
 pub mod timed_region;
+#[cfg(not(target_family = "wasm"))]
+pub use timed_call::run_timed_subgraph;
 mod timeline;
 pub mod timing;
 pub mod waveform;

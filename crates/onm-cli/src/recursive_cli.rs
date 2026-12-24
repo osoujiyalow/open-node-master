@@ -24,6 +24,20 @@ struct Definition {
     combine: GraphRef,
 }
 
+pub(super) fn validate_args(args: &serde_json::Value) -> Result<(), Diagnostic> {
+    let invalid = || Diagnostic::new("JSON", "request");
+    for arg in args.as_array().ok_or_else(invalid)? {
+        if arg
+            .as_array()
+            .is_some_and(|a| a.iter().any(|x| !x.is_number()))
+            || (arg.is_object() && !arg["dtype"].is_string())
+        {
+            return Err(invalid());
+        }
+    }
+    Ok(())
+}
+
 fn parse(bytes: &[u8]) -> Result<Request, Diagnostic> {
     let invalid = || Diagnostic::new("JSON", "request");
     let raw = parse_unique_json(bytes).map_err(|_| invalid())?;
@@ -39,15 +53,7 @@ fn parse(bytes: &[u8]) -> Result<Request, Diagnostic> {
             }
         }
     }
-    for arg in raw["args"].as_array().ok_or_else(invalid)? {
-        if arg
-            .as_array()
-            .is_some_and(|a| a.iter().any(|x| !x.is_number()))
-            || (arg.is_object() && !arg["dtype"].is_string())
-        {
-            return Err(invalid());
-        }
-    }
+    validate_args(&raw["args"])?;
     serde_json::from_value(raw).map_err(|_| invalid())
 }
 

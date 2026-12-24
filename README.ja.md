@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[サブグラフの周期実行と実測CSV](docs/phase11ea.md)**
+
 **[位相を維持する周期実行](docs/phase11dz.md)**
 
 **[端子IDで呼び出し先を切り替える](docs/phase11dy.md)**

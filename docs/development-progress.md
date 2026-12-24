@@ -897,3 +897,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-013](phase11dz.md) 超過後は位相を保ち未来の境界へ。Record actual starts and missed deadlines and refuse strict timing guarantees.
 - Linux Rust 798, schema 40, Chromium 4 suites. Windows・実機未確認 / Windows and hardware unverified.
+
+## 11EA　サブグラフの周期実行と実測 CSV / Measure periodic subgraph calls
+
+- [CTL-013](phase11ea.md) 版固定、独立した呼び出し、成功時のみ新規 CSV を発行。Pinned calls on a phased schedule, 20 samples measured locally.
+- Linux Rust 801, schema 40, Chromium 5 suites. Windows・実機未確認 / Windows and hardware unverified.

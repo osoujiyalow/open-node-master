@@ -138,13 +138,7 @@ fn append(csv: &mut Vec<u8>, lane: &Lane, trace: &Trace) -> Result<Value, Diagno
 fn measure(source: &str, destination: &str) -> Result<(), Diagnostic> {
     let mut lanes: Vec<Lane> = read(source)?;
     validate(&lanes)?;
-    // Fail fast before starting a potentially long probe. write_new still
-    // performs an atomic create_new in case another writer wins the race.
-    match std::fs::symlink_metadata(destination) {
-        Ok(_) => return Err(Diagnostic::new("EXISTS", destination)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(_) => return Err(Diagnostic::new("IO", destination)),
-    }
+    ensure_new(destination)?;
     let plans = lanes
         .iter_mut()
         .map(|lane| Plan {
@@ -168,8 +162,103 @@ fn measure(source: &str, destination: &str) -> Result<(), Diagnostic> {
     Ok(())
 }
 
+fn ensure_new(destination: &str) -> Result<(), Diagnostic> {
+    // Fail fast before starting a potentially long probe. write_new still
+    // performs an atomic create_new in case another writer wins the race.
+    match std::fs::symlink_metadata(destination) {
+        Ok(_) => return Err(Diagnostic::new("EXISTS", destination)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(_) => return Err(Diagnostic::new("IO", destination)),
+    }
+    Ok(())
+}
+
+fn region(path: &str, source: &str, destination: &str) -> Result<(), Diagnostic> {
+    use onm_engine::{run_timed_subgraph, timed_region::RegionPlan};
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Request {
+        target: onm_core::GraphRef,
+        args: Vec<onm_core::Value>,
+        period_us: u32,
+        phase_us: u32,
+        iterations: u32,
+        strict: bool,
+    }
+    let project = super::read_project(path)?;
+    if project.schema_version != 2 {
+        return Err(Diagnostic::new("VERSION", "/schema_version"));
+    }
+    let bytes = read_limited(
+        File::open(source).map_err(|_| Diagnostic::new("IO", source))?,
+        source,
+    )?;
+    let invalid = || Diagnostic::new("JSON", source);
+    let raw = onm_core::parse_unique_json(&bytes).map_err(|_| invalid())?;
+    if !raw["target"].is_object() {
+        return Err(invalid());
+    }
+    super::recursive_cli::validate_args(&raw["args"]).map_err(|_| invalid())?;
+    let request: Request = serde_json::from_value(raw).map_err(|_| invalid())?;
+    let plan = RegionPlan {
+        period_us: request.period_us,
+        phase_us: request.phase_us,
+        iterations: request.iterations,
+        strict: request.strict,
+    };
+    if plan.strict {
+        return Err(Diagnostic::new("UNSUPPORTED", source));
+    }
+    if u64::from(plan.period_us) * u64::from(plan.iterations) + u64::from(plan.phase_us)
+        > 60_000_000
+    {
+        return Err(Diagnostic::new("LIMIT", source));
+    }
+    ensure_new(destination)?;
+    let (trace, last) = run_timed_subgraph(
+        &project.subgraphs,
+        &request.target,
+        &request.args,
+        plan,
+        &Cancellation::new(),
+    )?;
+    let mut csv = b"index,target_ns,start_ns,finish_ns,deadline_ns,overrun_ns,skipped\n".to_vec();
+    for (index, sample) in trace.iter().enumerate() {
+        writeln!(
+            csv,
+            "{index},{},{},{},{},{},{}",
+            sample.target_ns,
+            sample.start_ns,
+            sample.finish_ns,
+            sample.deadline_ns,
+            sample.overrun_ns,
+            sample.skipped
+        )
+        .map_err(|_| Diagnostic::new("IO", destination))?;
+    }
+    #[derive(Serialize)]
+    struct Summary {
+        iterations: u32,
+        output: onm_core::Value,
+        exports: std::collections::BTreeMap<String, onm_core::Value>,
+    }
+    let summary = serde_json::to_string(&Summary {
+        iterations: plan.iterations,
+        output: last.output,
+        exports: last.exports,
+    })
+    .map_err(|_| invalid())?;
+    if summary.len() > LIMIT {
+        return Err(Diagnostic::new("LIMIT", "output"));
+    }
+    write_new(destination, &csv)?;
+    println!("{summary}");
+    Ok(())
+}
+
 pub fn run(args: &[String]) -> Result<(), Diagnostic> {
     match args {
+        [_, action, path, source, dest] if action == "region" => region(path, source, dest),
         [_, action, source, dest] if action == "run" => measure(source, dest),
         [_, action, period, source] if action == "analyze" => analyze(period, source),
         _ => Err(Diagnostic::new("ARGUMENT", "timing")),
