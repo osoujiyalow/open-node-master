@@ -43,6 +43,7 @@ function openRegression() {
   const measured = field("Measured", t("実測値（JSON 配列）", "Measured (JSON array)"), "[102, 103, 1]");
   const absolute = field("Absolute", t("絶対許容差", "Absolute tolerance"));
   const relative = field("Relative", t("相対許容差", "Relative tolerance"));
+  addRegressionOutput(manual, reference, measured, clear);
   button(manual, t("手入力の値を比較", "Compare manual values"), () => compare(null), "primary").id = "regressionCompare";
   const status = el(dialog, "p");
   status.id = "regressionStatus";
@@ -159,4 +160,53 @@ function openRegression() {
 
 function compareRegression(bytes, signal) {
   return requestDocument(bytes, {regression:true}, signal);
+}
+
+// Copy only numeric output data already present in the last run.
+function addRegressionOutput(manual, reference, measured, clear) {
+  const run = result, outputs = run?.outputs;
+  if (!outputs || job || dbg.worker || composing) return;
+  function numeric(value) {
+    if (Number.isFinite(value)) return true;
+    if (!Array.isArray(value) || value.length > 50000) return false;
+    for (const sample of value) if (!Number.isFinite(sample)) return false;
+    return true;
+  }
+  const entries = Object.entries(outputs).filter(([, value]) => numeric(value));
+  if (!entries.length) return;
+  const row = el(manual, "div", undefined, "regressionOutputTools");
+  const label = el(row, "label", t("前回の実行結果", "Last run output"));
+  const pick = el(label, "select");
+  pick.id = "regressionOutput";
+  pick.oninput = e => e.stopPropagation();
+  for (const [id, value] of entries) {
+    const count = Array.isArray(value) ? value.length : 1;
+    pick.add(new Option((pick.length + 1) + ". " + id + " · " + count + t(" 件", count === 1 ? " sample" : " samples"), id));
+  }
+  const notice = el(row, "small");
+  notice.setAttribute("role", "status");
+  notice.id = "regressionOutputNotice";
+  const exact = el(label, "code", pick.value);
+  pick.onchange = () => { notice.textContent = ""; exact.textContent = pick.value; };
+  function copy(field) {
+    if (composing || job || dbg.worker || run !== result || run.outputs !== outputs ||
+        !manual.closest("dialog")?.open || !manual.isConnected) return;
+    const choice = entries[pick.selectedIndex];
+    if (!choice) return;
+    const [id, value] = choice;
+    if (pick.value !== id || !Object.is(outputs[id], value) || !numeric(value)) return;
+    const text = str(Array.isArray(value) ? value : [value]);
+    // Numeric arrays serialize to ASCII. Include the smallest possible
+    // request envelope so an unusable output never overwrites manual work.
+    const envelope = str({reference:[],measured:[],absolute:0,relative:0}).length - 2;
+    if (text.length + envelope > 1048576) {
+      notice.textContent = t("この出力だけで比較用データが 1 MiB を超えます。", "This output alone exceeds the 1 MiB request limit.");
+      return;
+    }
+    notice.textContent = "";
+    field.value = text;
+    clear();
+  }
+  button(row, t("基準値にコピー", "Copy to reference"), () => copy(reference)).id = "regressionUseReference";
+  button(row, t("実測値にコピー", "Copy to measured"), () => copy(measured)).id = "regressionUseMeasured";
 }

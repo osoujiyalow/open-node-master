@@ -23,3 +23,10 @@
 .regressionResults :is(th,td) { text-align:left; padding:.55rem; border-bottom:1px solid #d2e1ec; }
 .regressionResults th { background:#17354d; color:white; position:sticky; top:0; }
 .regressionResults tbody tr:nth-child(even) { background:#f1f6fa; }
+.regressionOutputTools {
+  display:flex; flex-wrap:wrap; align-items:end; gap:.5rem;
+  border-top:1px solid #d2e1ec; padding-top:.6rem; margin-top:.6rem;
+}
+.regressionOutputTools label { flex:1 1 12rem; }
+#regressionOutput { display:block; width:100%; margin-top:.25rem; }
+.regressionOutputTools code { display:block; white-space:pre-wrap; max-height:4em; overflow:auto; }

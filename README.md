@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Compare values from the latest run](docs/phase11fd.md)
+
 > [Compare reference and measured values offline](docs/phase11fc.md)
 
 > [Regression comparison with tolerances](docs/phase11fb.md)

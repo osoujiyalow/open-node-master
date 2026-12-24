@@ -1042,3 +1042,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [PERF-008](phase11fc.md) JSON・手入力の差分表を100件ずつ表示。相対許容差100%で符号が逆の微小な実測値を見落とす問題も修正。Compare offline without running the project.
 - Rust 857, schema 40, offline Chromium JA/EN, pagination, large magnitudes, keyboard and simulated IME passed.
+
+## 11FD　実行結果を回帰比較に取り込む / Compare values from the latest run
+
+- [PERF-008](phase11fd.md) 数値または数値配列を再実行なしで比較欄へコピー。単独で容量を超える出力は入力欄を上書きしない。Copy plain numeric outputs and identify exact source IDs.
+- Rust 857, schema 40, offline Chromium JA/EN, early exit, stale results, size boundary and simulated IME passed.
