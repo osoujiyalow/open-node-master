@@ -10,6 +10,10 @@ mod eval;
 pub mod events;
 #[cfg(not(target_family = "wasm"))]
 pub mod gates;
+#[cfg(not(target_family = "wasm"))]
+mod serial;
+#[cfg(not(target_family = "wasm"))]
+pub use serial::{CallCancel, PendingCall, SerialCalls, SerialError};
 pub mod input_events;
 #[cfg(not(target_family = "wasm"))]
 pub mod periodic;

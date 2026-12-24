@@ -837,3 +837,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-005](phase11dn.md) 適用前の確認と一括取り消し。Preview, apply and undo together. 同一内容の別文書への適用を防止 / discard stale previews on reload.
 - Linux Rust 744, schema 40, Chromium 7 suites. Windows IME 未確認 / unverified.
+
+## 11DO　非再入呼び出しの受付と取消 / Queue and cancel non-reentrant calls
+
+- [SUB-007](phase11do.md) ネイティブ受付 API。B を取り消し、A 失敗の後始末後に C を開始。Native queue releases C after failed A cleans up and skips cancelled B.
+- Linux Rust 752, schema 40, Chromium 3 suites. Windows 未確認 / unverified.

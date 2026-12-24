@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Queue and cancel non-reentrant calls](docs/phase11do.md)
+
 > [Preview call targets and casts](docs/phase11dn.md)
 
 > [Bind calls from wired input types](docs/phase11dm.md)

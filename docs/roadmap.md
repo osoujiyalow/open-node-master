@@ -144,6 +144,7 @@
 | 11DL | [入力型によるサブグラフ選択](phase11dl.md) | Select subgraphs by input type |
 | 11DM | [配線型から呼び出し先を選択](phase11dm.md) | Bind calls from wired input types |
 | 11DN | [呼び出し先と変換のプレビュー](phase11dn.md) | Preview call targets and casts |
+| 11DO | [非再入呼び出しの受付と取消](phase11do.md) | Queue and cancel non-reentrant calls |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
