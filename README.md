@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Schedule periodic regions with a fixed phase](docs/phase11dz.md)
+
 > [Reconnect call inputs by port ID](docs/phase11dy.md)
 
 > [Bind arguments by stable port ID](docs/phase11dx.md)

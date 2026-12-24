@@ -892,3 +892,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-002](phase11dy.md) 配線と折れ点をまとめて移動して取り消し可能。Preview and validate reordered inputs and move manual wire bends in one undoable change.
 - Linux Rust 791, schema 40, Chromium 7 suites. Windows IME 未確認 / unverified.
+
+## 11DZ　位相を維持する周期実行 / Phase-aligned periodic regions
+
+- [CTL-013](phase11dz.md) 超過後は位相を保ち未来の境界へ。Record actual starts and missed deadlines and refuse strict timing guarantees.
+- Linux Rust 798, schema 40, Chromium 4 suites. Windows・実機未確認 / Windows and hardware unverified.

@@ -37,6 +37,8 @@ pub mod table;
 pub mod task_group;
 mod tensor;
 mod text;
+#[cfg(not(target_family = "wasm"))]
+pub mod timed_region;
 mod timeline;
 pub mod timing;
 pub mod waveform;
