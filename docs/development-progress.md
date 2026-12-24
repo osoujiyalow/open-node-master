@@ -997,3 +997,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-010](phase11et.md) フレームをまたいだ端子別集計と再生時刻を計算。速度133種を独立照合。時刻逆行、精度、欠落、グラフ省略を確認。Rust 836件、スキーマ40件、Chromiumのデバッグと履歴を検証。
 - Verified exact nanosecond scaling, incomplete traces and invalid speeds without executing a project.
+
+## 11EU　配線通過の記録 / Record observed input transfers
+
+- [DBG-010](phase11eu.md) 直列デバッグ実行で入力受取を記録。反復、2端子、順序線除外、失敗・上限時の不完全表示、既存保護を確認。Rust 841件、スキーマ40件とブラウザー試験を通過。
+- Verified 19 transfers over 11 edges in early_exit and a valid partial prefix after reaching the size cap.

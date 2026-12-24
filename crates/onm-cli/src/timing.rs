@@ -165,6 +165,14 @@ fn measure(source: &str, destination: &str) -> Result<(), Diagnostic> {
 pub(super) fn ensure_new(destination: &str) -> Result<(), Diagnostic> {
     // Fail fast before starting a potentially long probe. write_new still
     // performs an atomic create_new in case another writer wins the race.
+    let path = std::path::Path::new(destination);
+    if path.file_name().is_none()
+        || path
+            .parent()
+            .is_some_and(|parent| !parent.as_os_str().is_empty() && !parent.is_dir())
+    {
+        return Err(Diagnostic::new("IO", destination));
+    }
     match std::fs::symlink_metadata(destination) {
         Ok(_) => return Err(Diagnostic::new("EXISTS", destination)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}

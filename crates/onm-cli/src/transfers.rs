@@ -30,6 +30,88 @@ pub(super) fn schedule(bytes: &[u8], speed: &str) -> Result<(), Diagnostic> {
     Ok(())
 }
 
+/// Record observed inputs only. Stop appending at the first missing transfer,
+/// but let the debugger finish execution and report the original result.
+pub(super) fn record(
+    project: &onm_core::Project,
+    run_id: &str,
+    destination: &str,
+) -> Result<(), onm_engine::RunFailure> {
+    use onm_core::transfer::Transfer;
+    use std::time::Instant;
+
+    if run_id.trim().is_empty() {
+        return Err(Diagnostic::new("ARGUMENT", "run_id").into());
+    }
+    super::timing::ensure_new(destination)?;
+    // Reserve the longer suffix before execution, including JSON escaping in
+    // the run ID. Never split a UTF-8 scalar or publish a partial JSON event.
+    const COMPLETE: &[u8] = br#"],"incomplete":false}"#;
+    const PARTIAL: &[u8] = br#"],"incomplete":true}"#;
+    let mut bytes = br#"{"run_id":"#.to_vec();
+    serde_json::to_writer(&mut bytes, run_id).expect("run IDs serialize to JSON");
+    bytes.extend_from_slice(br#","events":["#);
+    let header = bytes.len();
+    if header + COMPLETE.len() > LIMIT {
+        return Err(Diagnostic::new("LIMIT", "run_id").into());
+    }
+
+    let mut started = false;
+    let mut incomplete = false;
+    let clock = Instant::now();
+    let result = onm_engine::debug_project(project, &mut |event| {
+        if event.output.is_some() || incomplete {
+            return Ok(());
+        }
+        started = true;
+        let Ok(at_ns) = u64::try_from(clock.elapsed().as_nanos()) else {
+            incomplete = true;
+            return Ok(());
+        };
+        // All pins observed at this step share one timestamp. The debugger's
+        // actual argument slice excludes order links and omitted defaults.
+        for (index, (source, _)) in event.node.inputs.iter().zip(event.inputs).enumerate() {
+            let transfer = Transfer {
+                at_ns,
+                graph: event.graph.cloned(),
+                source: source.clone(),
+                target: event.node.id.clone(),
+                index,
+                frame: event.frame as u64,
+            };
+            let before = bytes.len();
+            if before != header {
+                bytes.push(b',');
+            }
+            serde_json::to_writer(&mut bytes, &transfer).expect("transfers serialize to JSON");
+            if bytes.len() + COMPLETE.len() > LIMIT {
+                bytes.truncate(before);
+                incomplete = true;
+                break;
+            }
+        }
+        Ok(())
+    });
+    // Failed validation produces no observations; a successful empty graph
+    // still has a complete, empty trace.
+    if let (false, Err(error)) = (started, &result) {
+        return Err(error.clone().into());
+    }
+    bytes.extend_from_slice(if incomplete || result.is_err() {
+        PARTIAL
+    } else {
+        COMPLETE
+    });
+    match (result, super::write_new(destination, &bytes)) {
+        (Err(primary), Err(error)) => Err(onm_engine::RunFailure {
+            primary,
+            related: vec![error],
+        }),
+        (Err(error), _) | (_, Err(error)) => Err(error.into()),
+        (Ok(report), Ok(_)) => Ok(super::write_outputs(&report.outputs)?),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
