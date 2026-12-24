@@ -110,6 +110,7 @@
 | 11CD | [分岐の中身を親画面で切り替える](phase11cd.md) | Preview branch diagrams in place |
 | 11CE | [ループ取消時に後始末を実行](phase11ce.md) | Run sequence cleanup on cancellation |
 | 11CF | [ブラウザーでループを停止](phase11cf.md) | Stop browser loops with cleanup |
+| 11CG | [サブグラフの依存関係](phase11cg.md) | Subgraph dependencies |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

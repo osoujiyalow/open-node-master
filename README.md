@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Subgraph dependencies](docs/phase11cg.md)
+
 > [Stop browser loops with cleanup](docs/phase11cf.md)
 
 > [Run sequence cleanup on cancellation](docs/phase11ce.md)

@@ -639,3 +639,10 @@ JSPI 対応ブラウザーの通常実行で後始末を待ち、取消と後始
 Normal JSPI runs wait for cleanup on Stop. Verified dual diagnostics, repeated Stop, fresh runs and fallback. Forced termination and timeout remain outside the guarantee.
 
 fmt, Clippy, Rust 701, schema 40, Chromium 6 suites passed. Synthetic IME, no physical devices.
+
+## 11CG　依存関係 / Dependencies
+
+IDE-004。メインとサブグラフの直接・間接参照を確認し定義へ移動。循環、欠落、版、ページ送りと履歴不変を日英で確認。
+Inspect callers and reachable definitions. Verified cycles, missing targets, versions, keyboard paging and navigation without edits.
+
+fmt, Clippy, Rust 701, schema 40, Chromium 7 suites passed. Synthetic IME, no physical devices.

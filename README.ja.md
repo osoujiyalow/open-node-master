@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[サブグラフの依存関係](docs/phase11cg.md)**
+
 **[ブラウザーでループを停止](docs/phase11cf.md)**
 
 **[ループ取消時に後始末を実行](docs/phase11ce.md)**

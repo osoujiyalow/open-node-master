@@ -86,6 +86,9 @@ function renderTree() {
   const rename = button(tools, name, treeRenameProject);
   rename.id = "treeRename";
   rename.title = t("名前を変更", "Rename") + " · " + name;
+  const dependencies = button(tools, t("依存関係", "Dependencies"), openDependencies);
+  dependencies.id = "dependencies";
+  dependencies.setAttribute("aria-haspopup", "dialog");
   const importer = button(tools, "＋", () => $("libraryFile").click());
   importer.id = "treeImport";
   importer.title = t("ライブラリを読み込む", "Import library");

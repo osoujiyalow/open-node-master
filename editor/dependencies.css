@@ -1,0 +1,24 @@
+#dependencyDialog {
+  width: min(580px, 90vw);
+  color: #18334b;
+  border: 1px solid #c7d7e4;
+  border-radius: 14px;
+  padding: 20px;
+}
+#dependencyDialog::backdrop { background: #132b4266; }
+#dependencyDialog .dependencyBar, #dependencyDialog .dependencyLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#dependencyDialog h2 { margin: 0; font-size: 18px; }
+#dependencyDialog p { color: #48647b; }
+#dependencyRows { max-height: 55vh; overflow: auto; padding-left: 38px; }
+#dependencyRows li { padding: 9px 0; border-top: 1px solid #dae4ee; overflow-wrap: anywhere; }
+#dependencyRows li::marker, #dependencyRows small { color: #4d687d; }
+#dependencyRows .dependencyLine { justify-content: flex-start; }
+#dependencyRows b { color: #345675; min-width: 94px; font-size: 13px; }
+#dependencyRows [data-depth="1"] b { color: #006e5c; }
+#dependencyRows button { white-space: pre-wrap; text-align: left; min-width: 0; unicode-bidi: isolate; }
+#dependencyRows small { display: block; margin: 4px 0 0 104px; }
