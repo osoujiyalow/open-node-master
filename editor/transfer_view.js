@@ -14,6 +14,28 @@ function openTransfers() {
   file.id = "transferFile";
   file.type = "file";
   file.accept = ".json,application/json";
+  const partial = dbg.transfersTruncated || dbg.state !== "done";
+  const snapshot = dbg.transferRun && dbg.calls.length ? new File([JSON.stringify({
+    run_id:dbg.transferRun, incomplete:partial, events:dbg.transfers
+  })], partial ? "transfers-partial.json" : "transfers.json", {type:"application/json"}) : null;
+  let selected = snapshot;
+  const restore = button(tools, t("デバッグ記録に戻る", "Debugger snapshot"), () => {
+    if (composing || !dialog.open) return;
+    file.value = "";
+    selected = snapshot;
+    loadTrace();
+  });
+  restore.id = "transferRestore";
+  restore.disabled = !snapshot;
+  const save = button(tools, t("記録を保存", "Save events"), async () => {
+    if (composing || !dialog.open || !snapshot || selected !== snapshot) return;
+    const bytes = await snapshot.arrayBuffer();
+    if (dialog.open && selected === snapshot) downloadBytes(bytes, snapshot.name);
+  });
+  save.id = "transferSave";
+  save.disabled = !snapshot;
+  const sourceLabel = el(dialog, "p");
+  sourceLabel.id = "transferSource";
   const speed = el(el(tools, "label", t("再生倍率", "Speed")), "input");
   speed.id = "transferSpeed";
   speed.type = "number";
@@ -147,7 +169,11 @@ function openTransfers() {
     data = null;
     draw(0);
     error.textContent = "";
-    const rate = speed.valueAsNumber, selected = file.files[0];
+    save.disabled = !snapshot || selected !== snapshot;
+    sourceLabel.textContent = !selected ? "" : selected === snapshot ?
+      t("開いた時点のデバッグ記録", "Debugger snapshot at open") :
+      t("外部記録 · ", "Imported events · ") + selected.name;
+    const rate = speed.valueAsNumber;
     if (!Number.isFinite(rate) || rate <= 0) {
       error.textContent = t("正の再生倍率を指定してください。", "Enter a positive playback speed.");
       return;
@@ -177,7 +203,12 @@ function openTransfers() {
       }
     }
   }
-  file.onchange = loadTrace;
+  file.onchange = () => {
+    if (composing || !file.files.length) return;
+    selected = file.files[0];
+    file.value = "";
+    loadTrace();
+  };
   speed.oninput = e => { if (!e.isComposing) loadTrace(); };
   speed.addEventListener("compositionend", () => queueMicrotask(loadTrace));
   dialog.oncancel = e => { if (composing) e.preventDefault(); };
@@ -189,4 +220,5 @@ function openTransfers() {
   rewind();
   draw(0);
   dialog.showModal();
+  if (snapshot) loadTrace();
 }

@@ -122,6 +122,9 @@ fn message(event: &DebugEvent<'_>) -> Json {
     if let Some(out) = event.output {
         msg["value"] = preview(out);
     } else {
+        if cfg!(target_os = "wasi") {
+            msg["sources"] = json!(event.node.inputs);
+        }
         msg["inputs"] = Json::Array(
             event
                 .inputs

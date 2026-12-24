@@ -13,6 +13,39 @@ function debugTransport(config, memorySize) {
     done,
     lastYield = performance.now();
   let calls = [], callsTruncated = false;
+  // Keep a bounded prefix across all progress and pause messages. Charge
+  // compact UTF-8 JSON plus commas and reserve 64 extra bytes per event
+  // for the replay view (unique edge, step index and up to 20 time digits).
+  const transferEncoder = new TextEncoder();
+  let transfers = [], transfersTruncated = false, transferCount = 0, transferBytes = 4096;
+  let runningSince = lastYield, activeMs = 0;
+  function recordTransfers(event) {
+    if (transfersTruncated) return;
+    const {sources, graph, id:target, frame} = event;
+    const at_ns = Math.round((activeMs + (performance.now() - runningSince)) * 1e6);
+    if (!Number.isSafeInteger(at_ns) || at_ns < 0 || !Array.isArray(sources) ||
+        sources.length !== (event.input_count ?? event.inputs.length)) {
+      transfersTruncated = true;
+      return;
+    }
+    // Use every connected pin, including repeats, even if the inputs preview
+    // was shortened. Neither order dependencies nor values enter this trace.
+    for (const [index, source] of sources.entries()) {
+      if (transferCount >= 50000) {
+        transfersTruncated = true;
+        break;
+      }
+      const entry = {at_ns, graph, source, target, index, frame};
+      const bytes = transferEncoder.encode(JSON.stringify(entry)).byteLength + 1 + 64;
+      if (transferBytes + bytes > 8388608) {
+        transfersTruncated = true;
+        break;
+      }
+      transfers.push(entry);
+      transferBytes += bytes;
+      transferCount++;
+    }
+  }
   let values = new Map(),
     reserved = 0;
   function chunk(bytes) {
@@ -30,8 +63,11 @@ function debugTransport(config, memorySize) {
         continue;
       }
       reserved = event.reserved;
-      if (event.kind === "before") at = event;
-      else if (event.kind === "after") {
+      if (event.kind === "before") {
+        recordTransfers(event);
+        delete event.sources;
+        at = event;
+      } else if (event.kind === "after") {
         const k = key(event);
         event.count = (values.get(k)?.count || 0) + 1;
         values.set(k, event);
@@ -42,6 +78,7 @@ function debugTransport(config, memorySize) {
     postMessage({
       kind,
       calls, callsTruncated,
+      transfers, transfersTruncated,
       values: [...values.values()],
       at,
       reserved,
@@ -49,6 +86,7 @@ function debugTransport(config, memorySize) {
       ...extra,
     });
     calls = [];
+    transfers = [];
     values.clear();
   }
   self.onmessage = ({ data }) => {
@@ -105,11 +143,13 @@ function debugTransport(config, memorySize) {
       (command === "out" && at.depth < depth) ||
       match !== false
     ) {
+      // Accumulate only running intervals, excluding time spent paused.
+      activeMs += performance.now() - runningSince;
       await new Promise((resolve) => {
         resolvePause = resolve;
         send("paused", { ticket: ++ticket, conditionError: match === null });
       });
-      lastYield = performance.now();
+      runningSince = lastYield = performance.now();
     }
   }
   return {

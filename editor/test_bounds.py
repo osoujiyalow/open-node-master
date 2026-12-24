@@ -5,7 +5,7 @@ import shutil
 from playwright.sync_api import sync_playwright
 
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11EV.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11EW.html"
 
 
 expected = {"inside": True, "limited": 5, "chosen": 7}

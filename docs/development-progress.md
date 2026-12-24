@@ -1007,3 +1007,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-010](phase11ev.md) 速度変更、ステップ、一時停止、端子別合計、欠落表示。日英、64ビット値、ページ送り、無効入力、非実行、履歴保持を確認。Rust 841件とスキーマ40件。
 - Verified offline browsing, exact frame and timestamp display, and stale data removal.
+
+## 11EW　デバッグした配線をその場で再生 / Replay debugger transfers
+
+- [DBG-010](phase11ew.md) 一時停止中と終了後の転送を保存・再生。長い日本語IDでも上限内で打ち切りを表示。Snapshot observed input deliveries, preserve partial status and reserve space for playback.
+- Rust 841, schema 40, offline Chromium JA/EN, CLI replay, large trace and simulated IME passed.

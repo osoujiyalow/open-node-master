@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[デバッグした配線をその場で再生](docs/phase11ew.md)**
+
 **[記録した配線の通過を再生](docs/phase11ev.md)**
 
 **[実行中の配線通過を記録](docs/phase11eu.md)**

@@ -2,6 +2,7 @@
 // the project, recovery snapshots or libraries.
 const dbg = {
   open: false, calls: [], callEvents: [], callsTruncated: false,
+  transfers: [], transfersTruncated: false, transferRun: null,
   breaks: new Map(),
   probes: new Map(),
   state: "idle",
@@ -92,6 +93,9 @@ function resetDebug(replace = false) {
     $("watch").dataset.tab = "probes";
   }
   dbg.calls = [];
+  dbg.transfers = [];
+  dbg.transfersTruncated = false;
+  dbg.transferRun = null;
   dbg.callEvents = [];
   dbg.callsTruncated = false;
   dbg.values.clear();
@@ -136,6 +140,8 @@ function trackInputs(ev) {
     dbg.edges.add(debugKey(ev.graph, [source, ev.id]));
 }
 function debugMessage(data) {
+  for (const event of data.transfers || []) dbg.transfers.push(event);
+  if (data.transfersTruncated) dbg.transfersTruncated = true;
   if (data.callsTruncated) dbg.callsTruncated = true;
   for (const event of data.calls || []) {
     // Keep the original event order separately from the start-ordered table.
@@ -234,6 +240,7 @@ function debugCommand(command) {
     wire = null;
     const worker = (dbg.worker = new Worker(workerUrl));
     worker.sessionId = "D" + (++mirrorSequence);
+    dbg.transferRun = worker.sessionId;
     worker.onmessage = ({ data }) => {
       if (worker === dbg.worker) debugMessage(data);
     };
