@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Validate debug settings by user and document](docs/phase11ey.md)
+
 > [Observed transfers per input](docs/phase11ex.md)
 
 > [Replay and export debugger wire transfers](docs/phase11ew.md)

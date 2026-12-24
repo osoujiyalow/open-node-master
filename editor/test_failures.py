@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11EX.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11EY.html")
 
 
 def divide(node_id):

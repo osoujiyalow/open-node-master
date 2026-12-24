@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[利用者・文書別のデバッグ設定検査](docs/phase11ey.md)**
+
 **[入力端子ごとの通過回数](docs/phase11ex.md)**
 
 **[デバッグした配線をその場で再生](docs/phase11ew.md)**

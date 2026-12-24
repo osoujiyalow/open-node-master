@@ -8,7 +8,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "editor"
-output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11EX.html"
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11EY.html"
 
 
 def read(p):

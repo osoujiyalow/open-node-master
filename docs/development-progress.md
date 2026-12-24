@@ -1017,3 +1017,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-010](phase11ex.md) 入力番号・版別に記録を集計し、打ち切り時は下限を表示。Only observed wires are highlighted, including during wiring previews.
 - Rust 841, schema 40, offline Chromium JA/EN, repeated slots, version isolation, truncation, fresh runs and simulated IME passed.
+
+## 11EY　利用者・文書別のデバッグ設定検査 / Validate debug settings by user and document
+
+- [DBG-012](phase11ey.md) 独立した設定の形式と両IDを検査。式と参照先の解決はエディター側で行う。Strict UTF-8 sidecar validation including exact 1 MiB round trips.
+- Rust 848, schema 40, offline Chromium JA/EN, debug and simulated IME passed.

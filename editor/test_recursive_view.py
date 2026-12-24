@@ -6,7 +6,7 @@ import shutil
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-html = root / "target/ONM-Phase11EX.html"
+html = root / "target/ONM-Phase11EY.html"
 project = json.loads((root / "examples/factorial.onm").read_text(encoding="utf-8"))
 
 
