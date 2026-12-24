@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Project-relative paths](docs/phase11cy.md)
+
 > [Output unit labels](docs/phase11cx.md)
 
 > [Timed waveforms and gaps](docs/phase11cw.md)

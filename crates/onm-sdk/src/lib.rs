@@ -10,6 +10,7 @@ pub mod environment;
 pub mod frame_sequence;
 pub mod instrument;
 mod package;
+pub mod project_path;
 mod registry;
 pub mod synchronized;
 pub use package::{Package, Signature, pack};

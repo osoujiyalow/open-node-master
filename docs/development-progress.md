@@ -757,3 +757,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-018](phase11cx.md) 単位表示で数値を維持。変換取消後の下書き消失と列挙名の更新漏れを再現・修正。Display-only units, corrected draft restoration and enum selection refresh.
 - Linux fmt, Clippy, Rust 716, schema 40, offline Chromium 10 passed. Chromium CDP と合成イベントで検証。Native Windows IME untested.
+
+## 11CY　プロジェクトの相対パス解決 / Project-relative paths
+
+- [IDE-005](phase11cy.md) CLI と SDK で基準から相対位置を解決。作業ディレクトリ・存在確認に依存せず、権限検査は維持。Lexical resolution only, independent of cwd and file existence.
+- Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 4 passed. Windows 向けモジュールの型検査のみ。Windows execution unverified.
