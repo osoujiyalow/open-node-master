@@ -168,15 +168,90 @@ fn send(out: &mut impl Write, message: &Json) -> Result<(), Diagnostic> {
         .map_err(io_error)
 }
 
+pub(super) fn history(
+    bytes: &[u8],
+    path: &str,
+) -> Result<Vec<onm_core::call_history::CallRecord>, Diagnostic> {
+    let invalid = || Diagnostic::new("JSON", path);
+    let raw = onm_core::parse_unique_json(bytes).map_err(|_| invalid())?;
+    for item in raw.as_array().ok_or_else(invalid)? {
+        if !(item["start"].is_object() || item["end"].is_object())
+            || (item["end"].is_object() && !item["end"]["status"].is_string())
+            || !(item["start"]["graph"].is_null() || item["start"]["graph"].is_object())
+        {
+            return Err(invalid());
+        }
+    }
+    let events = serde_json::from_value(raw).map_err(|_| invalid())?;
+    let records = onm_core::call_history::call_history(events)?;
+    Ok(records)
+}
+
+pub(super) fn view_history(bytes: &[u8]) -> Result<(), Diagnostic> {
+    use onm_core::call_history::CallLink;
+    let link = |v| match v {
+        CallLink::None => None,
+        CallLink::Known(id) => Some(id.to_string()),
+        CallLink::Missing(id) => Some(format!("?{id}")),
+    };
+    let mut data = String::from("{\"rows\":[");
+    for (i, r) in history(bytes, "events")?.into_iter().enumerate() {
+        if i > 0 {
+            data.push(',');
+        }
+        data.push_str(&json!({"id":r.id.to_string(),"parent":link(r.parent),"origin":link(r.origin),"graph":r.graph,"status":r.status}).to_string());
+        if data.len() > LIMIT - 2 {
+            return Err(Diagnostic::new("LIMIT", "events"));
+        }
+    }
+    data.push_str("]}");
+    println!("{data}");
+    Ok(())
+}
+
 fn exchange(input: &mut impl BufRead, out: &mut impl Write) -> Result<(), Diagnostic> {
     let project = Project::read(&line(input, LIMIT)?)?;
-    let report = onm_engine::debug_project(&project, &mut |event| {
-        send(out, &message(&event))?;
+    let sink = std::cell::RefCell::new(&mut *out);
+    let mut observe = |event: DebugEvent<'_>| {
+        send(*sink.borrow_mut(), &message(&event))?;
         if event.output.is_none() && line(input, 2)? != b"go" {
             return Err(Diagnostic::new("ARGUMENT", event.path));
         }
         Ok(())
-    })?;
+    };
+    let report = if cfg!(target_os = "wasi") {
+        let mut remaining = LIMIT;
+        let mut truncated = false;
+        let mut io_failure = None;
+        let result = onm_engine::debug_project_with_calls(&project, &mut observe, &mut |event| {
+            if truncated || io_failure.is_some() {
+                return;
+            }
+            let limit_hit =
+                matches!(event,onm_core::call_history::CallEvent::Start{id,..} if id>=10_000);
+            let mut bytes = serde_json::to_vec(&json!({"kind":"call","event":event}))
+                .expect("call messages are JSON");
+            bytes.push(b'\n');
+            if limit_hit || bytes.len() > remaining {
+                truncated = true;
+                io_failure = send(*sink.borrow_mut(), &json!({"kind":"truncated"})).err();
+            } else {
+                remaining -= bytes.len();
+                let mut output = sink.borrow_mut();
+                io_failure = output
+                    .write_all(&bytes)
+                    .and_then(|()| output.flush())
+                    .err()
+                    .map(io_error);
+            }
+        })?;
+        if let Some(error) = io_failure {
+            return Err(error);
+        }
+        result
+    } else {
+        onm_engine::debug_project(&project, &mut observe)?
+    };
     if report.outputs.values().any(|v| match v {
         Value::Bytes { bytes } => !bytes.is_empty(),
         Value::Set { set } => !set.values.is_empty(),

@@ -490,6 +490,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  $("callsDialog")?.close();
   $("rewireDialog")?.close();
   $("recursiveDialog")?.close();
   $("portHelpDialog")?.close();

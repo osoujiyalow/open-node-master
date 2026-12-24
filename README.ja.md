@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[デバッグ画面で呼び出し履歴を確認](docs/phase11ee.md)**
+
 **[デバッグ実行から呼び出し履歴を収録](docs/phase11ed.md)**
 
 **[同期親と非同期起動元を区別した呼び出し履歴](docs/phase11ec.md)**

@@ -188,7 +188,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11ED\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing region PROJECT PLAN.json NEW.csv | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | run-record-calls PROJECT NEW.json | call-history EVENTS.json | run-recursive PROJECT REQUEST.json | subgraph-help PROJECT REQUEST.json | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11EE\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing region PROJECT PLAN.json NEW.csv | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | run-record-calls PROJECT NEW.json | call-history EVENTS.json | run-recursive PROJECT REQUEST.json | subgraph-help PROJECT REQUEST.json | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -387,19 +387,9 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
                 File::open(path).map_err(|_| Diagnostic::new("IO", path))?,
                 path,
             )?;
-            let invalid = || Diagnostic::new("JSON", path);
-            let raw = onm_core::parse_unique_json(&bytes).map_err(|_| invalid())?;
-            for item in raw.as_array().ok_or_else(invalid)? {
-                if !(item["start"].is_object() || item["end"].is_object())
-                    || (item["end"].is_object() && !item["end"]["status"].is_string())
-                    || !(item["start"]["graph"].is_null() || item["start"]["graph"].is_object())
-                {
-                    return Err(invalid().into());
-                }
-            }
-            let events = serde_json::from_value(raw).map_err(|_| invalid())?;
-            let records = onm_core::call_history::call_history(events)?;
-            let json = serde_json::to_string(&records).map_err(|_| invalid())?;
+            let records = debug::history(&bytes, path)?;
+            let json =
+                serde_json::to_string(&records).map_err(|_| Diagnostic::new("JSON", path))?;
             if json.len() > LIMIT {
                 return Err(Diagnostic::new("LIMIT", path).into());
             }
@@ -515,6 +505,9 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
             conflict_layout::worker(std::io::stdin().lock(), *lang)?
         }
         (Some("editor-diff"), None, 1) => diff::worker(std::io::stdin().lock())?,
+        (Some("editor-call-history"), None, 1) => {
+            debug::view_history(&read_limited(std::io::stdin().lock(), "")?)?
+        }
         (Some("editor-debug"), None, 1) => debug::session(*lang)?,
         (Some("editor-run-cancellable"), None, 1) => {
             println!("{}", editor_controlled(std::io::stdin().lock(), *lang)?);

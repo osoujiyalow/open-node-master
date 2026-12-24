@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Inspect call history in the debugger](docs/phase11ee.md)
+
 > [Record call events during debugging](docs/phase11ed.md)
 
 > [Track call parents and asynchronous origins](docs/phase11ec.md)

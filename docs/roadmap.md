@@ -160,6 +160,7 @@
 | 11EB | [実測CSVでジッターと超過を確認](phase11eb.md) | Inspect measured jitter and overruns |
 | 11EC | [同期親と非同期起動元を区別した呼び出し履歴](phase11ec.md) | Track call parents and asynchronous origins |
 | 11ED | [デバッグ実行から呼び出し履歴を収録](phase11ed.md) | Record call events during debugging |
+| 11EE | [デバッグ画面で呼び出し履歴を確認](phase11ee.md) | Inspect call history in the debugger |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

@@ -917,3 +917,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-011](phase11ed.md) 呼び出しとノードの ID を照合。Balanced frame events include failed calls and cleanup. Only explicit run-record-calls executes the project.
 - Linux Rust 812 + observer cancellation test, schema 40, Chromium 5 suites. Windows 未確認 / unverified.
+
+## 11EE　デバッグ画面の呼び出し履歴 / Call history in the debugger
+
+- [DBG-011](phase11ee.md) 開始順の履歴、同期親・非同期起動元、終了状態を表示。外部JSONを実行せず読み込み、64ビットIDを保持。ローカルでRust 813件、スキーマ40件、Chromiumの履歴・デバッグ・計時・再配線・IME取消とサンプルを確認。
+- Show a debugger snapshot or inspect imported events without execution. Local Chromium checks included Japanese and English history and exact u64 IDs.

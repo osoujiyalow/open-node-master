@@ -12,6 +12,7 @@ function debugTransport(config, memorySize) {
     at,
     done,
     lastYield = performance.now();
+  let calls = [], callsTruncated = false;
   let values = new Map(),
     reserved = 0;
   function chunk(bytes) {
@@ -22,6 +23,8 @@ function debugTransport(config, memorySize) {
     for (const line of lines) {
       if (!line.trim()) continue;
       const event = JSON.parse(line);
+      if (event.kind === "call") { calls.push(event.event); continue; }
+      if (event.kind === "truncated") { callsTruncated = true; continue; }
       if (event.kind === "done") {
         done = event;
         continue;
@@ -38,12 +41,14 @@ function debugTransport(config, memorySize) {
   function send(kind, extra = {}) {
     postMessage({
       kind,
+      calls, callsTruncated,
       values: [...values.values()],
       at,
       reserved,
       memory: memorySize(),
       ...extra,
     });
+    calls = [];
     values.clear();
   }
   self.onmessage = ({ data }) => {
@@ -139,7 +144,7 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion, co
       "onm",
       "--lang",
       lang,
-      ...(conversion?.recursive ? ["editor-recursive"] : Number.isInteger(conversion?.portHelp) ? ["editor-port-help", String(conversion.portHelp)] : conversion?.bindImplementation ? ["editor-bind"] : conversion?.planTarget ? ["editor-plan", conversion.planTarget] : conversion?.conflicts ? ["editor-conflicts"] : conversion?.compare ? ["editor-diff"] : conversion?.syncCapture ? ["daq","sync","-"] : conversion?.signalAnalysis ? ["editor-signal"] : conversion?.measurement ? ["editor-measurement"] : conversion?.state ? ["editor-state"] : conversion?.bridge ? ["editor-bridge",conversion.bridge,conversion.target] : conversion?.daq ? ["daq","simulate","-"] : conversion?.plugin ? ["editor-plugin", conversion.plugin] : conversion ? ["editor-convert", conversion.action, conversion.language] : [debug
+      ...(conversion?.callHistory ? ["editor-call-history"] : conversion?.recursive ? ["editor-recursive"] : Number.isInteger(conversion?.portHelp) ? ["editor-port-help", String(conversion.portHelp)] : conversion?.bindImplementation ? ["editor-bind"] : conversion?.planTarget ? ["editor-plan", conversion.planTarget] : conversion?.conflicts ? ["editor-conflicts"] : conversion?.compare ? ["editor-diff"] : conversion?.syncCapture ? ["daq","sync","-"] : conversion?.signalAnalysis ? ["editor-signal"] : conversion?.measurement ? ["editor-measurement"] : conversion?.state ? ["editor-state"] : conversion?.bridge ? ["editor-bridge",conversion.bridge,conversion.target] : conversion?.daq ? ["daq","simulate","-"] : conversion?.plugin ? ["editor-plugin", conversion.plugin] : conversion ? ["editor-convert", conversion.action, conversion.language] : [debug
         ? "editor-debug"
         : run
           ? controlled ? "editor-run-cancellable" : "editor-run"

@@ -1,7 +1,7 @@
 // Debug data belongs to the open document only. Never persist values in
 // the project, recovery snapshots or libraries.
 const dbg = {
-  open: false,
+  open: false, calls: [], callsTruncated: false,
   breaks: new Map(),
   probes: new Map(),
   state: "idle",
@@ -91,6 +91,8 @@ function resetDebug(replace = false) {
     dbg.open = false;
     $("watch").dataset.tab = "probes";
   }
+  dbg.calls = [];
+  dbg.callsTruncated = false;
   dbg.values.clear();
   dbg.edges.clear();
   Object.assign(dbg, {
@@ -133,6 +135,11 @@ function trackInputs(ev) {
     dbg.edges.add(debugKey(ev.graph, [source, ev.id]));
 }
 function debugMessage(data) {
+  if (data.callsTruncated) dbg.callsTruncated = true;
+  for (const event of data.calls || []) {
+    if (event.start) dbg.calls.push({...event.start, status:null});
+    else if (event.end && dbg.calls[event.end.id]) dbg.calls[event.end.id].status = event.end.status;
+  }
   for (const item of data.values || []) {
     const key = debugKey(item.graph, item.id);
     item.count += dbg.values.get(key)?.count || 0;

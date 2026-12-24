@@ -104,6 +104,9 @@ function renderDebugBar() {
       }[action];
       if (short) el(control, "span", short, "debug-short");
     }
+    const calls = button(controls,t("呼び出し履歴","Call history"),openCalls);
+    calls.id = "callsOpen";
+    calls.setAttribute("aria-haspopup","dialog");
     const info = el(bar, "div", undefined, "debug-info");
     info.setAttribute("role", "status");
     el(info, "b").id = "debugState";

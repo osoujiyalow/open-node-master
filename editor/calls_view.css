@@ -1,0 +1,11 @@
+#callsDialog { width:min(52rem,94vw); box-sizing:border-box; max-height:90vh; border:1px solid #bfd2e1; border-radius:14px; color:#17334c; padding:1.4rem; overflow-wrap:anywhere; }
+#callsDialog::backdrop { background:#112b4366; }
+#callsDialog h2 { margin:.3em 0; }
+.callsHeader,.callsTools,.callsPager { display:flex; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap:wrap; margin-bottom:.8rem; }
+#callsFile { display:block; width:auto; max-width:100%; }
+#callsError { color:#a02c25; }
+#callsTruncated { color:#854615; }
+.callsTable { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.callsTable :is(th,td) { text-align:left; padding:.6rem; border-bottom:1px solid #d2e1ec; }
+.callsTable th { background:#17354d; color:white; position:sticky; top:0; }
+.callsTable tbody tr:nth-child(even) { background:#f1f6fa; }
