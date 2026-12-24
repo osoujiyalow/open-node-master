@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Run sequence cleanup on cancellation](docs/phase11ce.md)
+
 > [Preview branch diagrams in place](docs/phase11cd.md)
 
 > [Create runnable branches from the palette](docs/phase11cc.md)

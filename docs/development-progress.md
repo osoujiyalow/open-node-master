@@ -625,3 +625,10 @@ Rust 694 / schema 40 / Chromium branch_starter, branch_picker, branch_pages, bra
 Verified bilingual previews, constant and computed selectors, paging and navigation without changing execution or persisted data.
 
 Rust 694 / schema 40 / Chromium inline_branch, branch_starter, branch_picker, inline_loop, branch_editor, ime_cancel, inner_drag, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11CE　協調停止 / Cooperative cancellation
+
+CTL-002・SUB-010。While 取消時の後続処理抑止、並列バッチ完了、内側からの後始末と複数エラー保持を検証。ブラウザーの停止操作との接続は次段階。
+Verified cancellation at execution boundaries, nested cleanup order and secondary errors. Browser integration follows separately.
+
+fmt, Clippy, Rust 700, schema 40, Chromium 6 suites passed (synthetic IME, no devices).

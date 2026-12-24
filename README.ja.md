@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ループ取消時に後始末を実行](docs/phase11ce.md)**
+
 **[分岐の中身を親画面で切り替える](docs/phase11cd.md)**
 
 **[パレットから分岐を新規作成](docs/phase11cc.md)**

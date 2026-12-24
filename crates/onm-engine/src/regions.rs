@@ -195,6 +195,7 @@ impl Runtime<'_, '_> {
             IndexedInputs::default()
         };
         for i in 0..count {
+            self.checkpoint(site)?;
             let index = Value::Number(f64::from(i));
             let mut inputs = vec![&state, &index];
             inputs.extend_from_slice(&args[1..]);
@@ -249,6 +250,7 @@ impl Runtime<'_, '_> {
                     }
                 }
             }
+            self.checkpoint(site)?;
             state = next;
             // Commit both the sample and the state before honoring a stop.
             if mode != LoopMode::For && stop {
@@ -285,19 +287,31 @@ impl Runtime<'_, '_> {
         // Cleanup receives the original argument even when a step failed.
         // Keep the first failure if cleanup fails as well.
         let before_cleanup = self.related.as_ref().map_or(0, Vec::len);
+        // Mask the entire cleanup subtree, not the shared flag. Restore the
+        // enclosing mask even when a nested cleanup returns an error.
+        let previous = self
+            .control
+            .as_mut()
+            .map(|c| std::mem::replace(&mut c.cleaning, true));
         let finish = cleanup
             .map(|key| self.call(key, &[input], &format!("{site}[cleanup]")))
             .transpose();
+        if let (Some(control), Some(previous)) = (&mut self.control, previous) {
+            control.cleaning = previous;
+        }
         if self.debug.as_ref().is_some_and(|debug| debug.aborted) {
             // The observer may also disconnect during cleanup itself.
             return finish.and(result);
         }
+        let result = result.and_then(|output| self.checkpoint(site).map(|()| output));
         // Nested cleanup can append its own related failures first. Insert
         // its primary before those, without duplicating a cleanup-only error.
         if let (Err(_), Err(error), Some(related)) = (&result, &finish, &mut self.related) {
             related.insert(before_cleanup, error.clone());
         }
-        result.and_then(|value| finish.map(|_| value))
+        let output = result?;
+        finish?;
+        Ok(output)
     }
 }
 
@@ -381,6 +395,7 @@ mod tests {
             bytes: super::super::BYTE_BUDGET,
             jobs: 1,
             debug: None,
+            control: None,
             related: None,
         };
         let err = rt

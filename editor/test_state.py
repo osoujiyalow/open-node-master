@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-html = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11CD.html"
+html = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11CE.html"
 plan = json.loads((root / "examples/state/steps.json").read_text(encoding="utf8"))
 
 with sync_playwright() as pw:

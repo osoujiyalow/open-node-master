@@ -38,6 +38,10 @@ use onm_core::{
 use std::{
     borrow::Cow,
     collections::BTreeMap,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -127,7 +131,44 @@ pub fn run_project_detailed(project: &Project, jobs: usize) -> Result<Report, Ru
         jobs,
         None,
         true,
+        None,
     )
+}
+
+/// Run with cooperative cancellation and observe committed trace entries,
+/// including those from cleanup on a failed run. The callback runs on the
+/// caller thread, in trace order, after evaluation of the current level.
+/// It can request cancellation by setting the shared flag to true.
+///
+/// Use a fresh flag for each run. Cancellation does not interrupt an active
+/// operation or a parallel batch. Entered sequences unwind inside out with
+/// cancellation masked for their cleanup graphs. No partial outputs escape.
+pub fn run_project_cancellable(
+    project: &Project,
+    jobs: usize,
+    cancel: Arc<AtomicBool>,
+    on_step: &mut dyn FnMut(&Measurement),
+) -> Result<Report, RunFailure> {
+    let control = RunControl {
+        cancel,
+        on_step,
+        cleaning: false,
+    };
+    execute_inner(
+        &project.graph,
+        &project.subgraphs,
+        validate_project_typed(project)?,
+        jobs,
+        None,
+        true,
+        Some(control),
+    )
+}
+
+struct RunControl<'a> {
+    cancel: Arc<AtomicBool>,
+    on_step: &'a mut dyn FnMut(&Measurement),
+    cleaning: bool,
 }
 
 /// Observe a validated project in serial execution order. The observer may
@@ -169,6 +210,7 @@ struct Runtime<'a, 'obs> {
     jobs: usize,
     related: Option<Vec<Diagnostic>>,
     debug: Option<Debugger<'obs>>,
+    control: Option<RunControl<'obs>>,
 }
 
 impl<'a, 'obs> Runtime<'a, 'obs> {
@@ -194,6 +236,7 @@ impl<'a, 'obs> Runtime<'a, 'obs> {
             related: None,
             jobs,
             debug,
+            control: None,
         }
     }
 }
@@ -205,16 +248,17 @@ fn execute(
     jobs: usize,
     debug: Option<Debugger<'_>>,
 ) -> Result<Report, Diagnostic> {
-    execute_inner(graph, defs, program, jobs, debug, false).map_err(|failure| failure.primary)
+    execute_inner(graph, defs, program, jobs, debug, false, None).map_err(|failure| failure.primary)
 }
 
-fn execute_inner(
+fn execute_inner<'obs>(
     graph: &Graph,
     defs: &[Subgraph],
     program: TypedProgram,
     jobs: usize,
-    debug: Option<Debugger<'_>>,
+    debug: Option<Debugger<'obs>>,
     detailed: bool,
+    control: Option<RunControl<'obs>>,
 ) -> Result<Report, RunFailure> {
     if !(1..=MAX_JOBS).contains(&jobs) {
         return Err(Diagnostic::new("JOBS", "").into());
@@ -222,6 +266,8 @@ fn execute_inner(
     let start = Instant::now();
     let mut rt = Runtime::new(defs, &program, jobs, debug);
     rt.related = detailed.then(Vec::new);
+    rt.control = control;
+    rt.checkpoint("")?;
     let mut values = rt
         .frame(
             graph,
@@ -576,6 +622,17 @@ fn parallel(tasks: &[Task<'_>], jobs: usize) -> Result<Vec<Step<'static>>, Diagn
 }
 
 impl Runtime<'_, '_> {
+    fn checkpoint(&self, id: &str) -> Result<(), Diagnostic> {
+        if self
+            .control
+            .as_ref()
+            .is_some_and(|control| !control.cleaning && control.cancel.load(Ordering::Acquire))
+        {
+            return Err(Diagnostic::new("CANCELLED", id));
+        }
+        Ok(())
+    }
+
     fn reserve(&mut self, bytes: usize, id: &str) -> Result<(), Diagnostic> {
         self.bytes = self
             .bytes
@@ -648,6 +705,7 @@ impl Runtime<'_, '_> {
             }
         }
         for (level, indices) in plan.schedule.levels.iter().enumerate() {
+            self.checkpoint(prefix)?;
             let mut tasks = Vec::with_capacity(indices.len());
             let mut independent = true;
             let mut uses_ports = false;
@@ -725,6 +783,7 @@ impl Runtime<'_, '_> {
                 for (node, args) in &tasks {
                     let t = Instant::now();
                     let id = format!("{prefix}{}", node.id);
+                    self.checkpoint(&id)?;
                     let notify = |rt: &mut Self, output: Option<&Value>, elapsed| {
                         if let Some(debug) = &mut rt.debug {
                             let event = DebugEvent {
@@ -932,6 +991,9 @@ impl Runtime<'_, '_> {
                     return Err(primary);
                 }
             }
+            // Commit the whole completed level before acting on a cancellation
+            // from its observer, including when workers finished out of order.
+            let start = self.trace.len();
             for (&index, result) in indices.iter().zip(results) {
                 let id = &graph.nodes[index].id;
                 let (value, elapsed) = result?;
@@ -944,6 +1006,14 @@ impl Runtime<'_, '_> {
                     level,
                     elapsed,
                 });
+            }
+            if let Some(control) = &mut self.control {
+                for step in &self.trace[start..] {
+                    (control.on_step)(step);
+                }
+                if let Some(last) = self.trace.last() {
+                    self.checkpoint(&last.id)?;
+                }
             }
         }
         Ok(values)
