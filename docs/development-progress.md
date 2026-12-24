@@ -912,3 +912,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-011](phase11ec.md) 開始順を保持し親と非同期起動元を独立して解決。Keep missing links explicit even when later records arrive.
 - Linux Rust 808, schema 40, Chromium 5 suites. Windows 未確認 / unverified.
+
+## 11ED　デバッグ実行から履歴を収録 / Record calls during debugging
+
+- [DBG-011](phase11ed.md) 呼び出しとノードの ID を照合。Balanced frame events include failed calls and cleanup. Only explicit run-record-calls executes the project.
+- Linux Rust 812 + observer cancellation test, schema 40, Chromium 5 suites. Windows 未確認 / unverified.

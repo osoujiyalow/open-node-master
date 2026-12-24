@@ -162,7 +162,7 @@ fn measure(source: &str, destination: &str) -> Result<(), Diagnostic> {
     Ok(())
 }
 
-fn ensure_new(destination: &str) -> Result<(), Diagnostic> {
+pub(super) fn ensure_new(destination: &str) -> Result<(), Diagnostic> {
     // Fail fast before starting a potentially long probe. write_new still
     // performs an atomic create_new in case another writer wins the race.
     match std::fs::symlink_metadata(destination) {

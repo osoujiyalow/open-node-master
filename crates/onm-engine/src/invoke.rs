@@ -209,6 +209,8 @@ mod tests {
             Ok(())
         };
         let debug = crate::Debugger {
+            calls: None,
+            frames: Vec::new(),
             observer: &mut observe,
             next_frame: 0,
             depth: 0,

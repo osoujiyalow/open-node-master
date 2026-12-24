@@ -5,7 +5,7 @@ import shutil
 from playwright.sync_api import sync_playwright
 
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11EC.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11ED.html"
 expected = {
     "arithmetic": "multiply", "for": "for_loop", "while": "while_loop",
     "case": "case", "bool": "case", "caseText": "case",

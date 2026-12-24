@@ -141,6 +141,7 @@ impl Runtime<'_, '_> {
         // Restore the caller's depth on error too: a failed step may be
         // followed by a sibling cleanup invocation.
         if let Some(debug) = &mut self.debug {
+            debug.finish_frame(result.as_ref().err());
             debug.depth -= 1;
         }
         let mut locals = result?;

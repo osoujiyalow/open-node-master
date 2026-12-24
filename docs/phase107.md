@@ -2,7 +2,7 @@
 
 ## 操作例
 
-1. ONM-Phase11EC.html を開き、例の一覧から **numeric** を選択して実行する。
+1. ONM-Phase11ED.html を開き、例の一覧から **numeric** を選択して実行する。
 2. 昇格結果は i16 の 254、カウンターは u64 の 18446744073709551615、丸め結果は i8 の 2 になる。
 3. 「数値変換」を選び「正確な値のみ」に変更して適用する。2.5 は i8 に正確に変換できず、実行時に INEXACT が出る。「最近接偶数」に戻すと 2 になる。
 4. 新しい定数では、型の選択欄で u64 を選んで 9007199254740993 と入力する。保存して開き直しても末尾は 3 のまま。
@@ -46,6 +46,6 @@ v2 の数値表現を拡張した。整数を JavaScript の Number に通すと
 
 ## English
 
-Open ONM-Phase11EC.html, select EN, choose **numeric** and run. The three outputs are i16 (254), u64 (18446744073709551615) and i8 (2). Switch Numeric cast to Exact only to see INEXACT for 2.5. Nearest even permits rounding. Integer overflow stops execution. Arithmetic and comparison require a lossless common type. Division requires types that convert losslessly to f64.
+Open ONM-Phase11ED.html, select EN, choose **numeric** and run. The three outputs are i16 (254), u64 (18446744073709551615) and i8 (2). Switch Numeric cast to Exact only to see INEXACT for 2.5. Nearest even permits rounding. Integer overflow stops execution. Arithmetic and comparison require a lossless common type. Division requires types that convert losslessly to f64.
 
 Choose an explicit integer type in the constant inspector. Typed scalars and arrays use decimal strings in v2 documents. For measurement files, supply the dtype column as in examples/bridge/counter.csv. Untyped values, timestamps, legacy arrays and virtual DAQ continue to use f64. The optional TDMS adapter preserves all ten supported measurement types. Older editors cannot read the new typed values.

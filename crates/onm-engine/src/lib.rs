@@ -195,12 +195,36 @@ pub fn debug_project(
     project: &Project,
     observer: &mut dyn FnMut(DebugEvent<'_>) -> Result<(), Diagnostic>,
 ) -> Result<Report, Diagnostic> {
+    debug_session(project, observer, None)
+}
+
+/// Observe the same serial debugger together with synchronous frame starts
+/// and ends. IDs match DebugEvent::frame, including the main frame at zero.
+/// Validation failures do not enter a frame. Both listeners run on the
+/// caller's thread and their time is excluded from engine measurements.
+pub fn debug_project_with_calls(
+    project: &Project,
+    observer: &mut dyn FnMut(DebugEvent<'_>) -> Result<(), Diagnostic>,
+    calls: &mut dyn FnMut(CallEvent),
+) -> Result<Report, Diagnostic> {
+    debug_session(project, observer, Some(calls))
+}
+
+use onm_core::call_history::{CallEvent, CallStatus};
+
+fn debug_session<'a>(
+    project: &Project,
+    observer: &'a mut dyn FnMut(DebugEvent<'_>) -> Result<(), Diagnostic>,
+    calls: Option<&'a mut dyn FnMut(CallEvent)>,
+) -> Result<Report, Diagnostic> {
     execute(
         &project.graph,
         &project.subgraphs,
         validate_project_typed(project)?,
         1,
         Some(Debugger {
+            calls,
+            frames: Vec::new(),
             observer,
             next_frame: 0,
             depth: 0,
@@ -211,11 +235,48 @@ pub fn debug_project(
 }
 
 struct Debugger<'a> {
+    calls: Option<&'a mut dyn FnMut(CallEvent)>,
+    frames: Vec<u64>,
     observer: &'a mut dyn FnMut(DebugEvent<'_>) -> Result<(), Diagnostic>,
     next_frame: usize,
     depth: usize,
     paused: Duration,
     aborted: bool,
+}
+
+impl Debugger<'_> {
+    fn start_frame(&mut self, graph: Option<&GraphRef>) -> usize {
+        let frame = self.next_frame;
+        self.next_frame += 1;
+        if let Some(listener) = &mut self.calls {
+            let pause = Instant::now();
+            let id = frame as u64;
+            let parent = self.frames.last().copied();
+            self.frames.push(id);
+            listener(CallEvent::Start {
+                id,
+                graph: graph.cloned(),
+                parent,
+                origin: None,
+            });
+            self.paused += pause.elapsed();
+        }
+        frame
+    }
+
+    fn finish_frame(&mut self, error: Option<&Diagnostic>) {
+        if let Some(listener) = &mut self.calls {
+            let pause = Instant::now();
+            let id = self.frames.pop().expect("frame entered before exit");
+            let status = match error.map(|e| e.code) {
+                None => CallStatus::Succeeded,
+                Some("CANCELLED") => CallStatus::Cancelled,
+                Some(_) => CallStatus::Failed,
+            };
+            listener(CallEvent::End { id, status });
+            self.paused += pause.elapsed();
+        }
+    }
 }
 
 struct Runtime<'a, 'obs> {
@@ -284,19 +345,21 @@ fn execute_inner<'obs>(
     rt.related = detailed.then(Vec::new);
     rt.control = control;
     rt.checkpoint("")?;
-    let mut values = rt
-        .frame(
-            graph,
-            &program.main,
-            &[],
-            "",
-            None,
-            &regions::IndexedInputs::default(),
-        )
-        .map_err(|primary| RunFailure {
-            primary,
-            related: rt.related.take().unwrap_or_default(),
-        })?;
+    let main = rt.frame(
+        graph,
+        &program.main,
+        &[],
+        "",
+        None,
+        &regions::IndexedInputs::default(),
+    );
+    if let Some(debug) = &mut rt.debug {
+        debug.finish_frame(main.as_ref().err());
+    }
+    let mut values = main.map_err(|primary| RunFailure {
+        primary,
+        related: rt.related.take().unwrap_or_default(),
+    })?;
     let outputs = graph
         .nodes
         .iter()
@@ -668,11 +731,10 @@ impl Runtime<'_, '_> {
         graph_ref: Option<&GraphRef>,
         indexed: &regions::IndexedInputs<'p>,
     ) -> Result<Values<'g, 'p>, Diagnostic> {
-        let frame = self.debug.as_mut().map_or(0, |debug| {
-            let id = debug.next_frame;
-            debug.next_frame += 1;
-            id
-        });
+        let frame = self
+            .debug
+            .as_mut()
+            .map_or(0, |debug| debug.start_frame(graph_ref));
         let mut values = Values::new();
         let mut ports = Ports::new();
         let mut timings: BTreeMap<&str, timing::Snapshot> = BTreeMap::new();

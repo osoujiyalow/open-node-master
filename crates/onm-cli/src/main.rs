@@ -188,16 +188,16 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11EC\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing region PROJECT PLAN.json NEW.csv | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | call-history EVENTS.json | run-recursive PROJECT REQUEST.json | subgraph-help PROJECT REQUEST.json | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11ED\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing region PROJECT PLAN.json NEW.csv | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | run-record-calls PROJECT NEW.json | call-history EVENTS.json | run-recursive PROJECT REQUEST.json | subgraph-help PROJECT REQUEST.json | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
                 "{}",
                 match lang {
                     Lang::Ja =>
-                        "check-region / run-region は条件に合う一つのファイルを選択 / check 検証のみ / run 実行 / conflicts 3版の競合検出 / call-history 呼び出し履歴 / run-recursive 深さ制限付き再帰 / subgraph-help 端子の説明 / bind-implementation 配線型から選択し新規保存 / select-implementation 入力型による定義選択 / plan-target 対象環境ごとの実行計画 / resolve-path 相対パスを解決 / diff 処理と配置を比較 / migrate 新規ファイルへ移行 / search ノード検索 / --trace 各ノードの実測時間",
+                        "check-region / run-region は条件に合う一つのファイルを選択 / check 検証のみ / run 実行 / conflicts 3版の競合検出 / run-record-calls 実行と履歴保存 / call-history 呼び出し履歴 / run-recursive 深さ制限付き再帰 / subgraph-help 端子の説明 / bind-implementation 配線型から選択し新規保存 / select-implementation 入力型による定義選択 / plan-target 対象環境ごとの実行計画 / resolve-path 相対パスを解決 / diff 処理と配置を比較 / migrate 新規ファイルへ移行 / search ノード検索 / --trace 各ノードの実測時間",
                     Lang::En =>
-                        "check-region / run-region select a single matching file / check validates only / run executes / conflicts checks three revisions / call-history resolves recorded calls / run-recursive runs a bounded recursive entry / subgraph-help describes ports / bind-implementation writes a typed call to a new file / select-implementation chooses a typed definition / plan-target plans without running / resolve-path resolves a relative path / diff compares graphs and layout / migrate writes a new v2 file / search finds nodes / --trace prints node timings",
+                        "check-region / run-region select a single matching file / check validates only / run executes / conflicts checks three revisions / run-record-calls records frame events / call-history resolves recorded calls / run-recursive runs a bounded recursive entry / subgraph-help describes ports / bind-implementation writes a typed call to a new file / select-implementation chooses a typed definition / plan-target plans without running / resolve-path resolves a relative path / diff compares graphs and layout / migrate writes a new v2 file / search finds nodes / --trace prints node timings",
                 }
             );
         }
@@ -377,6 +377,10 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
             &read_project(&rest[2])?,
             &read_project(&rest[3])?,
         )?,
+        #[cfg(not(target_os = "wasi"))]
+        (Some("run-record-calls"), Some(path), 3) => {
+            debug::record_calls(&read_project(path)?, &rest[2])?
+        }
         #[cfg(not(target_os = "wasi"))]
         (Some("call-history"), Some(path), 2) => {
             let bytes = read_limited(

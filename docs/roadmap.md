@@ -159,6 +159,7 @@
 | 11EA | [サブグラフの周期実行と実測CSV](phase11ea.md) | Measure periodic subgraph calls in CSV |
 | 11EB | [実測CSVでジッターと超過を確認](phase11eb.md) | Inspect measured jitter and overruns |
 | 11EC | [同期親と非同期起動元を区別した呼び出し履歴](phase11ec.md) | Track call parents and asynchronous origins |
+| 11ED | [デバッグ実行から呼び出し履歴を収録](phase11ed.md) | Record call events during debugging |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

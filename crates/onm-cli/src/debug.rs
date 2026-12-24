@@ -202,6 +202,47 @@ pub(super) fn session(_lang: Lang) -> Result<(), Diagnostic> {
     exchange(&mut io::stdin().lock(), &mut io::stdout().lock())
 }
 
+#[cfg(not(target_os = "wasi"))]
+pub(super) fn record_calls(
+    project: &Project,
+    destination: &str,
+) -> Result<(), onm_engine::RunFailure> {
+    super::timing::ensure_new(destination)?;
+    let mut bytes = vec![b'['];
+    let mut exceeded = false;
+    let result = onm_engine::debug_project_with_calls(project, &mut |_| Ok(()), &mut |event| {
+        if exceeded {
+            return;
+        }
+        let encoded = serde_json::to_vec(&event).expect("call events serialize to JSON");
+        if bytes.len() + encoded.len() + 2 > LIMIT {
+            exceeded = true;
+            return;
+        }
+        if bytes.len() > 1 {
+            bytes.push(b',');
+        }
+        bytes.extend_from_slice(&encoded);
+    });
+    // Preserve an execution failure even if publishing the trace also fails.
+    let save = if exceeded {
+        Err(Diagnostic::new("LIMIT", destination))
+    } else if bytes.len() > 1 {
+        bytes.push(b']');
+        super::write_new(destination, &bytes).map(|_| ())
+    } else {
+        Ok(())
+    };
+    match (result, save) {
+        (Err(primary), Err(error)) => Err(onm_engine::RunFailure {
+            primary,
+            related: vec![error],
+        }),
+        (Err(error), _) | (_, Err(error)) => Err(error.into()),
+        (Ok(report), Ok(())) => Ok(super::write_outputs(&report.outputs)?),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
