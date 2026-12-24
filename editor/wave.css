@@ -110,3 +110,11 @@
 .dash-array .wave-area {
   height: clamp(145px, 24vh, 310px);
 }
+.wave-marker.wave-gap::after { display:none; }
+.wave-dot { position:absolute; width:6px; height:6px; border-radius:50%; background:#087f74; transform:translate(-50%,-50%); pointer-events:none; }
+.waveTiming { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin-top:8px; }
+.waveTiming label { display:grid; gap:3px; font-size:12px; }
+.waveTiming input { width:120px; padding:5px; }
+.waveError { color:#a32919; font-size:13px; }
+.wave-axis { overflow:hidden; }
+.wave-axis span { white-space:nowrap; max-width:20%; overflow:hidden; text-overflow:ellipsis; }

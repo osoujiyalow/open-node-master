@@ -747,3 +747,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-016](phase11cv.md) バイト列と u8 配列を不透明背景に合成。長辺の分割と端の1画素を確認。Straight alpha compositing, scrollable tiles and last-pixel checks.
 - Linux fmt, Clippy, Rust 716, schema 40, offline Chromium 7 passed. 分割寸法の最終調整後は画像試験を再実行。Repeated the image suite after final tile sizing.
+
+## 11CW　波形の時刻軸と欠測表示 / Timed waveforms and gaps
+
+- [UI-013](phase11cw.md) 秒単位の時刻軸、欠測と孤立点、100万点とナノ秒差を確認。Decimal timing, gap-aware rendering and keyboard inspection.
+- Linux fmt, Clippy, Rust 716, schema 40, offline Chromium 10 passed. 欠測値は描画試験で生成。Nonfinite samples tested in memory only.

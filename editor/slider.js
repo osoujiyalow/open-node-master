@@ -4,7 +4,12 @@ function sliderUnits(min, max, ...values) {
   if (![min, max, ...values].every(Number.isFinite) || min >= max)
     throw Error(t("有限の数値を指定し、上限を下限より大きくしてください。",
       "Use finite numbers with the maximum above the minimum."));
-  const terms = [min, max, ...values].map(value => {
+  return decimalUnits([min, max, ...values]);
+}
+
+// Convert already validated finite inputs to a shared decimal scale.
+function decimalUnits(values) {
+  const terms = values.map(value => {
     const [mantissa, exponent = "0"] = String(value).split("e");
     const [whole, fraction = ""] = mantissa.split(".");
     return {digits:BigInt(whole + fraction), power:Number(exponent) - fraction.length};
