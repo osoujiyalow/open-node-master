@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Detached output monitor](docs/phase11df.md)
+
 > [Multi-file search and replacement copies](docs/phase11de.md)
 
 > [Find and replace labels and annotations](docs/phase11dd.md)

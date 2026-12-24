@@ -80,6 +80,7 @@ function releaseDebugger() {
   clearTimeout(dbg.timer);
   dbg.worker?.terminate();
   dbg.worker = null;
+  syncPanelMirror();
 }
 function resetDebug(replace = false) {
   const stopped = !!dbg.worker;
@@ -163,6 +164,7 @@ function debugMessage(data) {
       : "";
     dbg.ticket = data.ticket;
     dbg.state = "paused";
+    syncPanelMirror();
     const { graph, id } = data.at;
     if (!composing) {
       if ($("caseFrame") || debugKey(debugGraph(), id) !== debugKey(graph, id))
@@ -182,6 +184,7 @@ function debugMessage(data) {
       }
     }
   } else if (data.kind === "complete") {
+    mirrorSessions.set(data.result, dbg.worker.sessionId);
     releaseDebugger();
     dbg.state = "done";
     dbg.at = null;
@@ -212,6 +215,7 @@ function debugCommand(command) {
     result = null;
     wire = null;
     const worker = (dbg.worker = new Worker(workerUrl));
+    worker.sessionId = "D" + (++mirrorSequence);
     worker.onmessage = ({ data }) => {
       if (worker === dbg.worker) debugMessage(data);
     };
@@ -235,6 +239,7 @@ function debugCommand(command) {
     )
       return;
     dbg.state = "running";
+    syncPanelMirror();
     dbg.error = "";
     dbg.worker.postMessage({
       command,

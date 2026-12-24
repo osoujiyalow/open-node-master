@@ -286,6 +286,7 @@ function stop(completed=false) {
     clearTimeout(job.timer);
     job.terminate();
     job = null;
+    syncPanelMirror();
   }
   $("run").textContent = "▶  " + t("実行", "Run");
 }
@@ -302,6 +303,7 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
   const input = buffer || new TextEncoder().encode(str(source)).buffer;
   job = new Worker(workerUrl);
   const activeJob=job;
+  if (run) job.sessionId = "R" + (++mirrorSequence);
   job.live=run && project.graph.nodes.some(n=>op(n)==="acquire");
   job.cooperative = !!(run && !job.live && !buffer && !save &&
     WebAssembly.Suspending && WebAssembly.promising);
@@ -352,6 +354,7 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
     } else {
       result = data;
       if (held.length) result.held = held;
+      if (activeJob.sessionId) mirrorSessions.set(result, activeJob.sessionId);
       draw();
       report();
     }
@@ -487,6 +490,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  closePanelMirror();
   $("liveDAQ").hidden=true;
   resetPlugins();
   resetDebug(true);

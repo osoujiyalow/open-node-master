@@ -57,6 +57,7 @@ function dashboardApply(run = false) {
 }
 
 function dashboard() {
+  syncPanelMirror();
   const root = $("dashboard");
   for (const entry of dashboardFields) entry.hold?.release();
   if (root.hidden) {
@@ -119,6 +120,9 @@ function dashboard() {
     "primary",
   );
   run.id = "dashRun";
+  const mirror = button(toolbar, t("出力を別画面で表示", "Open monitor"), openPanelMirror);
+  mirror.id = "dashMirror";
+  mirror.title = t("現在の出力端子でモニターを開く・更新する", "Open or refresh the monitor with current outputs");
   reset.disabled = apply.disabled = !inputs.length || !!job;
   run.disabled = !!job;
 

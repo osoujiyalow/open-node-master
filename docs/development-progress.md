@@ -792,3 +792,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [IDE-008](phase11de.md) 開いている文書と追加文書を選択置換し、変更版を別名で保存。Rust validated the downloaded copies. No graph executed.
 - Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 8 passed. 保存名衝突の修正後に置換試験2組を再実行。Repeated both replacement suites after reserving the current save name.
+
+## 11DF　別ウィンドウの出力モニター / Detached output monitor
+
+- [UI-022](phase11df.md) 通常実行とデバッグのセッション ID、出力端子別の参照切れ、モニターを閉じても模擬収録が継続。Read-only output window independent of execution.
+- Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 10 passed. 重複端子とデバッグ対応後にモニターとデバッグを再検証。Repeated the monitor test and ran the debugger suite after integration.
