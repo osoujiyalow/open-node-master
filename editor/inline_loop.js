@@ -174,6 +174,51 @@ function innerPins(stage, loop, body) {
   const card = stage.closest(".inlineLoop");
   const inputs = [], terminals = [], plans = new Map();
   let source, active;
+  let dismissHint;
+  function registerTarget(socket, plan) {
+    plans.set(socket, plan);
+    function show(e) {
+      if (!active || !ready(e) || !socket.isConnected || socket.disabled ||
+          document.querySelector(".innerDragPreview")) return;
+      if (socket.hasAttribute("aria-describedby")) return;
+      dismissHint?.();
+      const hint = el(document.body, "div", undefined, "innerConnectionHint");
+      hint.id = "innerConnectionHint";
+      hint.setAttribute("role", "tooltip");
+      showInnerPlan(socket, plans, hint, t("選択して接続", "Select to connect"));
+      socket.setAttribute("aria-describedby", hint.id);
+      const events = new AbortController();
+      const options = {signal:events.signal};
+      const redraw = new MutationObserver(() => {
+        if (!socket.isConnected || !stage.isConnected) hide();
+      });
+      redraw.observe($("nodes"), {childList:true, subtree:true});
+      function hide() {
+        events.abort();
+        redraw.disconnect();
+        socket.removeAttribute("aria-describedby");
+        hint.remove();
+        dismissHint = null;
+      }
+      dismissHint = hide;
+      socket.addEventListener("blur", hide, options);
+      socket.addEventListener("pointerleave", () => {
+        if (document.activeElement !== socket) hide();
+      }, options);
+      window.addEventListener("blur", hide, options);
+      window.addEventListener("resize", hide, options);
+      window.addEventListener("scroll", () => {
+        // Tabbing to a socket may scroll its frame after focus has fired.
+        if (document.activeElement !== socket || !socket.isConnected) return hide();
+        positionInnerHint(socket, hint);
+      }, {...options, capture:true});
+      window.addEventListener("compositionstart", hide, options);
+      window.addEventListener("keydown", event => {
+        if (event.key === "Escape") hide();
+      }, {...options, capture:true});
+    }
+    socket.onfocus = socket.onpointerenter = show;
+  }
   function terminal(role, label, hint) {
     const target = el(card, "button", label, "innerTerminal");
     target.remove();
@@ -183,7 +228,7 @@ function innerPins(stage, loop, body) {
     target.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); };
     target.onclick = e => {
       e.stopPropagation();
-      if (!ready(e) || !source || !target.isConnected) return;
+      if (!ready(e) || !source || !target.isConnected || document.querySelector(".innerDragPreview")) return;
       try {
         if (!connectInnerTerminal(loop, body, source, role)) {
           active.focus({preventScroll:true});
@@ -193,13 +238,14 @@ function innerPins(stage, loop, body) {
         fail(error.message);
       }
     };
-    plans.set(target, () => planInnerTerminal(loop, body, source, role));
+    registerTarget(target, () => planInnerTerminal(loop, body, source, role));
     terminals.push({target, hint});
   }
   terminal("output", t("次回値", "Next"), t("次回値に指定", "Use as next value"));
   if (usesLoopStop(loop))
     terminal("stop", t("停止条件", "Stop"), t("停止条件に指定", "Use as stop condition"));
   function choose(pin, child) {
+    dismissHint?.();
     if (active) active.setAttribute("aria-pressed", "false");
     active = pin;
     source = child;
@@ -321,7 +367,7 @@ function innerPins(stage, loop, body) {
     output.onpointerdown = e => startDrag(e, output, child);
     output.onclick = e => {
       e.stopPropagation();
-      if (!ready(e)) return;
+      if (!ready(e) || document.querySelector(".innerDragPreview")) return;
       if (active === output) choose(null, null);
       else choose(output, child);
     };
@@ -333,11 +379,11 @@ function innerPins(stage, loop, body) {
         t("枠内で接続", "Connect inside loop") + " #" + (index + 1) + " · " + type);
       input.dataset.index = index;
       input.remove();
-      plans.set(input, () => planInnerWire(loop, body, source, child, index));
+      registerTarget(input, () => planInnerWire(loop, body, source, child, index));
       inputs.push(input);
       input.onclick = e => {
         e.stopPropagation();
-        if (!ready(e) || !source) return;
+        if (!ready(e) || !source || document.querySelector(".innerDragPreview")) return;
         try {
           connectInnerWire(loop, body, source, child, index);
         } catch (error) {
@@ -436,6 +482,39 @@ function openInnerRemoveDialog(event, block, loop, body, child) {
   cancel.focus();
 }
 
+// Hover, keyboard focus and drag share validation and viewport placement.
+function showInnerPlan(socket, plans, hint, action) {
+  let status;
+  try {
+    if (plans.get(socket)() === null) {
+      status = "unchanged";
+      hint.textContent = t("すでに接続されています", "Already connected");
+    } else {
+      status = "valid";
+      hint.textContent = action;
+    }
+  } catch (error) {
+    status = "invalid";
+    hint.textContent = error.message;
+  }
+  hint.dataset.status = status;
+  positionInnerHint(socket, hint);
+}
+
+function positionInnerHint(socket, hint) {
+  const box = socket.getBoundingClientRect();
+  // Keep adjacent Stop and Next buttons visible when there is room beside them.
+  if (socket.classList.contains("innerTerminal") && box.right + 18 + hint.offsetWidth <= innerWidth) {
+    hint.style.left = box.right + 10 + "px";
+    hint.style.top = Math.max(8, Math.min(box.top, innerHeight - hint.offsetHeight - 8)) + "px";
+    return;
+  }
+  const left = Math.min(box.left, innerWidth - hint.offsetWidth - 8);
+  const top = box.top - hint.offsetHeight - 10;
+  hint.style.left = Math.max(8, left) + "px";
+  hint.style.top = (top >= 8 ? top : box.bottom + 10) + "px";
+}
+
 // The cursor and the socket rects are in viewport coordinates. Keep the
 // temporary path out of the scaled, scrollable diagram and its hit tests.
 function innerDragPreview(output, plans) {
@@ -464,32 +543,9 @@ function innerDragPreview(output, plans) {
       return;
     }
     // Check only when the socket changes. Release still runs all checks again.
-    let status;
-    try {
-      if (plans.get(socket)() === null) {
-        status = "unchanged";
-        hint.textContent = t("すでに接続されています", "Already connected");
-      } else {
-        status = "valid";
-        hint.textContent = t("離して接続", "Release to connect");
-      }
-    } catch (error) {
-      status = "invalid";
-      hint.textContent = error.message;
-    }
+    showInnerPlan(socket, plans, hint, t("離して接続", "Release to connect"));
     socket.classList.add("innerDropTarget");
-    socket.dataset.dropStatus = overlay.dataset.status = hint.dataset.status = status;
-    const box = socket.getBoundingClientRect();
-    // Keep adjacent Stop and Next buttons visible when there is room beside them.
-    if (socket.classList.contains("innerTerminal") && box.right + 18 + hint.offsetWidth <= innerWidth) {
-      hint.style.left = box.right + 10 + "px";
-      hint.style.top = Math.max(8, Math.min(box.top, innerHeight - hint.offsetHeight - 8)) + "px";
-      return;
-    }
-    const left = Math.min(box.left, innerWidth - hint.offsetWidth - 8);
-    const top = box.top - hint.offsetHeight - 10;
-    hint.style.left = Math.max(8, left) + "px";
-    hint.style.top = (top >= 8 ? top : box.bottom + 10) + "px";
+    socket.dataset.dropStatus = overlay.dataset.status = hint.dataset.status;
   }
   return {
     move(x, y, target) {

@@ -210,7 +210,7 @@ svg.innerDragPreview {
 }
 .innerDragPreview path.snapped { stroke-dasharray: none }
 .inlineLoop .innerDropTarget { outline: 3px solid #1976bf; outline-offset: 3px }
-.innerDragHint {
+:is(.innerDragHint,.innerConnectionHint) {
   position: fixed;
   z-index: 10001;
   pointer-events: none;
@@ -225,8 +225,8 @@ svg.innerDragPreview {
   font-size: 13px;
   line-height: 1.5;
 }
-.innerDragHint[data-status=invalid] { background: #992340 }
-.innerDragHint[data-status=unchanged] { background: #455768 }
+:is(.innerDragHint,.innerConnectionHint)[data-status=invalid] { background: #992340 }
+:is(.innerDragHint,.innerConnectionHint)[data-status=unchanged] { background: #455768 }
 .innerDragPreview[data-status=invalid] path { stroke: #ba2343; stroke-dasharray: 4 3 }
 .innerDragPreview[data-status=unchanged] path { stroke: #536576 }
 .inlineLoop [data-drop-status=invalid].innerDropTarget { outline-color: #ba2343 }

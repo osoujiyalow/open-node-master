@@ -102,6 +102,7 @@
 | 11BV | [ループ内の数値配列定数](phase11bv.md) | Edit numeric array constants inside loops |
 | 11BW | [展開したループ内をドラッグで配線](phase11bw.md) | Drag wires inside expanded loops |
 | 11BX | [ドラッグ中に接続先を検査](phase11bx.md) | Check connections while dragging |
+| 11BY | [クリックとキーボード配線でも接続理由を表示](phase11by.md) | Explain connection choices on hover and focus |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

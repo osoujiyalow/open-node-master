@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[クリックとキーボード配線でも接続理由を表示](docs/phase11by.md)**
+
 **[ドラッグ中に接続先を検査](docs/phase11bx.md)**
 
 **[展開したループ内をドラッグで配線](docs/phase11bw.md)**

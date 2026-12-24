@@ -6,7 +6,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BX.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BY.html"
 
 
 def fixture(kind="for"):
@@ -136,6 +136,14 @@ with sync_playwright() as pw:
         cleared()
         assert snapshot() == before
 
+        start_drag()
+        target(index).focus()
+        page.keyboard.press("Enter")
+        assert preview.is_visible() and snapshot() == before
+        assert not page.locator(".innerConnectionHint").count()
+        page.keyboard.press("Escape")
+        page.mouse.up()
+        cleared()
         start_drag("next")
         drop(target(index), before, "invalid")
         cleared()

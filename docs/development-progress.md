@@ -583,3 +583,10 @@ Rust 685 / schema 38 / Chromium inner_drag, inner_wire, inner_terminal, inner_bo
 The preview checks only the hovered socket and preserves history. Release repeats validation including the size check.
 
 Rust 685 / schema 38 / Chromium inner_drag, inner_wire, inner_terminal, inner_bool, inner_array, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・タッチ端末・実機未確認 / no native IME, touch or hardware tests.
+
+## 11BY　キーボード配線 / Keyboard wiring
+
+[端子にフォーカスした時の説明](phase11by.md) を日英で追加。スクロール時の位置調整、説明と端子の関連、ドラッグ中の Enter 抑止、再描画時の消去を検査。
+Focus and hover share connection checks with drag. Verified tooltip association, scrolling, Enter, Escape and redraw cleanup.
+
+Rust 685 / schema 38 / Chromium inner_focus, inner_drag, inner_wire, inner_terminal, inner_bool, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・読み上げ実機未確認 / no native IME or screen reader tests.
