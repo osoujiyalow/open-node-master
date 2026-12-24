@@ -817,3 +817,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [IDE-007](phase11dj.md) ID・版・呼出側の端子仕様を照合して必要な定義のみ追加。Whole-document validation precedes a single undoable repair.
 - Linux fmt, Clippy, Rust 730, schema 40, offline Chromium 8 passed. 独立した複数の欠落は次段階。Multiple independent missing references still need a joint repair.
+
+## 11DK　複数の欠落参照を一括修復 / Repair multiple missing references
+
+- [IDE-007](phase11dk.md) 独立した複数の参照と共通依存先を一度に復旧。Jointly validate libraries and restore only required definitions in one undoable edit.
+- Linux fmt, Clippy, Rust 730, schema 40, offline Chromium 7 passed. 各ライブラリは単体で検証可能なものに対応。Each input library must validate independently.

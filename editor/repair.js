@@ -1,29 +1,52 @@
 // IDE-007. Prepare a detached candidate. Keep callers and versions unchanged:
 // filling a missing definition repairs every exact reference to that version.
-async function prepareRepair(p, target, file, signal) {
+async function prepareRepair(p, target, files, signal) {
   signal?.throwIfAborted();
   const updated = structuredClone(p);
   const root = ref(target);
   const key = libraryKey(root);
   const definitions = updated.subgraphs ?? [];
   const existing = libraryIndex(definitions);
-  const references = owner => owner.graph.nodes.some(({op}) =>
-    graphTargets(op).some(candidate => same(candidate, root)));
-  if (existing.has(key) || !(references(updated) || definitions.some(references)))
+  const missing = new Map();
+  for (const owner of [updated, ...definitions]) {
+    for (const {op} of owner.graph.nodes) {
+      for (const candidate of graphTargets(op)) {
+        const id = libraryKey(candidate);
+        if (!existing.has(id)) missing.set(id, candidate);
+      }
+    }
+  }
+  if (!missing.has(key))
     throw Error(t("未解決の参照を選んでください。", "Select an unresolved reference.") + " · " + key);
-  if (!file || !/\.onm$/i.test(file.name) || file.size > 8388608)
-    throw Error(t("8 MiB 以下の .onm を選んでください。", "Choose an .onm file up to 8 MiB."));
+  if (!files.length || files.some(file => !/\.onm$/i.test(file.name)))
+    throw Error(t(".onm を選んでください。", "Choose .onm files."));
 
-  const bytes = await file.arrayBuffer();
-  const {project: source, issue} = await requestDocument(bytes, undefined, signal);
-  signal?.throwIfAborted();
-  if (issue) throw Error(issue);
-  if (source.graph.nodes.length || !source.subgraphs?.length)
-    throw Error(t("メインが空で定義を含む .onm を選んでください。",
-      "Choose an .onm with an empty main and at least one definition."));
+  const libraries = await readReplacementFiles(files, signal);
+  const incoming = new Map(), sources = new Map(), conflicts = new Set();
+  for (const {name, project: source, issue} of libraries) {
+    if (issue) throw Error(name + " · " + issue);
+    if (source.graph.nodes.length || !source.subgraphs?.length)
+      throw Error(name + " · " + t("メインが空で定義を含む .onm を選んでください。",
+        "Choose an .onm with an empty main and at least one definition."));
+    for (const [id, d] of libraryIndex(source.subgraphs)) {
+      if (!incoming.has(id)) {
+        incoming.set(id, d);
+        sources.set(id, source);
+      } else if (str(incoming.get(id)) !== str(d)) {
+        conflicts.add(id);
+      }
+    }
+  }
 
-  const required = libraryClosure(source, root);
-  checkReplacementNumbers(required);
+  // Resolve every missing root in the draft, including references in unused
+  // definitions. Ignore unrelated candidates, even if their versions differ.
+  const required = libraryDependencies({subgraphs: [...incoming.values()]}, missing.values());
+  const conflict = id => Error(t("同じ ID・版に異なる定義があります",
+    "Conflicting definition at the same ID and version") + " · " + id);
+  for (const d of required) {
+    const id = libraryKey(d);
+    if (conflicts.has(id)) throw conflict(id);
+  }
   const additions = required.filter(d => !existing.has(libraryKey(d)));
   const inspect = doc => requestDocument(new TextEncoder().encode(str(doc)).buffer, undefined, signal);
   if (additions.length !== required.length) {
@@ -32,18 +55,18 @@ async function prepareRepair(p, target, file, signal) {
     const canonical = libraryIndex((await inspect(updated)).project.subgraphs);
     for (const d of required) {
       const local = canonical.get(libraryKey(d));
-      if (local && str(local) !== str(d))
-        throw Error(t("同じ ID・版に異なる定義があります",
-          "Conflicting definition at the same ID and version") + " · " + libraryKey(d));
+      if (local && str(local) !== str(d)) throw conflict(libraryKey(d));
     }
   }
 
   updated.subgraphs = definitions.concat(additions);
-  const imported = libraryLayout(source, additions);
-  checkReplacementNumbers(imported);
   updated.layout ??= {};
-  for (const [field, entries] of Object.entries(imported))
-    updated.layout[field] = {...entries, ...updated.layout[field]};
+  // Identical copies use the first candidate's layout. Local edits win.
+  for (const {project: source} of libraries) {
+    const added = additions.filter(d => sources.get(libraryKey(d)) === source);
+    for (const [field, entries] of Object.entries(libraryLayout(source, added)))
+      updated.layout[field] = {...entries, ...updated.layout[field]};
+  }
   const merged = await inspect(updated);
   signal?.throwIfAborted();
   if (merged.issue) throw Error(merged.issue);
@@ -56,6 +79,9 @@ function showRepair(dialog,owner,target) {
   el(panel, "h3", t("修復対象", "Repair") + " · " + target.id + " @" + target.version);
   const file = el(el(panel,"label",t("定義ライブラリを選択", "Choose a definition library")), "input");
   file.type = "file";
+  file.multiple = true;
+  el(panel, "p", t("すべての欠落を補うライブラリをまとめて指定してください。最大16件、各8 MiB、合計16 MiBです。",
+    "Choose libraries covering all missing references. Up to 16 files, 8 MiB each and 16 MiB total."));
   file.id = "repairFile";
   file.accept = ".onm";
   const status = el(panel,"p");
@@ -75,8 +101,8 @@ function showRepair(dialog,owner,target) {
     candidate = null;
     apply.disabled = true;
     error.textContent = status.textContent = "";
-    const source = file.files[0];
-    if (!source) return;
+    const source = Array.from(file.files);
+    if (!source.length) return;
     before = str(owner);
     status.textContent = t("ID・版・配線と端子の型を検証中…","Checking ID, version, wiring and port types…");
     try {
@@ -94,7 +120,11 @@ function showRepair(dialog,owner,target) {
     }
   };
   function commit() {
-    if (!candidate || composing || job || dbg.worker) return;
+    if (!candidate || composing) return;
+    if (job || dbg.worker) {
+      error.textContent = t("実行が終わってから修復してください。", "Wait for execution to finish before applying.");
+      return;
+    }
     if (stale()) {
       error.textContent = retry();
       apply.disabled = true;

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[複数の欠落参照を一括修復](docs/phase11dk.md)**
+
 **[欠落したサブグラフの修復](docs/phase11dj.md)**
 
 **[対象環境と実行計画の表示](docs/phase11di.md)**
