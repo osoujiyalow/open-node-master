@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Invoke registered versions with a checked signature](docs/phase11dq.md)
+
 > [Run isolated subgraph invocations](docs/phase11dp.md)
 
 > [Queue and cancel non-reentrant calls](docs/phase11do.md)

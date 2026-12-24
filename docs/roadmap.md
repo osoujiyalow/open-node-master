@@ -146,6 +146,7 @@
 | 11DN | [呼び出し先と変換のプレビュー](phase11dn.md) | Preview call targets and casts |
 | 11DO | [非再入呼び出しの受付と取消](phase11do.md) | Queue and cancel non-reentrant calls |
 | 11DP | [呼び出しごとに独立したサブグラフ実行](phase11dp.md) | Run isolated subgraph invocations |
+| 11DQ | [固定版の動的呼び出し](phase11dq.md) | Invoke registered versions with a checked signature |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

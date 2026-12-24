@@ -847,3 +847,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-006・007](phase11dp.md) A の保存後に B が先に終了し各値を保持。B finishes before A resumes, with separate outputs. Native queued invocation uses its reserved version and ticket.
 - Linux Rust 760, schema 40, Chromium 3 suites. Windows 未確認 / unverified.
+
+## 11DQ　固定版の動的呼び出し / Checked dynamic invocation
+
+- [SUB-008](phase11dq.md) 純粋計算の登録版と権限、全入出力型を照合。Only authorized pinned packages with a matching signature dispatch.
+- Linux Rust 765, schema 40, Chromium 4 suites. Windows 未確認 / unverified.

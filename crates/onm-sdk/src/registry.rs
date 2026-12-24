@@ -1,4 +1,5 @@
 //! Local registry for pure ONM subgraphs. No dynamic code loading or device I/O.
+mod dynamic;
 use crate::Package;
 use onm_core::{Diagnostic, GraphRef, Node, Op, Project, Subgraph, Value, validate_project};
 use std::collections::{BTreeMap, BTreeSet};
