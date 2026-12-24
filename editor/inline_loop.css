@@ -112,3 +112,25 @@ button.loopBodyNode {
   outline: 2px solid #008673;
   outline-offset: 1px;
 }
+
+#innerWireDialog {
+  width: min(410px, 92vw);
+  max-height: 90vh;
+  padding: 22px;
+  color: #18314b;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+#innerWireDialog::backdrop { background: #0c254973 }
+#innerWireTitle { font-size: 18px; margin: 0 }
+#innerWireDialog button[data-index] {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 8px;
+  height: auto;
+  padding: 10px;
+  white-space: normal;
+}
+#innerWireDialog [role=alert] { color:#a01936 }
+#innerWireCancel { float:right; margin-top:10px }

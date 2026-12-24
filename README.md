@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Disconnect individual inputs inside a loop](docs/phase11bm.md)
+
 > [Connect nodes inside an expanded loop](docs/phase11bl.md)
 
 > [Connect arrays and text to loop operands](docs/phase11bk.md)

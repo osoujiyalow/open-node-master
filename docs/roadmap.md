@@ -90,6 +90,7 @@
 | 11BJ | [枠内の空き端子へ直接配線](phase11bj.md) | Wire parent outputs into open loop inputs |
 | 11BK | [枠内の配列・文字列への配線](phase11bk.md) | Connect arrays and text to loop operands |
 | 11BL | [枠の中でノードを配線](phase11bl.md) | Connect nodes inside an expanded loop |
+| 11BM | [枠内で配線を解除](phase11bm.md) | Disconnect individual inputs inside a loop |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

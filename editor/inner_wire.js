@@ -53,7 +53,7 @@ function innerWireSourceType(body, byId, source, child) {
   return types.get(source);
 }
 
-function connectInnerWire(loop, body, source, child, index) {
+function checkInnerEndpoints(loop, body, source, child) {
   if (wire || composing || drag)
     throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
       "Finish parent wiring, text composition and dragging first."));
@@ -67,6 +67,12 @@ function connectInnerWire(loop, body, source, child, index) {
     throw Error(t("接続元と接続先の ID を確認し、選択し直してください。",
       "Check the source and target IDs and select both nodes again."));
 
+  return byId;
+}
+
+function connectInnerWire(loop, body, source, child, index) {
+  const byId = checkInnerEndpoints(loop, body, source, child);
+  const list = body.graph.nodes;
   const links = list.reduce((sum, n) =>
     sum + (n.inputs?.length || 0) + (n.after?.length || 0), 0);
   const limit = () => Error(t("ノード数または配線数の上限を超えます。",
@@ -87,4 +93,69 @@ function connectInnerWire(loop, body, source, child, index) {
     inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
   });
   fit();
+}
+
+// Match both endpoints and the input index. The same output can feed both
+// operands, and an old gesture must never disconnect a replacement wire.
+function disconnectInnerWire(loop, body, source, child, index) {
+  checkInnerEndpoints(loop, body, source, child);
+  const list = body.graph.nodes;
+  const pins = loopTargetTypes(child);
+  if (!pins || !Number.isInteger(index) || index < 0 || index >= pins.length ||
+      !Array.isArray(child.inputs) || child.inputs.length > pins.length ||
+      child.inputs[index] !== source.id)
+    throw Error(t("解除する配線を選び直してください。", "Select the wire to disconnect again."));
+
+  // Keep the other operand on its existing pin, even if the draft is not
+  // type-correct yet. Removing a wire cannot increase any size limit.
+  const inputs = child.inputs.slice();
+  inputs[index] = "";
+  while (inputs.at(-1) === "") inputs.pop();
+  const diagram = measureLoopDiagram(list.map(n => n === child ? {...n, inputs} : n));
+  change(() => {
+    // change() prunes the removed route using the original graph snapshot.
+    child.inputs = inputs;
+    inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
+  });
+  fit();
+}
+
+function openInnerWireDialog(event, block, loop, body, child) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (composing || event.isComposing || event.keyCode === 229 || scope || drag || wire ||
+      !block.isConnected || !loopExpanded(loop) || loopBodyUses(body) !== 1 ||
+      document.querySelector("dialog[open]")) return;
+  const connections = child.inputs.map((id, index) => ({
+    source: body.graph.nodes.find(item => item.id === id), index,
+  })).filter(({source}) => source);
+  if (!connections.length) return;
+  const dialog = el(document.body, "dialog");
+  dialog.id = "innerWireDialog";
+  dialog.setAttribute("aria-labelledby", "innerWireTitle");
+  dialog.onclose = () => dialog.remove();
+  dialog.oncancel = e => { if (composing) e.preventDefault(); };
+  el(dialog, "h2", t("解除する入力を選択", "Choose an input to disconnect")).id = "innerWireTitle";
+  el(dialog, "p", loop.id + " › " + child.id);
+  for (const {source, index} of connections) {
+    const label = t("入力 ", "Input ") + (index + 1) + " ← " + source.id;
+    const choice = button(dialog, label, () => {
+      if (!dialog.open || composing || !block.isConnected) return;
+      try {
+        disconnectInnerWire(loop, body, source, child, index);
+        dialog.close();
+      } catch (error) {
+        alert.textContent = error.message;
+      }
+    });
+    choice.dataset.index = index;
+  }
+  const alert = el(dialog, "div");
+  alert.setAttribute("role", "alert");
+  const cancel = button(dialog, t("取消", "Cancel"), () => {
+    if (!composing) dialog.close();
+  });
+  cancel.id = "innerWireCancel";
+  dialog.showModal();
+  cancel.focus();
 }

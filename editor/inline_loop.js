@@ -120,6 +120,13 @@ function renderLoopDiagram(card, n, body) {
       el(b, "small", roles.length && k !== "param" ? operation + " · " + detail : detail);
       b.title = [caption, operation, label, child.id, detail].filter((v, i, all) => all.indexOf(v) === i).join(" · ");
       b.setAttribute("aria-label", t("ループ内で開く · ", "Open in loop · ") + b.title);
+      if (!scope && loopTargetTypes(child) && child.inputs?.some(Boolean)) {
+        b.oncontextmenu = e => openInnerWireDialog(e, b, n, body, child);
+        b.onkeydown = e => {
+          if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))
+            openInnerWireDialog(e, b, n, body, child);
+        };
+      }
       b.onpointerdown = b.ondblclick = e => e.stopPropagation();
       b.onclick = e => {
         e.stopPropagation();

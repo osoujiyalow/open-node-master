@@ -503,3 +503,9 @@ Each input now has its own expected type. Tests checked both wiring orders, an i
 [操作手順](phase11bl.md)。親画面のまま単独使用のループ本体のノード間を配線できる。接続先は出力選択中だけ生成する。Rust 663 件、スキーマ 38 件、日英の内部配線・直接配線・停止条件・定数編集・枠内表示・全例題のブラウザー試験が合格。
 
 The browser exercised all supported operand positions, connecting comparisons to Boolean nodes, cancellation, IME handling, cycle checks, undo and save/reload. No new parent inputs are needed for inner wiring.
+
+## 11BM　枠内配線を個別解除 / Disconnect one inner wire
+
+[手順と対象](phase11bm.md)。同じ出力を両方の端子で使っても指定した側だけ解除し、親グラフと残りの線を維持する。Rust 663 件、スキーマ 38 件、日英の個別解除・再接続・手動経路・ループ表示・親からの配線・定数・全例題の試験が合格。
+
+Both context click and Shift+F10 were tested. Undo restores the removed route. Tests covered shared bodies, IME, cancellation, running the reconnected graph and saving it.
