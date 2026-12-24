@@ -136,13 +136,40 @@ const livePanel=document.createElement("div");
 livePanel.id="liveDAQ";livePanel.hidden=true;
 document.body.appendChild(livePanel);
 let liveSeries,liveCSV,liveDraw;
+let liveCapacity = 8192;
 function startMonitor(){
+  if(liveDraw) cancelAnimationFrame(liveDraw);
+  liveDraw=0;
   livePanel.hidden=false;
   livePanel.innerHTML=`<div class="row"><b>DAQ · mock0</b>
     <output id="liveStatus" role="status">${t("準備中","Preparing")}</output>
     <button id="liveSave" disabled>CSV ↓</button><button id="liveClose" disabled>×</button></div>
+    <label class="liveWindow">${t("表示点数 / ch","Points / ch")}
+      <input type="number" id="liveCapacity" min="1" max="4294967295" step="1" value="${liveCapacity}" aria-describedby="liveCapacityError">
+      <span>${t("CSV は全受信点","CSV keeps all received points")}</span>
+    </label>
+    <div id="liveCapacityError" role="alert"></div>
     <canvas width="850" height="300" id="livePlot"></canvas><div id="liveLegend"></div>`;
   liveSeries=new Map();
+  const capacity = $("liveCapacity");
+  capacity.onchange = () => {
+    if (!capacity.isConnected) return;
+    try {
+      const count = /^\d+$/.test(capacity.value) ? capacity.valueAsNumber : NaN;
+      new SampleHistory(count); // Also validate before the first frame arrives.
+      for (const series of liveSeries.values()) series.points.resize(count);
+      liveCapacity = count;
+      capacity.removeAttribute("aria-invalid");
+      $("liveCapacityError").textContent = "";
+      if (!liveDraw) liveDraw = requestAnimationFrame(drawMonitor);
+    } catch (e) {
+      capacity.setAttribute("aria-invalid","true");
+      $("liveCapacityError").textContent = e.message;
+    }
+  };
+  capacity.onkeydown = e => {
+    if (e.key === "Enter" && !composing && !e.isComposing && e.keyCode !== 229) capacity.blur();
+  };
   liveCSV=["task,channel,index,time_ms,value,unit\r\n"];
   $("liveClose").onclick=()=>livePanel.hidden=true;
   $("liveSave").onclick=()=>{
@@ -156,8 +183,9 @@ function startMonitor(){
 function monitorFrame(f){
   const chunk=[];
   f.channels.forEach((ch,c)=>{
-    if(!liveSeries.has(ch))liveSeries.set(ch,{name:f.name,unit:f.unit,task:f.task,points:[]});
-    const s=liveSeries.get(ch);
+    const key = f.task + ":" + ch;
+    if(!liveSeries.has(key))liveSeries.set(key,{name:f.name,channel:ch,unit:f.unit,task:f.task,points:new SampleHistory(liveCapacity)});
+    const s=liveSeries.get(key);
     f.rows.forEach((row,i)=>{
       const v=row[c],time=f.times_ms[i];
       s.points.push([time,v]);
@@ -168,28 +196,45 @@ function monitorFrame(f){
   $("liveStatus").textContent=f.ms+" ms";
   if(!liveDraw)liveDraw=requestAnimationFrame(drawMonitor);
 }
+function monitorRatio(value, low, high) {
+  if (low === high) return 0.5;
+  const scale = Number.isFinite(high-low) ? 1 : 0.5;
+  return (value*scale-low*scale)/(high*scale-low*scale);
+}
 function drawMonitor(){
   liveDraw=0;
   const ctx=$("livePlot").getContext("2d"),legend=$("liveLegend");
   ctx.clearRect(0,0,850,300);legend.replaceChildren();
-  let end=1;
-  for(const s of liveSeries.values())end=Math.max(end,s.points.at(-1)?.[0]||0);
-  const height=300/liveSeries.size;
-  let i=0;
-  for(const [ch,s] of liveSeries){
+  if (!liveSeries.size) return;
+  const traces = Array.from(liveSeries.values(), series => ({series, points:series.points.snapshot()}));
+  let start=Infinity, end=-Infinity;
+  for (const {points} of traces) {
+    for (const [time] of points) {
+      start = Math.min(start,time);
+      end = Math.max(end,time);
+    }
+  }
+  const height=300/traces.length;
+  for(const [i,{series:s,points}] of traces.entries()){
     const color=["#68e5c5","#ffcd79","#8ebcff","#f0a7eb"][i%4];
-    const entry=el(legend,"span",s.task+" · "+s.name+" / "+ch+" · "+s.points.length+" "+t("点","pts")+" · "+s.unit);
+    const entry=el(legend,"span",s.task+" · "+s.name+" / "+s.channel+" · "+points.length+" "+t("点","pts")+" · "+s.unit);
     entry.style.color=color;
-    const values=s.points.map(p=>p[1]);
-    const lo=Math.min(0,...values),hi=Math.max(1,...values);
-    const top=i++*height;
+    let lo=0,hi=1;
+    for (const [,v] of points) {lo=Math.min(lo,v);hi=Math.max(hi,v);}
+    const top=i*height;
     ctx.strokeStyle="#38536a";ctx.beginPath();ctx.moveTo(0,top);ctx.lineTo(850,top);ctx.stroke();
     ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
     let prev;
-    for(const [time,v] of s.points){
-      const x=850*time/end,y=top+5+(height-10)*(hi-v)/(hi-lo);
-      if(prev!==undefined&&s.unit==="bit")ctx.lineTo(x,prev);
-      ctx.lineTo(x,y);prev=y;
+    for(const [time,v] of points){
+      const x=4+842*monitorRatio(time,start,end);
+      const y=top+5+(height-10)*(1-monitorRatio(v,lo,hi));
+      if(prev===undefined) ctx.moveTo(x,y);
+      else {
+        if(s.unit==="bit")ctx.lineTo(x,prev);
+        ctx.lineTo(x,y);
+      }
+      if(points.length===1) {ctx.arc(x,y,3,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();}
+      prev=y;
     }
     ctx.stroke();
   }

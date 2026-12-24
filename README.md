@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Rolling charts for simulated acquisition](docs/phase11cu.md)
+
 > [Plot XY pairs in acquisition order](docs/phase11ct.md)
 
 > [Inspect two-dimensional arrays as tables](docs/phase11cs.md)

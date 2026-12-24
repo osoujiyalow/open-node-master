@@ -124,6 +124,7 @@
 | 11CR | [数値出力の小数桁設定](phase11cr.md) | Display precision for numeric outputs |
 | 11CS | [2次元配列を表で確認](phase11cs.md) | Inspect two-dimensional arrays as tables |
 | 11CT | [測定順を保つ XY グラフ](phase11ct.md) | Plot XY pairs in acquisition order |
+| 11CU | [模擬収録の履歴チャート](phase11cu.md) | Rolling charts for simulated acquisition |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

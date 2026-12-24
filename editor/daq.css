@@ -20,3 +20,7 @@ header button{white-space:nowrap}
 #liveDAQ output{margin-right:auto;color:#88e3d5}
 #liveDAQ canvas{width:100%;margin:10px 0 4px}
 #liveLegend{font:12px system-ui;display:flex;flex-wrap:wrap;gap:5px 14px;max-height:90px;overflow:auto;overflow-wrap:anywhere}
+#liveDAQ .liveWindow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px; margin-top:10px; }
+#liveCapacity { width:116px; padding:5px 7px; background:#fff; color:#152c45; }
+#liveDAQ .liveWindow span { font-size:12px; color:#bcd5e7; }
+#liveCapacityError { font-size:13px; color:#ffcd79; }

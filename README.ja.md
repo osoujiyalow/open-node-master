@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[模擬収録の履歴チャート](docs/phase11cu.md)**
+
 **[測定順を保つ XY グラフ](docs/phase11ct.md)**
 
 **[2次元配列を表で確認](docs/phase11cs.md)**

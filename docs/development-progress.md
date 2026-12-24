@@ -737,3 +737,8 @@ UI-015。入力順の描線、標本選択、空列、同値軸、極値、長�
 Verified acquisition order, sample selection, empty axes, flat and extreme ranges, mismatched lengths and cancellation of incremental plotting. Added a simulated cycle.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no physical devices.
+
+## 11CU　模擬収録の表示件数 / Live chart history
+
+- [UI-014](phase11cu.md) タスク・チャンネル別に表示点数を設定。各3点表示で全600件のCSVを照合。Chart resizing preserves the full CSV independently of retained points.
+- Linux fmt, Clippy, Rust 716, schema 40, offline Chromium 8 passed. 模擬収録のみ。Simulated acquisition only.
