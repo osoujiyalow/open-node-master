@@ -201,3 +201,10 @@ fn first_and_last_placements_remain_per_node() {
         }
     }
 }
+
+#[test]
+fn coordinate_spelling_is_not_a_move() {
+    let mut other = project();
+    other["layout"]["onm3"]["main"]["n1"]["x"] = json!(10.0);
+    assert_eq!(diff(&project(), &other)["layout"], json!([]));
+}

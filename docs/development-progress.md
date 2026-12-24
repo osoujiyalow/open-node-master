@@ -660,3 +660,10 @@ IDE-009。保存前の編集と旧版を比較し、処理、端子、配置を�
 Compare an earlier file against an unsaved snapshot. Verified worker isolation, stale reads, invalid inputs, long IDs, paging and undo.
 
 fmt, Clippy, Rust 707, schema 40, Chromium 7 suites passed. Synthetic IME, no physical devices.
+
+## 11CJ　3版の競合検出 / Three-way conflict detection
+
+IDE-010。異なる同一項目変更、削除と編集、同一 ID・版の定義衝突を分け、同じ値や独立した変更は除外。座標の整数・小数表記を区別しない。
+Read-only conflict report covering concurrent edits, deletions, ambiguous references and per-coordinate layout changes. No automatic merge.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 5 suites passed. Synthetic IME, no physical devices.

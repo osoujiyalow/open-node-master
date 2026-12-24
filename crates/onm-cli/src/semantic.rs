@@ -22,7 +22,7 @@ fn definitions(p: &Project) -> Result<BTreeMap<GraphRef, &Subgraph>, Diagnostic>
     Ok(defs)
 }
 
-fn nodes(graph: Option<&Graph>) -> Result<BTreeMap<&str, &Node>, Diagnostic> {
+pub(super) fn nodes(graph: Option<&Graph>) -> Result<BTreeMap<&str, &Node>, Diagnostic> {
     let mut by_id = BTreeMap::new();
     if let Some(graph) = graph {
         for node in &graph.nodes {
@@ -39,7 +39,7 @@ fn nodes(graph: Option<&Graph>) -> Result<BTreeMap<&str, &Node>, Diagnostic> {
 
 // Comparing serialized operations also distinguishes -0.0 from +0.0 in
 // constants, case arms and parameter defaults, unlike f64 equality.
-fn operation(n: &Node) -> Result<Vec<u8>, Diagnostic> {
+pub(super) fn operation(n: &Node) -> Result<Vec<u8>, Diagnostic> {
     serde_json::to_vec(&n.op).map_err(|_| Diagnostic::new("JSON", &n.id))
 }
 

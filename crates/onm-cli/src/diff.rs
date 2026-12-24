@@ -18,6 +18,37 @@ struct Comparison<'a> {
     layout: Vec<Change<'a>>,
 }
 
+// JSON integer and float spellings are interchangeable for editor coordinates.
+// Keep exact integer comparisons outside the safe JS integer range.
+pub(super) fn same_placement(path: &[&str], a: Option<&Value>, b: Option<&Value>) -> bool {
+    if a == b {
+        return true;
+    }
+    match (path, a, b) {
+        (["onm3", _, _], Some(Value::Object(a)), Some(Value::Object(b))) => {
+            a.len() == b.len()
+                && a.iter().all(|(key, v)| {
+                    if matches!(key.as_str(), "x" | "y") {
+                        coordinate(Some(v), b.get(key))
+                    } else {
+                        Some(v) == b.get(key)
+                    }
+                })
+        }
+        (["onm3", _, _, "x" | "y"], a, b) => coordinate(a, b),
+        _ => false,
+    }
+}
+fn coordinate(a: Option<&Value>, b: Option<&Value>) -> bool {
+    if a == b {
+        return true;
+    }
+    match (a.and_then(Value::as_f64), b.and_then(Value::as_f64)) {
+        (Some(x), Some(y)) => x == y && x.abs() < 9_007_199_254_740_992.0,
+        _ => false,
+    }
+}
+
 // Group x and y together. Only descend through recognized editor maps,
 // preserving arbitrary extension data and non-map shapes as opaque values.
 fn layout<'a>(
@@ -27,7 +58,7 @@ fn layout<'a>(
     after: Option<&'a Value>,
     depth: usize,
 ) -> Result<(), Diagnostic> {
-    if before == after {
+    if same_placement(path, before, after) {
         return Ok(());
     }
     static EMPTY: std::sync::LazyLock<serde_json::Map<String, Value>> =
@@ -84,16 +115,16 @@ pub(crate) fn run(old: &Project, new: &Project) -> Result<(), Diagnostic> {
             depth,
         )?;
     }
+    write_report(&Comparison {
+        semantic,
+        layout: changes,
+    })
+}
+
+pub(super) fn write_report(report: &impl Serialize) -> Result<(), Diagnostic> {
     // Bound repeated path prefixes before publishing any part of the diff.
     let mut bytes = Vec::new();
-    serde_json::to_writer(
-        Bounded(&mut bytes),
-        &Comparison {
-            semantic,
-            layout: changes,
-        },
-    )
-    .map_err(|_| Diagnostic::new("LIMIT", ""))?;
+    serde_json::to_writer(Bounded(&mut bytes), report).map_err(|_| Diagnostic::new("LIMIT", ""))?;
     bytes.push(b'\n');
     std::io::Write::write_all(&mut std::io::stdout().lock(), &bytes)
         .map_err(|_| Diagnostic::new("IO", ""))

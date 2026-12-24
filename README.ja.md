@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[3版の競合検出](docs/phase11cj.md)**
+
 **[編集中の配線図と旧版の比較](docs/phase11ci.md)**
 
 **[動作と配置の差分を確認](docs/phase11ch.md)**
