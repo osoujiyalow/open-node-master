@@ -618,3 +618,10 @@ Rust 694 / schema 40 / Chromium branch_picker, branch_pages, branch_editor, cond
 Verified insertion by click and drop, independent references, nested insertion, stale results, save limits, undo and reload.
 
 Rust 694 / schema 40 / Chromium branch_starter, branch_picker, branch_pages, branch_editor, conditional_regions, ime_cancel, inner_drag, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11CD　分岐プレビュー / Branch previews
+
+[親画面で分岐先の配線を表示](phase11cd.md)。表示を切り替えても実行・保存・履歴は不変。直結定数、計算条件、既定、ページ移動、ヘッダーと子からの移動を検証。
+Verified bilingual previews, constant and computed selectors, paging and navigation without changing execution or persisted data.
+
+Rust 694 / schema 40 / Chromium inline_branch, branch_starter, branch_picker, inline_loop, branch_editor, ime_cancel, inner_drag, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.

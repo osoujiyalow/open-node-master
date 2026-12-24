@@ -1,0 +1,35 @@
+.node.inlineBranch { background: #f9f6ff; border-color: #6b45a2; box-shadow: inset 0 0 0 2px #6b45a2 }
+.inlineBranch > .value { display: none }
+.inlineBranchBody {
+  position: absolute;
+  inset: 43px 24px 12px;
+  display: grid;
+  grid-template-rows: 34px minmax(0,1fr) 21px;
+  gap: 6px;
+  grid-template-columns: minmax(0,1fr);
+  cursor: default;
+}
+.branchBar { display: flex; gap: 5px; align-items: stretch }
+.branchBar button { padding: 0 12px; color: #533384; font-size: 14px }
+.branchBar .branchChoice { flex: 1; min-width: 0; padding: 2px 8px; font-size: 14px }
+.branchStage { display: flex; overflow: auto; overscroll-behavior: contain; background: white; border: 1px solid #dcd3ee; border-radius: 8px }
+.branchDiagram { flex: none; position: relative; margin: auto }
+.branchDiagram svg { position: absolute; inset: 0; pointer-events: none }
+.branchDiagram path { stroke-width: 1.8; stroke: #65577f }
+.branchDiagram .branchBodyNode {
+  position: absolute;
+  display: grid;
+  place-content: center stretch;
+  text-align: center;
+  padding: 4px 7px;
+  font-size: 14px;
+  border: 2px solid #7148a4;
+  border-radius: 9px;
+  background: #faf7ff;
+  color: #49346a;
+}
+.branchDiagram .branchResult { border-color: #08785e; background: #ecfcf7; color: #085444 }
+.branchBodyNode > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.inlineBranchBody :is(button,select):is(:focus-visible,:enabled:hover) { outline: 2px solid #195593 }
+.branchMissing { margin: auto; overflow-wrap: anywhere; color: #a01936 }
+.branchNote { color: #54416e; font-size: 13px; text-align: center }

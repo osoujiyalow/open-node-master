@@ -16,7 +16,7 @@ function viewPositions() {
   if (!expandedLoop) return m;
   const n = expandedLoop;
   const pivot = m.get(n.id);
-  if (!pivot || node(n.id) !== n || (!n.op.case && !n.op.enum_case && !n.op.sequence && (!n.op[op(n)]?.body || !lookup(n.op[op(n)].body)))) {
+  if (!pivot || node(n.id) !== n || (!isBranch(op(n)) && !n.op.case && !n.op.enum_case && !n.op.sequence && (!n.op[op(n)]?.body || !lookup(n.op[op(n)].body)))) {
     expandedLoop = null;
     return m;
   }
@@ -32,16 +32,18 @@ function viewPositions() {
 
 function loopToggle(card, header, n) {
   const k = op(n);
+  const branch = isBranch(k);
   const isCase = k === "case" || k === "enum_case";
   const isSequence = k === "sequence";
-  if (!isSequence && !isCase && k !== "for_loop" && k !== "while_loop") return;
-  const body = isCase || isSequence ? null : lookup(n.op[k].body);
-  if (!isSequence && !isCase && !body) return;
+  if (!branch && !isSequence && !isCase && k !== "for_loop" && k !== "while_loop") return;
+  const body = branch || isCase || isSequence ? null : lookup(n.op[k].body);
+  if (!branch && !isSequence && !isCase && !body) return;
   const open = loopExpanded(n);
   const toggle = button(header, open ? "−" : "+", () => {
     if (composing || drag) return;
     expandedLoop = open ? null : n;
-    if (expandedLoop && isSequence) inlineSize = { w:650, h:270 };
+    if (expandedLoop && branch) inlineSize = {w:620, h:340};
+    else if (expandedLoop && isSequence) inlineSize = { w:650, h:270 };
     else if (expandedLoop && isCase) inlineSize = { w:470, h:246 };
     else if (expandedLoop) {
       const diagram = measureLoopDiagram(body.graph.nodes);
@@ -55,7 +57,10 @@ function loopToggle(card, header, n) {
   }, "loopExpand");
   if (isCase) toggle.classList.add("caseExpand");
   if (isSequence) toggle.classList.add("sequenceExpand");
-  toggle.title = isSequence
+  if (branch) toggle.classList.add("branchExpand");
+  toggle.title = branch
+    ? (open ? t("分岐を折り畳む", "Collapse branch") : t("親画面で分岐を展開", "Expand branch here"))
+    : isSequence
     ? (open ? t("順次領域を折り畳む", "Collapse sequence") : t("親画面で順次領域を展開", "Expand sequence here"))
     : isCase
     ? (open ? t("ケースを折り畳む", "Collapse case") : t("親画面でケースを展開", "Expand case here"))
@@ -64,6 +69,12 @@ function loopToggle(card, header, n) {
   toggle.setAttribute("aria-expanded", String(open));
   toggle.onpointerdown = toggle.ondblclick = e => e.stopPropagation();
   if (!open) return;
+  if (branch) {
+    card.classList.add("inlineBranch");
+    card.style.width = viewWidth(n) + "px";
+    renderInlineBranch(card, n);
+    return;
+  }
   if (isSequence) {
     card.classList.add("inlineSequence");
     card.style.width = viewWidth(n) + "px";

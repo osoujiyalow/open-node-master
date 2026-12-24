@@ -107,6 +107,7 @@
 | 11CA | [真偽と文字列の分岐表を編集](phase11ca.md) | Edit Boolean and text branch mappings |
 | 11CB | [キーと参照先から分岐を検索](phase11cb.md) | Find branches by key or target ID |
 | 11CC | [パレットから分岐を新規作成](phase11cc.md) | Create runnable branches from the palette |
+| 11CD | [分岐の中身を親画面で切り替える](phase11cd.md) | Preview branch diagrams in place |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

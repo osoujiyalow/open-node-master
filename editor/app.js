@@ -1307,8 +1307,13 @@ function draw() {
       drag = { x: e.clientX, y: e.clientY, m };
     };
     b.ondblclick = () => {
+      if (isBranch(k)) {
+        const target = branchNavigationTarget(n);
+        if (target && !composing && !wire && !drag) go(defs().indexOf(target) + 1);
+        return;
+      }
       if (openFrame(n)) return;
-      const r = n.op.call || n.op[k]?.body || n.op.sequence?.steps[0] || branchTargets(n.op).find(uniqueBranchTarget);
+      const r = n.op.call || n.op[k]?.body || n.op.sequence?.steps[0];
       if (lookup(r)) go(defs().indexOf(lookup(r)) + 1);
     };
   }
@@ -3387,7 +3392,7 @@ document.onkeydown = (e) => {
     e.keyCode === 229 ||
     e.defaultPrevented ||
     e.target.isContentEditable ||
-    e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton,.loopConstantEdit,.loopTarget,.innerOutput,.innerInput,.innerTerminal,.loopAddNode") ||
+    e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineBranchBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton,.loopConstantEdit,.loopTarget,.innerOutput,.innerInput,.innerTerminal,.loopAddNode") ||
     document.querySelector("dialog[open]")
   )
     return;

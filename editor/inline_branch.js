@@ -1,0 +1,163 @@
+// Preview choices are local to the node object, never serialized as inputs.
+const inlineBranchSelection = new WeakMap();
+
+const displayedBranch = new WeakMap();
+function branchNavigationTarget(n) {
+  if (!isBranch(op(n))) return;
+  if (loopExpanded(n)) return displayedBranch.get(n)?.();
+  return uniqueBranchTarget(branchTargets(n.op).find(uniqueBranchTarget));
+}
+
+function renderInlineBranch(card, n) {
+  const text = n.op.text_branch, spec = text || n.op.branch;
+  const keys = text ? Object.keys(text.arms) : [true, false];
+  if (text) keys.push(null); // Fallback is distinct from "" and "default".
+  const pageSize = 20;
+  const source = node(n.inputs?.[0]);
+  const selector = source?.op.constant;
+  const saved = inlineBranchSelection.get(n);
+  let index = saved && saved.spec === spec && saved.source === source && saved.selector === selector
+    ? keys.indexOf(saved.key) : -1;
+  if (index < 0) {
+    if (text && typeof selector === "string")
+      index = Object.hasOwn(text.arms, selector) ? keys.indexOf(selector) : keys.length - 1;
+    else index = !text && selector === false ? 1 : 0;
+  }
+
+  const view = el(card, "div", undefined, "inlineBranchBody");
+  view.tabIndex = -1;
+  view.setAttribute("role", "group");
+  view.setAttribute("aria-label", t("分岐のプレビュー", "Branch preview"));
+  view.onpointerdown = e => {
+    e.stopPropagation();
+    if (composing) e.preventDefault();
+  };
+  view.onclick = view.ondblclick = view.onwheel = view.onkeydown = e => e.stopPropagation();
+  view.oncontextmenu = view.ondragover = view.ondrop = e => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const bar = el(view, "div", undefined, "branchBar");
+  const prev = button(bar, "‹", e => move(-1, e), "branchPrev");
+  const choice = el(bar, "select", undefined, "branchChoice");
+  choice.setAttribute("aria-label", t("表示する分岐先", "Branch to preview"));
+  const next = button(bar, "›", e => move(1, e), "branchNext");
+  const open = button(bar, t("開く ↗", "Open ↗"), e => {
+    if (!ready(e) || !shown || branchNavigationTarget(n) !== shown) return;
+    go(defs().indexOf(shown) + 1);
+  }, "branchOpen");
+  for (const [b, label] of [[prev, t("前のページ", "Previous page")],
+    [next, t("次のページ", "Next page")]]) {
+    b.title = label;
+    b.setAttribute("aria-label", label);
+  }
+  const stage = el(view, "div", undefined, "branchStage");
+  el(view, "div", t("表示の切替は実行条件に影響しません", "Preview selection does not change execution"), "branchNote");
+  let page = -1, shown;
+  function ready(e) {
+    return !composing && !drag && !wire && !e.isComposing && !e.defaultPrevented &&
+      view.isConnected && node(n.id) === n && (n.op.text_branch || n.op.branch) === spec;
+  }
+  function target(key) {
+    if (!text) return key ? spec.when_true : spec.when_false;
+    return key === null ? spec.default : spec.arms[key];
+  }
+  function caption(key) {
+    if (!text) return key ? t("真", "True") : t("偽", "False");
+    if (key === null) return t("既定", "Default");
+    // The clipped caption never participates in exact key matching.
+    return str(key.length <= 100 ? key : key.slice(0, 99).replace(/[\uD800-\uDBFF]$/, "") + "…");
+  }
+  function renderChoice() {
+    const at = Math.floor(index / pageSize);
+    if (page !== at) {
+      page = at;
+      const start = page * pageSize, end = Math.min(start + pageSize, keys.length);
+      choice.replaceChildren();
+      for (let i = start; i < end; i++)
+        choice.add(new Option((i + 1) + " · " + caption(keys[i]), String(i)));
+      prev.disabled = !start;
+      next.disabled = end === keys.length;
+    }
+    choice.value = String(index);
+    const r = target(keys[index]);
+    shown = uniqueBranchTarget(r);
+    open.disabled = !shown;
+    open.title = shown ? shown.id + " @" + shown.version : t("参照先が見つかりません", "Missing target");
+    stage.replaceChildren();
+    stage.scrollLeft = stage.scrollTop = 0;
+    if (shown) drawBranchBody(stage, shown, n);
+    else el(stage, "p", open.title + (r ? " · " + r.id + " @" + r.version : ""), "branchMissing");
+  }
+  function select(i, e) {
+    if (!ready(e) || !Number.isInteger(i) || i < 0 || i >= keys.length) {
+      choice.value = String(index);
+      return;
+    }
+    index = i;
+    inlineBranchSelection.set(n, {spec, source, selector, key:keys[index]});
+    renderChoice();
+  }
+  function move(delta, e) {
+    select((page + delta) * pageSize, e);
+    if (e.currentTarget.disabled) choice.focus({preventScroll:true});
+  }
+  displayedBranch.set(n, () => {
+    if (!view.isConnected || node(n.id) !== n || (n.op.text_branch || n.op.branch) !== spec ||
+        !shown || choice.value !== String(index) || uniqueBranchTarget(target(keys[index])) !== shown)
+      return;
+    return shown;
+  });
+  choice.onchange = e => select(choice.selectedIndex < 0 ? -1 : Number(choice.value), e);
+  renderChoice();
+}
+
+function drawBranchBody(stage, definition, owner) {
+  const list = definition.graph.nodes;
+  if (!list.length) {
+    el(stage, "p", t("空の領域", "Empty region"), "branchMissing");
+    return;
+  }
+  const {columns, links} = measureLoopDiagram(list);
+  const width = 132, height = 56;
+  const w = Math.max(530, columns.length * (width + 36) + 12);
+  const h = Math.max(198, Math.max(...columns.map(c => c.length)) * (height + 18) + 8);
+  const pane = el(stage, "div", undefined, "branchDiagram");
+  pane.style.width = w + "px";
+  pane.style.height = h + "px";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", w);
+  svg.setAttribute("height", h);
+  svg.setAttribute("aria-hidden", "true");
+  pane.append(svg);
+  for (const column of columns) column.forEach((block, row) => {
+    const child = block.child, k = op(child);
+    block.x = Math.round((block.col + 0.5) * w / columns.length - width / 2);
+    block.y = Math.round((row + 0.5) * h / column.length);
+    const b = button(pane, "", e => {
+      if (composing || drag || wire || e.defaultPrevented || !b.isConnected ||
+          !loopExpanded(owner) || node(owner.id) !== owner ||
+          branchNavigationTarget(owner) !== definition || !list.includes(child)) return;
+      go(defs().indexOf(definition) + 1);
+      selected = new Set([child.id]);
+      draw();
+      inspect();
+    }, "branchBodyNode");
+    b.dataset.bodyId = child.id;
+    b.style.left = block.x + "px";
+    b.style.top = block.y - height / 2 + "px";
+    b.style.width = width + "px";
+    b.style.height = height + "px";
+    const main = child.id === definition.output;
+    const name = items.has(k) ? title(k) : k;
+    const value = child.op.constant;
+    const detail = k !== "constant" ? child.id : typeof value === "string" && value.length > 100
+      ? brief(value.slice(0, 99).replace(/[\uD800-\uDBFF]$/, "") + "…") : brief(value);
+    b.classList.toggle("branchResult", main);
+    el(b, "b", (main ? t("出力 · ", "Output · ") : "") + name);
+    el(b, "small", detail);
+    b.title = definition.id + " @"+ definition.version + " · " + child.id + " · " + name + " · " + detail;
+    b.setAttribute("aria-label", t("内部で開く · ", "Open inside · ") + b.title);
+  });
+  drawDiagramLinks(svg, links, width, height, h);
+}

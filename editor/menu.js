@@ -196,12 +196,13 @@
     pairLoopActions();
     if (selected.size === 1) {
       const k = op(n),
-        target = lookup(n.op.call || branchTargets(n.op).find(uniqueBranchTarget));
+        target = isBranch(k) ? branchNavigationTarget(n) : lookup(n.op.call);
       if (
         target ||
         ["for_loop", "while_loop", "sequence", "case"].includes(k)
       ) {
         action("open", t("内部を開く", "Open inside"), () => {
+          if (isBranch(k) && (composing || wire || branchNavigationTarget(n) !== target)) return;
           if (target) go(defs().indexOf(target) + 1);
           else openFrame(n);
         });
@@ -412,7 +413,7 @@
         e.keyCode === 229 ||
         !$("dashboard").hidden ||
         e.defaultPrevented ||
-        e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton,.loopConstantEdit,.loopTarget,.innerOutput,.innerInput,.innerTerminal,.loopAddNode") ||
+        e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineBranchBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton,.loopConstantEdit,.loopTarget,.innerOutput,.innerInput,.innerTerminal,.loopAddNode") ||
         document.querySelector("dialog[open]")
       )
         return;

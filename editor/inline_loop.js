@@ -147,6 +147,11 @@ function renderLoopDiagram(card, n, body) {
       };
     });
   }
+  drawDiagramLinks(svg, links, width, height, h);
+}
+
+function drawDiagramLinks(svg, links, width, height, h) {
+  const ns = svg.namespaceURI;
   for (const {source, target, i, count, order} of links) {
     const x = source.x + width, y = source.y, u = target.x;
     const v = target.y + (i + 1) * (height - 10) / (count + 1) - (height - 10) / 2;
