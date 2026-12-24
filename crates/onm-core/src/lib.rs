@@ -36,8 +36,9 @@ pub mod recovery;
 pub use graph::*;
 mod validate;
 pub use validate::{
-    TypedPlan, TypedProgram, bind_implementation, library_types, plan_all, plan_all_typed,
-    plan_invocation, public_types, select_implementation, validate,
+    Direction, PortDecl, PortSignature, TypedPlan, TypedProgram, bind_implementation,
+    declare_ports, library_types, plan_all, plan_all_typed, plan_invocation, public_types,
+    select_implementation, validate,
 };
 mod project;
 pub use project::{Project, parse_unique_json};

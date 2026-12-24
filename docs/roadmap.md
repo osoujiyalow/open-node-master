@@ -153,6 +153,7 @@
 | 11DU | [深さを制限した自己再帰と相互再帰](phase11du.md) | Bound self and mutual recursion |
 | 11DV | [CLIで階乗と再帰上限を試す](phase11dv.md) | Run bounded recursive calls from the CLI |
 | 11DW | [画面から自己再帰を試す](phase11dw.md) | Try bounded recursion in the editor |
+| 11DX | [端子IDで引数を接続](phase11dx.md) | Bind arguments by stable port ID |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

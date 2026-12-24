@@ -1,3 +1,5 @@
+mod ports;
+pub use ports::{Direction, PortDecl, PortSignature, declare_ports};
 mod bind;
 pub use bind::bind_implementation;
 mod overload;

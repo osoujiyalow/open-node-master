@@ -882,3 +882,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-009](phase11dw.md) 4つの役割を選んで単独で実行。Run one recursive entry without main or edits. Reject fractional limits before numeric rounding.
 - Linux Rust 783, schema 40, Chromium 7 suites. Windows IME 未確認 / unverified.
+
+## 11DX　端子 ID で引数を接続 / Bind arguments by stable port ID
+
+- [SUB-002～004](phase11dx.md) 表示名変更と並び替えで接続を維持。Named bindings preserve false and zero and propagate failed sources.
+- Linux Rust 791, schema 40, Chromium 6 suites. Windows IME 未確認 / unverified.

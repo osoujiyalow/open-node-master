@@ -16,7 +16,9 @@ mod serial;
 pub use serial::{CallCancel, PendingCall, SerialCalls, SerialError};
 pub mod input_events;
 mod invoke;
-pub use invoke::{CallResult, invoke_subgraph, invoke_subgraph_cancellable};
+pub use invoke::{
+    CallResult, invoke_connected, invoke_named, invoke_subgraph, invoke_subgraph_cancellable,
+};
 #[cfg(not(target_family = "wasm"))]
 pub mod periodic;
 mod recursive;

@@ -26,6 +26,50 @@ pub fn invoke_subgraph(
     invoke_inner(defs, key, args, call_id, jobs, None, None).map_err(|failure| failure.primary)
 }
 
+/// Bind by stable port ID before entering a new runtime frame. A supplied
+/// value always takes precedence, including zero, false and empty strings.
+/// Only omit ports with no wire. Propagate upstream errors before invoking.
+pub fn invoke_named(
+    defs: &[Subgraph],
+    key: &GraphRef,
+    ports: &[onm_core::PortDecl],
+    bindings: &BTreeMap<String, Value>,
+    call_id: u64,
+    jobs: usize,
+) -> Result<CallResult, Diagnostic> {
+    // Check input payloads before materializing owned positional values.
+    if bindings.len() > NODE_BUDGET {
+        return Err(Diagnostic::new("LIMIT", &key.id));
+    }
+    bindings
+        .values()
+        .try_fold(BYTE_BUDGET, |remaining, value| {
+            remaining
+                .checked_sub(size(value))
+                .ok_or_else(|| Diagnostic::new("LIMIT", &key.id))
+        })?;
+    let signature = onm_core::declare_ports(defs, key, ports)?;
+    let args = signature.bind(bindings)?;
+    invoke_subgraph(defs, key, &args, call_id, jobs)
+}
+
+/// Only absent keys may select a default. An attached producer failure
+/// aborts the call before any part of the destination body can start.
+pub fn invoke_connected(
+    defs: &[Subgraph],
+    key: &GraphRef,
+    ports: &[onm_core::PortDecl],
+    sources: BTreeMap<String, Result<Value, Diagnostic>>,
+    call_id: u64,
+    jobs: usize,
+) -> Result<CallResult, Diagnostic> {
+    let bindings = sources
+        .into_iter()
+        .map(|(id, result)| result.map(|v| (id, v)))
+        .collect::<Result<BTreeMap<_, _>, _>>()?;
+    invoke_named(defs, key, ports, &bindings, call_id, jobs)
+}
+
 /// Run one isolated host call with cooperative cancellation. Use a fresh,
 /// initially false flag per invocation and leave it set once stopped. Active
 /// operations finish before cancellation is observed. Entered sequences

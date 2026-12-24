@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[端子IDで引数を接続](docs/phase11dx.md)**
+
 **[画面から自己再帰を試す](docs/phase11dw.md)**
 
 **[CLIで階乗と再帰上限を試す](docs/phase11dv.md)**
