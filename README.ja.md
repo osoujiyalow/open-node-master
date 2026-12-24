@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[出力ごとの余白と最小サイズ](docs/phase11dg.md)**
+
 **[別ウィンドウの出力モニター](docs/phase11df.md)**
 
 **[複数文書の検索と置換コピー](docs/phase11de.md)**

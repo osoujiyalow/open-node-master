@@ -31,6 +31,7 @@ function renderMirror(doc, sessionId, bindings, project, result, running) {
       #mirrorState[data-running="true"] { color: #086450; background: #daf5ed; }
       header div, small { color: #526b83; font-size: 13px; }
       #mirrorGrid { display: grid; gap: 14px; padding: 18px;
+        grid-auto-rows:clamp(160px,30vh,460px);
         grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); }
       .mirrorRow { padding: 16px; min-width: 0; background: white;
         border-radius: 12px; border: 1px solid #dae5ef; }
@@ -40,6 +41,16 @@ function renderMirror(doc, sessionId, bindings, project, result, running) {
         unicode-bidi: isolate; white-space: pre-wrap; }
       .mirrorRow[aria-disabled="true"] { background: #fff6f2; border-color: #ebcabf; }
       .mirrorRow[aria-disabled="true"] output { color: #923c27; font: inherit; }
+      #mirrorSettings { margin:12px 18px 0; }
+      #mirrorSettings summary { cursor:pointer; font-weight:600; }
+      #mirrorSettings section { display:flex; flex-wrap:wrap; gap:10px; align-items:end; padding-top:8px; }
+      #mirrorSettings label { display:grid; color:#355775; font-size:13px; }
+      #mirrorSettings input, #mirrorSettings select, #mirrorSettings button { border:1px solid #adc3d5;
+        padding:7px; background:white; border-radius:6px; color:#193651; font:inherit; }
+      #mirrorSettings input { width:90px; }
+      #mirrorSettings select { max-width:min(220px,75vw); }
+      #mirrorSettings button { cursor:pointer; background:#086450; color:white; }
+      #mirrorError { color:#923c27; }
       #mirrorEmpty { margin: 0 18px; }
     `;
     const header = add(doc.body, "header");
@@ -68,14 +79,16 @@ function renderMirror(doc, sessionId, bindings, project, result, running) {
   for (const node of project.graph.nodes)
     terminals.set(node.id, terminals.has(node.id) ? null : node);
   const grid = doc.getElementById("mirrorGrid");
-  const existing = new Map(Array.from(grid.children, row => [row.dataset.terminal, row]));
+  const existing = new Map(Array.from(grid.children, slot => [slot.firstElementChild.dataset.terminal, slot]));
   for (const [index, binding] of bindings.entries()) {
     const id = binding.id;
     const node = terminals.get(id);
     const missing = node?.op !== "display";
-    let row = existing.get(id);
-    if (!row) {
-      row = add(grid, "article");
+    let slot = existing.get(id);
+    if (!slot) {
+      slot = add(grid, "div");
+      slot.className = "mirrorSlot";
+      const row = add(slot, "article");
       row.className = "mirrorRow";
       row.dataset.terminal = id;
       add(row, "h2");
@@ -83,7 +96,8 @@ function renderMirror(doc, sessionId, bindings, project, result, running) {
       add(row, "output");
     }
     existing.delete(id);
-    if (grid.children[index] !== row) grid.insertBefore(row, grid.children[index]);
+    if (grid.children[index] !== slot) grid.insertBefore(slot, grid.children[index]);
+    const row = slot.firstElementChild;
     row.setAttribute("aria-disabled", String(missing));
     const label = (missing ? binding.label : node.label) || binding.label || id;
     const parts = label.split(" / ", 3);
@@ -99,7 +113,8 @@ function renderMirror(doc, sessionId, bindings, project, result, running) {
     }
     setText(output, text);
   }
-  for (const row of existing.values()) row.remove();
+  for (const slot of existing.values()) slot.remove();
+  mirrorLayoutControls(doc,grid);
 }
 
 let mirrorView, mirrorSequence = 0;

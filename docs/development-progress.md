@@ -797,3 +797,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-022](phase11df.md) 通常実行とデバッグのセッション ID、出力端子別の参照切れ、モニターを閉じても模擬収録が継続。Read-only output window independent of execution.
 - Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 10 passed. 重複端子とデバッグ対応後にモニターとデバッグを再検証。Repeated the monitor test and ran the debugger suite after integration.
+
+## 11DG　出力ごとの余白と最小サイズ / Output margins and minimum sizes
+
+- [UI-021](phase11dg.md) 出力別に両端の余白と最小サイズを設定。最小サイズ未満では枠内をスクロール。Per-terminal geometry and local scrolling in the monitor.
+- Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 9 passed. 下書き保持の修正後に別画面試験2組を再実行。Repeated both monitor suites after preserving drafts.

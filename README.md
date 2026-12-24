@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Output margins and minimum sizes](docs/phase11dg.md)
+
 > [Detached output monitor](docs/phase11df.md)
 
 > [Multi-file search and replacement copies](docs/phase11de.md)

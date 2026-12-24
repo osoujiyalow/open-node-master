@@ -136,6 +136,7 @@
 | 11DD | [表示名と注釈の検索置換](phase11dd.md) | Find and replace labels and annotations |
 | 11DE | [複数文書の検索と置換コピー](phase11de.md) | Multi-file search and replacement copies |
 | 11DF | [別ウィンドウの出力モニター](phase11df.md) | Detached output monitor |
+| 11DG | [出力ごとの余白と最小サイズ](phase11dg.md) | Output margins and minimum sizes |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
