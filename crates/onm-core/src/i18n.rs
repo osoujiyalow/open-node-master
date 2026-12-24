@@ -694,6 +694,20 @@ const CATALOG: &[(&str, &str, &str, &str, &str)] = &[
     ("CTL-004", "enum_case", "列挙分岐", "Enum case", "Enum → T"),
     ("CTL-003", "case", "条件分岐", "Case", "String → T"),
     (
+        "CTL-003",
+        "branch",
+        "真偽分岐",
+        "Boolean branch",
+        "Bool, … → T",
+    ),
+    (
+        "CTL-003",
+        "text_branch",
+        "文字列分岐",
+        "Text branch",
+        "Text, … → T",
+    ),
+    (
         "DBG-009",
         "display",
         "値の監視（表示）",
@@ -1173,7 +1187,7 @@ mod tests {
     #[test]
     fn search_uses_both_languages_and_stable_keys() {
         for lang in [Lang::Ja, Lang::En] {
-            assert_eq!(lang.search("").len(), 116);
+            assert_eq!(lang.search("").len(), 118);
             assert!(lang.search("missing-operation").is_empty());
             for &(id, op, ja, en, signature) in CATALOG {
                 for query in [id, op, ja, en] {

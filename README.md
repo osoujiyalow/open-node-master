@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Create runnable branches from the palette](docs/phase11cc.md)
+
 > [Find branches by key or target ID](docs/phase11cb.md)
 
 > [Edit Boolean and text branch mappings](docs/phase11ca.md)

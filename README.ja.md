@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[パレットから分岐を新規作成](docs/phase11cc.md)**
+
 **[キーと参照先から分岐を検索](docs/phase11cb.md)**
 
 **[真偽と文字列の分岐表を編集](docs/phase11ca.md)**

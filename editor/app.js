@@ -56,11 +56,6 @@ const items = new Map(
       return [id, { ja: ja.split("（")[0], eng, sig, line }];
     }),
 );
-// Branch mappings use a dedicated editor so duplicate keys are never discarded.
-for (const [k, ja, eng, sig] of [
-  ["branch", "真偽分岐", "Boolean branch", "Bool, … → T"],
-  ["text_branch", "文字列分岐", "Text branch", "Text, … → T"],
-]) items.set(k, { ja, eng, sig, color: "#904aba", icon: "⑂", line: ja + " / " + eng + " · " + sig });
 
 const isBranch = k => k === "branch" || k === "text_branch";
 function branchTargets(operation) {
@@ -203,8 +198,8 @@ const groups = [
     "制御",
     "Control",
     "#904aba",
-    "for_loop while_loop sequence history iterations collect",
-    "↻ ⟳ ⇥ ⋯ # ⊕",
+    "for_loop while_loop sequence history iterations collect branch text_branch",
+    "↻ ⟳ ⇥ ⋯ # ⊕ ⑂ Aa",
   ],
   ["文字列", "Text", "#b35d18", "concat length byte_length text_replace text_case text_trim path", "ab # B ⇆ Aa ↦ ../"],
   [
@@ -579,7 +574,12 @@ function starter(k) {
   return ref(d);
 }
 function add(k, x, y, definition) {
-  if ($("caseFrame") || !items.has(k) || isBranch(k)) return;
+  if ($("caseFrame") || !items.has(k)) return;
+  if (isBranch(k)) {
+    if (composing || wire || drag || document.querySelector("dialog[open]")) return;
+    addBranchStarter(k, x, y).catch(error => fail(error.message));
+    return;
+  }
   if (k === "acquire") return $("daqOpen").click();
   if (k === "param" && !scope)
     return fail(

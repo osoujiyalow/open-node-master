@@ -611,3 +611,10 @@ Rust 694 / schema 40 / Chromium branch_editor, branch_pages, conditional_regions
 Verified 1,020 keys, search after composition, page selection and unique versioned target resolution.
 
 Rust 694 / schema 40 / Chromium branch_picker, branch_pages, branch_editor, conditional_regions, ime_cancel, case_integrity, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11CC　分岐の新規追加 / Branch creation
+
+[パレットの真偽分岐・文字列分岐](phase11cc.md) から実行可能な例を一括生成。重複追加と取消、既存サブグラフ内での追加、保存容量、検証中の文書切替を確認。
+Verified insertion by click and drop, independent references, nested insertion, stale results, save limits, undo and reload.
+
+Rust 694 / schema 40 / Chromium branch_starter, branch_picker, branch_pages, branch_editor, conditional_regions, ime_cancel, inner_drag, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
