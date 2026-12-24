@@ -258,6 +258,42 @@ function innerPins(stage, loop, body) {
   terminal("output", t("次回値", "Next"), t("次回値に指定", "Use as next value"));
   if (usesLoopStop(loop))
     terminal("stop", t("停止条件", "Stop"), t("停止条件に指定", "Use as stop condition"));
+  // Use the existing collection button's space only for an eligible output.
+  // The ordinary dialog remains available for other types and shared loops.
+  const fallback = card.querySelector(".loopCollectButton");
+  function collectable() {
+    if (!source || job || dbg.worker || scope || !loop.op.for_loop || op(source) === "param" ||
+        node(loop.id) !== loop || lookup(loop.op.for_loop.body) !== body) return false;
+    try {
+      const byId = checkInnerEndpoints(loop, body, source, source);
+      return innerWireSourceType(body, byId, source, null) === "number" &&
+        collectionChoices(loop).values.includes(source.id);
+    } catch { return false; }
+  }
+  let collect;
+  if (fallback) {
+    collect = document.createElement("button");
+    collect.type = "button";
+    collect.className = "innerTerminal";
+    collect.dataset.role = "collect";
+    collect.textContent = t("収集", "Collect");
+    collect.setAttribute("aria-haspopup", "dialog");
+    collect.onpointerdown = collect.ondblclick = e => e.stopPropagation();
+    collect.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); };
+    registerTarget(collect, () => {
+      if (!collectable()) throw Error(t("数値の出力を選び直してください。", "Select a numeric output again."));
+      return true;
+    });
+    collect.onclick = e => {
+      e.stopPropagation();
+      if (!ready(e) || !collect.isConnected || !fallback.isConnected ||
+          document.querySelector(".innerDragPreview,dialog[open]") || !collectable()) return;
+      const chosen = source;
+      active.focus({preventScroll:true});
+      choose(null, null);
+      openCollection(loop, chosen);
+    };
+  }
   function choose(pin, child) {
     dismissHint?.();
     if (active) active.setAttribute("aria-pressed", "false");
@@ -272,6 +308,14 @@ function innerPins(stage, loop, body) {
         target.setAttribute("aria-label", target.title);
         card.append(target);
       }
+    }
+    if (collect) {
+      fallback.hidden = collectable();
+      if (fallback.hidden) {
+        collect.title = t("収集する値に指定", "Choose as the value to collect") + " · " + source.id;
+        collect.setAttribute("aria-label", collect.title);
+        card.append(collect);
+      } else collect.remove();
     }
     for (const input of inputs) {
       if (active) stage.append(input);

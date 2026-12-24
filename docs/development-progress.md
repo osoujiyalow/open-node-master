@@ -1062,3 +1062,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [PERF-009](phase11fg.md) 通常実行とデバッグの時間を経路別に表示。経路名の重複は記録順で区別。Export recorded timing data without node values or labels.
 - Rust 865, schema 40, offline Chromium JA/EN, CLI round trip, path collisions, no rerun and simulated IME passed.
+
+## 11FH　Forの枠に配線して反復結果を収集 / Collect loop values by wiring to the For border
+
+- [CTL-009](phase11fh.md) 内部の数値出力を「収集」へ配線し、全反復または条件付きで配列化。Drag or click to preselect the collector source.
+- Rust 865, schema 40, offline Chromium JA/EN, real pointer drag, early exit, undo/redo, shared body guards and simulated IME passed.

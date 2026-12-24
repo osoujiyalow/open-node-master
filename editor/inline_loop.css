@@ -187,6 +187,7 @@ button.loopBodyNode {
   color: white;
   cursor: crosshair;
 }
+.inlineFor > .innerTerminal[data-role="collect"] { top: auto; bottom: 10px; height: 29px }
 .inlineLoop > .innerTerminal[data-role="stop"] { top: 60px; background: #9b2536 }
 .inlineLoop > .innerTerminal:is(:hover,:focus-visible) {
   outline: 2px solid #20385a;

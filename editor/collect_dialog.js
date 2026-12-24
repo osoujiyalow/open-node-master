@@ -1,4 +1,4 @@
-function openCollection(n) {
+function openCollection(n, source = null) {
   if (composing || drag || scope || document.querySelector("dialog[open]") ||
       $("caseFrame") || !$("dashboard").hidden || !n?.op?.for_loop || node(n.id) !== n) return;
   const card = [...$("nodes").children].find(item => item.dataset.id === n.id);
@@ -16,6 +16,10 @@ function openCollection(n) {
   const exported = new Set(body.exports || []);
   const children = new Map(body.graph.nodes.map(child => [child.id, child]));
   const values = plan.values.filter(id => !plan.shared || id === body.output || exported.has(id));
+  // A selected terminal must never fall back to the main output when
+  // its source disappeared or became ineligible before the click.
+  if (source && (job || dbg.worker || wire || plan.shared || !canEditInnerLoop(n, body) ||
+      children.get(source.id) !== source || !values.includes(source.id))) return;
   const accepts = plan.accepts.filter(id => !plan.shared || exported.has(id));
 
   const dialog = el(document.body, "dialog");
@@ -49,7 +53,7 @@ function openCollection(n) {
     select.value = ids.includes(initial) ? initial : "";
     return select;
   }
-  const value = picker("collectionValue", t("収集する値", "Value to collect"), values, body.output);
+  const value = picker("collectionValue", t("収集する値", "Value to collect"), values, source ? source.id : body.output);
   const allLabel = el(dialog, "label");
   const all = el(allLabel, "input");
   all.type = "checkbox";
@@ -95,7 +99,8 @@ function openCollection(n) {
   }).id = "collectionCancel";
   button(actions, t("収集結果を表示", "Show collection"), () => {
     if (composing || drag || !dialog.open) return;
-    if (scope || project !== original || node(n.id) !== n || card.parentNode !== $("nodes") ||
+    if ((source && (job || dbg.worker || wire || !canEditInnerLoop(n, body) ||
+        !body.graph.nodes.includes(source))) || scope || project !== original || node(n.id) !== n || card.parentNode !== $("nodes") ||
         lookup(n.op.for_loop?.body) !== body || selection.size !== selected.size ||
         [...selection].some(id => !selected.has(id)) || str(project) !== before) {
       error.textContent = t("画面または選択が変わりました。閉じて For ループを選び直してください。",
