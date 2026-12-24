@@ -957,3 +957,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-003](phase11el.md) 201件以上を100件ずつ表示。両画面で203件の日本語入力、未完成JSONの移動、追加削除、重複検出、Deleteキーの保護、取り消しを確認。Rust 813件、スキーマ40件。
 - Tested three pages of drafts and whole-table validation in both editors.
+
+## 11EM　言語変更時の下書き保護 / Preserve text case drafts
+
+- [CTL-003](phase11em.md) 両編集画面で4件と203件の下書きが言語切替後も維持されることを確認。変換中のクリック、Deleteキー、他文書との分離、適用とUndoを試験。Rust 813件、スキーマ40件。
+- Verified draft preservation across language redraws with simulated IME composition in Chromium.

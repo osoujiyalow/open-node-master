@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Keep case drafts across language changes](docs/phase11em.md)
+
 > [Page through large text case editors](docs/phase11el.md)
 
 > [Focus the previewed case when editing](docs/phase11ek.md)

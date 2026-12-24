@@ -2820,11 +2820,12 @@ function caseRows(list, arms) {
 
 function caseForm(c) {
   el(panel, "label", t("キー  /  値（JSON）", "Key  /  Value (JSON)"));
-  const rows = caseRows(el(panel, "div"), c.arms);
+  const rows = languageCaseRows(el(panel, "div"), c.arms);
   button(panel, t("＋ ケース", "＋ Case"), () => {
     if (!composing) rows.add("", c.default).focus();
   });
   const fallback = field(t("既定値", "Default"), str(c.default));
+  fallback.classList.add("caseDraftDefault");
   return () => ({ case: rows.read(fallback) });
 }
 function inspect() {
@@ -3009,6 +3010,7 @@ function inspect() {
       "Swaps the rows and columns of a rank-2 tensor. Position [i,j] becomes [j,i]."));
     frameButton(panel, n);
     const label = field(t("ラベル", "Label"), n.label || "");
+    if (k === "case") label.classList.add("caseDraftLabel");
     let read = () => n.op;
     if (isBranch(k)) branchPanel(panel, n);
     else if (k === "case") read = caseForm(n.op.case);
@@ -3193,6 +3195,7 @@ function inspect() {
       t("先行ノード ID（JSON）", "Run after IDs (JSON)"),
       str(n.after || []),
     );
+    if (k === "case") after.classList.add("caseDraftAfter");
     button(
       panel,
       t("適用", "Apply"),
@@ -3309,7 +3312,7 @@ $("front").onclick = () => showDashboard(true);
 $("lang").onclick = () => {
   if (commitPanel()) {
     en = !en;
-    render();
+    renderCaseLanguage();
   }
 };
 $("run").onclick = () => {
@@ -3462,7 +3465,7 @@ document.onkeydown = (e) => {
     e.preventDefault();
     $("redo").click();
   }
-  if (e.key === "Delete" && e.target.closest?.(".loopRemoveInput,.loopInlet,#panel")) return;
+  if (e.key === "Delete" && e.target.closest?.(".loopRemoveInput,.loopInlet,#panel,#lang")) return;
   if (e.key === "Delete" && selected.size) remove();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();

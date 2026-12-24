@@ -263,7 +263,7 @@ function caseEditor(canvas, n) {
     "b",
     t("一致する文字列 → 出力値（JSON）", "Exact text → Output (JSON)"),
   );
-  const rows = caseRows(el(form, "div"), c.arms);
+  const rows = languageCaseRows(el(form, "div"), c.arms);
   box.keyAt = rows.at;
   const controls = el(form, "div", undefined, "row");
   button(controls, t("＋ ケース", "+ Case"), () => {
