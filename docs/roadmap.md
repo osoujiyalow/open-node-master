@@ -121,6 +121,7 @@
 | 11CO | [操作パネルの数値スライダー](phase11co.md) | Front panel numeric sliders |
 | 11CP | [回転ダイヤルで数値を調整](phase11cp.md) | Adjust values with a rotary dial |
 | 11CQ | [操作パネルの出力ゲージ](phase11cq.md) | Front panel output gauges |
+| 11CR | [数値出力の小数桁設定](phase11cr.md) | Display precision for numeric outputs |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

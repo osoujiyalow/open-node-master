@@ -716,3 +716,10 @@ UI-009。実測値と針を分離。上下限超過、無効範囲、再実行�
 Verified actual values, clamped needles, out-of-range notices, invalid bounds, reruns and per-display isolation.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 9 suites passed. Synthetic IME, no physical devices.
+
+## 11CR　表示桁 / Display precision
+
+UI-017。0～15桁の最近接偶数丸め、負のゼロ、最大有限値、出力別の設定保持、桁変更時の実測値と超過判定の不変を確認。
+Checked binary64 ties, signed zero, extreme values and independent display preferences. Gauge limits and results use unrounded values.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 8 suites passed. Synthetic IME, no physical devices.

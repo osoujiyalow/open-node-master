@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[数値出力の小数桁設定](docs/phase11cr.md)**
+
 **[操作パネルの出力ゲージ](docs/phase11cq.md)**
 
 **[回転ダイヤルで数値を調整](docs/phase11cp.md)**
