@@ -709,3 +709,10 @@ UI-008。359度から1度への回転、上下限、感度、外周とつまみ�
 Verified short arcs, clamping, sensitivity, rim and knob dragging, typed limits, keyboard input and draft isolation.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 8 suites passed. Dial suite rerun after final fixes. Synthetic IME, no physical devices.
+
+## 11CQ　ゲージ / Gauge
+
+UI-009。実測値と針を分離。上下限超過、無効範囲、再実行、複数出力・同一 ID の別文書での分離を検証。
+Verified actual values, clamped needles, out-of-range notices, invalid bounds, reruns and per-display isolation.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 9 suites passed. Synthetic IME, no physical devices.

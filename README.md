@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Front panel output gauges](docs/phase11cq.md)
+
 > [Adjust values with a rotary dial](docs/phase11cp.md)
 
 > [Front panel numeric sliders](docs/phase11co.md)

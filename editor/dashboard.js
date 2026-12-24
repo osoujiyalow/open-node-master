@@ -276,6 +276,7 @@ function dashboard() {
       if (typeof value === "boolean")
         out.className = value ? "dash-on" : "dash-off";
       if (typeof value === "string") out.className = "dash-text";
+      if (Number.isFinite(value)) addGauge(card, node, value, out, label(node));
     }
   }
 }
