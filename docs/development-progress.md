@@ -730,3 +730,10 @@ UI-010。2次元数値・真偽値の表、列ごとの桁数、厳密な整数�
 Verified row order, column formats, exact u64 values, empty headers, navigation and retention of the last valid view.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 8 suites passed. Table suite repeated after pagination fixes. Synthetic IME, no physical devices.
+
+## 11CT　XY グラフ / XY plots
+
+UI-015。入力順の描線、標本選択、空列、同値軸、極値、長さ不一致、描画中の軸切替を検証。変位と荷重の模擬サンプルを追加。
+Verified acquisition order, sample selection, empty axes, flat and extreme ranges, mismatched lengths and cancellation of incremental plotting. Added a simulated cycle.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no physical devices.

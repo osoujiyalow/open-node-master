@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Plot XY pairs in acquisition order](docs/phase11ct.md)
+
 > [Inspect two-dimensional arrays as tables](docs/phase11cs.md)
 
 > [Display precision for numeric outputs](docs/phase11cr.md)

@@ -1,0 +1,20 @@
+#xyDialog {
+  width: min(928px, 94vw);
+  max-height: 92vh;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid #c5d6e3;
+  border-radius: 14px;
+  color: #18344d;
+  overflow-wrap: anywhere;
+}
+#xyDialog::backdrop { background: #132b4266; }
+#xyTitle { margin: 0; font-size: 18px; }
+#xyDialog .xyBar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+#xyDialog label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 150px; }
+#xyDialog select { min-width: 0; flex: 1; }
+#xyCanvas { width: 100%; height: auto; cursor: crosshair; }
+#xyError:not(:empty) { color: #982440; margin: 20px 0; }
+#xyValue { font: 600 14px monospace; color: #13584c; }
+#xyIndex { width: 100%; accent-color: #087f78; }
+.xyOpen { font-size: 13px; color: #13584c; }

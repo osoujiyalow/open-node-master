@@ -261,6 +261,7 @@ function dashboard() {
     if (Array.isArray(value)) {
       card.classList.add("dash-array");
       wavePlot(card, value, label(node));
+      addXY(card, node, result.outputs, displays, label);
       const details = el(card, "details");
       el(details, "summary", t("配列の値", "Array values"));
       el(details, "pre", str(value));
