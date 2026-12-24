@@ -1002,3 +1002,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-010](phase11eu.md) 直列デバッグ実行で入力受取を記録。反復、2端子、順序線除外、失敗・上限時の不完全表示、既存保護を確認。Rust 841件、スキーマ40件とブラウザー試験を通過。
 - Verified 19 transfers over 11 edges in early_exit and a valid partial prefix after reaching the size cap.
+
+## 11EV　ブラウザーで配線の通過を再生 / Replay transfers offline
+
+- [DBG-010](phase11ev.md) 速度変更、ステップ、一時停止、端子別合計、欠落表示。日英、64ビット値、ページ送り、無効入力、非実行、履歴保持を確認。Rust 841件とスキーマ40件。
+- Verified offline browsing, exact frame and timestamp display, and stale data removal.

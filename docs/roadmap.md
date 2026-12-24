@@ -177,6 +177,7 @@
 | 11ES | [Forの全反復から値を収集](phase11es.md) | Collect values from every For iteration |
 | 11ET | [配線ごとの通過数と再生時刻](phase11et.md) | Count wire transfers and compute replay times |
 | 11EU | [実行中の配線通過を記録](phase11eu.md) | Record observed input transfers |
+| 11EV | [記録した配線の通過を再生](phase11ev.md) | Replay recorded wire transfers |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

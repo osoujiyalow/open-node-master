@@ -1,0 +1,15 @@
+#transferDialog { width:min(52rem,94vw); box-sizing:border-box; max-height:90vh; border:1px solid #bfd2e1; border-radius:14px; color:#17334c; padding:1.4rem; overflow-wrap:anywhere; }
+#transferDialog::backdrop { background:#112b4366; }
+#transferDialog h2 { margin:.3em 0; }
+.transferHeader,.transferTools,.transferPager { display:flex; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap:wrap; margin-bottom:.8rem; }
+#transferFile { display:block; width:auto; max-width:100%; }
+#transferError { color:#a02c25; }
+#transferWarning { color:#854615; }
+.transferTable { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.transferTable :is(th,td) { text-align:left; padding:.6rem; border-bottom:1px solid #d2e1ec; }
+.transferTable th { background:#17354d; color:white; position:sticky; top:0; }
+.transferTable tbody tr:nth-child(even) { background:#f1f6fa; }
+#transferSpeed { display: block; width: 6rem; margin-top: 4px; }
+#transferCurrent { background: #eef6fa; color: #133754; padding: .8rem; border-radius: 8px; }
+#transferRows tr[aria-current="true"] { background: #d6f5eb; color: #074f43; }
+#transferStatus, #transferCurrent { font-variant-numeric: tabular-nums; }

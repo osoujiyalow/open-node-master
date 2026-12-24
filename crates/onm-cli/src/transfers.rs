@@ -5,7 +5,10 @@ use onm_core::{
     transfer::{TransferTrace, replay},
 };
 
-pub(super) fn schedule(bytes: &[u8], speed: &str) -> Result<(), Diagnostic> {
+fn prepare(
+    bytes: &[u8],
+    speed: &str,
+) -> Result<(TransferTrace, onm_core::transfer::Replay), Diagnostic> {
     let bad = || Diagnostic::new("JSON", "events");
     let raw = onm_core::parse_unique_json(bytes).map_err(|_| bad())?;
     if !raw.is_object()
@@ -22,7 +25,61 @@ pub(super) fn schedule(bytes: &[u8], speed: &str) -> Result<(), Diagnostic> {
         .parse()
         .map_err(|_| Diagnostic::new("ARGUMENT", "speed"))?;
     let result = replay(&trace, speed)?;
-    let json = serde_json::to_string(&result).map_err(|_| bad())?;
+    Ok((trace, result))
+}
+
+#[cfg(not(target_os = "wasi"))]
+pub(super) fn schedule(bytes: &[u8], speed: &str) -> Result<(), Diagnostic> {
+    let (_, result) = prepare(bytes, speed)?;
+    emit(&result)
+}
+
+pub(super) fn view(bytes: &[u8], speed: &str) -> Result<(), Diagnostic> {
+    #[derive(serde::Serialize)]
+    struct Step {
+        edge: usize,
+        frame: String,
+        at_ns: String,
+    }
+    #[derive(serde::Serialize)]
+    struct View {
+        run_id: String,
+        incomplete: bool,
+        counts: Vec<onm_core::transfer::EdgeCount>,
+        events: Vec<Step>,
+    }
+    let (trace, result) = prepare(bytes, speed)?;
+    let mut events = Vec::with_capacity(trace.events.len());
+    // Counts are sorted by graph, producer, consumer and input slot. Share
+    // that table with the browser and keep 64-bit integers out of JS Number.
+    for (event, time) in trace.events.iter().zip(result.at_ns) {
+        let edge = result
+            .counts
+            .binary_search_by(|c| {
+                (&c.graph, &c.source, &c.target, c.index).cmp(&(
+                    &event.graph,
+                    &event.source,
+                    &event.target,
+                    event.index,
+                ))
+            })
+            .map_err(|_| Diagnostic::new("JSON", "events"))?;
+        events.push(Step {
+            edge,
+            frame: event.frame.to_string(),
+            at_ns: time.to_string(),
+        });
+    }
+    emit(&View {
+        run_id: result.run_id,
+        incomplete: result.incomplete,
+        counts: result.counts,
+        events,
+    })
+}
+
+fn emit(result: &impl serde::Serialize) -> Result<(), Diagnostic> {
+    let json = serde_json::to_string(result).map_err(|_| Diagnostic::new("JSON", "events"))?;
     if json.len() > LIMIT {
         return Err(Diagnostic::new("LIMIT", "events"));
     }
@@ -32,6 +89,7 @@ pub(super) fn schedule(bytes: &[u8], speed: &str) -> Result<(), Diagnostic> {
 
 /// Record observed inputs only. Stop appending at the first missing transfer,
 /// but let the debugger finish execution and report the original result.
+#[cfg(not(target_os = "wasi"))]
 pub(super) fn record(
     project: &onm_core::Project,
     run_id: &str,

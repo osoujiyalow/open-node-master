@@ -107,6 +107,9 @@ function renderTree() {
   recursive.id = "recursiveOpen";
   const cycles = button(replace.parentNode, t("循環経路", "Cycle paths"), openCycles);
   cycles.id = "cyclesOpen";
+  const transfers = button(replace.parentNode, t("配線再生", "Replay wires"), openTransfers);
+  transfers.id = "transfersOpen";
+  transfers.setAttribute("aria-haspopup", "dialog");
   cycles.setAttribute("aria-haspopup", "dialog");
   recursive.setAttribute("aria-haspopup","dialog");
   plan.setAttribute("aria-haspopup","dialog");
