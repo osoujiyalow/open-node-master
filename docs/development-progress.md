@@ -604,3 +604,10 @@ Rust 694 / schema 40 / Chromium conditional_regions, library_layout, inner_focus
 Validated bilingual editing and undo across 1,021 keys, duplicate navigation, nested drafts and downstream type checks. Creation is pending.
 
 Rust 694 / schema 40 / Chromium branch_editor, branch_pages, conditional_regions, library_layout, inner_focus, inner_drag, case_integrity, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11CB　分岐先検索 / Branch target search
+
+[プロパティのキー・参照先検索](phase11cb.md) を追加。絞り込み後も ID と版で参照し、既定を残して20件ずつ表示。日英・IME・空白・結合文字・版違い・欠落・重複を検査。
+Verified 1,020 keys, search after composition, page selection and unique versioned target resolution.
+
+Rust 694 / schema 40 / Chromium branch_picker, branch_pages, branch_editor, conditional_regions, ime_cancel, case_integrity, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.

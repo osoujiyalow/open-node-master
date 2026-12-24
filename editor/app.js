@@ -77,28 +77,105 @@ function graphTargets(operation) {
 }
 
 function branchDefinitions(operation) {
-  const index = new Map(defs().map(d => [libraryKey(d), d]));
+  const index = new Map();
+  for (const d of defs()) {
+    const key = libraryKey(d);
+    index.set(key, index.has(key) ? undefined : d);
+  }
   return new Set(branchTargets(operation).map(r => index.get(libraryKey(r))));
 }
 
+function uniqueBranchTarget(r) {
+  const matches = defs().filter(d => same(d, r));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 function branchPanel(panel, n) {
-  const operation = n.op;
+  const operation = n.op, text = operation.text_branch;
+  const keys = text ? Object.keys(text.arms) : [];
+  const pageSize = 20;
+  let matches = keys, page = 0, query = "";
+  let search, prev, next, status;
   button(panel, t("分岐表を編集", "Edit branches"), () => editBranch(n)).id = "editBranch";
-  const labels = operation.branch ? [t("真", "True"), t("偽", "False")]
-    : [...Object.keys(operation.text_branch.arms).map(key => str(key)), t("既定", "Default")];
-  const targets = branchTargets(operation);
+  if (keys.length > pageSize) {
+    search = el(panel, "input");
+    search.id = "branchSearch";
+    search.type = "search";
+    search.autocomplete = "off";
+    search.placeholder = t("キーまたは分岐先 ID で検索", "Search by key or target ID");
+    search.setAttribute("aria-label", search.placeholder);
+    const pager = el(panel, "div");
+    pager.id = "branchPickPager";
+    prev = button(pager, t("前へ", "Previous"), () => navigate(page - 1));
+    prev.id = "branchPickPrev";
+    status = el(pager, "span");
+    status.id = "branchPickPage";
+    status.setAttribute("aria-live", "polite");
+    next = button(pager, t("次へ", "Next"), () => navigate(page + 1));
+    next.id = "branchPickNext";
+    search.oninput = e => { if (!e.isComposing) filter(); };
+    search.addEventListener("compositionend", () => queueMicrotask(filter));
+  }
   const pick = el(panel, "select");
   pick.id = "branchTarget";
   pick.setAttribute("aria-label", t("分岐先", "Branch target"));
   pick.style.width = "100%";
-  options(pick, targets.map((r, i) => labels[i] + " → " + r.id + " @" + r.version), 0);
+  // Keep each rendered option paired with the exact reference it displayed.
+  // A filtered index is not an index into the original branch table.
+  const choices = new WeakMap();
+  function selectedDefinition() {
+    if (!pick.isConnected || node(n.id) !== n || n.op !== operation ||
+        (search && search.value !== query)) return;
+    const choice = choices.get(pick.selectedOptions[0]);
+    if (!choice || !same(choice.shown, choice.read())) return;
+    return uniqueBranchTarget(choice.shown);
+  }
   const open = button(panel, t("↗ 分岐先を開く", "↗ Open target"), () => {
-    const d = lookup(targets[pick.selectedIndex]);
-    if (d && !composing) go(defs().indexOf(d) + 1);
+    if (composing) return;
+    const d = selectedDefinition();
+    if (d) go(defs().indexOf(d) + 1);
   });
   open.id = "openBranchTarget";
-  pick.onchange = () => { open.disabled = !lookup(targets[pick.selectedIndex]); };
-  pick.onchange();
+  pick.onchange = () => { open.disabled = !selectedDefinition(); };
+
+  function filter() {
+    if (composing || !search.isConnected || query === search.value) return;
+    query = search.value;
+    matches = query ? keys.filter(key =>
+      key.includes(query) || text.arms[key].id.includes(query)) : keys;
+    navigate(0);
+  }
+  function navigate(index) {
+    if (composing || !search.isConnected || search.value !== query) return;
+    page = index;
+    show();
+  }
+  function show() {
+    pick.replaceChildren();
+    function add(label, read) {
+      const shown = ref(read());
+      const option = new Option(label + " → " + shown.id + " @" + shown.version, String(pick.length));
+      choices.set(option, {shown, read});
+      pick.add(option);
+    }
+    if (text) {
+      const start = page * pageSize;
+      for (const key of matches.slice(start, start + pageSize))
+        add(str(key), () => operation.text_branch?.arms?.[key]);
+      add(t("既定", "Default"), () => operation.text_branch?.default);
+    } else {
+      add(t("真", "True"), () => operation.branch?.when_true);
+      add(t("偽", "False"), () => operation.branch?.when_false);
+    }
+    if (search) {
+      const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+      prev.disabled = page === 0;
+      next.disabled = page + 1 >= pages;
+      status.textContent = (page + 1) + " / " + pages + " · " + matches.length + t("件", " keys");
+    }
+    pick.onchange();
+  }
+  show();
 }
 
 const realFunctions = new Set(["power", "sqrt", "log", "exp", "sin", "cos", "tan", "inverse_trig", "round_even", "ceil", "floor"]);
@@ -1231,7 +1308,7 @@ function draw() {
     };
     b.ondblclick = () => {
       if (openFrame(n)) return;
-      const r = n.op.call || n.op[k]?.body || n.op.sequence?.steps[0] || branchTargets(n.op).find(lookup);
+      const r = n.op.call || n.op[k]?.body || n.op.sequence?.steps[0] || branchTargets(n.op).find(uniqueBranchTarget);
       if (lookup(r)) go(defs().indexOf(lookup(r)) + 1);
     };
   }
