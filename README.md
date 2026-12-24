@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Focus the previewed case when editing](docs/phase11ek.md)
+
 > [Find cases across all pages](docs/phase11ej.md)
 
 > [Nudge loop nodes and restore automatic layout](docs/phase11ei.md)

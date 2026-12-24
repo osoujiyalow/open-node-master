@@ -4,7 +4,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright, expect
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11EJ.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11EK.html"
 fixture = {
     "schema_version": 2, "subgraphs": [], "layout": {},
     "graph": {"nodes": [

@@ -67,7 +67,17 @@ function renderInlineCase(card, n) {
   if (enumerated)
     el(footer, "small", t("見出しをクリックしてインスペクタで編集", "Click the header to edit in the inspector"));
   else button(footer, t("ケースを編集 ↗", "Edit cases ↗"), () => {
-    if (ready()) openFrame(n);
+    if (!ready() || !openFrame(n)) return;
+    // caseRows uses Object.entries in the same order as keys. Comparing DOM
+    // values would collapse distinct CRLF and LF keys into a single match.
+    const frame = $("caseFrame");
+    if (!frame) return;
+    const target = index < 0 || !keys.length ? $("caseDefault")
+      : frame.querySelectorAll("textarea.key")[index];
+    if (!target) return;
+    target.focus({preventScroll:true});
+    target.setSelectionRange(0, 0);
+    target.scrollIntoView({block:"center", inline:"nearest"});
   }, "caseEdit");
 
   function ready() {

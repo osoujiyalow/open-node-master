@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[選択した日本語ケースを直接編集](docs/phase11ek.md)**
+
 **[展開したケースで全ページ検索](docs/phase11ej.md)**
 
 **[ループ内の微調整と自動配置](docs/phase11ei.md)**
