@@ -555,3 +555,10 @@ Rust 685 / schema 38 / Chromium state, inner_terminal, ime_cancel, utf8, browser
 Add or edit a Boolean inside an unshared top-level loop and wire it to Stop. Verified early exit, While limit, removal guards, undo and save/reload.
 
 Rust 685 / schema 38 / Chromium inner_add, loop_constant, inner_bool, inner_remove, inner_terminal, state, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11BU　枠内文字列 / Inline text constants
+
+[文字列定数](phase11bu.md) の追加、編集、削除。日英の結合文字、空白、絵文字、改行、IME、保存再読込を検査。CR は JSON 表記で維持。文字数から次回値に接続して実行。
+Verified multiline Unicode input, exact CRLF and CR editing, undo, reload and execution with the scalar count as the next loop value.
+
+Rust 685 / schema 38 / Chromium inner_add, inner_remove, loop_constant, inner_bool, inner_text, ime_cancel, utf8, text_edit, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.

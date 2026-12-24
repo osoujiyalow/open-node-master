@@ -45,3 +45,12 @@
 #loopConstantValue[aria-invalid="true"] { border-color: #ad193a }
 #loopConstantError { color: #a01936; margin-top: 12px }
 .loopConstantActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px }
+textarea#loopConstantValue {
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 6em;
+  max-height: 40vh;
+  padding: 8px;
+  font: inherit;
+  line-height: 1.5;
+}

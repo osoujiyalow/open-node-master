@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ループ内の日本語と英語の文字列定数](docs/phase11bu.md)**
+
 **[ループ内の真偽値定数と停止条件](docs/phase11bt.md)**
 
 **[直前の確定値を取り出すフィードバック](docs/phase11bs.md)**

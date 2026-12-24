@@ -6,9 +6,9 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BT.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BU.html"
 kinds = {
-    "constant", "bool_constant", "add", "subtract", "multiply", "divide", "greater",
+    "constant", "bool_constant", "text_constant", "add", "subtract", "multiply", "divide", "greater",
     "negate", "absolute", "reciprocal", "bool_and", "bool_or", "bool_xor",
     "bool_not", "concat", "length", "byte_length", "size", "sum", "index", "append",
 }
@@ -70,7 +70,7 @@ with sync_playwright() as pw:
         new = inner(current)
         added_id, = new.keys() - inner(previous).keys()
         assert all(new[key] == n for key, n in inner(previous).items())
-        expected = {"constant": {"constant": 0}, "bool_constant": {"constant": False}}
+        expected = {"constant": {"constant": 0}, "bool_constant": {"constant": False}, "text_constant": {"constant": ""}}
         assert new[added_id]["op"] == expected.get(operation, operation)
         assert not any(new[added_id].get("inputs", []))
         assert loop.locator(f'.loopBodyNode[data-body-id="{added_id}"]').is_visible()

@@ -114,7 +114,10 @@ function renderLoopDiagram(card, n, body) {
       const labels = child.label?.split(" / ");
       const label = labels?.length === 2 ? t(...labels) : child.label || child.id;
       const operation = items.has(k) ? title(k) : k;
-      const detail = k === "constant" ? brief(child.op.constant) : label;
+      const value = child.op.constant;
+      const detail = k !== "constant" ? label :
+        typeof value === "string" && value.length > 100
+          ? brief(value.slice(0, 99).replace(/[\uD800-\uDBFF]$/, "") + "…") : brief(value);
       const caption = roles.join(" · ") || operation;
       el(b, "b", caption);
       el(b, "small", roles.length && k !== "param" ? operation + " · " + detail : detail);
@@ -300,6 +303,7 @@ function drawInnerAdd(header, toggle, loop, body) {
       if (op === "constant" || loopTargetTypes({op}))
         kind.add(new Option(title(op) + " · " + op, op));
     kind.add(new Option(t("真偽値定数", "Boolean constant") + " · bool", "bool_constant"));
+    kind.add(new Option(t("文字列定数", "Text constant") + " · text", "text_constant"));
     kind.value = "constant";
     const error = el(dialog, "div");
     error.setAttribute("role", "alert");

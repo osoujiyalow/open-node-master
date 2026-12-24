@@ -52,8 +52,8 @@ function addInnerNode(loop, body, kind) {
   if (scope || !loop || !body || fixedLoopBody(loop) !== body)
     throw Error(t("メイン画面のループを開き直してください。",
       "Reopen the loop in the main diagram."));
-  const boolean = kind === "bool_constant";
-  if (!boolean && (!items.has(kind) || (kind !== "constant" && !loopTargetTypes({op:kind}))))
+  const defaults = new Map([["constant", 0], ["bool_constant", false], ["text_constant", ""]]);
+  if (!defaults.has(kind) && (!items.has(kind) || !loopTargetTypes({op:kind})))
     throw Error(t("このノードは本体の編集画面で追加してください。",
       "Add this node in the loop body editor."));
 
@@ -73,7 +73,7 @@ function addInnerNode(loop, body, kind) {
   if ([positions, saved].some(p => typeof p !== "object" || Array.isArray(p)))
     throw Error(t("配置情報を確認してください。", "Check the layout data."));
   const id = innerNodeId(loop, body, kind, saved);
-  const operation = boolean ? {constant:false} : kind === "constant" ? {constant:0} : kind;
+  const operation = defaults.has(kind) ? {constant:defaults.get(kind)} : kind;
   const added = {id, op:operation, inputs:[]};
   const onm3 = {...positions, [key]:{...saved, [id]:innerNodePosition(body, saved, added)}};
   const next = [...list, added];

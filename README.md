@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Edit multiline text inside loops](docs/phase11bu.md)
+
 > [Edit Boolean constants inside expanded loops](docs/phase11bt.md)
 
 > [Read the previous committed value with Feedback](docs/phase11bs.md)
