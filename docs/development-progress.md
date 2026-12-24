@@ -787,3 +787,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [IDE-008](phase11dd.md) メインと定義の表示名・注釈を言語別に選択。Literal and whitespace-boundary search with explicit per-field selection. The UI covers the open project.
 - Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 8 passed. 反復入力の線形探索への修正後に置換試験を再実行。Repeated the replacement suite after fixing repeated-prefix performance.
+
+## 11DE　複数文書の検索と置換コピー / Multi-file search and replacement copies
+
+- [IDE-008](phase11de.md) 開いている文書と追加文書を選択置換し、変更版を別名で保存。Rust validated the downloaded copies. No graph executed.
+- Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 8 passed. 保存名衝突の修正後に置換試験2組を再実行。Repeated both replacement suites after reserving the current save name.

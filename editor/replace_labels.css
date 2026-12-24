@@ -13,3 +13,7 @@
 #replaceRows ins, #replaceRows del { display:block; white-space:pre-wrap; }
 #replaceRows ins { color:#075f56; }
 #replaceRows del { color:#963240; }
+#replaceDialog fieldset { min-width:0; padding:0; margin:0; border:none; }
+#replaceFiles { display:block; width:100%; padding:5px 0; }
+#replaceWarnings { max-height:12vh; overflow:auto; color:#884400; }
+.replaceDownload { display:block; margin:8px 0; max-width:100%; overflow-wrap:anywhere; white-space:normal; }

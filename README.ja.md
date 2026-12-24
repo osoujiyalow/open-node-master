@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[複数文書の検索と置換コピー](docs/phase11de.md)**
+
 **[表示名と注釈の検索置換](docs/phase11dd.md)**
 
 **[サブグラフの一括開閉](docs/phase11dc.md)**
