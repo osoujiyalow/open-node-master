@@ -653,3 +653,10 @@ IDE-009。diff で旧版と新版のノード ID・版別端子・配置を比�
 Read-only CLI comparison for drafts and saved projects. Verified stable IDs, versioned ports, first and last placements and unchanged input bytes.
 
 fmt, Clippy, Rust 707, schema 40, Chromium 5 suites passed. Synthetic IME, no physical devices.
+
+## 11CI　旧版と比較 / Compare projects
+
+IDE-009。保存前の編集と旧版を比較し、処理、端子、配置を区別。再選択の競合、破損・重複キー、長い ID、ページ送り、Undo を日英で検証。
+Compare an earlier file against an unsaved snapshot. Verified worker isolation, stale reads, invalid inputs, long IDs, paging and undo.
+
+fmt, Clippy, Rust 707, schema 40, Chromium 7 suites passed. Synthetic IME, no physical devices.

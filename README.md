@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Compare the current diagram with an older file](docs/phase11ci.md)
+
 > [Compare graph and layout changes](docs/phase11ch.md)
 
 > [Subgraph dependencies](docs/phase11cg.md)

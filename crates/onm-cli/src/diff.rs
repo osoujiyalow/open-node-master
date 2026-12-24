@@ -112,3 +112,21 @@ impl std::io::Write for Bounded<'_> {
         Ok(())
     }
 }
+
+// Keep both documents as raw UTF-8 until Project::read has checked duplicate keys.
+pub(crate) fn worker(mut input: impl std::io::Read) -> Result<(), Diagnostic> {
+    let mut header = [0; 4];
+    input
+        .read_exact(&mut header)
+        .map_err(|_| Diagnostic::new("IO", ""))?;
+    let size = u32::from_le_bytes(header) as usize;
+    if size > super::LIMIT {
+        return Err(Diagnostic::new("LIMIT", ""));
+    }
+    let mut old = vec![0; size];
+    input
+        .read_exact(&mut old)
+        .map_err(|_| Diagnostic::new("IO", ""))?;
+    let new = super::read_limited(input, "")?;
+    run(&Project::read(&old)?, &Project::read(&new)?)
+}

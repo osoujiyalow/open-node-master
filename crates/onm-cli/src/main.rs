@@ -12,11 +12,9 @@ mod sync_capture;
 mod timing;
 use onm_sdk::acquisition::{Batch, materialize};
 mod debug;
-#[cfg(not(target_os = "wasi"))]
 mod diff;
 mod plugin;
 mod region;
-#[cfg(not(target_os = "wasi"))]
 mod semantic;
 use onm_core::i18n::Lang;
 #[cfg(not(target_os = "wasi"))]
@@ -130,7 +128,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11CH\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11CI\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -299,6 +297,7 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
             convert::files(action, target, &rest[2], &rest[3], *lang)?
         }
         (Some("editor-convert"), Some(action), 3) => convert::worker(action, &rest[2], *lang)?,
+        (Some("editor-diff"), None, 1) => diff::worker(std::io::stdin().lock())?,
         (Some("editor-debug"), None, 1) => debug::session(*lang)?,
         (Some("editor-run-cancellable"), None, 1) => {
             println!("{}", editor_controlled(std::io::stdin().lock(), *lang)?);

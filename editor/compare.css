@@ -1,0 +1,30 @@
+#compareDialog {
+  box-sizing: border-box;
+  width: min(720px, 94vw);
+  max-height: 92vh;
+  padding: 22px;
+  border: 1px solid #bfd2e1;
+  border-radius: 14px;
+  color: #17334c;
+  overflow-wrap: anywhere;
+}
+#compareDialog::backdrop { background: #112b4366 }
+#compareDialog .compareBar:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+#compareTitle { margin: 0; font-size: 19px }
+#compareIntro { color: #48647b; line-height: 1.5 }
+#compareDialog label { font-size: 13px; font-weight: 650 }
+#compareFile { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 8px }
+#compareSummary { margin: 14px 0 8px; font-weight: 650 }
+#compareError:not(:empty) { margin-top: 10px; color: #982440 }
+#compareRows { max-height: 48vh; overflow: auto; padding: 0; margin: 0 0 12px; list-style: none }
+#compareRows:empty, #compareSummary:empty { display: none }
+#compareRows li { display: grid; grid-template-columns: 138px 1fr; gap: 5px 12px; padding: 12px 4px; border-top: 1px solid #d6e1ea }
+#compareRows b { color: #265586; font-size: 13px }
+#compareRows [data-kind=layout] b { color: #006557 }
+#compareRows strong { display: block; font-size: 15px; font-weight: 650; letter-spacing: normal; }
+#compareRows strong, #compareRows code, #compareRows small { min-width: 0; white-space: pre-wrap; unicode-bidi: isolate }
+#compareRows code, #compareRows small { grid-column: 2; color: #426078; font-size: 13px }
+@media (max-width: 520px) {
+  #compareRows li { grid-template-columns: 1fr }
+  #compareRows code, #compareRows small { grid-column: 1 }
+}
