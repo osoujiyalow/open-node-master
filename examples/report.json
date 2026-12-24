@@ -1,0 +1,10 @@
+{
+  "profiles": [
+    {"run_id":"試験A","metric":"duration","unit":"ms","samples":[2,null,4]},
+    {"run_id":"試験B","metric":"duration","unit":"ms","samples":[null]}
+  ],
+  "tests": [
+    {"run_id":"試験A","name":"基準値との比較","passed":true},
+    {"run_id":"試験B","name":"データ取得","passed":false}
+  ]
+}

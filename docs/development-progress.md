@@ -1047,3 +1047,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [PERF-008](phase11fd.md) 数値または数値配列を再実行なしで比較欄へコピー。単独で容量を超える出力は入力欄を上書きしない。Copy plain numeric outputs and identify exact source IDs.
 - Rust 857, schema 40, offline Chromium JA/EN, early exit, stale results, size boundary and simulated IME passed.
+
+## 11FE　実行ID別の計測・試験集計 / Summarize measurements and tests by run ID
+
+- [PERF-009](phase11fe.md) 有効数、欠測数、平均と試験判定を集計。巨大値の相殺とサンプルの表現範囲を検証。Pool by run, metric and unit without filling missing values.
+- Rust 865, schema 40, offline Chromium JA/EN, regression comparison, history and simulated IME passed.

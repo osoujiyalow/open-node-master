@@ -71,10 +71,19 @@ pub fn parse_f64(text: &str) -> Result<f64, Diagnostic> {
 // first so tiny, representable samples survive. On intermediate overflow
 // divide by a power of two so the partial sums fit without needlessly
 // losing the small residual after cancellation of nearly maximal samples.
-fn compensated(samples: &[f64], scale: f64) -> f64 {
+fn compensated(samples: &[f64], scale: f64, balance: bool) -> f64 {
     let mut sum = 0.0_f64;
     let mut correction = 0.0;
-    for sample in samples {
+    let mut pos = samples.iter().filter(|v| v.is_sign_positive());
+    let mut neg = samples.iter().filter(|v| v.is_sign_negative());
+    for original in samples {
+        let sample = if !balance {
+            original
+        } else if sum.is_sign_negative() {
+            pos.next().or_else(|| neg.next()).unwrap_or(original)
+        } else {
+            neg.next().or_else(|| pos.next()).unwrap_or(original)
+        };
         let term = sample / scale;
         let next = sum + term;
         correction += if sum.abs() >= term.abs() {
@@ -95,12 +104,18 @@ pub fn mean(samples: &[f64]) -> Result<f64, Diagnostic> {
         return Err(Diagnostic::new("NON_FINITE", &index.to_string()));
     }
     let count = samples.len() as f64;
-    let sum = compensated(samples, 1.0);
+    let sum = compensated(samples, 1.0, false);
     if sum.is_finite() {
         return Ok(sum / count);
     }
+    // Cancel opposite signs before scaling. Dividing a tiny residual by a
+    // power of two first can round it to zero even when its mean is nonzero.
+    let balanced = compensated(samples, 1.0, true);
+    if balanced.is_finite() {
+        return Ok(balanced / count);
+    }
     let scale = samples.len().next_power_of_two() as f64;
-    let result = compensated(samples, scale) * (scale / count);
+    let result = compensated(samples, scale, false) * (scale / count);
     Ok(result.clamp(f64::MIN, f64::MAX))
 }
 

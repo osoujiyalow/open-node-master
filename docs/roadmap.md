@@ -186,6 +186,7 @@
 | 11FB | [許容差を使った回帰比較](phase11fb.md) | Regression comparison with tolerances |
 | 11FC | [ブラウザーで基準値と実測値を比較](phase11fc.md) | Compare reference and measured values offline |
 | 11FD | [実行結果を回帰比較に取り込む](phase11fd.md) | Compare values from the latest run |
+| 11FE | [実行ID別の計測・試験集計](phase11fe.md) | Summarize measurements and tests by run ID |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

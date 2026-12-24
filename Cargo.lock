@@ -47,6 +47,7 @@ name = "onm-engine"
 version = "0.1.0"
 dependencies = [
  "onm-core",
+ "serde",
 ]
 
 [[package]]

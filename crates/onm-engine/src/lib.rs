@@ -22,6 +22,7 @@ pub use invoke::{
 #[cfg(not(target_family = "wasm"))]
 pub mod periodic;
 mod recursive;
+pub mod report;
 pub use recursive::{RecursiveDef, RecursiveLibrary};
 mod regions;
 mod rng;

@@ -6,14 +6,7 @@ use serde_json::value::RawValue;
 // Reject nonzero literals which the binary64 parser would silently turn
 // into zero. A literal signed zero remains valid.
 fn number(raw: &RawValue) -> Result<f64, Diagnostic> {
-    let text = raw.get();
-    let invalid = || Diagnostic::new("JSON", "regression");
-    let value = text.parse::<f64>().map_err(|_| invalid())?;
-    let mantissa = text.split(['e', 'E']).next().unwrap_or_default();
-    if !value.is_finite() || (value == 0. && mantissa.bytes().any(|b| matches!(b, b'1'..=b'9'))) {
-        return Err(invalid());
-    }
-    Ok(value)
+    onm_engine::statistics::parse_f64(raw.get()).map_err(|_| Diagnostic::new("JSON", "regression"))
 }
 
 #[derive(Deserialize)]
