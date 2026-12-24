@@ -491,3 +491,9 @@ The preview tracks the enum type and permanent item ID. Tests included 101 items
 [手順](phase11bj.md)。親の出力から枠内の空き端子までを一度に接続。内外に同名 ID があっても内部用に別 ID を割り当て、移動・保存後も接続を維持。Rust 663 件とスキーマ 38 件、ブラウザーの直接配線・固定入力・ループ表示・定数・迂回・囲み・全例題が合格。
 
 One undo restores both graphs. Tests exercised click and drag, conflicting IDs, moving a child, For and While, numeric, Boolean and text inputs, simulated IME, Escape, rejected edits and reloading.
+
+## 11BK　端子別の型照合 / Operand types
+
+[対象一覧](phase11bk.md)。枠内への直接配線を 19 演算に拡張。配列と数値を逆順につないでも、要素取得で 19、末尾追加で [7, 19, 1] を確認。Rust 663 件、スキーマ 38 件、端子型・直接配線・固定入力・枠内表示・配列ループ・全例題の試験が合格。
+
+Each input now has its own expected type. Tests checked both wiring orders, an incompatible existing operand, single-input nodes, Undo and reopening saved files.

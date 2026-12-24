@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Connect arrays and text to loop operands](docs/phase11bk.md)
+
 > [Wire parent outputs into open loop inputs](docs/phase11bj.md)
 
 > [Inspect enum cases by item ID](docs/phase11bi.md)

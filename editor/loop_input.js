@@ -85,31 +85,42 @@ function fixedLoopSource(loop, sourceId, byId) {
   return ty;
 }
 
-// Only offer direct wiring for binary operations with two like-typed inputs.
-// For greater this is the operand type, not the Boolean result.
-function loopTargetType(child) {
+// Operand types in pin order, limited to the types supported by fixedLoopSource.
+// For index and append, input 0 takes an array and input 1 takes a number.
+function loopTargetTypes(child) {
   switch (child?.op) {
     case "add": case "subtract": case "multiply": case "divide": case "greater":
-      return "number";
-    case "bool_and": case "bool_or":
-      return "bool";
+      return ["number", "number"];
+    case "negate": case "absolute": case "reciprocal":
+      return ["number"];
+    case "bool_and": case "bool_or": case "bool_xor":
+      return ["bool", "bool"];
+    case "bool_not":
+      return ["bool"];
     case "concat":
-      return "text";
+      return ["text", "text"];
+    case "length": case "byte_length":
+      return ["text"];
+    case "size": case "sum":
+      return ["array"];
+    case "index": case "append":
+      return ["array", "number"];
     default:
       return null;
   }
 }
 
 function loopTargetInputs(body, {child, index}, ty, id) {
-  if (!body.graph.nodes.includes(child) || (index !== 0 && index !== 1) || !loopTargetType(child))
+  const expected = loopTargetTypes(child);
+  if (!body.graph.nodes.includes(child) || !expected ||
+      !Number.isInteger(index) || index < 0 || index >= expected.length)
     throw Error(t("ループ内の接続先を選び直してください。", "Select the loop input target again."));
   const previous = child.inputs ?? [];
-  if (!Array.isArray(previous) || previous.length > 2 ||
+  if (!Array.isArray(previous) || previous.length > expected.length ||
       (index < previous.length && previous[index] !== ""))
     throw Error(t("未接続の端子を選択してください。", "Choose an unwired pin."));
-  const other = previous[1 - index];
-  if (loopTargetType(child) !== ty ||
-      (other && (other === child.id || typeOf(body, other) !== ty)))
+  if (expected[index] !== ty || previous.some((source, i) =>
+      source && (source === child.id || typeOf(body, source) !== expected[i])))
     throw Error(t("ループ内の端子に合う型を接続してください。",
       "Connect a value matching the input type in the loop."));
   // Preserve operand order even when wiring the right input first.

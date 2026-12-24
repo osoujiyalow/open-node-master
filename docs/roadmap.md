@@ -88,6 +88,7 @@
 | 11BH | [展開枠を避ける配線](phase11bh.md) | 手動の経路と保存内容を保ち、展開中の自動データ配線を迂回する。 |
 | 11BI | [列挙ケースを展開](phase11bi.md) | Inspect enum cases by item ID |
 | 11BJ | [枠内の空き端子へ直接配線](phase11bj.md) | Wire parent outputs into open loop inputs |
+| 11BK | [枠内の配列・文字列への配線](phase11bk.md) | Connect arrays and text to loop operands |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

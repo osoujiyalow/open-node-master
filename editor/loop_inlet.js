@@ -38,10 +38,10 @@ function drawLoopInlet(card, n) {
 
 // These are destinations on child nodes. They do not occupy parent pin indices.
 function drawLoopTargets(stage, block, loop, child) {
-  const type = loopTargetType(child);
-  if (!type) return;
+  const types = loopTargetTypes(child);
+  if (!types) return;
   const source = wire;
-  for (let index = 0; index < 2; index++) {
+  for (const [index, type] of types.entries()) {
     if (index < (child.inputs?.length ?? 0) && child.inputs[index] !== "") continue;
     const target = el(stage, "button", String(index + 1), "loopTarget");
     target.type = "button";
@@ -49,7 +49,7 @@ function drawLoopTargets(stage, block, loop, child) {
     target.dataset.index = index;
     target.style.left = Math.max(0, parseFloat(block.style.left) - 9) + "px";
     target.style.top = (parseFloat(block.style.top) +
-      (index + 0.5) * parseFloat(block.style.height) / 2 - 10) + "px";
+      (index + 0.5) * parseFloat(block.style.height) / types.length - 10) + "px";
     target.title = child.id + " · " + t("固定入力を接続", "Connect fixed input") +
       " #" + (index + 1) + " · " + type;
     target.setAttribute("aria-label", target.title);
