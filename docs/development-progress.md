@@ -932,3 +932,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-002・CTL-010](phase11eg.md) 展開したFor・Whileの未使用入力と経路を一括削除。共有・参照中は保護。日英で実行、Undo/Redo、保存後の表示とボタン上のDeleteキーを確認。
 - Verified loop input removal, restoration and protected parent selection in Chromium. Rust 813 and schema 40 passed locally.
+
+## 11EH　ループ内のノード移動 / Move loop nodes
+
+- [ED-003・CTL-010](phase11eh.md) 枠内の移動と位置保存、配線追従、スクロール維持、逆方向配線の外周経路を追加。日英・ズーム・Esc・取り消し・再読込を確認。Rust 813件、スキーマ40件。
+- Tested dragging in both loop types, including large diagrams and reversed link routing.

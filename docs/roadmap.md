@@ -163,6 +163,7 @@
 | 11EE | [デバッグ画面で呼び出し履歴を確認](phase11ee.md) | Inspect call history in the debugger |
 | 11EF | [デバッグ履歴をJSONで保存](phase11ef.md) | Save debugger events as JSON |
 | 11EG | [ループ枠で未使用の固定入力を削除](phase11eg.md) | Remove an unused input on a loop frame |
+| 11EH | [展開したループ内でノードを移動](phase11eh.md) | Move nodes inside expanded loops |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

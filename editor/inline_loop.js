@@ -81,7 +81,9 @@ function renderLoopDiagram(card, n, body, editable) {
   };
   const addConstantEditor = editable ? loopConstantEditor(n, body) : () => {};
   const stage = el(view, "div", undefined, "loopDiagramStage");
-  const {columns, links, width, height, w, h} = measureLoopDiagram(list);
+  const diagram = measureLoopDiagram(list);
+  innerPositions(body, diagram);
+  const {columns, links, width, height, w, h} = diagram;
   stage.style.width = w + "px";
   stage.style.height = h + "px";
   const ns = "http://www.w3.org/2000/svg";
@@ -92,10 +94,8 @@ function renderLoopDiagram(card, n, body, editable) {
   stage.append(svg);
   const addInnerPins = editable && !wire ? innerPins(stage, n, body) : () => {};
   for (const column of columns) {
-    column.forEach((block, row) => {
-      const { child, col } = block, k = op(child);
-      block.x = Math.round((col + 0.5) * w / columns.length - width / 2);
-      block.y = Math.round((row + 0.5) * h / column.length);
+    column.forEach(block => {
+      const { child } = block, k = op(child);
       const b = el(stage, "button", undefined, "loopBodyNode");
       b.type = "button";
       b.dataset.bodyId = child.id;
@@ -103,6 +103,10 @@ function renderLoopDiagram(card, n, body, editable) {
       b.style.top = block.y - height / 2 + "px";
       b.style.width = width + "px";
       b.style.height = height + "px";
+      if (editable && !wire) {
+        b.style.cursor = "grab";
+        bindInnerMove(b, stage, n, body, child);
+      }
       addConstantEditor(stage, b, child);
       if (wire) drawLoopTargets(stage, b, n, child);
       else addInnerPins(block, width, height);
@@ -164,7 +168,7 @@ function drawDiagramLinks(svg, links, width, height, h) {
     edge.dataset.source = source.child.id;
     edge.dataset.target = target.child.id;
     if (order) edge.classList.add("order");
-    if (target.col === source.col + 1) {
+    if (target.col === source.col + 1 && u > x) {
       const mid = (x + u) / 2;
       edge.setAttribute("d", "M" + x + " " + y + " C" + mid + " " + y + " " + mid + " " + v + " " + u + " " + v);
     } else {

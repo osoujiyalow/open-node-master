@@ -447,6 +447,7 @@ function change(fn) {
   try {
     fn();
     pruneWireRoutes(old.project);
+    pruneInnerPositions(old.project);
   } catch (e) {
     if (str(project) !== str(old.project)) {
       project = old.project;
