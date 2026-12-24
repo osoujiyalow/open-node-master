@@ -114,6 +114,26 @@ fn select_definition(project: &Project, bytes: &[u8]) -> Result<onm_core::GraphR
     onm_core::select_implementation(&project.subgraphs, &request.candidates, &inputs)
 }
 
+#[cfg(not(target_os = "wasi"))]
+fn describe_subgraph(project: &Project, bytes: &[u8], lang: Lang) -> Result<String, Diagnostic> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Request {
+        target: onm_core::GraphRef,
+        #[serde(default)]
+        descriptions: std::collections::BTreeMap<String, String>,
+    }
+    let request: Request = onm_core::parse_unique_json(bytes)
+        .and_then(serde_json::from_value)
+        .map_err(|_| Diagnostic::new("JSON", "request"))?;
+    onm_sdk::subgraph_help(
+        &project.subgraphs,
+        &request.target,
+        &request.descriptions,
+        lang,
+    )
+}
+
 fn print_target_plan(project: &Project, target: &str) -> Result<(), Diagnostic> {
     use onm_sdk::target_plan::{Target, plan_target};
     let target = match target {
@@ -167,16 +187,16 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11DQ\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11DR\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | subgraph-help PROJECT REQUEST.json | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
                 "{}",
                 match lang {
                     Lang::Ja =>
-                        "check-region / run-region は条件に合う一つのファイルを選択 / check 検証のみ / run 実行 / conflicts 3版の競合検出 / bind-implementation 配線型から選択し新規保存 / select-implementation 入力型による定義選択 / plan-target 対象環境ごとの実行計画 / resolve-path 相対パスを解決 / diff 処理と配置を比較 / migrate 新規ファイルへ移行 / search ノード検索 / --trace 各ノードの実測時間",
+                        "check-region / run-region は条件に合う一つのファイルを選択 / check 検証のみ / run 実行 / conflicts 3版の競合検出 / subgraph-help 端子の説明 / bind-implementation 配線型から選択し新規保存 / select-implementation 入力型による定義選択 / plan-target 対象環境ごとの実行計画 / resolve-path 相対パスを解決 / diff 処理と配置を比較 / migrate 新規ファイルへ移行 / search ノード検索 / --trace 各ノードの実測時間",
                     Lang::En =>
-                        "check-region / run-region select a single matching file / check validates only / run executes / conflicts checks three revisions / bind-implementation writes a typed call to a new file / select-implementation chooses a typed definition / plan-target plans without running / resolve-path resolves a relative path / diff compares graphs and layout / migrate writes a new v2 file / search finds nodes / --trace prints node timings",
+                        "check-region / run-region select a single matching file / check validates only / run executes / conflicts checks three revisions / subgraph-help describes ports / bind-implementation writes a typed call to a new file / select-implementation chooses a typed definition / plan-target plans without running / resolve-path resolves a relative path / diff compares graphs and layout / migrate writes a new v2 file / search finds nodes / --trace prints node timings",
                 }
             );
         }
@@ -334,6 +354,25 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
             &read_project(&rest[2])?,
             &read_project(&rest[3])?,
         )?,
+        #[cfg(not(target_os = "wasi"))]
+        (Some("subgraph-help"), Some(path), 3) => {
+            let project = read_project(path)?;
+            let file = File::open(&rest[2]).map_err(|_| Diagnostic::new("IO", &rest[2]))?;
+            let request = read_limited(file, &rest[2])?;
+            let help = describe_subgraph(&project, &request, *lang)?;
+            // Preserve markup as literal text. Suppress terminal control sequences.
+            let plain: String = help
+                .chars()
+                .map(|ch| {
+                    if ch.is_control() && !matches!(ch, '\n' | '\t') {
+                        '?'
+                    } else {
+                        ch
+                    }
+                })
+                .collect();
+            print!("{plain}");
+        }
         #[cfg(not(target_os = "wasi"))]
         (Some("bind-implementation"), Some(path), 5) => {
             let project = read_project(path)?;

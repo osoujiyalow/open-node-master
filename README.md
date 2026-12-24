@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Describe subgraph ports without execution](docs/phase11dr.md)
+
 > [Invoke registered versions with a checked signature](docs/phase11dq.md)
 
 > [Run isolated subgraph invocations](docs/phase11dp.md)

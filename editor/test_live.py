@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     expect.set_options(timeout=30000)
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
-    html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11DQ.html"
+    html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11DR.html"
     page.route("https://onm.test/editor", lambda route: route.fulfill(body=html.read_bytes(), content_type="text/html; charset=utf-8"))
     page.goto("https://onm.test/editor")
     page.on("dialog",lambda d:d.accept())

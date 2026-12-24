@@ -852,3 +852,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-008](phase11dq.md) 純粋計算の登録版と権限、全入出力型を照合。Only authorized pinned packages with a matching signature dispatch.
 - Linux Rust 765, schema 40, Chromium 4 suites. Windows 未確認 / unverified.
+
+## 11DR　サブグラフの端子ヘルプ / Subgraph port help
+
+- [SUB-011](phase11dr.md) 実行せず端子・型・必須性・既定値を表示。SDK and CLI describe ports, required inputs and defaults without execution.
+- Linux Rust 769, schema 40, Chromium 4 suites. Windows 未確認 / unverified.
