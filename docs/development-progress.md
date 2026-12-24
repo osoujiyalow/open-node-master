@@ -527,3 +527,10 @@ Both languages were tested for keyboard and context-menu removal, IME, cancellat
 [日英の手順](phase11bp.md)。次回値を反復番号に切り替えて履歴 [0,1,2,3,4] を確認。収集例で次回値を limit にすると全履歴 [4,4]、採用値 [4]、採用番号 [1]。Rust 663 件、スキーマ 38 件、端子・内部配線・停止条件・早期終了・収集・削除・全例題が合格。
 
 Browser tests covered For and While, both languages, named and implicit collections, rejection of incomplete comparisons and duplicate exports, Undo, IME cancellation and reload.
+
+## 11BQ　ビルド条件 / Build conditions
+
+[CTL-012](phase11bq.md) の Rust API を追加。全候補の評価後、一つだけ成立した場合に限りファイルを読み実行する統合試験を追加。エディタ上の領域編集は未対応。
+The selector reports all conflicts before loading. The engine test loads only the selected example. No editor support yet.
+
+Rust 672 / schema 38 / Chromium inner_terminal, inner_wire, case_integrity, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.

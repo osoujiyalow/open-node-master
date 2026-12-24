@@ -25,6 +25,7 @@ mod tests {
     }
 }
 
+pub mod build_regions;
 pub mod diagnostics;
 pub mod enumeration;
 mod graph;

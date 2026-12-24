@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Select one region from build conditions](docs/phase11bq.md)
+
 > [Wire the next value and stop condition in place](docs/phase11bp.md)
 
 > [Remove disconnected nodes inside loops](docs/phase11bo.md)
