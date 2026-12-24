@@ -127,6 +127,7 @@
 | 11CU | [模擬収録の履歴チャート](phase11cu.md) | Rolling charts for simulated acquisition |
 | 11CV | [RGBA8 画像表示](phase11cv.md) | RGBA8 image viewer |
 | 11CW | [波形の時刻軸と欠測表示](phase11cw.md) | Timed waveforms and gaps |
+| 11CX | [出力の単位表示](phase11cx.md) | Output unit labels |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

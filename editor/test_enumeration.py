@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 
 bundle = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-          Path(__file__).resolve().parents[1] / "target/ONM-Phase11CW.html")
+          Path(__file__).resolve().parents[1] / "target/ONM-Phase11CX.html")
 mode = '[data-id="mode"]'
 branch = '[data-id="branch"]'
 row = '#enumItems [data-item-id="2"]'
@@ -76,6 +76,7 @@ with sync_playwright() as pw:
     assert page.evaluate("composing")
     cdp.send("Input.insertText", {"text": "収録中"})
     assert page.input_value(label) == "収録中" and not page.evaluate("composing")
+    assert "収録中" in page.inner_text("#enumSelected option:checked")
     page.click(row + ' [data-action="up"]')
     page.click(apply)
     page.click("#undo")

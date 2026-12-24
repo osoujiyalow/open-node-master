@@ -210,3 +210,6 @@ main:has(> #dashboard) {
 }
 .displayDigits { width: auto; min-width: 86px; }
 .gaugeActual { min-width: 0; overflow-wrap: anywhere; }
+.unitLabel { display:flex; flex-wrap:wrap; gap:6px; align-items:center; color:#38536a; font-size:13px; margin-top:8px; }
+.displayUnit { min-width:0; width:7em; border:1px solid #bdcfde; border-radius:5px; padding:5px; }
+.unitNote { color:#50657b; }

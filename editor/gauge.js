@@ -62,8 +62,9 @@ function addGauge(card, node, value, raw, caption) {
   const error = el(panel, "div", undefined, "gaugeError");
   error.setAttribute("role", "alert");
   const format = digitSelector(card, node, show);
+  const withUnit = unitSelector(card, node, show);
   function show() {
-    raw.textContent = format(value);
+    raw.textContent = withUnit(format(value));
     raw.title = str(value);
     toggle.setAttribute("aria-expanded", String(prefs.open));
     panel.hidden = !prefs.open;
@@ -75,8 +76,9 @@ function addGauge(card, node, value, raw, caption) {
       const min = lower.valueAsNumber, max = upper.valueAsNumber;
       const meter = renderGauge(chart, value, min, max);
       const actual = meter.querySelector(".gaugeActual");
-      actual.textContent = format(value);
+      actual.textContent = withUnit(format(value));
       actual.title = str(value);
+      meter.setAttribute("aria-valuetext", withUnit(str(value)) + " · " + meter.querySelector(".gaugeStatus").textContent);
       meter.setAttribute("aria-label", caption + " · " + toggle.textContent);
       Object.assign(prefs, {min, max});
       raw.hidden = true;

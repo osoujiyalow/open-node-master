@@ -752,3 +752,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-013](phase11cw.md) 秒単位の時刻軸、欠測と孤立点、100万点とナノ秒差を確認。Decimal timing, gap-aware rendering and keyboard inspection.
 - Linux fmt, Clippy, Rust 716, schema 40, offline Chromium 10 passed. 欠測値は描画試験で生成。Nonfinite samples tested in memory only.
+
+## 11CX　単位表示と日本語入力 / Unit labels and IME fixes
+
+- [UI-018](phase11cx.md) 単位表示で数値を維持。変換取消後の下書き消失と列挙名の更新漏れを再現・修正。Display-only units, corrected draft restoration and enum selection refresh.
+- Linux fmt, Clippy, Rust 716, schema 40, offline Chromium 10 passed. Chromium CDP と合成イベントで検証。Native Windows IME untested.

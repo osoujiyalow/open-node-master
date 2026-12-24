@@ -122,9 +122,9 @@ function enumSelectForm(spec) {
   list.oninput = (e) => {
     if (!composing && !e.isComposing) refresh();
   };
-  list.oncompositionend = () => queueMicrotask(() => {
+  list.addEventListener("compositionend", () => queueMicrotask(() => {
     if (list.isConnected && !composing) refresh();
-  });
+  }));
   const next = field(t("追加する項目の ID", "New item ID"), "");
   next.id = "enumNewId";
   next.inputMode = "numeric";

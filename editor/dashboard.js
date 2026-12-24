@@ -173,8 +173,13 @@ function dashboard() {
       field.removeAttribute("aria-invalid");
       markPending();
     };
-    field.oninput = edit;
-    field.oncompositionend = edit;
+    field.oninput = e => {
+      if (!e.isComposing && !activeCompositions.has(field)) edit();
+    };
+    // Let the document restore cancelled replacements before capturing a draft.
+    field.addEventListener("compositionend", () => queueMicrotask(() => {
+      if (field.isConnected && !activeCompositions.has(field)) edit();
+    }));
     if (typeof node.op.constant === "number") {
       addSlider(row, node, field, label(node));
       addDial(row, node, field, label(node));

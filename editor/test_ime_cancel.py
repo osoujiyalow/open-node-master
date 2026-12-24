@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 
 bundle = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-          Path(__file__).resolve().parents[1] / "target/ONM-Phase11CW.html")
+          Path(__file__).resolve().parents[1] / "target/ONM-Phase11CX.html")
 examples = [
     ("bilingual", "sample", ".key", "測定開始", {"show_value": 42, "show_length": 4, "show_bytes": 12}),
     ("enumeration", "mode", '#enumItems [data-field="ja"]', "計測中",
@@ -115,6 +115,18 @@ with sync_playwright() as pw:
         if language == "en":
             page.click("#lang")
         assert page.locator("html").get_attribute("lang") == language
+        page.select_option("#example", label="bilingual")
+        page.click("#front")
+        command = page.locator('[data-input="command"] textarea')
+        select(command, 0, 4)
+        compose(cdp, "そくてい")
+        compose(cdp, "")
+        page.wait_for_function("!composing")
+        assert command.input_value() == "測定開始"
+        assert not page.inner_text(".dash-toolbar small")
+        page.evaluate("dashboard()")
+        assert command.input_value() == "測定開始"
+        page.click("#diagram")
         for example, node_id, selector, original, expected in examples:
             page.select_option("#example", label=example)
             card = '[data-id="' + node_id + '"]'
