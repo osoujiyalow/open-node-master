@@ -1,0 +1,13 @@
+#probeHistory {
+  box-sizing:border-box; width:min(32rem,94vw); max-height:90vh;
+  border:1px solid #bfd2e1; border-radius:14px; color:#17334c;
+  padding:1.4rem; overflow-wrap:anywhere; line-height:1.5;
+}
+#probeHistory::backdrop { background:#112b4366; }
+#probeHistory h2 { margin:0; font-size:1.3rem; }
+.probeTools { display:flex; align-items:end; gap:.7rem; flex-wrap:wrap; }
+#probeFiring { display:block; width:9rem; padding:.4rem; }
+#probeSnapshot { background:#edf6fd; margin-top:1rem; padding:.75rem; border-radius:6px; }
+#probeSnapshot p { margin:0 0 .5rem; }
+#probeSnapshot code { font-size:1rem; white-space:pre-wrap; }
+#probeSnapshot:is([data-state="invalid"],[data-state="expired"]) { color:#8f3629; background:#fff2eb; }

@@ -176,6 +176,10 @@ function renderWatch() {
           ? debugValue(latest.value)
           : t("未実行", "Pending");
         el(cell, "code", value, "watch-value");
+        const history = button(cell, t("履歴", "History"), () => openProbeHistory(entry));
+        history.dataset.action = "history";
+        history.setAttribute("aria-haspopup","dialog");
+        history.disabled = dbg.state === "running";
       }
       if (measuring) row.insertCell().textContent = entry.path;
       if (probing || measuring) {

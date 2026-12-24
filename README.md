@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Inspect earlier probe outputs](docs/phase11fa.md)
+
 > [Save and restore breakpoints and probes](docs/phase11ez.md)
 
 > [Validate debug settings by user and document](docs/phase11ey.md)

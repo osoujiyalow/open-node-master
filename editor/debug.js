@@ -5,6 +5,7 @@ const dbg = {
   transfers: [], transfersTruncated: false, transferRun: null,
   transferCounts: new Map(),
   identity: null,
+  history: [], historyBytes: 0,
   breaks: new Map(),
   probes: new Map(),
   state: "idle",
@@ -86,6 +87,7 @@ function releaseDebugger() {
   syncPanelMirror();
 }
 function resetDebug(replace = false) {
+  $("probeHistory")?.close();
   const stopped = !!dbg.worker;
   releaseDebugger();
   if (replace) {
@@ -98,6 +100,8 @@ function resetDebug(replace = false) {
   dbg.calls = [];
   dbg.transfers = [];
   dbg.transferCounts.clear();
+  dbg.history = [];
+  dbg.historyBytes = 0;
   dbg.transfersTruncated = false;
   dbg.transferRun = null;
   dbg.callEvents = [];
@@ -144,6 +148,7 @@ function trackInputs(ev) {
     dbg.edges.add(debugKey(ev.graph, [source, ev.id]));
 }
 function debugMessage(data) {
+  acceptProbeHistory(data);
   for (const event of data.transfers || []) {
     dbg.transfers.push(event);
     const key = debugKey(event.graph, [event.source, event.target, event.index]);

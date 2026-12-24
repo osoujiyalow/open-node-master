@@ -46,6 +46,7 @@ function debugTransport(config, memorySize) {
       transferCount++;
     }
   }
+  let history = [], historyBytes = 0, historyDropped = false;
   let values = new Map(),
     reserved = 0;
   function chunk(bytes) {
@@ -71,6 +72,13 @@ function debugTransport(config, memorySize) {
         const k = key(event);
         event.count = (values.get(k)?.count || 0) + 1;
         values.set(k, event);
+        const bytes = transferEncoder.encode(line).byteLength;
+        history.push({event, bytes});
+        historyBytes += bytes;
+        while (history.length > 1024 || historyBytes > 2097152) {
+          historyBytes -= history.shift().bytes;
+          historyDropped = true;
+        }
       }
     }
   }
@@ -80,6 +88,7 @@ function debugTransport(config, memorySize) {
       calls, callsTruncated,
       transfers, transfersTruncated,
       values: [...values.values()],
+      history, historyDropped,
       at,
       reserved,
       memory: memorySize(),
@@ -88,6 +97,9 @@ function debugTransport(config, memorySize) {
     calls = [];
     transfers = [];
     values.clear();
+    history = [];
+    historyBytes = 0;
+    historyDropped = false;
   }
   self.onmessage = ({ data }) => {
     if (data.breaks) breaks = new Map(data.breaks);

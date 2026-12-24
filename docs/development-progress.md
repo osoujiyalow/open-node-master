@@ -1027,3 +1027,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-012](phase11ez.md) 明示的な利用者・文書IDで条件付き停止点とプローブを分離。切替時にデバッグ履歴も消去。Separate manual profiles with atomic validation and missing-target diagnostics.
 - Rust 848, schema 40, offline Chromium JA/EN, byte-identical .onm, real conditional pause after restore and simulated IME passed.
+
+## 11FA　プローブで過去の出力を確認 / Inspect earlier probe outputs
+
+- [DBG-009](phase11fa.md) 発火番号別に型と出力のプレビューを参照。未発火と履歴失効を区別。Inspect completed firings without resuming execution.
+- Rust 848, schema 40, offline Chromium JA/EN, 400 iterations, byte and count eviction, simulated IME and fresh runs passed.
