@@ -1,0 +1,6 @@
+{
+  "reference": [100, 100, 0],
+  "measured": [102, 103, 1],
+  "absolute": 1,
+  "relative": 0.01
+}

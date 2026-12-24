@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 pub mod call_history;
 pub mod cycle;
+pub mod regression;
 pub mod transfer;
 
 /// Working display name. File formats and IDs must not depend on this text.

@@ -20,6 +20,7 @@ mod diff;
 mod plugin;
 mod recursive_cli;
 mod region;
+mod regression;
 mod semantic;
 mod transfers;
 use onm_core::i18n::Lang;
@@ -191,7 +192,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11FA\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing region PROJECT PLAN.json NEW.csv | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | run-record-calls PROJECT NEW.json | run-record-transfers PROJECT RUN_ID NEW.json | replay-transfers EVENTS.json SPEED | cycles PROJECT | call-history EVENTS.json | run-recursive PROJECT REQUEST.json | subgraph-help PROJECT REQUEST.json | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11FB\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing region PROJECT PLAN.json NEW.csv | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | run-record-calls PROJECT NEW.json | run-record-transfers PROJECT RUN_ID NEW.json | replay-transfers EVENTS.json SPEED | regression REQUEST.json | cycles PROJECT | call-history EVENTS.json | run-recursive PROJECT REQUEST.json | subgraph-help PROJECT REQUEST.json | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -403,6 +404,17 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
             user,
             &rest[2],
         )?,
+        (Some("regression"), Some(path), 2) => {
+            let bytes = if path == "-" {
+                read_limited(std::io::stdin().lock(), "regression")?
+            } else {
+                read_limited(
+                    File::open(path).map_err(|_| Diagnostic::new("IO", path))?,
+                    path,
+                )?
+            };
+            regression::run(&bytes)?;
+        }
         (Some("editor-transfers"), Some(speed), 2) => {
             transfers::view(&read_limited(std::io::stdin().lock(), "events")?, speed)?
         }

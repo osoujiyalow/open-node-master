@@ -1032,3 +1032,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-009](phase11fa.md) 発火番号別に型と出力のプレビューを参照。未発火と履歴失効を区別。Inspect completed firings without resuming execution.
 - Rust 848, schema 40, offline Chromium JA/EN, 400 iterations, byte and count eviction, simulated IME and fresh runs passed.
+
+## 11FB　許容差を使った回帰比較 / Regression comparison with tolerances
+
+- [PERF-008](phase11fb.md) 絶対・相対許容差で基準列と実測列を比較。欠測、極小値、オーバーフローを検証。Core and CLI report failed positions in input order.
+- Rust 857, schema 40, offline Chromium JA/EN, debugger and simulated IME passed.
