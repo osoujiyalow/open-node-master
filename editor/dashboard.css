@@ -213,3 +213,8 @@ main:has(> #dashboard) {
 .unitLabel { display:flex; flex-wrap:wrap; gap:6px; align-items:center; color:#38536a; font-size:13px; margin-top:8px; }
 .displayUnit { min-width:0; width:7em; border:1px solid #bdcfde; border-radius:5px; padding:5px; }
 .unitNote { color:#50657b; }
+.rangeSettings { font-size:12px; color:#35526b; margin-top:7px; }
+.rangeSettings summary { cursor:pointer; }
+.dash-field .rangeSettings label { display:grid; grid-template-columns:5em minmax(0,1fr); gap:5px; margin:6px 0; }
+.rangeSettings select, .rangeSettings input { min-width:0; width:100%; }
+#dashCorrection:not(:empty) { background:#fff4d6; color:#744509; padding:10px 24px; max-height:20%; overflow:auto; }

@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Input bounds and correction notices](docs/phase11cz.md)
+
 > [Project-relative paths](docs/phase11cy.md)
 
 > [Output unit labels](docs/phase11cx.md)

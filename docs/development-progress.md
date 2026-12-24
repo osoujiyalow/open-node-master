@@ -762,3 +762,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [IDE-005](phase11cy.md) CLI と SDK で基準から相対位置を解決。作業ディレクトリ・存在確認に依存せず、権限検査は維持。Lexical resolution only, independent of cwd and file existence.
 - Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 4 passed. Windows 向けモジュールの型検査のみ。Windows execution unverified.
+
+## 11CZ　入力範囲と補正通知 / Input bounds and correction notices
+
+- [UI-001, UI-019](phase11cz.md) 型別の閉区間、既定拒否、明示補正と通知、一括確定。Typed validation, atomic updates and opt-in clamping.
+- Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 12 passed. f32 の二重丸めを修正し境界6例で Rust の実行結果と照合。Six binary32 boundary cases matched Rust after the rounding fix.

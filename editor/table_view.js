@@ -182,7 +182,7 @@ function dashboardTable(value, names = null, formats = null) {
     const text = numericLiteral(dtype, raw).value;
     if (dtype === "f32" || dtype === "f64") {
       const number = Number(text);
-      return displayDigits(dtype === "f32" ? Math.fround(number) : number, digits);
+      return displayDigits(dtype === "f32" ? decimalF32(text) : number, digits);
     }
     // Integer text must not pass through a binary64 approximation.
     return String(BigInt(text)) + (digits ? "." + "0".repeat(digits) : "");

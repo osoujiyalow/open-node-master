@@ -5,7 +5,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11CY.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11CZ.html"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     area.press("ArrowRight")
     assert area.get_attribute("aria-valuenow") == "1"
     assert "3" in page.inner_text(".wave-reading")
-    amp = page.locator('[data-input="amplitude"] input')
+    amp = page.locator('[data-input="amplitude"] input[type="number"]')
     amp.fill("8")
     pulses = page.locator('[data-input="pulses"] textarea')
     pulses.fill('[1,"bad"]')
@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     assert run("#dashRun")["waveform_v"] == [v * 2 for v in expected]
     page.click("#lang")
     assert "Front panel" in page.inner_text("#dashboard")
-    page.fill('[data-input="alpha"] input', "1")
+    page.fill('[data-input="alpha"] input[type="number"]', "1")
     assert run()["waveform_v"] == [8, 8, 8, 8, 0, 0, 0, 0] * 2
     amp.fill("6")
     with page.expect_download() as event:

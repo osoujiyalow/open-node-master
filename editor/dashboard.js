@@ -7,9 +7,13 @@ let dashboardFields = [];
 function dashboardApply(run = false) {
   if (composing || job || $("dashboard").hidden) return false;
   const updates = [];
-  for (const { node, read } of dashboardFields) {
+  const corrections = [];
+  rangeNotices.delete(project);
+  for (const { node, read, bounds } of dashboardFields) {
     try {
-      const value = read();
+      const checked = bounds ? bounds(read()) : {value:read()};
+      const { value, correction } = checked;
+      if (correction) corrections.push([node.id, correction]);
       const original = node.op.enum_select?.selected ?? node.op.bool_tensor?.values ?? node.op.rng_state?.state ?? node.op.constant;
       if (str(value) !== str(original)) updates.push([node, value]);
     } catch (e) {
@@ -28,6 +32,7 @@ function dashboardApply(run = false) {
   }
   // Validate the entire panel before changing the graph. Undo restores one run's inputs.
   for (const { node } of dashboardFields) dashboardDrafts.delete(node);
+  if (corrections.length) rangeNotices.set(project, corrections);
   if (updates.length) {
     change(() => {
       for (const [node, value] of updates) {
@@ -91,6 +96,7 @@ function dashboard() {
   }
   const reset = button(toolbar, t("入力を戻す", "Reset inputs"), () => {
     if (composing) return;
+    rangeNotices.delete(project);
     inputs.forEach((n) => dashboardDrafts.delete(n));
     dashboard();
   });
@@ -111,6 +117,7 @@ function dashboard() {
   alert.setAttribute("role", "alert");
   if ($("report").classList.contains("error"))
     alert.textContent = $("report").textContent;
+  showCorrections(root);
   const body = el(root, "div", undefined, "dash-body");
   const controls = el(body, "div", undefined, "dash-inputs");
   heading(controls, t("入力", "Inputs"), inputs.length);
@@ -220,7 +227,9 @@ function dashboard() {
         );
       return value;
     };
-    return { node, field, read };
+    const bounds = (typeof node.op.constant === "number" ||
+      (numericKinds.includes(typed) && !array)) ? setupRange(row, node, original) : null;
+    return { node, field, read, bounds };
   });
   markPending();
 

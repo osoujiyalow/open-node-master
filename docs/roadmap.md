@@ -129,6 +129,7 @@
 | 11CW | [波形の時刻軸と欠測表示](phase11cw.md) | Timed waveforms and gaps |
 | 11CX | [出力の単位表示](phase11cx.md) | Output unit labels |
 | 11CY | [プロジェクトの相対パス解決](phase11cy.md) | Project-relative paths |
+| 11CZ | [入力範囲と補正通知](phase11cz.md) | Input bounds and correction notices |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
