@@ -68,11 +68,11 @@ function collectionChoices(n) {
   return result;
 }
 
-function showCollection(n, valueId, acceptId) {
+function showCollection(n, valueId, acceptId, all = false) {
   if (composing || drag)
     throw Error(t("文字入力とドラッグを終了してください。", "Finish text composition and dragging first."));
   const choices = collectionChoices(n);
-  if (!choices.values.includes(valueId) || !choices.accepts.includes(acceptId))
+  if (!choices.values.includes(valueId) || (!all && !choices.accepts.includes(acceptId)))
     throw Error(choices.shared
       ? t("共有本体では公開済みの出力だけを選択できます。",
           "Only published outputs are available for a shared body.")
@@ -82,10 +82,48 @@ function showCollection(n, valueId, acceptId) {
   const list = nodes(), body = lookup(n.op.for_loop.body);
   if (new Set(list.map(item => item.id)).size !== list.length)
     throw Error(t("ノード ID の重複を解消してください。", "Resolve duplicate node IDs first."));
+  let gate, placement, diagram;
+  if (all) {
+    if (choices.shared || !ownsLoopBody(n, body))
+      throw Error(t("全反復の収集には共有されていない本体を選択してください。",
+        "Choose an unshared body to collect every iteration."));
+    const children = body.graph.nodes, key = libraryKey(body);
+    const {onm3, wireRoutes, loopPositions} = project.layout;
+    for (const entry of [onm3, onm3?.[layoutKey()], onm3?.[key], wireRoutes,
+        wireRoutes?.[layoutKey()], wireRoutes?.[key], loopPositions, loopPositions?.[key]])
+      if (entry !== undefined && (!entry || typeof entry !== "object" || Array.isArray(entry)))
+        throw Error(t("配置情報を確認してください。", "Check the layout data."));
+    // Prefer an existing collection for the same value when several exported
+    // constants qualify. Never repurpose an unpublished control or stop flag.
+    const published = new Set(body.exports || []);
+    const occupied = new Set([body.stop, body.output, valueId]);
+    for (const child of children)
+      for (const id of [...(child.inputs || []), ...(child.after || [])]) occupied.add(id);
+    const gates = new Set(children.filter(child => child.op.constant === true &&
+      !occupied.has(child.id) && !child.after?.length &&
+      !child.inputs?.length && published.has(child.id) && choices.accepts.includes(child.id))
+      .map(child => child.id));
+    const value = valueId === body.output ? undefined : valueId;
+    const prior = list.find(item => item.inputs?.length === 1 && item.inputs[0] === n.id &&
+      gates.has(item.op.collect?.accept) && (item.op.collect.value ?? undefined) === value);
+    acceptId = prior?.op.collect.accept ?? gates.values().next().value;
+    if (children.length + (acceptId ? 0 : 1) > 1024 ||
+        children.reduce((total, child) => total + (child.inputs?.length || 0) +
+          (child.after?.length || 0), 0) > 4096)
+      throw Error(t("ノード数または配線数の上限を超えます。", "The node or wiring limit would be exceeded."));
+    if (!acceptId) {
+      const saved = onm3?.[key] || {};
+      acceptId = innerNodeId(n, body, "always", {...saved, ...loopPositions?.[key]});
+      gate = {id:acceptId, label:"毎回収集 / Collect every iteration", op:{constant:true}};
+      placement = {[key]:{...saved, [acceptId]:innerNodePosition(body, saved, gate)}};
+      if (loopExpanded(n)) diagram = measureLoopDiagram([...children, gate]);
+    }
+  }
   const config = {accept:acceptId};
   if (valueId !== body.output) config.value = valueId;
   const publish = [...new Set([config.value, acceptId])].filter(id => id && !body.exports?.includes(id));
   const updated = publish.length ? {...body, exports:[...(body.exports || []), ...publish]} : body;
+  if (gate) updated.graph = {...body.graph, nodes:[...body.graph.nodes, gate]};
   checkCollect(updated, config);
 
   // Match the full tuple. An unresolved empty string is not the primary port.
@@ -106,16 +144,17 @@ function showCollection(n, valueId, acceptId) {
 
   const fresh = loopHistoryIds();
   const collect = matches[0] || {id:fresh.collect, op:{collect:config}, inputs:[n.id]};
-  const display = existing || {id:fresh.display, label:"条件付き収集 / Accepted values",
+  const display = existing || {id:fresh.display, label:all ? "全反復の収集 / All iterations" : "条件付き収集 / Accepted values",
     op:"display", inputs:[collect.id]};
   const added = existing ? [] : matches.length ? [display] : [collect, display];
   const links = list.reduce((sum, item) =>
     sum + (item.inputs?.length || 0) + (item.after?.length || 0), 0);
   if (list.length + added.length > 1024 || links + added.length > 4096)
     throw Error(t("ノード数または配線数の上限を超えます。", "The node or wiring limit would be exceeded."));
-  const layout = added.length
+  let layout = added.length
     ? {...project.layout, onm3:loopHistoryLayout(matches[0] || n, added)}
     : project.layout;
+  if (placement) layout = {...layout, onm3:{...layout.onm3, ...placement}};
   const candidate = {
     ...project,
     graph:{...project.graph, nodes:[...list, ...added]},
@@ -125,6 +164,8 @@ function showCollection(n, valueId, acceptId) {
   if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
     throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
   change(() => {
+    if (gate) body.graph.nodes.push(gate);
+    if (diagram) inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
     if (publish.length) body.exports = updated.exports;
     list.push(...added);
     project.layout = layout;

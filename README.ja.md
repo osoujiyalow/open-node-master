@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[Forの全反復から値を収集](docs/phase11es.md)**
+
 **[Forの2配列目と長さの扱い](docs/phase11er.md)**
 
 **[既存のForループに配列を要素ごとに渡す](docs/phase11eq.md)**

@@ -142,7 +142,7 @@
 
   function historyAction(n) {
     if (!scope && n.op.for_loop && lookup(n.op.for_loop.body))
-      action("collect-values", t("条件付きで値を収集", "Collect values conditionally"), () => openCollection(n));
+      action("collect-values", t("反復の値を収集", "Collect iteration values"), () => openCollection(n));
     if (!canShowLoopHistory(n)) return;
     action("loop-history", t("反復履歴を表示", "Show iteration history"), () => {
       try {

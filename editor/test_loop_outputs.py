@@ -4,7 +4,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11ER.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11ES.html"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
         assert page.evaluate("result?.outputs"), page.inner_text("#report")
         return page.evaluate("result.outputs")
 
-    for lang, labels in [("ja", ("履歴", "条件収集")), ("en", ("History", "Collect"))]:
+    for lang, labels in [("ja", ("履歴", "収集")), ("en", ("History", "Collect"))]:
         if lang == "en":
             page.click("#lang")
         assert page.locator("html").get_attribute("lang") == lang

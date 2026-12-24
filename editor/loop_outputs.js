@@ -34,7 +34,7 @@ function drawLoopOutputs(card, n) {
     outputButton("loopHistoryButton", t("履歴", "History"),
       t("反復履歴を表示", "Show iteration history"), showLoopHistory);
   }
-  outputButton("loopCollectButton", t("条件収集", "Collect"),
-    t("条件付きで値を収集", "Collect values conditionally"), openCollection)
+  outputButton("loopCollectButton", t("収集", "Collect"),
+    t("反復の値を収集", "Collect iteration values"), openCollection)
     .setAttribute("aria-haspopup", "dialog");
 }

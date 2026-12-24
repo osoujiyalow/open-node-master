@@ -24,10 +24,10 @@ function openCollection(n) {
   dialog.setAttribute("aria-describedby", "collectionIntro collectionDisclosure");
   dialog.onclose = () => dialog.remove();
   dialog.oncancel = e => { if (composing) e.preventDefault(); };
-  el(dialog, "h2", t("For ループの条件付き収集", "Conditional collection from a For loop")).id = "collectionTitle";
+  el(dialog, "h2", t("For ループの値を収集", "Collect values from a For loop")).id = "collectionTitle";
   el(dialog, "p", n.id + " · " + t(
-    "条件が真になった反復の値を順に表示します。f64 は数値配列、整数と f32 は同じ型のベクトル、真偽値は1次元の真偽値配列になります。",
-    "Collect values in iteration order when the condition is true. f64 produces a number array. Integers and f32 produce a vector of the same type. Booleans produce a rank-1 boolean tensor."
+    "全反復または条件が真になった反復の値を順に表示します。f64 は数値配列、整数と f32 は同じ型のベクトル、真偽値は1次元の真偽値配列になります。",
+    "Collect in order from every iteration or when a condition is true. f64 produces a number array. Integers and f32 produce a vector of the same type. Booleans produce a rank-1 boolean tensor."
   )).id = "collectionIntro";
 
   function picker(id, caption, ids, initial) {
@@ -50,6 +50,12 @@ function openCollection(n) {
     return select;
   }
   const value = picker("collectionValue", t("収集する値", "Value to collect"), values, body.output);
+  const allLabel = el(dialog, "label");
+  const all = el(allLabel, "input");
+  all.type = "checkbox";
+  all.id = "collectionAll";
+  all.disabled = plan.shared;
+  allLabel.append(t("すべての反復を収集", "Collect every iteration"));
   const accept = picker("collectionAccept", t("収集条件 (真偽値)", "Accept if true"), accepts, "");
   const notice = el(dialog, "p");
   notice.id = "collectionDisclosure";
@@ -62,7 +68,8 @@ function openCollection(n) {
     value.removeAttribute("aria-invalid");
     accept.removeAttribute("aria-invalid");
     error.textContent = "";
-    const added = [...new Set([value.value, accept.value])].filter(id => id && id !== body.output && !exported.has(id));
+    accept.disabled = all.checked;
+    const added = [...new Set([value.value, all.checked ? null : accept.value])].filter(id => id && id !== body.output && !exported.has(id));
     if (plan.shared)
       notice.textContent = t("共有本体のため、主出力と既存の追加出力だけを使えます。",
         "This loop body is shared. Only the main output and existing exports are available.");
@@ -73,11 +80,14 @@ function openCollection(n) {
     else
       notice.textContent = t("内部ノードを選ぶと、適用時にプロジェクト内で本体の追加出力として公開します。",
         "Choosing an internal node adds it to the loop body’s outputs within this project when you apply.");
-    if (!values.length || !accepts.length)
+    if (all.checked && !plan.shared)
+      notice.textContent += t(" 毎回採用するために公開済みの真定数を使い、なければ追加します。",
+        " An exported true constant is reused or added to accept every iteration.");
+    if (!values.length || (!all.checked && !accepts.length))
       error.textContent = t("本体に収集する値と真偽値の条件が必要です。",
         "The body must provide a value and a boolean condition.");
   }
-  value.onchange = accept.onchange = refresh;
+  all.onchange = value.onchange = accept.onchange = refresh;
   refresh();
   const actions = el(dialog, "div", undefined, "collectionActions");
   button(actions, t("取消", "Cancel"), () => {
@@ -92,8 +102,11 @@ function openCollection(n) {
         "The graph or selection changed. Close this dialog and select the For loop again.");
       return;
     }
-    if (!values.length || !accepts.length) return refresh();
-    const invalid = !values.includes(value.value) ? value : !accepts.includes(accept.value) ? accept : null;
+    if (all.checked && !plan.shared)
+      notice.textContent += t(" 毎回採用するために公開済みの真定数を使い、なければ追加します。",
+        " An exported true constant is reused or added to accept every iteration.");
+    if (!values.length || (!all.checked && !accepts.length)) return refresh();
+    const invalid = !values.includes(value.value) ? value : !all.checked && !accepts.includes(accept.value) ? accept : null;
     if (invalid) {
       error.textContent = t("収集する値と条件を選択してください。", "Choose a value and a condition.");
       invalid.setAttribute("aria-invalid", "true");
@@ -101,12 +114,12 @@ function openCollection(n) {
       return;
     }
     try {
-      showCollection(n, value.value, accept.value);
+      showCollection(n, value.value, all.checked ? null : accept.value, all.checked);
       dialog.close();
     } catch (e) {
       error.textContent = e.message;
     }
   }, "primary").id = "collectionApply";
   dialog.showModal();
-  (value.value ? accept : value).focus();
+  (value.value ? (!accepts.length && !all.disabled ? all : accept) : value).focus();
 }

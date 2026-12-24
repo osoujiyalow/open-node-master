@@ -987,3 +987,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-008](phase11er.md) 既定で異長を診断し、明示指定時は最短打切り。上限と先行指定、空、2配列での計算、既存の配線、取消・取り消しを日英で確認。Rust 824件、スキーマ40件。
 - Verified strict and shortest modes, live bounds, and preservation of existing count consumers.
+
+## 11ES　全反復の収集 / Collect every iteration
+
+- [CTL-009](phase11es.md) For本体の値を条件指定なしで収集。空、早期終了、停止条件の変更、共有拒否、再利用、取り消し、型付き収集を確認。Rust 824件、スキーマ40件。
+- Tested all-iteration collection independently of stop flags, including undo and reuse.
