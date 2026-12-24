@@ -1,0 +1,15 @@
+#replaceDialog { box-sizing:border-box; width:min(810px,94vw); max-height:92vh; padding:22px; border:1px solid #bfd2e1; border-radius:14px; color:#17334c; overflow-wrap:anywhere; }
+#replaceDialog::backdrop { background:#112b4366; }
+#replaceTitle { margin:0; font-size:19px; }
+.replaceBar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:8px 0; }
+.replaceBar > :last-child { margin-left:auto; }
+.replaceBar input:not([type=checkbox]), .replaceBar select { display:block; padding:7px; width:100%; }
+.replaceBar label { font-size:13px; font-weight:600; }
+#replaceError { color:#a32919; }
+#replaceRows { max-height:42vh; overflow:auto; }
+#replaceRows label { display:flex; align-items:start; gap:10px; padding:10px; border-top:1px solid #d6e1ea; cursor:pointer; }
+#replaceRows label:has(:checked) { background:#f0f9f7; }
+#replaceRows small { color:#365778; }
+#replaceRows ins, #replaceRows del { display:block; white-space:pre-wrap; }
+#replaceRows ins { color:#075f56; }
+#replaceRows del { color:#963240; }

@@ -133,6 +133,7 @@
 | 11DA | [押しボタンと操作ロック](phase11da.md) | Momentary buttons and input locks |
 | 11DB | [入出力タブ](phase11db.md) | Front panel tabs |
 | 11DC | [サブグラフの一括開閉](phase11dc.md) | Collapsible subgraph tree |
+| 11DD | [表示名と注釈の検索置換](phase11dd.md) | Find and replace labels and annotations |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

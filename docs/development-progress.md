@@ -782,3 +782,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-012](phase11dc.md) 展開を保持するグループ、検索と IME 取消の整合、循環拒否。Preserved expansion, composition-aware filtering and validated tree traversal.
 - Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 7 passed. IME 修正後はツリーとプロジェクト試験を再実行。Repeated tree and project suites after fixing IME cancellation.
+
+## 11DD　表示名と注釈の検索置換 / Find and replace labels and annotations
+
+- [IDE-008](phase11dd.md) メインと定義の表示名・注釈を言語別に選択。Literal and whitespace-boundary search with explicit per-field selection. The UI covers the open project.
+- Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 8 passed. 反復入力の線形探索への修正後に置換試験を再実行。Repeated the replacement suite after fixing repeated-prefix performance.

@@ -94,6 +94,9 @@ function renderTree() {
   const dependencies = button(actions, t("依存関係", "Dependencies"), openDependencies);
   dependencies.id = "dependencies";
   dependencies.setAttribute("aria-haspopup", "dialog");
+  const replace = button(el(tree, "div", undefined, "tree-line"), t("表示名・注釈の置換", "Replace labels and notes"), openLabelReplacement);
+  replace.id = "replaceLabels";
+  replace.setAttribute("aria-haspopup", "dialog");
   const importer = button(tools, "＋", () => $("libraryFile").click());
   importer.id = "treeImport";
   importer.title = t("ライブラリを読み込む", "Import library");
