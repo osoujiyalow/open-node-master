@@ -1,0 +1,29 @@
+#timeDialog {
+  width: min(500px, 88vw);
+  box-sizing: border-box;
+  padding: 22px;
+  border: 1px solid #c6d6e4;
+  border-radius: 14px;
+  color: #193651;
+  overflow-wrap: anywhere;
+}
+#timeDialog::backdrop { background: #132b4266; }
+#timeDialog .timeRow { display: flex; align-items: center; justify-content: space-between; }
+#timeTitle { font-size: 18px; margin: 0; }
+#timeDialog p, #timeDialog small { color: #48647b; }
+#timeDialog label { display: block; font-size: 14px; font-weight: 650; margin-top: 14px; }
+#timeDialog input { display: block; box-sizing: border-box; width: 100%; margin: 5px 0; padding: 9px; }
+#timeDialog small { display: block; line-height: 1.7; }
+#timeApply { margin: 16px 0; color: white; background: #13635a; }
+#timeError { color: #982440; }
+#timeOutput:not(:empty) {
+  display: block;
+  max-height: 25vh;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: #eaf5f2;
+  color: #07564d;
+  white-space: pre-wrap;
+  font-variant-numeric: tabular-nums;
+}

@@ -411,6 +411,11 @@ function report() {
         );
       }
       el(d, "b", brief(val));
+      if (typeof val?.seconds === "string" && Number.isInteger(val.nanos)) {
+        const open = button(d, t("地域別の日時", "Local date and time"), () => openTimeFormat(key, val));
+        open.setAttribute("aria-haspopup", "dialog");
+        if (!$("formatTime")) open.id = "formatTime";
+      }
     }
     if (!a.children.length)
       el(a, "small", t("表示ノードがありません", "No Display nodes"));

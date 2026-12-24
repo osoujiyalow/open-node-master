@@ -674,3 +674,10 @@ IDE-010。手元版・基準版・外部版の比較、破損文書の識別、�
 Verified all three conflict kinds, file-specific decoding diagnostics, selection order, candidate indices and undo. No automatic merge.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 6 suites passed. Synthetic IME, no physical devices.
+
+## 11CL　地域別の日時 / Local timestamp display
+
+TIM-006。表示専用。夏時間終了時のロンドン、東京の翌日、30分時差、ナノ秒、日英と Unicode スカラー位置を確認。地域データはブラウザーに依存。
+Verified repeated local times in London, Tokyo midnight, half-hour offsets, nanoseconds and invalid patterns. This uses browser time zone data.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no physical devices.
