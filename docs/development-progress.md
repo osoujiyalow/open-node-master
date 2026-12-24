@@ -562,3 +562,10 @@ Rust 685 / schema 38 / Chromium inner_add, loop_constant, inner_bool, inner_remo
 Verified multiline Unicode input, exact CRLF and CR editing, undo, reload and execution with the scalar count as the next loop value.
 
 Rust 685 / schema 38 / Chromium inner_add, inner_remove, loop_constant, inner_bool, inner_text, ime_cancel, utf8, text_edit, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11BV　数値配列 / Numeric arrays
+
+[枠内の一次元数値配列](phase11bv.md) を合計から次回値へ配線。負のゼロ、空配列、不正入力、保存容量超過を検査。変更時は Rust の保存処理で事前確認。
+Verified sum to Next, empty arrays, negative zero, invalid entries and a million-element draft exceeding the serialized byte budget. A detached save check protects array edits.
+
+Rust 685 / schema 38 / Chromium inner_array, inner_add, inner_remove, inner_text, inner_bool, loop_constant, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.

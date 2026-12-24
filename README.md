@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Edit numeric array constants inside loops](docs/phase11bv.md)
+
 > [Edit multiline text inside loops](docs/phase11bu.md)
 
 > [Edit Boolean constants inside expanded loops](docs/phase11bt.md)

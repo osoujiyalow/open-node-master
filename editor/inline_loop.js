@@ -304,6 +304,7 @@ function drawInnerAdd(header, toggle, loop, body) {
         kind.add(new Option(title(op) + " · " + op, op));
     kind.add(new Option(t("真偽値定数", "Boolean constant") + " · bool", "bool_constant"));
     kind.add(new Option(t("文字列定数", "Text constant") + " · text", "text_constant"));
+    kind.add(new Option(t("数値配列定数", "Numeric array constant") + " · f64[]", "array_constant"));
     kind.value = "constant";
     const error = el(dialog, "div");
     error.setAttribute("role", "alert");

@@ -52,7 +52,9 @@ function addInnerNode(loop, body, kind) {
   if (scope || !loop || !body || fixedLoopBody(loop) !== body)
     throw Error(t("メイン画面のループを開き直してください。",
       "Reopen the loop in the main diagram."));
-  const defaults = new Map([["constant", 0], ["bool_constant", false], ["text_constant", ""]]);
+  const defaults = new Map([
+    ["constant", 0], ["bool_constant", false], ["text_constant", ""], ["array_constant", []],
+  ]);
   if (!defaults.has(kind) && (!items.has(kind) || !loopTargetTypes({op:kind})))
     throw Error(t("このノードは本体の編集画面で追加してください。",
       "Add this node in the loop body editor."));

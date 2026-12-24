@@ -44,7 +44,8 @@ function removableInnerNodes(loop, body) {
   for (const n of list) {
     if (!n.id || used.has(n.id) || n.inputs?.some(Boolean) || n.after?.length) continue;
     const literal = op(n) === "constant" &&
-      (Number.isFinite(n.op.constant) || ["boolean", "string"].includes(typeof n.op.constant));
+      (Number.isFinite(n.op.constant) || ["boolean", "string"].includes(typeof n.op.constant) ||
+       (Array.isArray(n.op.constant) && n.op.constant.every(Number.isFinite)));
     if (!loopTargetTypes(n) && !literal) continue;
     const location = debugKey(body, n.id);
     if (!dbg.breaks.has(location) && !dbg.probes.has(location) && !dbg.values.has(location))
