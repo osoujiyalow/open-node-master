@@ -842,3 +842,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-007](phase11do.md) ネイティブ受付 API。B を取り消し、A 失敗の後始末後に C を開始。Native queue releases C after failed A cleans up and skips cancelled B.
 - Linux Rust 752, schema 40, Chromium 3 suites. Windows 未確認 / unverified.
+
+## 11DP　呼び出しごとに独立したサブグラフ実行 / Isolated subgraph invocations
+
+- [SUB-006・007](phase11dp.md) A の保存後に B が先に終了し各値を保持。B finishes before A resumes, with separate outputs. Native queued invocation uses its reserved version and ticket.
+- Linux Rust 760, schema 40, Chromium 3 suites. Windows 未確認 / unverified.

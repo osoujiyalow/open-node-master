@@ -133,6 +133,19 @@ impl Drop for Running<'_> {
 }
 
 impl PendingCall {
+    /// Invoke the reserved ID and version with the ticket as correlation ID.
+    /// Admission failures and execution diagnostics are returned separately.
+    pub fn invoke(
+        self,
+        defs: &[onm_core::Subgraph],
+        args: &[onm_core::Value],
+        jobs: usize,
+    ) -> Result<Result<crate::CallResult, onm_core::Diagnostic>, SerialError> {
+        let key = self.cancel.key.clone();
+        let ticket = self.ticket();
+        self.run(|| crate::invoke_subgraph(defs, &key, args, ticket, jobs))
+    }
+
     pub fn ticket(&self) -> u64 {
         self.cancel.ticket
     }

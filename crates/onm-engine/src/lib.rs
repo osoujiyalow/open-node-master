@@ -15,6 +15,8 @@ mod serial;
 #[cfg(not(target_family = "wasm"))]
 pub use serial::{CallCancel, PendingCall, SerialCalls, SerialError};
 pub mod input_events;
+mod invoke;
+pub use invoke::{CallResult, invoke_subgraph};
 #[cfg(not(target_family = "wasm"))]
 pub mod periodic;
 mod regions;

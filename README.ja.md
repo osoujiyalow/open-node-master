@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[呼び出しごとに独立したサブグラフ実行](docs/phase11dp.md)**
+
 **[非再入呼び出しの受付と取消](docs/phase11do.md)**
 
 **[呼び出し先と変換のプレビュー](docs/phase11dn.md)**

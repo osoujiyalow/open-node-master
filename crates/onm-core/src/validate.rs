@@ -174,6 +174,37 @@ pub fn plan_all_typed(graph: &Graph, subgraphs: &[Subgraph]) -> Result<TypedProg
     })
 }
 
+/// Check positional arguments as for a wired call, without copying payloads
+/// into synthetic constants. The main plan is empty for a host invocation.
+pub fn plan_invocation(
+    defs: &[Subgraph],
+    key: &GraphRef,
+    inputs: &[Type],
+    site: &str,
+) -> Result<TypedProgram, Diagnostic> {
+    let planner = prepare_library(defs)?;
+    let signature = planner
+        .signatures
+        .get(key)
+        .ok_or_else(|| Diagnostic::new("UNKNOWN_GRAPH", site))?;
+    if inputs.len() > signature.params.len() {
+        return Err(Diagnostic::new("ARITY", site));
+    }
+    let call = Node {
+        id: site.to_owned(),
+        label: String::new(),
+        op: Op::Call(key.clone()),
+        inputs: vec!["arg".into(); inputs.len()],
+        after: Vec::new(),
+    };
+    check_required_inputs(&call, &planner.signatures)?;
+    output_type(None, &call, inputs, &planner.signatures)?;
+    let (main, _) = plan_graph(&Graph { nodes: Vec::new() }, &planner.signatures, true)?;
+    Ok(TypedProgram {
+        main,
+        bodies: planner.plans,
+    })
+}
 fn prepare_library(subgraphs: &[Subgraph]) -> Result<Planner<'_>, Diagnostic> {
     let mut planner = Planner::default();
     for body in subgraphs {

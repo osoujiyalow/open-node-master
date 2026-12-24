@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Run isolated subgraph invocations](docs/phase11dp.md)
+
 > [Queue and cancel non-reentrant calls](docs/phase11do.md)
 
 > [Preview call targets and casts](docs/phase11dn.md)
