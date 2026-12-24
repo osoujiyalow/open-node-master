@@ -1,0 +1,121 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "seed",
+        "op": {
+          "constant": {
+            "dtype": "i16",
+            "value": "8"
+          }
+        }
+      },
+      {
+        "id": "invoke",
+        "label": "計測 / Measure",
+        "op": {
+          "call": {
+            "id": "計測",
+            "version": 1
+          }
+        },
+        "inputs": [
+          "seed"
+        ]
+      },
+      {
+        "id": "out",
+        "op": "display",
+        "inputs": [
+          "invoke"
+        ]
+      }
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "計測",
+      "version": 1,
+      "output": "answer",
+      "graph": {
+        "nodes": [
+          {
+            "id": "arg",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": {
+                  "scalar": "i16"
+                }
+              }
+            }
+          },
+          {
+            "id": "answer",
+            "op": "subtract",
+            "inputs": [
+              "arg",
+              "arg"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "計測",
+      "version": 2,
+      "output": "answer",
+      "graph": {
+        "nodes": [
+          {
+            "id": "arg",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": {
+                  "scalar": "i32"
+                }
+              }
+            }
+          },
+          {
+            "id": "answer",
+            "op": "add",
+            "inputs": [
+              "arg",
+              "arg"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "計測",
+      "version": 3,
+      "output": "answer",
+      "graph": {
+        "nodes": [
+          {
+            "id": "arg",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": "number"
+              }
+            }
+          },
+          {
+            "id": "answer",
+            "op": "add",
+            "inputs": [
+              "arg",
+              "arg"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "layout": {}
+}

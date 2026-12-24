@@ -1,3 +1,5 @@
+mod bind;
+pub use bind::bind_implementation;
 mod overload;
 pub use overload::select_implementation;
 

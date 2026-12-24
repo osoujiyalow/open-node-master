@@ -827,3 +827,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-005](phase11dl.md) 完全一致を優先し、無損失変換の候補が複数なら停止。Prefer exact matches and reject ambiguous lossless conversions.
 - Linux Rust 738, schema 40, Chromium 6 suites. Windows IME 未確認 / unverified.
+
+## 11DM　配線型から呼び出し先を選択 / Bind calls from wired input types
+
+- [SUB-005](phase11dm.md) 上流から推論し厳密変換を追加、新規保存。Infer types, insert exact casts and validate before writing a new file.
+- Linux Rust 744, schema 40, Chromium 6 suites. typed_call 0 → 16. Windows IME 未確認 / unverified.

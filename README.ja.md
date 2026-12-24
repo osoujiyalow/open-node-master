@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[配線型から呼び出し先を選択](docs/phase11dm.md)**
+
 **[入力型によるサブグラフ選択](docs/phase11dl.md)**
 
 **[複数の欠落参照を一括修復](docs/phase11dk.md)**

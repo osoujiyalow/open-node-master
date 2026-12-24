@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Bind calls from wired input types](docs/phase11dm.md)
+
 > [Select subgraphs by input type](docs/phase11dl.md)
 
 > [Repair multiple missing references](docs/phase11dk.md)
