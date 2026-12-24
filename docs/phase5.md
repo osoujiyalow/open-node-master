@@ -1,6 +1,6 @@
 # Phase 5　デバッガー / Debugger
 
-配布用の `ONM-Phase11EB.html` を WebAssembly JSPI に対応したデスクトップブラウザーで開く。未対応のブラウザーではデバッグ開始時に診断を表示する。通常実行・編集・[ファイルの保存と復元](phase4.md) は JSPI に依存しない。
+配布用の `ONM-Phase11EC.html` を WebAssembly JSPI に対応したデスクトップブラウザーで開く。未対応のブラウザーではデバッグ開始時に診断を表示する。通常実行・編集・[ファイルの保存と復元](phase4.md) は JSPI に依存しない。
 
 Choose EN, open the bilingual example and right-click Multiply to add a probe. Select Add and press F9. Press F5 to pause before the first node and F5 again to reach Add. Watch shows 40 and 2. F10 computes the sum. Press F5 to finish. To debug a call, open inspection, set a breakpoint on the call, start and continue to it, then use F11 to enter and Shift+F11 to return. Use the toolbar if a browser captures a shortcut.
 

@@ -907,3 +907,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [TIM-008～010](phase11eb.md) 位相と超過を検証し偏差をグラフ表示。Integer nanosecond measurements, including beyond 2^53, checked against a 20-row local trace.
 - Linux Rust 801, schema 40, Chromium 6 suites. Windows・実機未確認 / Windows and hardware unverified.
+
+## 11EC　呼び出し履歴 / Recorded calls
+
+- [DBG-011](phase11ec.md) 開始順を保持し親と非同期起動元を独立して解決。Keep missing links explicit even when later records arrive.
+- Linux Rust 808, schema 40, Chromium 5 suites. Windows 未確認 / unverified.
