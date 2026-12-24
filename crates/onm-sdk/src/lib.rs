@@ -13,5 +13,6 @@ mod package;
 pub mod project_path;
 mod registry;
 pub mod synchronized;
+pub mod target_plan;
 pub use package::{Package, Signature, pack};
 pub use registry::Registry;

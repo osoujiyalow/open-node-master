@@ -802,3 +802,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-021](phase11dg.md) 出力別に両端の余白と最小サイズを設定。最小サイズ未満では枠内をスクロール。Per-terminal geometry and local scrolling in the monitor.
 - Linux fmt, Clippy, Rust 724, schema 40, offline Chromium 9 passed. 下書き保持の修正後に別画面試験2組を再実行。Repeated both monitor suites after preserving drafts.
+
+## 11DH　対象環境ごとの実行計画 / Target-specific execution plans
+
+- [IDE-003](phase11dh.md) 計算のみと模擬収録ありの対象で対応確認し、検証済みの実行順を再構築。CLI and SDK return unsupported IDs or a new schedule without execution.
+- Linux fmt, Clippy, Rust 730, schema 40, offline Chromium 5 passed. 実機アクセスなし。No device access.
