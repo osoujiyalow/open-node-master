@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Stop browser loops with cleanup](docs/phase11cf.md)
+
 > [Run sequence cleanup on cancellation](docs/phase11ce.md)
 
 > [Preview branch diagrams in place](docs/phase11cd.md)

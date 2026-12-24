@@ -126,7 +126,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11CE\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11CF\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -294,6 +294,9 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
         }
         (Some("editor-convert"), Some(action), 3) => convert::worker(action, &rest[2], *lang)?,
         (Some("editor-debug"), None, 1) => debug::session(*lang)?,
+        (Some("editor-run-cancellable"), None, 1) => {
+            println!("{}", editor_controlled(std::io::stdin().lock(), *lang)?);
+        }
         (Some(command @ ("editor-check" | "editor-run" | "editor-draft")), None, 1) => {
             let mut bytes = Vec::new();
             std::io::stdin()
@@ -387,8 +390,80 @@ fn check_editor_outputs<'a>(
     Ok(())
 }
 
+// Separate document framing from worker polls. Never allocate from an unchecked length.
+fn editor_controlled(mut input: impl Read, lang: Lang) -> Result<serde_json::Value, RunFailure> {
+    let mut header = [0; 4];
+    input
+        .read_exact(&mut header)
+        .map_err(|_| Diagnostic::new("IO", ""))?;
+    let size = u32::from_le_bytes(header) as usize;
+    if size > LIMIT {
+        return Err(Diagnostic::new("LIMIT", "").into());
+    }
+    let mut bytes = vec![0; size];
+    input
+        .read_exact(&mut bytes)
+        .map_err(|_| Diagnostic::new("IO", ""))?;
+    editor_inner(&bytes, "editor-run", lang, Some(&mut input))
+}
+
+fn run_controlled(
+    project: &Project,
+    input: &mut dyn Read,
+) -> Result<onm_engine::Report, RunFailure> {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+    let cancel = Arc::new(AtomicBool::new(false));
+    let mut poll = || {
+        if cancel.load(Ordering::Acquire) {
+            return;
+        }
+        let mut byte = [0];
+        // Latch stop on disconnection or malformed signals as well.
+        if input.read_exact(&mut byte).is_err() || byte != [0] {
+            cancel.store(true, Ordering::Release);
+        }
+    };
+    poll();
+    let mut count = 0;
+    onm_engine::run_project_cancellable(project, 1, Arc::clone(&cancel), &mut |_| {
+        count += 1;
+        if count == 64 {
+            count = 0;
+            poll();
+        }
+    })
+}
+
+#[test]
+fn editor_control_frames() {
+    let body = include_bytes!("../../../examples/phase25/warmup.onm");
+    let mut frame = (body.len() as u32).to_le_bytes().to_vec();
+    frame.extend_from_slice(body);
+    let error = |bytes: &[u8]| editor_controlled(bytes, Lang::En).unwrap_err().primary.code;
+    assert_eq!(error(&[255; 4]), "LIMIT");
+    assert_eq!(error(&frame[..3]), "IO");
+    assert_eq!(error(&frame[..10]), "IO");
+    assert_eq!(error(&frame), "CANCELLED");
+    frame.push(1);
+    assert_eq!(error(&frame), "CANCELLED");
+    *frame.last_mut().unwrap() = 0;
+    frame.extend([0; 8]);
+    assert!(editor_controlled(frame.as_slice(), Lang::Ja).is_ok());
+}
+
 // Browser transport. Validate the original bytes before JavaScript parses any keys.
 fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, RunFailure> {
+    editor_inner(bytes, command, lang, None)
+}
+fn editor_inner(
+    bytes: &[u8],
+    command: &str,
+    lang: Lang,
+    control: Option<&mut dyn Read>,
+) -> Result<serde_json::Value, RunFailure> {
     use serde_json::json;
     if bytes.len() > LIMIT {
         return Err(Diagnostic::new("LIMIT", "").into());
@@ -442,7 +517,10 @@ fn editor(bytes: &[u8], command: &str, lang: Lang) -> Result<serde_json::Value, 
         }
         Ok(())
     })?;
-    let result = onm_engine::run_project_detailed(&acquired, 1)?;
+    let result = match control {
+        Some(input) => run_controlled(&acquired, input)?,
+        None => onm_engine::run_project_detailed(&acquired, 1)?,
+    };
     check_editor_outputs(result.outputs.values())?;
     let trace: Vec<_> = result
         .trace

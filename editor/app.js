@@ -279,6 +279,10 @@ function fail(msg) {
 function stop(completed=false) {
   if (job?.live) finishMonitor(completed);
   if (job) {
+    if (job.waitDialog) {
+      job.waitDialog.close();
+      job.waitDialog.remove();
+    }
     clearTimeout(job.timer);
     job.terminate();
     job = null;
@@ -293,6 +297,8 @@ function execute(run, buffer, fileName, save = false, restored = false) {
   job = new Worker(workerUrl);
   const activeJob=job;
   job.live=run && project.graph.nodes.some(n=>op(n)==="acquire");
+  job.cooperative = !!(run && !job.live && !buffer && !save &&
+    WebAssembly.Suspending && WebAssembly.promising);
   if(job.live) startMonitor();
   $("run").textContent = "■ " + t("停止", "Stop");
   result = null;
@@ -302,9 +308,14 @@ function execute(run, buffer, fileName, save = false, restored = false) {
   $("status").textContent = "…";
   job.onmessage = ({ data }) => {
     if(job!==activeJob)return;
+    if(data.checkpoint) {
+      if (!job.stopping) $("status").textContent = t("実行中…", "Running…");
+      return;
+    }
     if(data.frame){monitorFrame(data.frame);return;}
     stop(!data.error);
     if (data.error) return fail(data.error);
+    if (activeJob.stopping) return fail(t("停止しました", "Stopped"));
     if (save) {
       downloadBytes(new TextEncoder().encode(data.document), name + ".onm");
       dirty = false;
@@ -339,14 +350,16 @@ function execute(run, buffer, fileName, save = false, restored = false) {
     }
   };
   job.onerror = (e) => {
+    if (job !== activeJob) return;
     stop();
     fail(e.message);
   };
   job.timer = setTimeout(() => {
+    if (job !== activeJob) return;
     stop();
     fail(t("時間切れ", "Timeout"));
   }, job.live ? 90000 : 15000);
-  job.postMessage({ lang: t("ja", "en"), run, input, draft: save || !!buffer });
+  job.postMessage({ lang: t("ja", "en"), run, input, cooperative: job.cooperative, draft: save || !!buffer });
 }
 const workerUrl = URL.createObjectURL(
   new Blob([$("worker").textContent], { type: "text/javascript" }),
@@ -3269,7 +3282,19 @@ $("lang").onclick = () => {
   }
 };
 $("run").onclick = () => {
-  if (job) {
+  if (job?.cooperative) {
+    if (job.stopping) return;
+    job.stopping = true;
+    $("status").textContent = t("停止処理中…", "Stopping…");
+    // Keep edit/save shortcuts and clicks from terminating the worker mid-cleanup.
+    const wait = job.waitDialog = document.createElement("dialog");
+    wait.textContent = $("status").textContent;
+    wait.setAttribute("aria-label", wait.textContent);
+    wait.oncancel = event => event.preventDefault();
+    document.body.append(wait);
+    wait.showModal();
+    job.postMessage({cancel:true});
+  } else if (job) {
     stop();
     fail(t("停止しました", "Stopped"));
   } else if (!composing) {

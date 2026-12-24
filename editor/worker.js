@@ -126,7 +126,13 @@ function engineBytes() {
 }
 
 // Minimal WASI preview 1 host. No directories, environment variables or sockets.
-self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }) => {
+self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion, cooperative } }) => {
+  const controlled = cooperative === true && run && !draft && !debug && !conversion;
+  let cancelled = false;
+  // Install the latch before the first await, including Wasm compilation.
+  if (controlled) self.onmessage = ({ data }) => {
+    if (data?.cancel === true) cancelled = true;
+  };
   try {
     const encode = (s) => new TextEncoder().encode(s);
     const args = [
@@ -136,13 +142,19 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }
       ...(conversion?.syncCapture ? ["daq","sync","-"] : conversion?.signalAnalysis ? ["editor-signal"] : conversion?.measurement ? ["editor-measurement"] : conversion?.state ? ["editor-state"] : conversion?.bridge ? ["editor-bridge",conversion.bridge,conversion.target] : conversion?.daq ? ["daq","simulate","-"] : conversion?.plugin ? ["editor-plugin", conversion.plugin] : conversion ? ["editor-convert", conversion.action, conversion.language] : [debug
         ? "editor-debug"
         : run
-          ? "editor-run"
+          ? controlled ? "editor-run-cancellable" : "editor-run"
           : draft
             ? "editor-draft"
             : "editor-check"]),
     ].map((s) => encode(s + "\0"));
     let bytes = new Uint8Array(input),
       streams = [[], [], []];
+    if (controlled) {
+      const framed = new Uint8Array(bytes.length + 4);
+      new DataView(framed.buffer).setUint32(0, bytes.length, true);
+      framed.set(bytes, 4);
+      bytes = framed;
+    }
     let offset = 0,
       memory;
     const session =
@@ -236,7 +248,7 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }
         throw { code };
       },
     };
-    if (session) {
+    if (session || controlled) {
       if (!WebAssembly.Suspending || !WebAssembly.promising) {
         postMessage({
           error:
@@ -246,10 +258,31 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }
         });
         return;
       }
+    }
+    if (session) {
       wasi.fd_read = new WebAssembly.Suspending(async (...args) => {
         if (offset === bytes.length) {
           await session.wait();
           bytes = encode("go\n");
+          offset = 0;
+        }
+        return transfer(...args, true);
+      });
+    } else if (controlled) {
+      // Never append a control byte to the input read, even if WASI asks for
+      // more bytes. Each subsequent read samples the latch exactly once.
+      const signal = new Uint8Array(1);
+      let polls = 0, lastYield = performance.now();
+      wasi.fd_read = new WebAssembly.Suspending(async (...args) => {
+        if (args[0] === 0 && offset === bytes.length) {
+          polls++;
+          if (polls === 2) postMessage({checkpoint:true});
+          if (polls === 2 || performance.now() - lastYield >= 8) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            lastYield = performance.now();
+          }
+          signal[0] = cancelled ? 1 : 0;
+          bytes = signal;
           offset = 0;
         }
         return transfer(...args, true);
@@ -261,7 +294,7 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion } }
     );
     memory = instance.exports.memory;
     try {
-      if (session) await WebAssembly.promising(instance.exports._start)();
+      if (session || controlled) await WebAssembly.promising(instance.exports._start)();
       else instance.exports._start();
     } catch (e) {
       if (e.code === undefined) throw e;

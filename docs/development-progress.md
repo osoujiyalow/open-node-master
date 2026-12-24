@@ -632,3 +632,10 @@ CTL-002・SUB-010。While 取消時の後続処理抑止、並列バッチ完了
 Verified cancellation at execution boundaries, nested cleanup order and secondary errors. Browser integration follows separately.
 
 fmt, Clippy, Rust 700, schema 40, Chromium 6 suites passed (synthetic IME, no devices).
+
+## 11CF　ブラウザーの停止 / Stop in browser
+
+JSPI 対応ブラウザーの通常実行で後始末を待ち、取消と後始末失敗を表示。再実行、連打、非対応時の即時終了を日英で検証。タイムアウトと強制終了は対象外。
+Normal JSPI runs wait for cleanup on Stop. Verified dual diagnostics, repeated Stop, fresh runs and fallback. Forced termination and timeout remain outside the guarantee.
+
+fmt, Clippy, Rust 701, schema 40, Chromium 6 suites passed. Synthetic IME, no physical devices.
