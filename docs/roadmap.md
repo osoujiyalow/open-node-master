@@ -173,6 +173,7 @@
 | 11EO | [循環する配線と順序指定を特定](phase11eo.md) | Trace dependency cycles edge by edge |
 | 11EP | [循環経路から接続先へ移動](phase11ep.md) | Navigate from cycle paths to their targets |
 | 11EQ | [既存のForループに配列を要素ごとに渡す](phase11eq.md) | Feed array elements into an existing For loop |
+| 11ER | [Forの2配列目と長さの扱い](phase11er.md) | Choose how a second For inlet handles unequal lengths |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

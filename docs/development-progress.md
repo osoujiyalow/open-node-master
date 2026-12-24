@@ -982,3 +982,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-008](phase11eq.md) 元の回数と配列長で反復を制限し、現在の要素を枠内で配線可能にしました。空、上限0、累積結果、Undo、共有拒否、大きな本体への移動を確認。Rust 824件、スキーマ40件。
 - Tested the bounded indexed inlet and live array length with existing frame and array loop tools.
+
+## 11ER　2配列目の要素入力 / Second indexed array
+
+- [CTL-008](phase11er.md) 既定で異長を診断し、明示指定時は最短打切り。上限と先行指定、空、2配列での計算、既存の配線、取消・取り消しを日英で確認。Rust 824件、スキーマ40件。
+- Verified strict and shortest modes, live bounds, and preservation of existing count consumers.

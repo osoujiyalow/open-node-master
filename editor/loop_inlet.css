@@ -105,3 +105,12 @@
   background: #254d92;
   color: white;
 }
+#secondInletDialog {
+  box-sizing: border-box; width: min(26rem, 92vw); padding: 1.4rem;
+  border: 1px solid #b7cbea; border-radius: 12px; color: #193658; overflow-wrap: anywhere;
+}
+#secondInletDialog::backdrop { background: #15214066 }
+#secondInletDialog h2 { font-size: 1.15rem; margin-top: 0 }
+#secondInletDialog label { display: flex; gap: 8px; align-items: center }
+#secondInletDialog input { width: auto }
+#secondInletDialog > div { display: flex; gap: 10px; justify-content: end; margin-top: 1.4rem }

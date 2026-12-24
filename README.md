@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Choose how a second For inlet handles unequal lengths](docs/phase11er.md)
+
 > [Feed array elements into an existing For loop](docs/phase11eq.md)
 
 > [Navigate from cycle paths to their targets](docs/phase11ep.md)

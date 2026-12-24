@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[Forの2配列目と長さの扱い](docs/phase11er.md)**
+
 **[既存のForループに配列を要素ごとに渡す](docs/phase11eq.md)**
 
 **[循環経路から接続先へ移動](docs/phase11ep.md)**
