@@ -1022,3 +1022,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-012](phase11ey.md) 独立した設定の形式と両IDを検査。式と参照先の解決はエディター側で行う。Strict UTF-8 sidecar validation including exact 1 MiB round trips.
 - Rust 848, schema 40, offline Chromium JA/EN, debug and simulated IME passed.
+
+## 11EZ　停止点とプローブの保存・復元 / Save and restore breakpoints and probes
+
+- [DBG-012](phase11ez.md) 明示的な利用者・文書IDで条件付き停止点とプローブを分離。切替時にデバッグ履歴も消去。Separate manual profiles with atomic validation and missing-target diagnostics.
+- Rust 848, schema 40, offline Chromium JA/EN, byte-identical .onm, real conditional pause after restore and simulated IME passed.

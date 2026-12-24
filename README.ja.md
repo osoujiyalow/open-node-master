@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[停止点とプローブの保存・復元](docs/phase11ez.md)**
+
 **[利用者・文書別のデバッグ設定検査](docs/phase11ey.md)**
 
 **[入力端子ごとの通過回数](docs/phase11ex.md)**

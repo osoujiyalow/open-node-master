@@ -181,6 +181,7 @@
 | 11EW | [デバッグした配線をその場で再生](phase11ew.md) | Replay and export debugger wire transfers |
 | 11EX | [入力端子ごとの通過回数](phase11ex.md) | Observed transfers per input |
 | 11EY | [利用者・文書別のデバッグ設定検査](phase11ey.md) | Validate debug settings by user and document |
+| 11EZ | [停止点とプローブの保存・復元](phase11ez.md) | Save and restore breakpoints and probes |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

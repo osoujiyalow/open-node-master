@@ -109,6 +109,9 @@ function renderTree() {
   cycles.id = "cyclesOpen";
   const transfers = button(replace.parentNode, t("配線再生", "Replay wires"), openTransfers);
   transfers.id = "transfersOpen";
+  const settings = button(replace.parentNode, t("デバッグ設定", "Debug settings"), openDebugSettings);
+  settings.id = "debugSettingsOpen";
+  settings.setAttribute("aria-haspopup", "dialog");
   transfers.setAttribute("aria-haspopup", "dialog");
   cycles.setAttribute("aria-haspopup", "dialog");
   recursive.setAttribute("aria-haspopup","dialog");

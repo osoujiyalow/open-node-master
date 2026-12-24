@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Save and restore breakpoints and probes](docs/phase11ez.md)
+
 > [Validate debug settings by user and document](docs/phase11ey.md)
 
 > [Observed transfers per input](docs/phase11ex.md)

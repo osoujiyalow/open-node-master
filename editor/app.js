@@ -494,6 +494,7 @@ function load(p, n) {
   $("callsDialog")?.close();
   $("cycleDialog")?.close();
   $("transferDialog")?.close();
+  $("debugSettings")?.close();
   $("rewireDialog")?.close();
   $("recursiveDialog")?.close();
   $("portHelpDialog")?.close();
@@ -3469,7 +3470,7 @@ document.onkeydown = (e) => {
     e.preventDefault();
     $("redo").click();
   }
-  if (e.key === "Delete" && e.target.closest?.(".loopRemoveInput,.loopInlet,.loopIndexInlet,#panel,#lang,#cyclesOpen,#transfersOpen")) return;
+  if (e.key === "Delete" && e.target.closest?.(".loopRemoveInput,.loopInlet,.loopIndexInlet,#panel,#lang,#cyclesOpen,#transfersOpen,#debugSettingsOpen")) return;
   if (e.key === "Delete" && selected.size) remove();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();

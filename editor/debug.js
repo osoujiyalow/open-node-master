@@ -4,6 +4,7 @@ const dbg = {
   open: false, calls: [], callEvents: [], callsTruncated: false,
   transfers: [], transfersTruncated: false, transferRun: null,
   transferCounts: new Map(),
+  identity: null,
   breaks: new Map(),
   probes: new Map(),
   state: "idle",
@@ -88,6 +89,7 @@ function resetDebug(replace = false) {
   const stopped = !!dbg.worker;
   releaseDebugger();
   if (replace) {
+    dbg.identity = null;
     dbg.breaks.clear();
     dbg.probes.clear();
     dbg.open = false;
@@ -283,6 +285,22 @@ function debugCommand(command) {
 }
 
 // A condition is one typed scalar comparison. No scripting or implicit casts.
+function parseDebugCondition(text) {
+  const match = /^(\d+)\s*(==|!=|<=|>=|<|>)\s*(.+)$/.exec(text);
+  if (!match) throw Error();
+  const index = Number(match[1]),
+    operator = match[2],
+    value = JSON.parse(match[3]);
+  if (
+    index >= 64 ||
+    !["string", "boolean", "number"].includes(typeof value) ||
+    (typeof value === "number"
+      ? !Number.isFinite(value)
+      : !["==", "!="].includes(operator))
+  )
+    throw Error();
+  return { text, index, operator, value };
+}
 function debugCondition(entry) {
   const current = entry.condition;
   const answer = prompt(
@@ -296,22 +314,7 @@ function debugCondition(entry) {
   try {
     const text = answer.trim();
     if (!text) delete entry.condition;
-    else {
-      const match = /^(\d+)\s*(==|!=|<=|>=|<|>)\s*(.+)$/.exec(text);
-      if (!match) throw Error();
-      const index = Number(match[1]),
-        operator = match[2],
-        value = JSON.parse(match[3]);
-      if (
-        index >= 64 ||
-        !["string", "boolean", "number"].includes(typeof value) ||
-        (typeof value === "number"
-          ? !Number.isFinite(value)
-          : !["==", "!="].includes(operator))
-      )
-        throw Error();
-      entry.condition = { text, index, operator, value };
-    }
+    else entry.condition = parseDebugCondition(text);
     dbg.error = "";
     dbg.worker?.postMessage({ breaks: debugBreaks() });
   } catch {

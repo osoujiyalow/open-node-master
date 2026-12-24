@@ -1,0 +1,12 @@
+#debugSettings {
+  box-sizing:border-box; width:min(32rem,94vw); max-height:90vh;
+  border:1px solid #bfd2e1; border-radius:14px; color:#17334c;
+  padding:1.4rem; overflow-wrap:anywhere; line-height:1.5;
+}
+#debugSettings::backdrop { background:#112b4366; }
+#debugSettings h2 { margin:0; font-size:1.3rem; }
+#debugSettings label { display:block; margin: .7rem 0; font-weight:600; }
+#debugSettings input { display:block; width:100%; box-sizing:border-box; margin-top:.25rem; }
+#debugSettings input[type=text] { padding:.5rem; }
+.debugSettingsTools { border-top:1px solid #bfd2e1; margin-top:1rem; padding-top:1rem; }
+#debugSettingsStatus { padding:.65rem; border-radius:6px; background:#edf6fd; }
