@@ -667,3 +667,10 @@ IDE-010。異なる同一項目変更、削除と編集、同一 ID・版の定�
 Read-only conflict report covering concurrent edits, deletions, ambiguous references and per-coordinate layout changes. No automatic merge.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 5 suites passed. Synthetic IME, no physical devices.
+
+## 11CK　ブラウザーでの競合確認 / Browser conflict inspection
+
+IDE-010。手元版・基準版・外部版の比較、破損文書の識別、選択順の変更、参照番号、Undo を日英で確認。自動統合なし。
+Verified all three conflict kinds, file-specific decoding diagnostics, selection order, candidate indices and undo. No automatic merge.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 6 suites passed. Synthetic IME, no physical devices.

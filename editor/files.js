@@ -40,7 +40,8 @@ $("libraryFile").onchange = (e) => {
 // or replace the project that is currently being edited.
 async function requestDocument(input, conversion, signal) {
   signal?.throwIfAborted();
-  if (input.byteLength > (conversion?.compare ? 16777220 : 8388608)) throw Error("> 8 MiB");
+  const limit = conversion?.conflicts ? 3 * 8388608 + 8 : conversion?.compare ? 2 * 8388608 + 4 : 8388608;
+  if (input.byteLength > limit) throw Error("> 8 MiB");
   const worker = new Worker(workerUrl);
   let timer, cancel;
   try {

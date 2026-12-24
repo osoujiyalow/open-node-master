@@ -28,3 +28,17 @@
   #compareRows li { grid-template-columns: 1fr }
   #compareRows code, #compareRows small { grid-column: 1 }
 }
+#compareDialog .compareToggle {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  cursor: pointer;
+}
+#conflictMode { width: 17px; height: 17px; margin: 0; accent-color: #175f94 }
+.compareExternal { margin-top: 10px }
+#externalFile { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 8px }
+#compareRows [data-kind=reference] b { color: #983052 }
+#compareRows [data-kind=edit] b { color: #865014 }
+#compareDialog:has(#conflictMode:checked) #compareRows { max-height: 34vh }

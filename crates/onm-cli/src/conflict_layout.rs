@@ -71,3 +71,45 @@ pub(super) fn run(base: &Project, local: &Project, external: &Project) -> Result
     }
     super::diff::write_report(&out)
 }
+
+// The last document is delimited by EOF. Check both lengths before allocating.
+pub(super) fn worker(
+    mut input: impl std::io::Read,
+    lang: onm_core::i18n::Lang,
+) -> Result<(), Diagnostic> {
+    let mut header = [0; 8];
+    input
+        .read_exact(&mut header)
+        .map_err(|_| Diagnostic::new("IO", ""))?;
+    let [a, b, c, d, e, f, g, h] = header;
+    let sizes = [
+        u32::from_le_bytes([a, b, c, d]) as usize,
+        u32::from_le_bytes([e, f, g, h]) as usize,
+    ];
+    if sizes.iter().any(|&size| size > super::LIMIT) {
+        return Err(Diagnostic::new("LIMIT", ""));
+    }
+    let mut read = |size: usize| {
+        let mut bytes = vec![0; size];
+        input
+            .read_exact(&mut bytes)
+            .map_err(|_| Diagnostic::new("IO", ""))?;
+        Project::read(&bytes)
+    };
+    let sources = match lang {
+        onm_core::i18n::Lang::Ja => ["基準版", "手元版", "外部版"],
+        onm_core::i18n::Lang::En => ["Base", "Local", "External"],
+    };
+    let context = |i: usize| {
+        move |mut err: Diagnostic| {
+            err.node = format!("{} · {}", sources[i], err.node);
+            err
+        }
+    };
+    let base = read(sizes[0]).map_err(context(0))?;
+    let local = read(sizes[1]).map_err(context(1))?;
+    let external = super::read_limited(input, "")
+        .and_then(|bytes| Project::read(&bytes))
+        .map_err(context(2))?;
+    run(&base, &local, &external)
+}

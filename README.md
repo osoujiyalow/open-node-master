@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Inspect three-way conflicts in the editor](docs/phase11ck.md)
+
 > [Three-way conflict detection](docs/phase11cj.md)
 
 > [Compare the current diagram with an older file](docs/phase11ci.md)

@@ -114,6 +114,7 @@
 | 11CH | [動作と配置の差分を確認](phase11ch.md) | Compare graph and layout changes |
 | 11CI | [編集中の配線図と旧版の比較](phase11ci.md) | Compare the current diagram with an older file |
 | 11CJ | [3版の競合検出](phase11cj.md) | Three-way conflict detection |
+| 11CK | [ブラウザーで3版の競合を確認](phase11ck.md) | Inspect three-way conflicts in the editor |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
