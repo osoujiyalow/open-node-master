@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ドラッグ中に接続先を検査](docs/phase11bx.md)**
+
 **[展開したループ内をドラッグで配線](docs/phase11bw.md)**
 
 **[ループ内の数値配列定数](docs/phase11bv.md)**

@@ -70,7 +70,7 @@ function checkInnerEndpoints(loop, body, source, child) {
   return byId;
 }
 
-function connectInnerWire(loop, body, source, child, index) {
+function planInnerWire(loop, body, source, child, index) {
   const byId = checkInnerEndpoints(loop, body, source, child);
   const list = body.graph.nodes;
   const links = list.reduce((sum, n) =>
@@ -84,6 +84,11 @@ function connectInnerWire(loop, body, source, child, index) {
 
   const next = list.map(n => n === child ? {...n, inputs} : n);
   const updated = {...body, graph:{...body.graph, nodes:next}};
+  return {inputs, next, updated};
+}
+
+function connectInnerWire(loop, body, source, child, index) {
+  const {inputs, next, updated} = planInnerWire(loop, body, source, child, index);
   const candidate = {...project, subgraphs:defs().map(d => d === body ? updated : d)};
   if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
     throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));

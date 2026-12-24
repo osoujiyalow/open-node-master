@@ -1,12 +1,12 @@
 // Rebind one body terminal without changing its callers, exports or data wires.
-function connectInnerTerminal(loop, body, source, role) {
+function planInnerTerminal(loop, body, source, role) {
   const byId = checkInnerEndpoints(loop, body, source, source);
   if (role !== "output" && role !== "stop")
     throw Error(t("次回値か停止条件を選択してください。", "Choose Next or Stop."));
   if (role === "stop" && !usesLoopStop(loop))
     throw Error(t("先に For の早期終了を有効にしてください。",
       "Enable early exit on this For loop first."));
-  if (body[role] === source.id) return false;
+  if (body[role] === source.id) return null;
 
   // Inferred result type alone can accept an incomplete comparison.
   innerWireSourceType(body, byId, source, null);
@@ -34,6 +34,12 @@ function connectInnerTerminal(loop, body, source, role) {
       throw Error(t("履歴には数値を返す For が必要です。",
         "History requires a For loop with a numeric output."));
   }
+  return updated;
+}
+
+function connectInnerTerminal(loop, body, source, role) {
+  const updated = planInnerTerminal(loop, body, source, role);
+  if (!updated) return false;
   const candidate = {...project, subgraphs:defs().map(d => d === body ? updated : d)};
   if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
     throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));

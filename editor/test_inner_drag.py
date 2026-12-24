@@ -1,11 +1,12 @@
 """Drag within expanded loops, including cancellation and click compatibility."""
 from copy import deepcopy
 from pathlib import Path
+import re
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BW.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BX.html"
 
 
 def fixture(kind="for"):
@@ -56,6 +57,7 @@ with sync_playwright() as pw:
     loop = page.locator('#nodes [data-id="loop"]')
     inputs = loop.locator(".innerInput")
     preview = page.locator(".innerDragPreview")
+    hint = page.locator(".innerDragHint")
     output = loop.locator('.innerTerminal[data-role="output"]')
 
     def source(name="amount"):
@@ -89,12 +91,28 @@ with sync_playwright() as pw:
         page.mouse.down()
         page.mouse.move(x + 12, y + 9, steps=4)
 
-    def drop(control):
+    def check_hint(status, before):
+        assert preview.get_attribute("data-status") == status
+        assert snapshot() == before
+        if status == "free":
+            assert not hint.is_visible()
+            return
+        assert hint.is_visible()
+        explanation = hint.text_content().strip()
+        assert explanation
+        japanese = re.search(r"[ぁ-んァ-ヶ一-龯]", explanation)
+        if lang == "ja":
+            assert japanese, explanation
+        else:
+            assert not japanese and re.search(r"[a-zA-Z]{2,}", explanation), explanation
+
+    def drop(control, before, status="valid"):
         page.mouse.move(*center(control), steps=8)
+        check_hint(status, before)
         page.mouse.up()
 
     def cleared():
-        assert not preview.is_visible()
+        assert not preview.is_visible() and not hint.is_visible()
         assert not inputs.count() and not output.is_visible()
         assert source().get_attribute("aria-pressed") != "true"
 
@@ -118,6 +136,11 @@ with sync_playwright() as pw:
         cleared()
         assert snapshot() == before
 
+        start_drag("next")
+        drop(target(index), before, "invalid")
+        cleared()
+        assert snapshot() == before
+
         for cancel in ("escape", "outside", "ime", "blur", "scroll", "pointercancel"):
             start_drag()
             assert preview.is_visible() and target(index).is_visible()
@@ -127,7 +150,10 @@ with sync_playwright() as pw:
                 page.keyboard.press("Escape")
                 page.mouse.move(x, y, steps=5)
             elif cancel == "outside":
+                page.mouse.move(x, y, steps=5)
+                check_hint("valid", before)
                 page.mouse.move(4, 4, steps=5)
+                check_hint("free", before)
             elif cancel in ("blur", "scroll", "pointercancel"):
                 page.mouse.move(x, y, steps=5)
                 assert target(index).evaluate('el => el.classList.contains("innerDropTarget")')
@@ -149,7 +175,7 @@ with sync_playwright() as pw:
 
         start_drag()
         assert preview.is_visible()
-        drop(target(index))
+        drop(target(index), before)
         cleared()
         assert page.evaluate("[scope, wire, undo.length, redo.length]") == [0, None, 1, 0]
         after = page.evaluate("project")
@@ -169,9 +195,10 @@ with sync_playwright() as pw:
         assert page.evaluate("[undo.length, redo.length]") == [1, 0]
         run(expected)
 
+        before = snapshot()
         start_drag()
         assert preview.is_visible() and output.is_visible()
-        drop(output)
+        drop(output, before)
         cleared()
         changed = deepcopy(after)
         changed["subgraphs"][0]["output"] = "amount"
@@ -185,24 +212,26 @@ with sync_playwright() as pw:
         assert page.evaluate("project") == changed
         run(2)
 
-    doc = fixture("while")
-    body = doc["subgraphs"][0]
-    nodes(body)["next"]["inputs"] = ["amount", "state"]
-    body["graph"]["nodes"].append({"id": "finish", "op": {"constant": True}})
-    load(doc)
-    stop = loop.locator('.innerTerminal[data-role="stop"]')
-    before = snapshot()
-    start_drag()
-    drop(stop)
-    cleared()
-    assert snapshot() == before
-    start_drag("finish")
-    drop(stop)
-    cleared()
-    assert page.evaluate("project.subgraphs[0].stop") == "finish"
-    run(-1)
-    page.click("#undo")
-    assert page.evaluate("project.subgraphs[0].stop") == "done"
+        doc = fixture("while")
+        body = doc["subgraphs"][0]
+        nodes(body)["next"]["inputs"] = ["amount", "state"]
+        body["graph"]["nodes"].append({"id": "finish", "op": {"constant": True}})
+        load(doc)
+        stop = loop.locator('.innerTerminal[data-role="stop"]')
+        before = snapshot()
+        for name, status in [("amount", "invalid"), ("done", "unchanged")]:
+            start_drag(name)
+            drop(stop, before, status)
+            cleared()
+            assert snapshot() == before
+        start_drag("finish")
+        drop(stop, before)
+        cleared()
+        assert page.evaluate("project.subgraphs[0].stop") == "finish"
+        run(-1)
+        page.click("#undo")
+        assert page.evaluate("project.subgraphs[0].stop") == "done"
+
     assert not errors, errors
     browser.close()
-    print("OK: ja/en inner drag to operand and next state, Escape, outside, IME, clicks and undo")
+    print("OK: ja/en inner drag status hints, input, next, stop, cancellation, clicks and undo")

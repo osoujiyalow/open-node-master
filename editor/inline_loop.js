@@ -172,7 +172,7 @@ function renderLoopDiagram(card, n, body) {
 function innerPins(stage, loop, body) {
   if (scope || wire || loopBodyUses(body) !== 1) return () => {};
   const card = stage.closest(".inlineLoop");
-  const inputs = [], terminals = [];
+  const inputs = [], terminals = [], plans = new Map();
   let source, active;
   function terminal(role, label, hint) {
     const target = el(card, "button", label, "innerTerminal");
@@ -193,6 +193,7 @@ function innerPins(stage, loop, body) {
         fail(error.message);
       }
     };
+    plans.set(target, () => planInnerTerminal(loop, body, source, role));
     terminals.push({target, hint});
   }
   terminal("output", t("次回値", "Next"), t("次回値に指定", "Use as next value"));
@@ -244,7 +245,7 @@ function innerPins(stage, loop, body) {
     function targetAt(e) {
       const hit = document.elementFromPoint(e.clientX, e.clientY);
       if (!hit || hit.disabled || !card.contains(hit)) return null;
-      return inputs.includes(hit) || terminals.some(t => t.target === hit) ? hit : null;
+      return plans.has(hit) ? hit : null;
     }
     function finish(target) {
       events.abort();
@@ -262,7 +263,7 @@ function innerPins(stage, loop, body) {
         if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 4) return;
         try { output.setPointerCapture(id); } catch { return cancel(); }
         choose(output, child);
-        preview = innerDragPreview(output);
+        preview = innerDragPreview(output, plans);
       }
       hovered = targetAt(e);
       preview.move(e.clientX, e.clientY, hovered);
@@ -332,6 +333,7 @@ function innerPins(stage, loop, body) {
         t("枠内で接続", "Connect inside loop") + " #" + (index + 1) + " · " + type);
       input.dataset.index = index;
       input.remove();
+      plans.set(input, () => planInnerWire(loop, body, source, child, index));
       inputs.push(input);
       input.onclick = e => {
         e.stopPropagation();
@@ -436,7 +438,7 @@ function openInnerRemoveDialog(event, block, loop, body, child) {
 
 // The cursor and the socket rects are in viewport coordinates. Keep the
 // temporary path out of the scaled, scrollable diagram and its hit tests.
-function innerDragPreview(output) {
+function innerDragPreview(output, plans) {
   const ns = "http://www.w3.org/2000/svg";
   const overlay = document.createElementNS(ns, "svg");
   overlay.classList.add("innerDragPreview");
@@ -444,11 +446,50 @@ function innerDragPreview(output) {
   const path = document.createElementNS(ns, "path");
   overlay.append(path);
   document.body.append(overlay);
+  const hint = el(document.body, "div", undefined, "innerDragHint");
+  hint.setAttribute("role", "status");
+  hint.hidden = true;
+  overlay.dataset.status = "free";
   let socket;
   function highlight(next) {
-    socket?.classList.remove("innerDropTarget");
+    if (socket) {
+      socket.classList.remove("innerDropTarget");
+      delete socket.dataset.dropStatus;
+    }
     socket = next;
-    socket?.classList.add("innerDropTarget");
+    hint.hidden = !socket;
+    if (!socket) {
+      overlay.dataset.status = "free";
+      hint.textContent = "";
+      return;
+    }
+    // Check only when the socket changes. Release still runs all checks again.
+    let status;
+    try {
+      if (plans.get(socket)() === null) {
+        status = "unchanged";
+        hint.textContent = t("すでに接続されています", "Already connected");
+      } else {
+        status = "valid";
+        hint.textContent = t("離して接続", "Release to connect");
+      }
+    } catch (error) {
+      status = "invalid";
+      hint.textContent = error.message;
+    }
+    socket.classList.add("innerDropTarget");
+    socket.dataset.dropStatus = overlay.dataset.status = hint.dataset.status = status;
+    const box = socket.getBoundingClientRect();
+    // Keep adjacent Stop and Next buttons visible when there is room beside them.
+    if (socket.classList.contains("innerTerminal") && box.right + 18 + hint.offsetWidth <= innerWidth) {
+      hint.style.left = box.right + 10 + "px";
+      hint.style.top = Math.max(8, Math.min(box.top, innerHeight - hint.offsetHeight - 8)) + "px";
+      return;
+    }
+    const left = Math.min(box.left, innerWidth - hint.offsetWidth - 8);
+    const top = box.top - hint.offsetHeight - 10;
+    hint.style.left = Math.max(8, left) + "px";
+    hint.style.top = (top >= 8 ? top : box.bottom + 10) + "px";
   }
   return {
     move(x, y, target) {
@@ -467,6 +508,7 @@ function innerDragPreview(output) {
     },
     remove() {
       highlight(null);
+      hint.remove();
       overlay.remove();
     },
   };

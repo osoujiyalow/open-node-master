@@ -576,3 +576,10 @@ Rust 685 / schema 38 / Chromium inner_array, inner_add, inner_remove, inner_text
 Drag to empty inputs, Next and Stop with a preview. Verified cancellation, click compatibility, type refusal, execution, undo and redo.
 
 Rust 685 / schema 38 / Chromium inner_drag, inner_wire, inner_terminal, inner_bool, inner_array, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・タッチ端末・実機未確認 / no native IME, touch or hardware tests.
+
+## 11BX　ドラッグ時の接続判定 / Drag target hints
+
+[接続候補と拒否理由](phase11bx.md) をプレビューで日英表示。型違い、自己接続、接続済み、入力・次回値・停止条件、取消を検証。保存容量は離した時に検査。
+The preview checks only the hovered socket and preserves history. Release repeats validation including the size check.
+
+Rust 685 / schema 38 / Chromium inner_drag, inner_wire, inner_terminal, inner_bool, inner_array, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・タッチ端末・実機未確認 / no native IME, touch or hardware tests.

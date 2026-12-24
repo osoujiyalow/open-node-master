@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Check connections while dragging](docs/phase11bx.md)
+
 > [Drag wires inside expanded loops](docs/phase11bw.md)
 
 > [Edit numeric array constants inside loops](docs/phase11bv.md)
