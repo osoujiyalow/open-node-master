@@ -695,3 +695,10 @@ fmt, Clippy, Rust 716, schema 40, Chromium 9 suites passed. Synthetic IME, no ph
 Verified nested wiring, terminal changes, deletion, seven undo and redo steps and shared-path rejection for fixed inputs and drops.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 15 distinct suites passed, including 13 after the final guard update. Synthetic IME, no physical devices.
+
+## 11CO　数値スライダー / Numeric slider
+
+UI-007。上下限、刻み、小数の中間値、広い範囲での矢印操作、取消・適用・実行・Undo を日英で検証。表示設定は保存対象外。
+Verified decimal ties, clamping, keyboard ticks, draft isolation, cancel, run and undo. Slider preferences stay outside the project.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 9 suites passed. Rechecked slider and enum after final changes. Synthetic IME, no physical devices.

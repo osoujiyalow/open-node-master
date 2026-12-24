@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Front panel numeric sliders](docs/phase11co.md)
+
 > [Wire inside nested loops](docs/phase11cn.md)
 
 > [Edit loop constants inside subgraphs](docs/phase11cm.md)

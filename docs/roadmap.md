@@ -118,6 +118,7 @@
 | 11CL | [計測時刻の地域別表示](phase11cl.md) | View timestamps in a time zone |
 | 11CM | [サブグラフ内のループ定数を編集](phase11cm.md) | Edit loop constants inside subgraphs |
 | 11CN | [サブグラフのループ内で直接配線](phase11cn.md) | Wire inside nested loops |
+| 11CO | [操作パネルの数値スライダー](phase11co.md) | Front panel numeric sliders |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

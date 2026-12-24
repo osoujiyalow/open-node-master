@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 
 bundle = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-          Path(__file__).resolve().parents[1] / "target/ONM-Phase11CN.html")
+          Path(__file__).resolve().parents[1] / "target/ONM-Phase11CO.html")
 mode = '[data-id="mode"]'
 branch = '[data-id="branch"]'
 row = '#enumItems [data-item-id="2"]'
@@ -115,6 +115,7 @@ with sync_playwright() as pw:
     page.click("#undo")
     run(2, 42)
     page.click("#front")
+    assert page.locator('.dash-field[data-input="mode"] .sliderOpen').count() == 0
     page.select_option('#dashboard select[data-enum-id="mode"]', value="0")
     page.click("#dashRun")
     page.wait_for_function("!job")

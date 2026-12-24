@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[操作パネルの数値スライダー](docs/phase11co.md)**
+
 **[サブグラフのループ内で直接配線](docs/phase11cn.md)**
 
 **[サブグラフ内のループ定数を編集](docs/phase11cm.md)**

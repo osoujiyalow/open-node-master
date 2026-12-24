@@ -1,0 +1,19 @@
+.dash-field .sliderOpen { margin-top: 6px; color: #13584c; font-size: 13px; }
+#sliderDialog {
+  width: min(440px, 92vw);
+  box-sizing: border-box;
+  padding: 22px;
+  border: 1px solid #c6d6e4;
+  border-radius: 14px;
+  color: #193651;
+  overflow-wrap: anywhere;
+}
+#sliderDialog::backdrop { background: #132b4266; }
+#sliderTitle { font-size: 17px; margin: 0; }
+#sliderOutput { display: block; font-size: 28px; font-variant-numeric: tabular-nums; text-align: center; color: #126654; margin: 14px 0; }
+#sliderRange { width: 100%; accent-color: #126654; padding: 0; }
+.sliderSettings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.sliderSettings label, #sliderDialog p { font-size: 13px; color: #48647b; }
+.sliderSettings input { box-sizing: border-box; width: 100%; padding: 8px; margin-top: 5px; }
+#sliderError:not(:empty) { color: #982440; margin-top: 12px; }
+.sliderActions { display: flex; justify-content: flex-end; gap: 8px; }
