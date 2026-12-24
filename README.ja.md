@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[回転ダイヤルで数値を調整](docs/phase11cp.md)**
+
 **[操作パネルの数値スライダー](docs/phase11co.md)**
 
 **[サブグラフのループ内で直接配線](docs/phase11cn.md)**

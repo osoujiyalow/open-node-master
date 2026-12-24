@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Adjust values with a rotary dial](docs/phase11cp.md)
+
 > [Front panel numeric sliders](docs/phase11co.md)
 
 > [Wire inside nested loops](docs/phase11cn.md)

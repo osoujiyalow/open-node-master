@@ -702,3 +702,10 @@ UI-007。上下限、刻み、小数の中間値、広い範囲での矢印操�
 Verified decimal ties, clamping, keyboard ticks, draft isolation, cancel, run and undo. Slider preferences stay outside the project.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 9 suites passed. Rechecked slider and enum after final changes. Synthetic IME, no physical devices.
+
+## 11CP　回転ダイヤル / Rotary dial
+
+UI-008。359度から1度への回転、上下限、感度、外周とつまみ、上限の連続入力、矢印操作、適用・取消・実行・Undo を確認。
+Verified short arcs, clamping, sensitivity, rim and knob dragging, typed limits, keyboard input and draft isolation.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 8 suites passed. Dial suite rerun after final fixes. Synthetic IME, no physical devices.

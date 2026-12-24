@@ -1,0 +1,63 @@
+.dash-field .dialOpen { margin: 6px 0 0 6px; color: #13584c; font-size: 13px; }
+#dialDialog {
+  width: min(440px, 92vw);
+  box-sizing: border-box;
+  padding: 22px;
+  border: 1px solid #c6d6e4;
+  border-radius: 14px;
+  color: #193651;
+  overflow-wrap: anywhere;
+}
+#dialDialog::backdrop { background: #132b4266; }
+#dialTitle { font-size: 17px; margin: 0; }
+.dialFace {
+  --sweep: 0deg;
+  margin: 12px auto 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  background: conic-gradient(from 225deg, #078271 var(--sweep), #dce8ed var(--sweep) 270deg, transparent 270deg);
+}
+.dialFace::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: radial-gradient(white 61%, transparent 62%), repeating-conic-gradient(from 225deg, #708694 0deg 1deg, white 1deg 15deg);
+}
+#dialKnob {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 3px 10px #14344233, inset 0 -3px 3px #132b4226;
+  background: linear-gradient(145deg, #37536d, #132d48);
+  cursor: grab;
+  user-select: none;
+}
+#dialKnob:active { cursor: grabbing; }
+#dialKnob:disabled { opacity: .5; }
+#dialKnob::before {
+  content: "";
+  position: absolute;
+  inset: 7px 56px;
+  transform: rotate(calc(var(--sweep) - 135deg));
+  background: linear-gradient(#72eed4 22%, transparent 22%);
+  border-radius: 4px;
+}
+#dialOutput { display: block; font-size: 28px; font-variant-numeric: tabular-nums; text-align: center; color: #126654; }
+#dialHelp { font-size: 13px; color: #48647b; }
+#dialError:not(:empty) { color: #982440; margin-top: 10px; }
+#dialDialog .sliderActions { margin-top: 16px; }
+/* Include the graduated rim in the knob's pointer target. */
+#dialKnob::after {
+  content: "";
+  position: absolute;
+  inset: -25px;
+  border-radius: 50%;
+  touch-action: none;
+}

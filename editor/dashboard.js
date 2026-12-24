@@ -175,7 +175,10 @@ function dashboard() {
     };
     field.oninput = edit;
     field.oncompositionend = edit;
-    if (typeof node.op.constant === "number") addSlider(row, node, field, label(node));
+    if (typeof node.op.constant === "number") {
+      addSlider(row, node, field, label(node));
+      addDial(row, node, field, label(node));
+    }
     const read = () => {
       if (rng) return rngStateValue(rng, field.value);
       if (enumeration) return Number(field.value);
