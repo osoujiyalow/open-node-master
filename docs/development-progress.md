@@ -723,3 +723,10 @@ UI-017。0～15桁の最近接偶数丸め、負のゼロ、最大有限値、�
 Checked binary64 ties, signed zero, extreme values and independent display preferences. Gauge limits and results use unrounded values.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 8 suites passed. Synthetic IME, no physical devices.
+
+## 11CS　表 / Table view
+
+UI-010。2次元数値・真偽値の表、列ごとの桁数、厳密な整数、空行列、ページ移動、不正な設定時の直前表示保持を確認。
+Verified row order, column formats, exact u64 values, empty headers, navigation and retention of the last valid view.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 8 suites passed. Table suite repeated after pagination fixes. Synthetic IME, no physical devices.

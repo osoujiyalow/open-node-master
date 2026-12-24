@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[2次元配列を表で確認](docs/phase11cs.md)**
+
 **[数値出力の小数桁設定](docs/phase11cr.md)**
 
 **[操作パネルの出力ゲージ](docs/phase11cq.md)**

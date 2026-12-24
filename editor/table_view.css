@@ -1,0 +1,33 @@
+#tableDialog {
+  box-sizing: border-box;
+  width: min(850px, 94vw);
+  max-height: 92vh;
+  padding: 22px;
+  border: 1px solid #bfd2e1;
+  border-radius: 14px;
+  color: #17334c;
+  overflow-wrap: anywhere;
+}
+#tableDialog::backdrop { background: #132b4266; }
+#tableDialog .tableBar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+#tableTitle { margin: 0; font-size: 18px; }
+#tableDialog .tableConfig {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 16px;
+}
+#tableDialog label, #tableDialog p, #tableDialog .tableBar span { font-size: 13px; color: #48647b; }
+#tableDialog textarea { min-width: 0; box-sizing: border-box; margin-top: 5px; width: 100%; display: block; }
+#tableError { color: #982440; }
+.tableScroll { margin: 12px 0; max-height: 47vh; overflow: auto; border: 1px solid #d4e3ee; border-radius: 8px; }
+#tableGrid { border-collapse: separate; border-spacing: 0; width: 100%; }
+#tableGrid td, #tableGrid th { min-width: 96px; max-width: 360px; padding: 10px 14px; text-align: right; }
+#tableGrid th { position: sticky; top: 0; background: #e6eef6; white-space: pre-wrap; unicode-bidi: isolate; }
+#tableGrid td { font: 14px monospace; }
+#tableGrid tbody tr:nth-child(even) { background: #f3f7fa; }
+#tableGrid tbody tr:hover { background: #dbf3ef; }
+@media (max-width: 560px) {
+  #tableDialog .tableConfig { grid-template-columns: 1fr; }
+}

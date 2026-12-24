@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Inspect two-dimensional arrays as tables](docs/phase11cs.md)
+
 > [Display precision for numeric outputs](docs/phase11cr.md)
 
 > [Front panel output gauges](docs/phase11cq.md)
