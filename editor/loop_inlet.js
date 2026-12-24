@@ -35,3 +35,40 @@ function drawLoopInlet(card, n) {
     if (e.detail === 0) accept(e); // keyboard or assistive activation
   };
 }
+
+// These are destinations on child nodes. They do not occupy parent pin indices.
+function drawLoopTargets(stage, block, loop, child) {
+  const type = loopTargetType(child);
+  if (!type) return;
+  const source = wire;
+  for (let index = 0; index < 2; index++) {
+    if (index < (child.inputs?.length ?? 0) && child.inputs[index] !== "") continue;
+    const target = el(stage, "button", String(index + 1), "loopTarget");
+    target.type = "button";
+    target.dataset.bodyId = child.id;
+    target.dataset.index = index;
+    target.style.left = Math.max(0, parseFloat(block.style.left) - 9) + "px";
+    target.style.top = (parseFloat(block.style.top) +
+      (index + 0.5) * parseFloat(block.style.height) / 2 - 10) + "px";
+    target.title = child.id + " · " + t("固定入力を接続", "Connect fixed input") +
+      " #" + (index + 1) + " · " + type;
+    target.setAttribute("aria-label", target.title);
+    function connectTarget(e) {
+      if (composing || drag || e.defaultPrevented || !target.isConnected ||
+          !source || wire !== source || !loopExpanded(loop)) return;
+      try {
+        addFixedLoopInput(loop, source, {child, index});
+      } catch (error) {
+        fail(error.message);
+      }
+    }
+    target.onpointerdown = target.ondblclick = e => e.stopPropagation();
+    target.onpointerup = e => {
+      if (e.button === 0 && !composingPresses.has(target)) connectTarget(e);
+    };
+    target.onclick = e => {
+      e.stopPropagation();
+      if (e.detail === 0) connectTarget(e);
+    };
+  }
+}

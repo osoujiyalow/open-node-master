@@ -41,3 +41,25 @@
   outline: 2px solid #193658;
   outline-offset: 2px;
 }
+
+.loopDiagramStage > .loopTarget {
+  position: absolute;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #00664d;
+  border-radius: 50%;
+  background: #00664d;
+  color: white;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 700;
+  cursor: crosshair;
+}
+.loopDiagramStage > .loopTarget:is(:hover, :focus-visible) {
+  outline: 2px solid #193658;
+  outline-offset: 1px;
+  color: #004938;
+  background: #b8ffdf;
+}

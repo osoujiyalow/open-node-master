@@ -37,6 +37,12 @@ function measureLoopDiagram(list) {
 // A local dependency layout, independent of the current graph's canvas and selection.
 function renderLoopDiagram(card, n, body) {
   const view = el(card, "div", undefined, "loopDiagram");
+  view.onkeydown = e => {
+    if (!wire || e.key !== "Escape" || e.defaultPrevented || composing || e.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    wire = null;
+    draw();
+  };
   // A child is not a parent selection. Never offer the parent delete action.
   view.oncontextmenu = e => {
     e.preventDefault();
@@ -92,6 +98,7 @@ function renderLoopDiagram(card, n, body) {
       b.style.width = width + "px";
       b.style.height = height + "px";
       addConstantEditor(stage, b, child);
+      if (wire) drawLoopTargets(stage, b, n, child);
       const roles = [];
       function role(cls, text) {
         b.classList.add(cls);
@@ -114,7 +121,7 @@ function renderLoopDiagram(card, n, body) {
       b.onpointerdown = b.ondblclick = e => e.stopPropagation();
       b.onclick = e => {
         e.stopPropagation();
-        if (composing || e.defaultPrevented || !b.isConnected || frameTarget(n, 0) !== body) return;
+        if (wire || composing || e.defaultPrevented || !b.isConnected || frameTarget(n, 0) !== body) return;
         openFrame(n);
         if (current() !== body) return;
         selected = new Set([child.id]);

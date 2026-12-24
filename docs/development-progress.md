@@ -485,3 +485,9 @@ Automatic wires detour around expanded frames. Tests checked the SVG endpoints, 
 [操作例](phase11bi.md)。#2 の名称を計測中から収録中へ変更して並べ替え、英語で再読込しても分岐結果は 42。重複・型違いは未解決にし、既定なしと既定 false を区別。Rust 663 件、スキーマ 38 件、日英の列挙・文字列・IME 取消・配線・全例題のブラウザー試験に合格。
 
 The preview tracks the enum type and permanent item ID. Tests included 101 items, renaming, reordering, an empty arm map, unresolved IDs and preserving the runtime selector.
+
+## 11BJ　ループ境界の直接配線 / Connect through a loop boundary
+
+[手順](phase11bj.md)。親の出力から枠内の空き端子までを一度に接続。内外に同名 ID があっても内部用に別 ID を割り当て、移動・保存後も接続を維持。Rust 663 件とスキーマ 38 件、ブラウザーの直接配線・固定入力・ループ表示・定数・迂回・囲み・全例題が合格。
+
+One undo restores both graphs. Tests exercised click and drag, conflicting IDs, moving a child, For and While, numeric, Boolean and text inputs, simulated IME, Escape, rejected edits and reloading.

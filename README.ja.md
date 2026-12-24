@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[枠内の空き端子へ直接配線](docs/phase11bj.md)**
+
 **[列挙ケースを展開](docs/phase11bi.md)**
 
 **[展開した枠を避ける配線](docs/phase11bh.md)**　自動配線を一時的に枠の外へ回します。

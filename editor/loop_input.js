@@ -85,7 +85,42 @@ function fixedLoopSource(loop, sourceId, byId) {
   return ty;
 }
 
-function addFixedLoopInput(loop, sourceId) {
+// Only offer direct wiring for binary operations with two like-typed inputs.
+// For greater this is the operand type, not the Boolean result.
+function loopTargetType(child) {
+  switch (child?.op) {
+    case "add": case "subtract": case "multiply": case "divide": case "greater":
+      return "number";
+    case "bool_and": case "bool_or":
+      return "bool";
+    case "concat":
+      return "text";
+    default:
+      return null;
+  }
+}
+
+function loopTargetInputs(body, {child, index}, ty, id) {
+  if (!body.graph.nodes.includes(child) || (index !== 0 && index !== 1) || !loopTargetType(child))
+    throw Error(t("ループ内の接続先を選び直してください。", "Select the loop input target again."));
+  const previous = child.inputs ?? [];
+  if (!Array.isArray(previous) || previous.length > 2 ||
+      (index < previous.length && previous[index] !== ""))
+    throw Error(t("未接続の端子を選択してください。", "Choose an unwired pin."));
+  const other = previous[1 - index];
+  if (loopTargetType(child) !== ty ||
+      (other && (other === child.id || typeOf(body, other) !== ty)))
+    throw Error(t("ループ内の端子に合う型を接続してください。",
+      "Connect a value matching the input type in the loop."));
+  // Preserve operand order even when wiring the right input first.
+  const inputs = previous.slice();
+  while (inputs.length <= index) inputs.push("");
+  inputs[index] = id;
+  while (inputs.at(-1) === "") inputs.pop();
+  return inputs;
+}
+
+function addFixedLoopInput(loop, sourceId, target = null) {
   if (composing || drag)
     throw Error(t("文字入力とドラッグを終了してください。", "Finish text composition and dragging first."));
   const body = fixedLoopBody(loop);
@@ -138,21 +173,42 @@ function addFixedLoopInput(loop, sourceId) {
     if (Number.isFinite(p?.x) && Number.isFinite(p?.y) && Math.abs(p.x - x) < 190)
       y = Math.max(y, p.y + height(n) + 40);
   }
-  const diagram = measureLoopDiagram([...list, param]);
-  const before = height(loop), raw = positions(), pivot = raw.get(loop.id);
+  const linked = target === null ? null : loopTargetInputs(body, target, ty, id);
+  if (linked && links(list) + linked.length - (target.child.inputs?.length || 0) > 4096)
+    throw Error(t("配線数の上限を超えます。", "The wiring limit would be exceeded."));
+  const nextList = list.map(n => n === target?.child ? {...n, inputs:linked} : n);
+  nextList.push(param);
+  const diagram = measureLoopDiagram(nextList);
+  const raw = positions(), pivot = raw.get(loop.id);
   const parentLayout = project.layout.onm3?.[layoutKey()] || {};
+  const updatedLoop = {...loop, inputs:[...inputs, sourceId]};
+  const growth = height(updatedLoop) - height(loop);
+  const layout = new Map(Object.entries(parentLayout));
+  for (const [nodeId, p] of raw) {
+    const point = {...parentLayout[nodeId], ...p};
+    if (p.y > pivot.y && Math.abs(p.x - pivot.x) < 174) point.y += growth;
+    layout.set(nodeId, point);
+  }
+  const bodyLayout = {...saved, [id]: {x, y}};
+  if (linked) {
+    // Preflight both graphs and their layout before recording a single undo.
+    const owner = current();
+    function update(d) {
+      if (d === body) return {...d, graph:{...d.graph, nodes:nextList}};
+      if (d !== owner) return d;
+      return {...d, graph:{...d.graph, nodes:parent.map(n => n === loop ? updatedLoop : n)}};
+    }
+    const onm3 = {...project.layout.onm3, [layoutKey()]:Object.fromEntries(layout), [key]:bodyLayout};
+    const candidate = {...update(project), subgraphs:defs().map(update), layout:{...project.layout, onm3}};
+    if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
+      throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
+  }
   change(() => {
     list.push(param);
     inputs.push(sourceId);
-    const growth = height(loop) - before;
-    const layout = new Map(Object.entries(parentLayout));
-    for (const [nodeId, p] of raw) {
-      const point = {...parentLayout[nodeId], ...p};
-      if (p.y > pivot.y && Math.abs(p.x - pivot.x) < 174) point.y += growth;
-      layout.set(nodeId, point);
-    }
+    if (linked) target.child.inputs = linked;
     storePositions(layout);
-    project.layout.onm3[key] = {...saved, [id]: {x, y}};
+    project.layout.onm3[key] = bodyLayout;
     selected = new Set([loop.id]);
     inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
   });
