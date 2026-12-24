@@ -16,6 +16,10 @@ function libraryIndex(definitions) {
 }
 
 function libraryClosure(p, root) {
+  return libraryDependencies(p, [root]);
+}
+
+function libraryDependencies(p, roots) {
   const index = libraryIndex(p.subgraphs),
     needed = new Map();
   function include(target) {
@@ -26,7 +30,7 @@ function libraryClosure(p, root) {
       throw Error(t("参照先がありません", "Missing definition") + " · " + key);
     needed.set(key, d);
   }
-  include(root);
+  for (const root of roots) include(root);
   // Map iteration visits newly added entries once, even for shared dependencies.
   // The Rust validator diagnoses recursive calls before any download.
   for (const d of needed.values()) {

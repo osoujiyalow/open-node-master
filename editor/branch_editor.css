@@ -1,0 +1,36 @@
+#branchEditor {
+  box-sizing: border-box;
+  width: min(640px, 95vw);
+  max-height: 92vh;
+  padding: 22px;
+  border-radius: 14px;
+  color: #18314b;
+  overflow-wrap: anywhere;
+}
+#branchEditor::backdrop { background: #0c254973 }
+#branchTitle { margin: 0; font-size: 19px }
+#branchIntro { color: #50647a; line-height: 1.5 }
+#branchRows { max-height: 48vh; overflow: auto; margin-bottom: 10px }
+.branchRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 4px;
+  border-bottom: 1px solid #dbe4ef;
+}
+.branchKey, .branchRef { box-sizing: border-box; width: 100%; font: inherit; min-width: 0 }
+.branchKey { line-height: 1.5; resize: vertical; padding: 6px }
+.branchDelete, #branchError { color: #992340 }
+#branchError:not(:empty) { margin-top: 12px }
+#branchEditor [aria-invalid=true] { outline: 2px solid #ad193a }
+.branchActions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px }
+#branchEditor[aria-busy=true] { cursor: progress }
+@media (max-width: 500px) {
+  .branchRow { grid-template-columns: minmax(0, 1fr) 68px }
+  .branchRow > :first-child { grid-column: 1 / -1 }
+}
+#branchPager:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px }
+#branchPage { font-variant-numeric: tabular-nums }
+#branchRows { scroll-padding-bottom: 64px }
+#branchRows .branchDefault { position: sticky; bottom: 0; background: #f1f6fa; border-top: 1px solid #c4d4e3 }

@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Edit Boolean and text branch mappings](docs/phase11ca.md)
+
 > [Execute only the selected branch](docs/phase11bz.md)
 
 > [Explain connection choices on hover and focus](docs/phase11by.md)

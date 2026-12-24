@@ -104,6 +104,7 @@
 | 11BX | [ドラッグ中に接続先を検査](phase11bx.md) | Check connections while dragging |
 | 11BY | [クリックとキーボード配線でも接続理由を表示](phase11by.md) | Explain connection choices on hover and focus |
 | 11BZ | [選んだ分岐だけを実行](phase11bz.md) | Execute only the selected branch |
+| 11CA | [真偽と文字列の分岐表を編集](phase11ca.md) | Edit Boolean and text branch mappings |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

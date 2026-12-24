@@ -597,3 +597,10 @@ Rust 685 / schema 38 / Chromium inner_focus, inner_drag, inner_wire, inner_termi
 Verified selected-only execution with debug events, exact text keys, fallback, duplicate rejection, SDK dependency handling and v2 round trips. The mapping is read-only in this build.
 
 Rust 694 / schema 40 / Chromium conditional_regions, library_layout, inner_focus, inner_drag, case_integrity, ime_cancel, utf8, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11CA　分岐表の編集 / Branch mapping editor
+
+[既存の真偽・文字列分岐](phase11ca.md) を日英で編集。20件ずつ表示し、全ページの重複、引数、下流の型を検査。確定前の表を保持し、1,021キーで保存再読込と実行を確認。新規作成は未対応。
+Validated bilingual editing and undo across 1,021 keys, duplicate navigation, nested drafts and downstream type checks. Creation is pending.
+
+Rust 694 / schema 40 / Chromium branch_editor, branch_pages, conditional_regions, library_layout, inner_focus, inner_drag, case_integrity, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.

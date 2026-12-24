@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[真偽と文字列の分岐表を編集](docs/phase11ca.md)**
+
 **[選んだ分岐だけを実行](docs/phase11bz.md)**
 
 **[クリックとキーボード配線でも接続理由を表示](docs/phase11by.md)**

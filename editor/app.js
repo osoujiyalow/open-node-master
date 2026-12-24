@@ -56,8 +56,7 @@ const items = new Map(
       return [id, { ja: ja.split("（")[0], eng, sig, line }];
     }),
 );
-// Imported v2 branch mappings are immutable until the key editor supports
-// duplicate detection. Do not offer raw JSON or a palette constructor.
+// Branch mappings use a dedicated editor so duplicate keys are never discarded.
 for (const [k, ja, eng, sig] of [
   ["branch", "真偽分岐", "Boolean branch", "Bool, … → T"],
   ["text_branch", "文字列分岐", "Text branch", "Text, … → T"],
@@ -77,9 +76,14 @@ function graphTargets(operation) {
     ...(sequence?.steps || []), sequence?.cleanup, ...branchTargets(operation)].filter(Boolean);
 }
 
-function branchPanel(panel, operation) {
-  el(panel, "p", t("分岐設定は読み取り専用です。選ばれたサブグラフだけを実行します。",
-    "Branch settings are read-only. Only the selected subgraph runs."));
+function branchDefinitions(operation) {
+  const index = new Map(defs().map(d => [libraryKey(d), d]));
+  return new Set(branchTargets(operation).map(r => index.get(libraryKey(r))));
+}
+
+function branchPanel(panel, n) {
+  const operation = n.op;
+  button(panel, t("分岐表を編集", "Edit branches"), () => editBranch(n)).id = "editBranch";
   const labels = operation.branch ? [t("真", "True"), t("偽", "False")]
     : [...Object.keys(operation.text_branch.arms).map(key => str(key)), t("既定", "Default")];
   const targets = branchTargets(operation);
@@ -757,7 +761,7 @@ function count(n) {
   if (k === "array") return size + 1;
   if (isBranch(k)) {
     let pins = 1;
-    for (const r of new Set(branchTargets(n.op).map(lookup)))
+    for (const r of branchDefinitions(n.op))
       pins = Math.max(pins, 1 + params(r).length);
     return Math.max(size, pins);
   }
@@ -1797,7 +1801,7 @@ function inferType(d, n, seen) {
       "Check branch inputs and output types."));
     if (inputs[0] !== selector) throw invalid();
     let output;
-    for (const target of new Set(branchTargets(v).map(lookup))) {
+    for (const target of branchDefinitions(v)) {
       if (!target) throw invalid();
       const args = params(target);
       if (inputs.length !== args.length + 1 ||
@@ -2884,7 +2888,7 @@ function inspect() {
     frameButton(panel, n);
     const label = field(t("ラベル", "Label"), n.label || "");
     let read = () => n.op;
-    if (isBranch(k)) branchPanel(panel, n.op);
+    if (isBranch(k)) branchPanel(panel, n);
     else if (k === "case") read = caseForm(n.op.case);
     else if (k === "collect") read = collectForm(n);
     else if (k === "array_trip_count") read = tripCountForm(n.op.array_trip_count);
