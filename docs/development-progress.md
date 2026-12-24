@@ -862,3 +862,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-011](phase11ds.md) 適用前の版を参照し、420万文字のラベルを重複送信せず表示。Preview the selected version without edits, including a 4.2 million character label.
 - Linux Rust 769, schema 40, Chromium 5 suites. Windows IME 未確認 / unverified.
+
+## 11DT　呼び出し単位の協調停止 / Cancel a single subgraph invocation
+
+- [SUB-010](phase11dt.md) 二重停止時も子から親の順で後始末を各1回。Repeated stop retains the cancellation and both cleanup failures without publishing outputs.
+- Linux Rust 773, schema 40, Chromium 4 suites. Windows 未確認 / unverified.

@@ -1,8 +1,10 @@
 //! Reentrant host calls. Each invocation owns its planner and runtime;
 //! the caller's correlation ID is metadata, never a lookup into shared state.
 use super::{BYTE_BUDGET, MAX_JOBS, NODE_BUDGET, Runtime, size};
+use super::{Measurement, RunControl, RunFailure};
 use onm_core::{Diagnostic, GraphRef, Subgraph, Value, plan_invocation};
 use std::collections::BTreeMap;
+use std::sync::{Arc, atomic::AtomicBool};
 
 #[derive(Debug, PartialEq)]
 pub struct CallResult {
@@ -21,26 +23,48 @@ pub fn invoke_subgraph(
     call_id: u64,
     jobs: usize,
 ) -> Result<CallResult, Diagnostic> {
-    invoke_inner(defs, key, args, call_id, jobs, None)
+    invoke_inner(defs, key, args, call_id, jobs, None, None).map_err(|failure| failure.primary)
 }
 
-fn invoke_inner(
+/// Run one isolated host call with cooperative cancellation. Use a fresh,
+/// initially false flag per invocation and leave it set once stopped. Active
+/// operations finish before cancellation is observed. Entered sequences
+/// unwind with cleanup protected, and an error never exposes partial outputs.
+pub fn invoke_subgraph_cancellable(
     defs: &[Subgraph],
     key: &GraphRef,
     args: &[Value],
     call_id: u64,
     jobs: usize,
-    debug: Option<super::Debugger<'_>>,
-) -> Result<CallResult, Diagnostic> {
+    cancel: Arc<AtomicBool>,
+    on_step: &mut dyn FnMut(&Measurement),
+) -> Result<CallResult, RunFailure> {
+    let control = RunControl {
+        cancel,
+        on_step,
+        cleaning: false,
+    };
+    invoke_inner(defs, key, args, call_id, jobs, None, Some(control))
+}
+
+fn invoke_inner<'obs>(
+    defs: &[Subgraph],
+    key: &GraphRef,
+    args: &[Value],
+    call_id: u64,
+    jobs: usize,
+    debug: Option<super::Debugger<'obs>>,
+    control: Option<RunControl<'obs>>,
+) -> Result<CallResult, RunFailure> {
     if !(1..=MAX_JOBS).contains(&jobs) {
-        return Err(Diagnostic::new("JOBS", ""));
+        return Err(Diagnostic::new("JOBS", "").into());
     }
     let site = format!("call_{call_id}");
     // Reject oversized input before allocating the type and reference lists.
     // Actual copies remain charged by Param inside the isolated frame.
     let limit = || Diagnostic::new("LIMIT", &site);
     if args.len() > NODE_BUDGET || key.id.len() > BYTE_BUDGET {
-        return Err(limit());
+        return Err(limit().into());
     }
     let mut remaining = BYTE_BUDGET;
     let mut inputs = Vec::with_capacity(args.len());
@@ -48,10 +72,10 @@ fn invoke_inner(
         remaining = remaining.checked_sub(size(value)).ok_or_else(limit)?;
         let error = |code| Diagnostic::new(code, &format!("{site} input={index}"));
         match value {
-            Value::Enum(_) => return Err(error("ENUM_TYPE")),
-            Value::Number(x) if !x.is_finite() => return Err(error("NON_FINITE")),
+            Value::Enum(_) => return Err(error("ENUM_TYPE").into()),
+            Value::Number(x) if !x.is_finite() => return Err(error("NON_FINITE").into()),
             Value::Array(xs) if xs.iter().any(|x| !x.is_finite()) => {
-                return Err(error("NON_FINITE"));
+                return Err(error("NON_FINITE").into());
             }
             _ => value.check_typed().map_err(error)?,
         }
@@ -60,8 +84,17 @@ fn invoke_inner(
     let program = plan_invocation(defs, key, &inputs, &site)?;
     drop(inputs);
     let mut runtime = Runtime::new(defs, &program, jobs, debug);
+    runtime.related = control.as_ref().map(|_| Vec::new());
+    runtime.control = control;
+    runtime.checkpoint(&site)?;
     let refs: Vec<_> = args.iter().collect();
-    let result = runtime.call(key, &refs, &site)?;
+    let result = runtime
+        .call(key, &refs, &site)
+        .map_err(|primary| RunFailure {
+            primary,
+            related: runtime.related.take().unwrap_or_default(),
+        })?;
+    runtime.checkpoint(&site)?;
     Ok(CallResult {
         call_id,
         output: result.output,
@@ -129,7 +162,7 @@ mod tests {
             paused: std::time::Duration::ZERO,
             aborted: false,
         };
-        let a = invoke_inner(&defs, &key, &[Value::Number(2.0)], 41, 1, Some(debug)).unwrap();
+        let a = invoke_inner(&defs, &key, &[Value::Number(2.0)], 41, 1, Some(debug), None).unwrap();
         assert!(seen);
         assert_eq!(a.call_id, 41);
         assert_eq!(a.exports["copy"], Value::Number(2.0));
@@ -193,5 +226,81 @@ mod tests {
         );
         let result = invoke_subgraph(&defs, &key, &[tensor("1")], 2, 1).unwrap();
         assert_eq!(result.output, tensor("1"));
+    }
+
+    #[test]
+    fn cancellation_before_entry_or_at_last_step_returns_no_result() {
+        let defs = [identity(Type::Number)];
+        for pre_cancelled in [true, false] {
+            let cancel = Arc::new(AtomicBool::new(pre_cancelled));
+            let mut steps = 0;
+            let failure = invoke_subgraph_cancellable(
+                &defs,
+                &defs[0].key(),
+                &[Value::Number(2.0)],
+                19,
+                1,
+                cancel.clone(),
+                &mut |m| {
+                    steps += 1;
+                    if m.id.ends_with("/copy") {
+                        cancel.store(true, std::sync::atomic::Ordering::Release);
+                    }
+                },
+            )
+            .unwrap_err();
+            assert_eq!(failure.primary.code, "CANCELLED");
+            assert!(failure.related.is_empty());
+            assert_eq!(steps, if pre_cancelled { 0 } else { 2 });
+        }
+    }
+
+    #[test]
+    fn repeated_stop_unwinds_once_and_retains_cleanup_error() {
+        let mut child = identity(Type::Number);
+        child.id = "child".into();
+        let mut cleanup = identity(Type::Number);
+        cleanup.id = "cleanup".into();
+        cleanup
+            .graph
+            .nodes
+            .push(node("off".into(), Op::Constant(Value::Number(0.0)), vec![]));
+        cleanup.graph.nodes.push(node(
+            "release".into(),
+            Op::Divide,
+            vec!["copy".into(), "off".into()],
+        ));
+        cleanup.output = "release".into();
+        let mut parent = identity(Type::Number);
+        parent.graph.nodes[1].op = Op::Sequence {
+            steps: vec![child.key()],
+            cleanup: Some(cleanup.key()),
+        };
+        let defs = [parent, child, cleanup];
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut cleanups = 0;
+        let failure = invoke_subgraph_cancellable(
+            &defs,
+            &defs[0].key(),
+            &[Value::Number(2.0)],
+            20,
+            2,
+            cancel.clone(),
+            &mut |m| {
+                if m.id.ends_with("/child@1/slot") {
+                    cancel.store(true, std::sync::atomic::Ordering::Release);
+                    cancel.store(true, std::sync::atomic::Ordering::Release);
+                }
+                if m.id.ends_with("/cleanup@1/copy") {
+                    cleanups += 1;
+                }
+            },
+        )
+        .unwrap_err();
+        assert_eq!(cleanups, 1);
+        assert_eq!(failure.primary.code, "CANCELLED");
+        assert_eq!(failure.related.len(), 1);
+        assert_eq!(failure.related[0].code, "DIV_ZERO");
+        assert!(failure.related[0].node.ends_with("/cleanup@1/release"));
     }
 }
