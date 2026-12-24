@@ -1057,3 +1057,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [PERF-009](phase11ff.md) 実行別の判定と計測・試験表を表示し、欠測とゼロを区別。Independent pagination, exact IDs and stale response protection.
 - Rust 865, schema 40, offline Chromium JA/EN, invalid data, narrow layouts and simulated IME passed.
+
+## 11FG　直前の実行時間を確認・保存 / Inspect and save the latest run timings
+
+- [PERF-009](phase11fg.md) 通常実行とデバッグの時間を経路別に表示。経路名の重複は記録順で区別。Export recorded timing data without node values or labels.
+- Rust 865, schema 40, offline Chromium JA/EN, CLI round trip, path collisions, no rerun and simulated IME passed.

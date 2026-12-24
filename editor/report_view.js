@@ -1,4 +1,4 @@
-// PERF-009. Inspect one report file at a time without loading a graph.
+// PERF-009. Report timing observations without invoking graph nodes.
 function openReportView() {
   if (composing || $("reportDialog") || document.querySelector("dialog[open]")) return;
   const dialog = el(document.body, "dialog");
@@ -14,6 +14,28 @@ function openReportView() {
   file.id = "reportFile";
   file.type = "file";
   file.accept = ".json,application/json";
+  const profile = latestRunProfile();
+  const snapshot = profile instanceof File ? profile : null;
+  let selectedFile;
+  const tools = el(dialog, "div", undefined, "reportHeader");
+  const restore = button(tools, t("直前の実行に戻る", "Last run"), () => {
+    if (!dialog.open || composing || !snapshot) return;
+    loadReport(snapshot);
+  });
+  restore.id = "reportRestore";
+  restore.disabled = !snapshot;
+  const save = button(tools, t("計測記録を保存", "Save profile"), async () => {
+    if (!dialog.open || composing || !snapshot || save.disabled) return;
+    const bytes = await snapshot.arrayBuffer();
+    if (dialog.open && selectedFile === snapshot && !save.disabled) downloadBytes(bytes, snapshot.name);
+  });
+  save.id = "reportSave";
+  save.disabled = true;
+  if (profile?.error) el(dialog, "p", profile.error);
+  const timingNote = el(dialog, "p", t(
+    "直前の実行の所要時間です。親の時間には子の処理も含みます。実行IDはこのページ内の連番です。保存ファイルには実行経路のIDが残ります。",
+    "Latest run timings include child work in parent durations. Run IDs are local to this page. Saved profiles contain execution path IDs."));
+  timingNote.hidden = true;
   const status = el(dialog, "p");
   status.id = "reportStatus";
   status.setAttribute("role", "status");
@@ -109,10 +131,15 @@ function openReportView() {
     }
     show(pick.selectedIndex);
   };
-  file.onchange = async () => {
+  file.onchange = () => {
     const selected = file.files[0];
     file.value = "";
-    if (!selected || !dialog.open || composing) return;
+    if (selected && dialog.open && !composing) loadReport(selected);
+  };
+  async function loadReport(selected) {
+    selectedFile = selected;
+    save.disabled = true;
+    timingNote.hidden = selected !== snapshot;
     request?.abort();
     const active = request = new AbortController();
     const stale = () => !dialog.open || active !== request;
@@ -136,6 +163,7 @@ function openReportView() {
       pick.append(options);
       pick.selectedIndex = 0;
       show(0);
+      save.disabled = selected !== snapshot;
       report("ready", prefix + runs.length + t(" 件の実行", runs.length === 1 ? " run" : " runs"));
     } catch (error) {
       if (stale()) return;
@@ -144,7 +172,7 @@ function openReportView() {
     } finally {
       if (active === request) request = null;
     }
-  };
+  }
   dialog.oncancel = e => { if (composing) e.preventDefault(); };
   dialog.onclose = () => {
     request?.abort();
@@ -153,4 +181,44 @@ function openReportView() {
   clear();
   report("idle", t("集計するファイルを選択してください。", "Choose a file to summarize."));
   dialog.showModal();
+  if (snapshot) loadReport(snapshot);
+}
+
+// Export timing observations only. Count the compact UTF-8 representation
+// as samples arrive, keeping ambiguous display paths separate by trace position.
+function latestRunProfile() {
+  if (job || dbg.worker || !Array.isArray(result?.trace)) return null;
+  const runId = mirrorSessions.get(result);
+  if (!runId) return null;
+  const limit = 1048576;
+  const tooLarge = () => ({error:t("実行記録がレポートの上限（1 MiB）を超えています。",
+    "The run profile exceeds the 1 MiB report limit.")});
+  const report = {profiles:[], tests:[]};
+  const paths = new Set(), encoder = new TextEncoder();
+  let bytes = JSON.stringify(report).length; // ASCII envelope, including brackets.
+  function add(metric) {
+    const profile = {run_id:runId, metric, unit:"ns", samples:[]};
+    bytes += encoder.encode(JSON.stringify(profile)).byteLength + (report.profiles.length ? 1 : 0);
+    report.profiles.push(profile);
+    return profile.samples;
+  }
+  function append(samples, ns) {
+    const value = Number.isSafeInteger(ns) && ns >= 0 ? ns : null;
+    bytes += String(value).length + (samples.length ? 1 : 0);
+    samples.push(value);
+  }
+  if (runId.length > limit || result.trace.length > limit / 2) return tooLarge();
+  append(add("run"), result.ns);
+  if (bytes > limit) return tooLarge();
+  for (const [index, {id, ns}] of result.trace.entries()) {
+    if (typeof id !== "string") return null;
+    if (id.length + runId.length > limit - bytes) return tooLarge();
+    // A user-chosen local ID may be identical to a rendered child path.
+    // Retain every event separately, including repeats at the same level.
+    const metric = paths.has(id) ? "step " + (index + 1) + " path " + id : "path " + id;
+    paths.add(id);
+    append(add(metric), ns);
+    if (bytes > limit) return tooLarge();
+  }
+  return new File([JSON.stringify(report)], "run-profile.json", {type:"application/json"});
 }

@@ -188,6 +188,7 @@
 | 11FD | [実行結果を回帰比較に取り込む](phase11fd.md) | Compare values from the latest run |
 | 11FE | [実行ID別の計測・試験集計](phase11fe.md) | Summarize measurements and tests by run ID |
 | 11FF | [ブラウザーで実行別レポートを表示](phase11ff.md) | Browse reports by run ID |
+| 11FG | [直前の実行時間を確認・保存](phase11fg.md) | Inspect and save the latest run timings |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
