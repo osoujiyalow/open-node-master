@@ -73,7 +73,7 @@ function renderInlineCase(card, n) {
     const frame = $("caseFrame");
     if (!frame) return;
     const target = index < 0 || !keys.length ? $("caseDefault")
-      : frame.querySelectorAll("textarea.key")[index];
+      : frame.keyAt(index);
     if (!target) return;
     target.focus({preventScroll:true});
     target.setSelectionRange(0, 0);

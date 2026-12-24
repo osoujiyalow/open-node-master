@@ -167,6 +167,7 @@
 | 11EI | [ループ内の微調整と自動配置](phase11ei.md) | Nudge loop nodes and restore automatic layout |
 | 11EJ | [展開したケースで全ページ検索](phase11ej.md) | Find cases across all pages |
 | 11EK | [選択した日本語ケースを直接編集](phase11ek.md) | Focus the previewed case when editing |
+| 11EL | [大量の文字列ケースをページごとに編集](phase11el.md) | Page through large text case editors |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

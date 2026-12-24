@@ -952,3 +952,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-003](phase11ek.md) 検索結果から選択した元のキーへ移動。日英で106件の行、CRLFとLF、空キー、既定、IME確定・適用・取り消しを確認。Rust 813件、スキーマ40件。
 - Verified editing the exact previewed row without affecting visually similar keys.
+
+## 11EL　文字列ケースのページ編集 / Paged text cases
+
+- [CTL-003](phase11el.md) 201件以上を100件ずつ表示。両画面で203件の日本語入力、未完成JSONの移動、追加削除、重複検出、Deleteキーの保護、取り消しを確認。Rust 813件、スキーマ40件。
+- Tested three pages of drafts and whole-table validation in both editors.

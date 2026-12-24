@@ -1,0 +1,16 @@
+.casePager {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 0;
+  background: white;
+  border-bottom: 1px solid #ddd7ec;
+}
+.casePager button { padding: 3px 7px; color: #513287; background: #eee8fb; font-size: 12px }
+.casePageStatus { font-size: 12px; font-variant-numeric: tabular-nums; color: #463961 }
+.casePageRows :is(input,textarea) { scroll-margin-top: 56px }
+#caseFrame .casePager { top: -22px }

@@ -264,6 +264,7 @@ function caseEditor(canvas, n) {
     t("一致する文字列 → 出力値（JSON）", "Exact text → Output (JSON)"),
   );
   const rows = caseRows(el(form, "div"), c.arms);
+  box.keyAt = rows.at;
   const controls = el(form, "div", undefined, "row");
   button(controls, t("＋ ケース", "+ Case"), () => {
     if (!composing) rows.add("", c.default).focus();

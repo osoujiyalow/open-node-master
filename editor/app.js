@@ -2781,6 +2781,7 @@ function checkCaseTypes(arms, fallback) {
 // Both editors keep a separate original key for each row. A textarea exposes
 // CR and CRLF as LF even when the user only changed the corresponding output.
 function caseRows(list, arms) {
+  if (Object.keys(arms).length > 200) return pagedCaseRows(list, arms);
   const readers = new WeakMap();
   function add(key, value) {
     const row = el(list, "div", undefined, "row");
@@ -2814,7 +2815,7 @@ function caseRows(list, arms) {
     checkCaseTypes(spec.arms, spec.default);
     return spec;
   }
-  return { add, read };
+  return { add, read, at: i => list.children[i]?.querySelector("textarea.key") };
 }
 
 function caseForm(c) {
@@ -3461,7 +3462,7 @@ document.onkeydown = (e) => {
     e.preventDefault();
     $("redo").click();
   }
-  if (e.key === "Delete" && e.target.closest?.(".loopRemoveInput,.loopInlet")) return;
+  if (e.key === "Delete" && e.target.closest?.(".loopRemoveInput,.loopInlet,#panel")) return;
   if (e.key === "Delete" && selected.size) remove();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[大量の文字列ケースをページごとに編集](docs/phase11el.md)**
+
 **[選択した日本語ケースを直接編集](docs/phase11ek.md)**
 
 **[展開したケースで全ページ検索](docs/phase11ej.md)**
