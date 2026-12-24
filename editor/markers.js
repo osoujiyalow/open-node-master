@@ -96,4 +96,5 @@ function paintDebug() {
     for (const pin of card.querySelectorAll(":scope > .pin[data-index]"))
       paintTransferPin(pin, labels?.get(Number(pin.dataset.index)));
   }
+  paintInnerDebug();
 }

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[For・Whileの枠内で停止点とプローブを設定](docs/phase11fi.md)**
+
 **[Forの枠に配線して反復結果を収集](docs/phase11fh.md)**
 
 **[直前の実行時間を確認・保存](docs/phase11fg.md)**

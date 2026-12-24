@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Debug inside expanded For and While loops](docs/phase11fi.md)
+
 > [Collect loop values by wiring to the For border](docs/phase11fh.md)
 
 > [Inspect and save the latest run timings](docs/phase11fg.md)

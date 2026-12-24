@@ -203,7 +203,7 @@ function debugMessage(data) {
     dbg.state = "paused";
     syncPanelMirror();
     const { graph, id } = data.at;
-    if (!composing) {
+    if (!composing && !revealInnerPause(graph, id)) {
       if ($("caseFrame") || debugKey(debugGraph(), id) !== debugKey(graph, id))
         debugLocate(graph, id);
       else {

@@ -1067,3 +1067,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-009](phase11fh.md) 内部の数値出力を「収集」へ配線し、全反復または条件付きで配列化。Drag or click to preselect the collector source.
 - Rust 865, schema 40, offline Chromium JA/EN, real pointer drag, early exit, undo/redo, shared body guards and simulated IME passed.
+
+## 11FI　For・Whileの枠内で停止点とプローブを設定 / Debug inside expanded For and While loops
+
+- [DBG-004・009](phase11fi.md) 枠内の停止点・プローブを切り替え、単独所有時は親画面のまま一時停止。Shared bodies show settings without a misleading caller-specific position.
+- Rust 865, schema 40, offline Chromium JA/EN, repeated pause, watch navigation, shared calls, IME simulation and wiring guards passed.
