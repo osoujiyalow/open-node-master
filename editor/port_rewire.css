@@ -1,0 +1,7 @@
+#rewireDialog { box-sizing:border-box; width:min(36rem,92vw); max-height:85vh; overflow:auto; border:1px solid #bfd2e1; border-radius:14px; padding:1.4rem; color:#17334c; overflow-wrap:anywhere; }
+#rewireDialog::backdrop { background:#112b4366; }
+#rewireDialog h2 { margin-top:0; }
+#rewirePreview { max-height:36vh; overflow:auto; }
+#rewirePreview div { padding:.65rem; background:#f1f7fa; border-bottom:1px solid white; }
+#rewireError { color:#a02c25; margin:.6rem 0; }
+#rewireApply { margin-right:.65rem; }

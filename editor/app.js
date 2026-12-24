@@ -490,6 +490,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  $("rewireDialog")?.close();
   $("recursiveDialog")?.close();
   $("portHelpDialog")?.close();
   $("bindDialog")?.close();
@@ -3101,6 +3102,7 @@ function inspect() {
         defs().findIndex((d) => same(d, n.op.call)),
       );
       pick.id = "callTarget";
+      button(panel,t("入力端子IDでつなぎ替え…","Reconnect by input ID…"),() => openPortRewire(n,defs()[pick.selectedIndex],label.value !== (n.label || "") || after.value !== str(n.after || []))).id = "rewireOpen";
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
     } else if (k === "port" && node(n.inputs?.[0])?.op === "tensor_stack_padded") {
       read = outputPortPicker(n.op.port, new Map([["valid", ["有効マスク", "Validity mask"]]]),

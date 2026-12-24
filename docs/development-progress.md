@@ -887,3 +887,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-002～004](phase11dx.md) 表示名変更と並び替えで接続を維持。Named bindings preserve false and zero and propagate failed sources.
 - Linux Rust 791, schema 40, Chromium 6 suites. Windows IME 未確認 / unverified.
+
+## 11DY　入力端子 ID で配線を移動 / Reconnect by input ID
+
+- [SUB-002](phase11dy.md) 配線と折れ点をまとめて移動して取り消し可能。Preview and validate reordered inputs and move manual wire bends in one undoable change.
+- Linux Rust 791, schema 40, Chromium 7 suites. Windows IME 未確認 / unverified.
