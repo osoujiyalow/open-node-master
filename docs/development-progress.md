@@ -872,3 +872,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-001・009](phase11du.md) 定義群を一括登録し明示スタックで実行。Atomic registration, shared budget, depth checked before descent. 3! = 6 at depth 4, DEPTH at 3.
 - Linux Rust 779 on rerun after concurrent rebuild interrupted CLI tests, schema 40, Chromium 5 suites. Windows 未確認 / unverified.
+
+## 11DV　CLI で階乗と再帰上限を試す / Try recursion limits in the CLI
+
+- [SUB-009](phase11dv.md) run-recursive は再帰定義を個別の JSON から登録。The factorial example returns 6 without executing main.
+- Linux Rust 783, schema 40, Chromium 5 suites. Windows 未確認 / unverified.

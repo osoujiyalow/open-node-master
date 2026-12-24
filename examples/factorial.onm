@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {"id": "n", "label": "初期値 / Initial value", "op": {"constant": 3}},
+      {"id": "start", "label": "入力 / Input", "op": "display", "inputs": ["n"]},
+      {"id": "step", "label": "1段降りる / Descend once", "op": {"call": {"id": "decrement", "version": 1}}, "inputs": ["n"]},
+      {"id": "next", "label": "次の引数 / Next argument", "op": "display", "inputs": ["step"]}
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "atZero", "version": 1, "output": "done",
+      "graph": {"nodes": [
+        {"id": "n", "op": {"param": {"index": 0, "ty": "number"}}},
+        {"id": "zero", "op": {"constant": 0}},
+        {"id": "done", "label": "終了条件 / Base condition", "op": "equal", "inputs": ["n", "zero"]}
+      ]}
+    },
+    {
+      "id": "unit", "version": 1, "output": "one",
+      "graph": {"nodes": [
+        {"id": "n", "op": {"param": {"index": 0, "ty": "number"}}},
+        {"id": "one", "label": "0の階乗 / Factorial of zero", "op": {"constant": 1}}
+      ]}
+    },
+    {
+      "id": "decrement", "version": 1, "output": "next",
+      "graph": {"nodes": [
+        {"id": "n", "op": {"param": {"index": 0, "ty": "number"}}},
+        {"id": "one", "op": {"constant": 1}},
+        {"id": "next", "label": "次の引数 / Next argument", "op": "subtract", "inputs": ["n", "one"]}
+      ]}
+    },
+    {
+      "id": "product", "version": 1, "output": "answer",
+      "graph": {"nodes": [
+        {"id": "n", "op": {"param": {"index": 0, "ty": "number"}}},
+        {"id": "child", "label": "子の結果 / Child result", "op": {"param": {"index": 1, "ty": "number"}}},
+        {"id": "answer", "label": "積 / Product", "op": "multiply", "inputs": ["n", "child"]}
+      ]}
+    }
+  ],
+  "layout": {}
+}

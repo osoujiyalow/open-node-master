@@ -151,6 +151,7 @@
 | 11DS | [呼び出しノードの端子ヘルプ](phase11ds.md) | Open port help from a call node |
 | 11DT | [呼び出し単位の協調停止](phase11dt.md) | Cancel a single subgraph invocation |
 | 11DU | [深さを制限した自己再帰と相互再帰](phase11du.md) | Bound self and mutual recursion |
+| 11DV | [CLIで階乗と再帰上限を試す](phase11dv.md) | Run bounded recursive calls from the CLI |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

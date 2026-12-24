@@ -1,0 +1,15 @@
+{
+  "definitions": [
+    {
+      "key": {"id": "factorial", "version": 1},
+      "guard": {"id": "atZero", "version": 1},
+      "base": {"id": "unit", "version": 1},
+      "descend": {"id": "decrement", "version": 1},
+      "target": {"id": "factorial", "version": 1},
+      "combine": {"id": "product", "version": 1}
+    }
+  ],
+  "entry": {"id": "factorial", "version": 1},
+  "args": [3],
+  "limit": 4
+}
