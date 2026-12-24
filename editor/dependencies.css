@@ -22,3 +22,9 @@
 #dependencyRows [data-depth="1"] b { color: #006e5c; }
 #dependencyRows button { white-space: pre-wrap; text-align: left; min-width: 0; unicode-bidi: isolate; }
 #dependencyRows small { display: block; margin: 4px 0 0 104px; }
+#dependencyRows .repairOpen { flex:none; margin-left:auto; }
+#repairPanel { padding-top:8px; border-top:1px solid #c7d7e4; overflow-wrap:anywhere; }
+#repairPanel h3 { margin:6px 0; font-size:15px; }
+#repairPanel p { max-height:16vh; overflow:auto; }
+#repairFile { display:block; width:100%; padding:6px 0; }
+#repairError { color:#992d1b; margin:8px 0; }

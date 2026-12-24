@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Repair missing subgraphs](docs/phase11dj.md)
+
 > [Target plan viewer](docs/phase11di.md)
 
 > [Target-specific execution plans](docs/phase11dh.md)

@@ -6,7 +6,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11DI.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11DJ.html"
 command = " 再開😀か\u3099 "
 running = "測定中 / Running"
 unknown = "不明 / Unknown"

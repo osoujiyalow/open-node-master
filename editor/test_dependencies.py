@@ -4,7 +4,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11DI.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11DJ.html"
 
 
 def ref(name, version=1):
@@ -85,7 +85,8 @@ with sync_playwright() as pw:
         assert unsafe_label in dialog.inner_text()
         missing = dialog.locator('#dependencyRows > li[data-index="-1"]')
         assert "A" in missing.inner_text() and "3" in missing.inner_text()
-        assert not missing.locator("button:enabled").count()
+        assert not missing.locator("button:enabled:not(.repairOpen)").count()
+        assert missing.locator(".repairOpen").is_enabled()
         visit(4)
         assert page.evaluate("[current().id, current().version]") == ["A", 2]
         assert sorted(show()) == [[1, 2], [2, 3], [3, 1], [4, 0]]

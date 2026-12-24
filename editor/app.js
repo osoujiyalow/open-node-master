@@ -491,6 +491,7 @@ function go(i) {
 }
 function load(p, n) {
   $("targetDialog")?.close();
+  $("dependencyDialog")?.close();
   closePanelMirror();
   $("liveDAQ").hidden=true;
   resetPlugins();

@@ -45,7 +45,9 @@ function openDependencies() {
   const bar = el(dialog, "div", undefined, "dependencyBar");
   el(bar, "h2", t("依存関係", "Dependencies")).id = "dependencyTitle";
   button(bar, t("閉じる", "Close"), () => dialog.close());
-  dialog.onclose = () => dialog.remove();
+  let cancelRepair;
+  dialog.onclose = () => { cancelRepair?.(); dialog.remove(); };
+  dialog.oncancel = e => { if (composing) e.preventDefault(); };
   const label = row => row.index === 0 ? t("メイン", "Main") : row.id + " @" + row.version;
   const count = depth => rows.filter(r => Math.min(r.depth, 2) === depth).length;
   el(dialog, "p", t("直接", "Direct") + " " + count(1) + "  ·  " +
@@ -73,6 +75,11 @@ function openDependencies() {
         row.depth === 1 ? t("直接", "Direct") : t("間接", "Transitive") + " · " + row.depth);
       if (row.index < 0) {
         el(line, "span", label(row) + " · " + t("未解決", "Unresolved"), "error");
+        button(line, t("修復", "Repair"), () => {
+          if (composing || source !== project || !dialog.open) return;
+          cancelRepair?.();
+          cancelRepair = showRepair(dialog,source,row);
+        }, "repairOpen");
       } else {
         button(line, label(row), () => {
           dialog.close();

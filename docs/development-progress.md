@@ -812,3 +812,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [IDE-003](phase11di.md) ブラウザーで検証・計画表示のみを実行。古い応答を破棄し、文書の読み替え時は閉じる。Worker-based preview with no acquisition or execution.
 - Linux fmt, Clippy, Rust 730, schema 40, offline Chromium 7 passed. 画面幅と文書切替の修正後に表示試験を再実行。Repeated target tests after narrow-window and project-switch fixes.
+
+## 11DJ　欠落したサブグラフの修復 / Repair missing subgraphs
+
+- [IDE-007](phase11dj.md) ID・版・呼出側の端子仕様を照合して必要な定義のみ追加。Whole-document validation precedes a single undoable repair.
+- Linux fmt, Clippy, Rust 730, schema 40, offline Chromium 8 passed. 独立した複数の欠落は次段階。Multiple independent missing references still need a joint repair.

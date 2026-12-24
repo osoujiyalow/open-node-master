@@ -139,6 +139,7 @@
 | 11DG | [出力ごとの余白と最小サイズ](phase11dg.md) | Output margins and minimum sizes |
 | 11DH | [対象環境ごとの実行計画](phase11dh.md) | Target-specific execution plans |
 | 11DI | [対象環境と実行計画の表示](phase11di.md) | Target plan viewer |
+| 11DJ | [欠落したサブグラフの修復](phase11dj.md) | Repair missing subgraphs |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
