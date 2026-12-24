@@ -113,6 +113,9 @@ function renderTree() {
   settings.id = "debugSettingsOpen";
   const regression = button(replace.parentNode, t("回帰比較", "Regression"), openRegression);
   regression.id = "regressionOpen";
+  const reports = button(replace.parentNode, t("実行別レポート", "Run reports"), openReportView);
+  reports.id = "reportOpen";
+  reports.setAttribute("aria-haspopup", "dialog");
   regression.setAttribute("aria-haspopup", "dialog");
   settings.setAttribute("aria-haspopup", "dialog");
   transfers.setAttribute("aria-haspopup", "dialog");

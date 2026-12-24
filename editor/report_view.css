@@ -1,0 +1,26 @@
+#reportDialog {
+  width:min(48rem,94vw); max-width:94vw; box-sizing:border-box; max-height:90vh;
+  border:1px solid #bfd2e1; border-radius:14px; color:#17334c;
+  padding:1.25rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+#reportDialog::backdrop { background:#112b4366; }
+#reportDialog :is(h2,h3) { height:auto; margin:0 auto 0 0; padding:0; color:inherit; }
+#reportDialog :is(.reportHeader,.reportPager,.reportSummary):not([hidden]) {
+  display:flex; align-items:center; gap:.65rem; flex-wrap:wrap; margin-bottom:.65rem;
+}
+#reportDialog label { display:block; min-width:0; margin:0; }
+#reportFile, #reportRun { display:block; width:100%; margin-top:.3rem; }
+.reportSummary { background:#eef6fa; padding:.75rem; border-radius:8px; }
+.reportSummary label { flex:1 1 16rem; }
+#reportVerdict { padding:.4rem .8rem; border-radius:1rem; background:#e0e6ec; }
+#reportVerdict[data-state="pass"] { background:#dcf6e9; color:#07583f; }
+#reportVerdict[data-state="fail"] { background:#ffedeb; color:#902923; }
+#reportStatus[data-state="error"], #reportTests tr[data-state="fail"] td:last-child { color:#902923; font-weight:600; }
+.reportSection { margin-top:1rem; }
+.reportTable { max-height:33vh; overflow:auto; }
+.reportTable table { width:100%; border-collapse:collapse; }
+.reportTable :is(th,td) { text-align:left; padding:.55rem; border-bottom:1px solid #d2e1ec; }
+.reportTable th { background:#17354d; color:white; position:sticky; top:0; }
+.reportTable tbody tr:nth-child(even) { background:#f1f6fa; }
+#reportMeasurements td:nth-child(n+3) { text-align:right; }
+.reportSummary code, .reportTable td { white-space:pre-wrap; }

@@ -196,7 +196,8 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion, co
       "onm",
       "--lang",
       lang,
-      ...(conversion?.regression ? ["regression", "-"] :
+      ...(conversion?.runReport ? ["report", "-"] :
+        conversion?.regression ? ["regression", "-"] :
         conversion?.debugConfig ? ["editor-debug-config", conversion.debugConfig.user, conversion.debugConfig.document] :
         conversion?.transfers ? ["editor-transfers",conversion.transfers] : conversion?.cycles ? ["editor-cycles"] : conversion?.callHistory ? ["editor-call-history"] : conversion?.recursive ? ["editor-recursive"] : Number.isInteger(conversion?.portHelp) ? ["editor-port-help", String(conversion.portHelp)] : conversion?.bindImplementation ? ["editor-bind"] : conversion?.planTarget ? ["editor-plan", conversion.planTarget] : conversion?.conflicts ? ["editor-conflicts"] : conversion?.compare ? ["editor-diff"] : conversion?.syncCapture ? ["daq","sync","-"] : conversion?.signalAnalysis ? ["editor-signal"] : conversion?.measurement ? ["editor-measurement"] : conversion?.state ? ["editor-state"] : conversion?.bridge ? ["editor-bridge",conversion.bridge,conversion.target] : conversion?.daq ? ["daq","simulate","-"] : conversion?.plugin ? ["editor-plugin", conversion.plugin] : conversion ? ["editor-convert", conversion.action, conversion.language] : [debug
         ? "editor-debug"

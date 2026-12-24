@@ -1052,3 +1052,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [PERF-009](phase11fe.md) 有効数、欠測数、平均と試験判定を集計。巨大値の相殺とサンプルの表現範囲を検証。Pool by run, metric and unit without filling missing values.
 - Rust 865, schema 40, offline Chromium JA/EN, regression comparison, history and simulated IME passed.
+
+## 11FF　ブラウザーで実行別レポートを表示 / Browse reports by run ID
+
+- [PERF-009](phase11ff.md) 実行別の判定と計測・試験表を表示し、欠測とゼロを区別。Independent pagination, exact IDs and stale response protection.
+- Rust 865, schema 40, offline Chromium JA/EN, invalid data, narrow layouts and simulated IME passed.
