@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-html = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11BR.html"
+html = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11BS.html"
 plan = json.loads((root / "examples/state/steps.json").read_text(encoding="utf8"))
 
 with sync_playwright() as pw:
@@ -77,6 +77,24 @@ with sync_playwright() as pw:
     expect(page.locator("#stateStatus")).to_contain_text("No subgraphs")
     expect(page.locator("#stateRun")).to_be_hidden()
     assert page.evaluate("window.stateRequests") == 3
+    page.click("#stateClose")
+    for label in ["Feedback", "フィードバック"]:
+        page.select_option("#example", label="accumulator")
+        page.click("#stateOpen")
+        page.fill("#stateInitial", "5")
+        for i, sample in enumerate([10, 10, 20]):
+            row = steps.nth(i)
+            row.locator("select").select_option(label=label)
+            expect(row.locator("input")).to_have_value("[5]")
+            row.locator("input").fill(json.dumps([sample]))
+        for _ in range(2):
+            page.click("#stateRun")
+            expect(table).to_be_visible(timeout=15000)
+            assert results.locator("td:nth-child(5)").all_text_contents() == ["10", "10", "20"]
+            assert results.locator("td:nth-child(6)").all_text_contents() == ["5", "10", "10"]
+            assert results.locator("[data-event]").count() == 2
+        page.click("#stateClose")
+        page.click("#lang")
     assert not errors, errors
     browser.close()
 print("Offline state dialog passed")

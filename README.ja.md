@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[直前の確定値を取り出すフィードバック](docs/phase11bs.md)**
+
 **[条件で選んだプロジェクトの検証と実行](docs/phase11br.md)**
 
 **[ビルド条件から領域を選ぶ](docs/phase11bq.md)**

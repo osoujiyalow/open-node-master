@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Read the previous committed value with Feedback](docs/phase11bs.md)
+
 > [Check and run a project by condition](docs/phase11br.md)
 
 > [Select one region from build conditions](docs/phase11bq.md)

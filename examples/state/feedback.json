@@ -1,0 +1,10 @@
+{
+  "graph": {"id": "積算", "version": 1},
+  "instance": "測定A",
+  "initial": 5,
+  "steps": [
+    {"op": "feedback", "args": [10]},
+    {"op": "feedback", "args": [10]},
+    {"op": "feedback", "args": [20]}
+  ]
+}

@@ -145,6 +145,11 @@ impl<'a> StateSession<'a> {
         Ok(Transition { state, exports })
     }
 
+    /// Commit one new sample and return the state immediately before it.
+    pub fn feedback(&self, graph: &GraphRef, instance: &str, next: Value) -> Result<Snapshot> {
+        self.handle(graph, instance)?.feedback(next)
+    }
+
     pub fn delayed(
         &self,
         graph: &GraphRef,

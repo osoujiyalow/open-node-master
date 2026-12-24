@@ -96,6 +96,7 @@
 | 11BP | [枠内で次回値と停止条件を指定](phase11bp.md) | Wire the next value and stop condition in place |
 | 11BQ | [ビルド条件から領域を選ぶ](phase11bq.md) | Select one region from build conditions |
 | 11BR | [条件で選んだプロジェクトの検証と実行](phase11br.md) | Check and run a project by condition |
+| 11BS | [直前の確定値を取り出すフィードバック](phase11bs.md) | Read the previous committed value with Feedback |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

@@ -227,6 +227,11 @@ impl StateRun {
     }
 }
 
+enum CommitResult {
+    Previous,
+    Current,
+}
+
 #[derive(Clone, Copy)]
 pub struct Handle<'a> {
     key: &'a str,
@@ -263,18 +268,26 @@ impl Handle<'_> {
     /// Compare and set rejects stale writers even if the value has returned
     /// to a prior value after reset.
     pub fn set(&self, expected: u64, value: Value) -> Result<Snapshot> {
-        self.commit(Some(expected), |_| Ok(value))
+        self.commit(Some(expected), CommitResult::Current, |_| Ok(value))
     }
 
     /// Apply one serialized read-modify-write. The callback only sees the
     /// last committed value and cannot change it in place.
     pub fn update(&self, f: impl FnOnce(&Value) -> Result<Value>) -> Result<Snapshot> {
-        self.commit(None, f)
+        self.commit(None, CommitResult::Current, f)
+    }
+
+    /// Atomically replace the current sample and return the one it displaced.
+    /// This also works with history depth zero. The first call after reset
+    /// returns the initial value at the reset version.
+    pub fn feedback(&self, next: Value) -> Result<Snapshot> {
+        self.commit(None, CommitResult::Previous, |_| Ok(next))
     }
 
     fn commit(
         &self,
         expected: Option<u64>,
+        result: CommitResult,
         f: impl FnOnce(&Value) -> Result<Value>,
     ) -> Result<Snapshot> {
         self.access(|s| {
@@ -297,15 +310,20 @@ impl Handle<'_> {
                 version,
                 value: Arc::new(value),
             };
+            let previous = std::mem::replace(&mut s.current, next);
+            s.retained = retained;
+            let (output, history) = match result {
+                CommitResult::Current => (s.current.clone(), previous),
+                CommitResult::Previous if s.depth == 0 => return Ok(previous),
+                CommitResult::Previous => (previous.clone(), previous),
+            };
             if s.depth > 0 {
                 if s.previous.len() == s.depth {
                     s.previous.pop_back();
                 }
-                s.previous.push_front(s.current.clone());
+                s.previous.push_front(history);
             }
-            s.retained = retained;
-            s.current = next.clone();
-            Ok(next)
+            Ok(output)
         })
     }
 

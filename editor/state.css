@@ -26,12 +26,12 @@ html[lang="en"] #stateOpen [lang="ja"] { display: none; }
 #stateSteps { max-height: 28vh; overflow: auto; margin-bottom: 12px; }
 #stateSteps > div { padding: 3px; }
 #stateSteps select { min-width: 140px; }
-#stateSteps input, #stateInitial, #stateResults td:last-child { font: 13px monospace; }
+#stateSteps input, #stateInitial, #stateResults td:nth-child(n+5) { font: 13px monospace; }
 #stateSteps input:disabled { background: #f1f5f9; }
 #stateError { color: #ab2442; white-space: pre-wrap; overflow-wrap: anywhere; }
 #stateStatus:not(:empty), #stateError:not(:empty) { margin-top: 14px; }
 #stateTable { margin-top: 12px; border-collapse: collapse; width: 100%; }
 #stateTable th, #stateTable td { text-align: left; padding: 8px; border-bottom: 1px solid #d6dee7; }
-#stateTable th { background: #ecf3f9; white-space: nowrap; }
-#stateResults td:last-child { overflow-wrap: anywhere; white-space: pre-wrap; }
+#stateTable th { background: #ecf3f9; white-space: normal; }
+#stateResults td:nth-child(n+5) { overflow-wrap: anywhere; white-space: pre-wrap; }
 #stateResults td[data-event] { color: #05695f; font-weight: 700; }

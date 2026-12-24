@@ -6,6 +6,7 @@
   let session = 0;
   const actions = {
     read: ["読出", "Read"], set: ["設定", "Set"],
+    feedback: ["フィードバック", "Feedback"],
     apply: ["サブグラフ実行", "Apply"], reset: ["初期化", "Reset"],
   };
   function clear() {
@@ -29,7 +30,7 @@
     args.setAttribute("aria-label", t("引数の配列（JSON）", "Arguments (JSON array)"));
     select.onchange = () => {
       args.disabled = ["reset", "read"].includes(select.value);
-      args.value = select.value === "set" ? "[" + initial.value + "]" : "[]";
+      args.value = ["set", "feedback"].includes(select.value) ? "[" + initial.value + "]" : "[]";
       update();
     };
     select.onchange();
@@ -72,14 +73,16 @@
       const input = new TextEncoder().encode(str({ project: str(project), plan })).buffer;
       const rows = await requestDocument(input, { state: true });
       if (session !== ticket || !dialog.open) return;
-      for (const [i, { op, version, value, event }] of rows.entries()) {
+      for (const [i, { op, version, value, event, previous }] of rows.entries()) {
         const tr = el(results, "tr");
         el(tr, "td", i + 1);
         el(tr, "td", t(...actions[op]));
         el(tr, "td", version);
         const change = el(tr, "td", event ?? "—");
         if (event !== null) change.dataset.event = event;
-        el(tr, "td", isSetValue(value) || isBitSetValue(value) || isPathValue(value) || Array.isArray(value?.bytes) ? brief(value) : str(value));
+        const display = value => isSetValue(value) || isBitSetValue(value) || isPathValue(value) || Array.isArray(value?.bytes) ? brief(value) : str(value);
+        el(tr, "td", display(value));
+        el(tr, "td", op === "feedback" ? display(previous) : "—");
       }
       $("stateStatus").textContent = rows.length + t(" 操作完了", " steps completed");
       $("stateTable").hidden = false;
@@ -109,11 +112,11 @@
       ["GraphLabel", "サブグラフ", "Subgraph"],
       ["InstanceLabel", "インスタンス ID", "Instance ID"],
       ["InitialLabel", "初期値（JSON）", "Initial value (JSON)"],
-      ["Hint", "引数は JSON 配列で入力します。設定には [10]、サブグラフ実行には追加の入力だけを指定します。最大256操作。",
-        "Enter arguments as a JSON array. Use [10] to set a value. For Apply, supply only the extra inputs. Up to 256 steps."],
+      ["Hint", "引数は JSON 配列で入力します。設定・フィードバックには [10]、サブグラフ実行には追加の入力だけを指定します。最大256操作。",
+        "Enter arguments as a JSON array. Use [10] for Set or Feedback. For Apply, supply only the extra inputs. Up to 256 steps."],
       ["Add", "＋ 操作を追加", "+ Add step"], ["Run", "実行", "Run steps"],
       ["Op", "操作", "Operation"], ["Version", "状態の版", "Version"],
-      ["Change", "変更イベント ID", "Change event ID"], ["Value", "値", "Value"],
+      ["Change", "変更イベント ID", "Change event ID"], ["Value", "更新後の値", "Current value"], ["Previous", "フィードバック出力（直前の値）", "Feedback output (previous value)"],
     ]) $("state" + id).textContent = t(ja, english);
     $("stateClose").setAttribute("aria-label", t("閉じる", "Close"));
     config.hidden = !defs().length;

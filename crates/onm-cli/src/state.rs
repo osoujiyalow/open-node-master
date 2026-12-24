@@ -47,12 +47,28 @@ fn execute(project: Project, plan: Plan, jobs: usize) -> Result<String, Diagnost
     let mut previous = session.invoke(&graph, &instance, "read", &[])?;
     let mut output = String::from("[");
     for (index, step) in steps.into_iter().enumerate() {
-        let next = session
-            .invoke(&graph, &instance, &step.op, &step.args)
-            .map_err(|mut e| {
-                e.node = format!("steps[{index}]/{}", e.node);
-                e
-            })?;
+        let mut displaced = None;
+        // This session is private to this request. No other writer can
+        // intervene between the atomic feedback step and the report read.
+        let next = if step.op == "feedback" {
+            let mut args = step.args;
+            if args.len() != 1 {
+                Err(Diagnostic::new("ARITY", &instance))
+            } else {
+                session
+                    .feedback(&graph, &instance, args.swap_remove(0))
+                    .and_then(|old| {
+                        displaced = Some(old.value);
+                        session.invoke(&graph, &instance, "read", &[])
+                    })
+            }
+        } else {
+            session.invoke(&graph, &instance, &step.op, &step.args)
+        }
+        .map_err(|mut e| {
+            e.node = format!("steps[{index}]/{}", e.node);
+            e
+        })?;
         let mut event = None;
         if previous.version != next.version {
             events.change(
@@ -68,11 +84,14 @@ fn execute(project: Project, plan: Plan, jobs: usize) -> Result<String, Diagnost
             version: u64,
             value: &'a Value,
             event: Option<u64>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            previous: Option<&'a Value>,
         }
         let row = serde_json::to_string(&Row {
             op: &step.op,
             version: next.version,
             value: &next.value,
+            previous: displaced.as_deref(),
             event,
         })
         .map_err(|_| Diagnostic::new("JSON", &instance))?;
@@ -137,6 +156,24 @@ mod tests {
             assert_eq!(rows[i]["event"].is_number(), changed);
         }
         assert_eq!(worker(request.as_bytes()).unwrap(), result);
+    }
+    #[test]
+    fn feedback_returns_the_previous_value_without_changing_other_steps() {
+        let mut request = sample();
+        request["plan"]["steps"] = json!([{"op":"feedback","args":[10]}, {"op":"apply"}, {"op":"feedback","args":[11]}, {"op":"read"}]);
+        let rows: Vec<Json> =
+            serde_json::from_str(&worker(request.to_string().as_bytes()).unwrap()).unwrap();
+        assert_eq!(rows[0]["previous"], 0.0);
+        assert_eq!(rows[2]["previous"], 11.0);
+        assert_eq!(rows[3]["value"], 11.0);
+        assert!(rows[2]["event"].is_null());
+        assert!(rows[1].get("previous").is_none());
+        for args in [json!([]), json!([1, 2])] {
+            request["plan"]["steps"][2]["args"] = args;
+            let err = worker(request.to_string().as_bytes()).unwrap_err();
+            assert_eq!(err.code, "ARITY");
+            assert!(err.node.starts_with("steps[2]/"));
+        }
     }
     #[test]
     fn failed_step_has_index_and_does_not_return_partial_output() {

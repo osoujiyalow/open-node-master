@@ -541,3 +541,10 @@ Rust 672 / schema 38 / Chromium inner_terminal, inner_wire, case_integrity, ime_
 Select a whole project before opening it. JSON diagnostics preserve Unicode IDs. In-graph selection is not included.
 
 Rust 678 / schema 38 / Chromium inner_terminal, ime_cancel, utf8, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11BS　状態保持と直前値 / Stateful feedback
+
+[CTL-011](phase11bs.md) を状態操作として追加。日英の結果表と CLI で直前値と更新後の値を区別。並行更新256回と遅延なしの循環拒否を検証。配線図に置くノードは未対応。
+Feedback exchanges state under one lock. Checked 256 concurrent updates, rejection of instantaneous cycles and bilingual output. No standalone canvas node.
+
+Rust 685 / schema 38 / Chromium state, inner_terminal, ime_cancel, utf8, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
