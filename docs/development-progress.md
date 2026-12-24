@@ -521,3 +521,9 @@ The new control offers 20 choices. Browser tests covered cancellation, IME, shar
 [日英の手順](phase11bo.md)。単独使用のループから、参照されていない数値定数と 19 演算を削除できる。確認中にブレークポイントが付いた場合も削除を拒否。Rust 663 件、スキーマ 38 件、枠内の追加・削除・再配線・表示・デバッグ・全例題のブラウザー試験が合格。
 
 Both languages were tested for keyboard and context-menu removal, IME, cancellation and undo. The browser checked all 19 operations, orphaned routes, shared definitions and a breakpoint added after opening the dialog.
+
+## 11BP　枠内の端子へ配線 / Loop terminal wiring
+
+[日英の手順](phase11bp.md)。次回値を反復番号に切り替えて履歴 [0,1,2,3,4] を確認。収集例で次回値を limit にすると全履歴 [4,4]、採用値 [4]、採用番号 [1]。Rust 663 件、スキーマ 38 件、端子・内部配線・停止条件・早期終了・収集・削除・全例題が合格。
+
+Browser tests covered For and While, both languages, named and implicit collections, rejection of incomplete comparisons and duplicate exports, Undo, IME cancellation and reload.

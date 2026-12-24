@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Wire the next value and stop condition in place](docs/phase11bp.md)
+
 > [Remove disconnected nodes inside loops](docs/phase11bo.md)
 
 > [Add nodes inside expanded loops](docs/phase11bn.md)

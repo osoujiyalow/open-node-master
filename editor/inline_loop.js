@@ -168,13 +168,47 @@ function renderLoopDiagram(card, n, body) {
 // scope discards it without touching the parent's wire or the saved graph.
 function innerPins(stage, loop, body) {
   if (scope || wire || loopBodyUses(body) !== 1) return () => {};
-  const inputs = [];
+  const card = stage.closest(".inlineLoop");
+  const inputs = [], terminals = [];
   let source, active;
+  function terminal(role, label, hint) {
+    const target = el(card, "button", label, "innerTerminal");
+    target.remove();
+    target.type = "button";
+    target.dataset.role = role;
+    target.onpointerdown = target.ondblclick = e => e.stopPropagation();
+    target.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); };
+    target.onclick = e => {
+      e.stopPropagation();
+      if (!ready(e) || !source || !target.isConnected) return;
+      try {
+        if (!connectInnerTerminal(loop, body, source, role)) {
+          active.focus({preventScroll:true});
+          choose(null, null);
+        }
+      } catch (error) {
+        fail(error.message);
+      }
+    };
+    terminals.push({target, hint});
+  }
+  terminal("output", t("次回値", "Next"), t("次回値に指定", "Use as next value"));
+  if (usesLoopStop(loop))
+    terminal("stop", t("停止条件", "Stop"), t("停止条件に指定", "Use as stop condition"));
   function choose(pin, child) {
     if (active) active.setAttribute("aria-pressed", "false");
     active = pin;
     source = child;
     if (active) active.setAttribute("aria-pressed", "true");
+    card.classList.toggle("choosingInnerWire", !!active);
+    for (const {target, hint} of terminals) {
+      if (!active) target.remove();
+      else {
+        target.title = hint + " · " + source.id;
+        target.setAttribute("aria-label", target.title);
+        card.append(target);
+      }
+    }
     for (const input of inputs) {
       if (active) stage.append(input);
       else input.remove();
@@ -195,7 +229,7 @@ function innerPins(stage, loop, body) {
     p.onpointerdown = p.ondblclick = e => e.stopPropagation();
     return p;
   }
-  stage.addEventListener("keydown", e => {
+  card.addEventListener("keydown", e => {
     if (e.key !== "Escape" || !active || e.isComposing || e.keyCode === 229 || !ready(e)) return;
     e.preventDefault();
     active.focus({preventScroll:true});
