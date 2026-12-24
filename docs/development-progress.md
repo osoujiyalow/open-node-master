@@ -646,3 +646,10 @@ IDE-004。メインとサブグラフの直接・間接参照を確認し定義�
 Inspect callers and reachable definitions. Verified cycles, missing targets, versions, keyboard paging and navigation without edits.
 
 fmt, Clippy, Rust 701, schema 40, Chromium 7 suites passed. Synthetic IME, no physical devices.
+
+## 11CH　処理と配置の差分 / Graph and layout changes
+
+IDE-009。diff で旧版と新版のノード ID・版別端子・配置を比較。配置のみの変更、追加削除、重複 ID、UTF-8、原本不変を確認。
+Read-only CLI comparison for drafts and saved projects. Verified stable IDs, versioned ports, first and last placements and unchanged input bytes.
+
+fmt, Clippy, Rust 707, schema 40, Chromium 5 suites passed. Synthetic IME, no physical devices.

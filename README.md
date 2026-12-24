@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Compare graph and layout changes](docs/phase11ch.md)
+
 > [Subgraph dependencies](docs/phase11cg.md)
 
 > [Stop browser loops with cleanup](docs/phase11cf.md)

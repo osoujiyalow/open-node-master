@@ -111,6 +111,7 @@
 | 11CE | [ループ取消時に後始末を実行](phase11ce.md) | Run sequence cleanup on cancellation |
 | 11CF | [ブラウザーでループを停止](phase11cf.md) | Stop browser loops with cleanup |
 | 11CG | [サブグラフの依存関係](phase11cg.md) | Subgraph dependencies |
+| 11CH | [動作と配置の差分を確認](phase11ch.md) | Compare graph and layout changes |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
