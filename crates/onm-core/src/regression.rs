@@ -26,6 +26,10 @@ pub enum Reason {
 }
 
 fn within(reference: f64, measured: f64, absolute: f64, relative: f64) -> bool {
+    if relative == 1.0 && reference.is_sign_negative() != measured.is_sign_negative() {
+        // Cancel the reference before adding a much smaller measurement.
+        return measured.abs() <= absolute;
+    }
     let distance = (measured - reference).abs();
     if distance.is_subnormal() {
         // Preserve relative precision below the normal range.

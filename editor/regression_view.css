@@ -1,0 +1,25 @@
+#regressionDialog {
+  width:min(48rem,94vw); box-sizing:border-box; max-height:90vh;
+  border:1px solid #bfd2e1; border-radius:14px; color:#17334c;
+  padding:1.25rem; overflow-wrap:anywhere;
+}
+#regressionDialog::backdrop { background:#112b4366; }
+#regressionDialog h2 { margin:0; }
+.regressionHeader, .regressionPager:not([hidden]) {
+  display:flex; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap:wrap;
+}
+#regressionDialog fieldset { min-width:0; border:1px solid #bfd2e1; border-radius:9px; margin:.8rem 0; padding:.8rem; }
+#regressionDialog legend { font-weight:700; padding:0 .4rem; }
+#regressionDialog label { display:block; min-width:0; margin:0; }
+#regressionDialog :is(input,textarea) { display:block; box-sizing:border-box; margin:.3rem 0; width:100%; }
+#regressionDialog textarea { resize:vertical; font-family:monospace; }
+.regressionGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.55rem 1rem; }
+#regressionCompare { margin-top:.55rem; }
+#regressionStatus:not(:empty) { border-radius:8px; background:#eef6fa; padding:.7rem; font-weight:600; }
+#regressionStatus[data-state="pass"] { background:#dcf6e9; color:#07583f; }
+#regressionStatus:is([data-state="error"],[data-state="fail"]) { background:#ffedeb; color:#902923; }
+.regressionResults { max-height:38vh; overflow:auto; margin-top:.55rem; }
+.regressionResults table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.regressionResults :is(th,td) { text-align:left; padding:.55rem; border-bottom:1px solid #d2e1ec; }
+.regressionResults th { background:#17354d; color:white; position:sticky; top:0; }
+.regressionResults tbody tr:nth-child(even) { background:#f1f6fa; }

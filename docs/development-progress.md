@@ -1037,3 +1037,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [PERF-008](phase11fb.md) 絶対・相対許容差で基準列と実測列を比較。欠測、極小値、オーバーフローを検証。Core and CLI report failed positions in input order.
 - Rust 857, schema 40, offline Chromium JA/EN, debugger and simulated IME passed.
+
+## 11FC　ブラウザーで基準値と実測値を比較 / Compare reference and measured values offline
+
+- [PERF-008](phase11fc.md) JSON・手入力の差分表を100件ずつ表示。相対許容差100%で符号が逆の微小な実測値を見落とす問題も修正。Compare offline without running the project.
+- Rust 857, schema 40, offline Chromium JA/EN, pagination, large magnitudes, keyboard and simulated IME passed.

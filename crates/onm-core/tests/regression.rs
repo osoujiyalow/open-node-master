@@ -134,6 +134,8 @@ fn an_overflowing_difference_is_not_automatically_inside_an_overflowing_limit() 
 
 #[test]
 fn tiny_differences_do_not_collapse_at_the_boundary() {
+    assert!(!compare(&[1e300], &[-1.], 0., 1.).unwrap().passed);
+    assert!(compare(&[1e300], &[-1.], 1., 1.).unwrap().passed);
     let tiny = f64::from_bits(1);
     assert!(!compare(&[tiny], &[0.], 0., 0.75).unwrap().passed);
     assert!(compare(&[tiny], &[0.], 0., 1.).unwrap().passed);

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ブラウザーで基準値と実測値を比較](docs/phase11fc.md)**
+
 **[許容差を使った回帰比較](docs/phase11fb.md)**
 
 **[プローブで過去の出力を確認](docs/phase11fa.md)**
