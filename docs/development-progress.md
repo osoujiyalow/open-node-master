@@ -590,3 +590,10 @@ Rust 685 / schema 38 / Chromium inner_drag, inner_wire, inner_terminal, inner_bo
 Focus and hover share connection checks with drag. Verified tooltip association, scrolling, Enter, Escape and redraw cleanup.
 
 Rust 685 / schema 38 / Chromium inner_focus, inner_drag, inner_wire, inner_terminal, inner_bool, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・読み上げ実機未確認 / no native IME or screen reader tests.
+
+## 11BZ　選択実行 / Conditional regions
+
+[CTL-003](phase11bz.md) の真偽と文字列に対し、全候補を事前検証し選択した領域だけを実行。未選択のゼロ除算が走らないことを追跡。v2保存、SDK参照追跡、日英ブラウザー例を検証。対応表はこの版では読取専用。
+Verified selected-only execution with debug events, exact text keys, fallback, duplicate rejection, SDK dependency handling and v2 round trips. The mapping is read-only in this build.
+
+Rust 694 / schema 40 / Chromium conditional_regions, library_layout, inner_focus, inner_drag, case_integrity, ime_cancel, utf8, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.

@@ -73,6 +73,15 @@
           }
         },
         {
+          "if": {"properties": {"op": {"type": "object", "anyOf": [
+            {"required": ["branch"]}, {"required": ["text_branch"]}
+          ]}}},
+          "then": {
+            "required": ["inputs"],
+            "properties": {"inputs": {"minItems": 1}}
+          }
+        },
+        {
           "if": {"properties": {"op": {"const": "tensor_stack"}}},
           "then": {
             "required": ["inputs"],
@@ -722,6 +731,27 @@
                     }
                   ]
                 }
+              }
+            },
+            "branch": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["when_true", "when_false"],
+              "properties": {
+                "when_true": {"$ref": "#/$defs/graphRef"},
+                "when_false": {"$ref": "#/$defs/graphRef"}
+              }
+            },
+            "text_branch": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["arms", "default"],
+              "properties": {
+                "arms": {
+                  "type": "object",
+                  "additionalProperties": {"$ref": "#/$defs/graphRef"}
+                },
+                "default": {"$ref": "#/$defs/graphRef"}
               }
             },
             "call": {

@@ -66,6 +66,7 @@ class SchemaTests(unittest.TestCase):
                         return isinstance(op, dict) and (
                             bool({"acquire", "cast", "pipeline", "stream_tap", "periodic", "in_range",
                                   "timestamp", "split_timestamp", "array_trip_count", "collect",
+                                  "branch", "text_branch",
                                   "path", "bit_set", "fixed_point", "rng_state", "div_rem", "inverse_trig",
                                   "bit_shift", "bit_rotate", "text_case", "text_trim", "bool_tensor",
                                   "timing_tap", "enum_select", "enum_case", "reshape", "nd_index",
@@ -459,6 +460,47 @@ class SchemaTests(unittest.TestCase):
                     self.assertEqual(validator.is_valid(str(i)), 0 <= i <= maximum)
         for bad in ("", "01", "00", "+1", "-0", "1.0", "1e0", "２", " 2", "2\n"):
             self.assertFalse(validator.is_valid(bad))
+
+    def test_graph_branches_require_selector_and_allow_common_arguments(self):
+        other = {"id": "停止", "version": 2}
+        for version, validator in self.validators.items():
+            for op in (
+                {"branch": {"when_true": REF, "when_false": other}},
+                {"text_branch": {"arms": {"測定開始": REF, "": other}, "default": other}},
+                {"text_branch": {"arms": {}, "default": REF}},
+            ):
+                doc = project(version, {"constant": True if "branch" in op else "測定開始"},
+                              {"constant": 12}, op)
+                node = doc["graph"]["nodes"][-1]
+                self.assertFalse(validator.is_valid(doc))
+                for inputs in ([], ["0"], ["0", "1", "1"]):
+                    node["inputs"] = inputs
+                    with self.subTest(version=version, op=op, inputs=inputs):
+                        self.assertEqual(validator.is_valid(doc), version == 2 and bool(inputs))
+
+    def test_graph_branches_reject_invalid_options_and_references(self):
+        invalid = [
+            "branch", "text_branch",
+            {"branch": {"when_true": REF}},
+            {"branch": {"when_false": REF}},
+            {"branch": {"when_true": REF, "when_false": REF, "extra": 0}},
+            {"text_branch": {"arms": {}}},
+            {"text_branch": {"default": REF}},
+            {"text_branch": {"arms": [], "default": REF}},
+            {"text_branch": {"arms": {}, "default": REF, "extra": 0}},
+        ]
+        for bad in (None, "測定", {"id": "測定"}, {**REF, "version": -1}, {**REF, "extra": 0}):
+            invalid.extend([
+                {"branch": {"when_true": bad, "when_false": REF}},
+                {"branch": {"when_true": REF, "when_false": bad}},
+                {"text_branch": {"arms": {"測定開始": bad}, "default": REF}},
+                {"text_branch": {"arms": {"測定開始": REF}, "default": bad}},
+            ])
+        for op in invalid:
+            with self.subTest(op=op):
+                doc = project(2, {"constant": True}, op)
+                doc["graph"]["nodes"][-1]["inputs"] = ["0"]
+                self.assertFalse(self.validators[2].is_valid(doc))
 
     def test_collect_options_and_arity(self):
         for version, validator in self.validators.items():

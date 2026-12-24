@@ -2,10 +2,8 @@ function loopBodyUses(body) {
   let uses = 0;
   for (const graph of [project, ...defs()]) {
     for (const {op: operation} of graph.graph.nodes) {
-      const sequence = operation.sequence;
-      for (const ref of [operation.call, operation.for_loop?.body, operation.while_loop?.body,
-        ...(sequence?.steps || []), sequence?.cleanup])
-        if (ref && same(body, ref)) uses++;
+      for (const ref of graphTargets(operation))
+        if (same(body, ref)) uses++;
     }
   }
   return uses;

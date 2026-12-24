@@ -13,6 +13,19 @@ fn qualify(def: &mut Subgraph, prefix: &str) {
             Op::Call(target)
             | Op::ForLoop { body: target, .. }
             | Op::WhileLoop { body: target, .. } => rewrite(target),
+            Op::Branch {
+                when_true,
+                when_false,
+            } => {
+                rewrite(when_true);
+                rewrite(when_false);
+            }
+            Op::TextBranch { arms, default } => {
+                for target in arms.values_mut() {
+                    rewrite(target);
+                }
+                rewrite(default);
+            }
             Op::Sequence { steps, cleanup } => {
                 for target in steps.iter_mut().chain(cleanup) {
                     rewrite(target);
@@ -320,6 +333,65 @@ mod tests {
         assert_eq!(
             onm_engine::run_project(&wired, 1).unwrap_err().code,
             "ITERATION_LIMIT"
+        );
+    }
+
+    #[test]
+    fn qualify_rewrites_branch_targets_only_and_preserves_text_keys() {
+        let target = |id: &str, version| GraphRef {
+            id: id.into(),
+            version,
+        };
+        let mut def = Subgraph {
+            id: "entry".into(),
+            version: 1,
+            graph: onm_core::Graph {
+                nodes: vec![
+                    node(
+                        "bool",
+                        Op::Branch {
+                            when_true: target("yes", 1),
+                            when_false: target("no", 2),
+                        },
+                        vec!["condition".into()],
+                    ),
+                    node(
+                        "text",
+                        Op::TextBranch {
+                            arms: BTreeMap::from([
+                                ("開始".into(), target("run", 3)),
+                                ("Start".into(), target("run", 4)),
+                            ]),
+                            default: target("stop", 5),
+                        },
+                        vec!["key".into()],
+                    ),
+                ],
+            },
+            output: "text".into(),
+            exports: vec![],
+            stop: None,
+        };
+        qualify(&mut def, "lib:");
+        let nodes = &def.graph.nodes;
+        assert_eq!(nodes[0].inputs, ["condition"]);
+        assert_eq!(nodes[1].inputs, ["key"]);
+        assert_eq!(
+            nodes[0].op,
+            Op::Branch {
+                when_true: target("lib:yes", 1),
+                when_false: target("lib:no", 2),
+            }
+        );
+        assert_eq!(
+            nodes[1].op,
+            Op::TextBranch {
+                arms: BTreeMap::from([
+                    ("開始".into(), target("lib:run", 3)),
+                    ("Start".into(), target("lib:run", 4))
+                ]),
+                default: target("lib:stop", 5),
+            }
         );
     }
 

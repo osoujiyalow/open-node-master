@@ -132,6 +132,16 @@ fn operation_shape(op: &Json) -> bool {
                     }))
                 && value_shape(&arg["default"])
         }
+        "branch" => {
+            arg.is_object() && arg["when_true"].is_object() && arg["when_false"].is_object()
+        }
+        "text_branch" => {
+            arg.is_object()
+                && arg["default"].is_object()
+                && arg["arms"]
+                    .as_object()
+                    .is_some_and(|a| a.values().all(Json::is_object))
+        }
         "call" | "port" => arg.is_object(),
         "for_loop" => arg["body"].is_object() && arg.get("early_exit").is_none_or(Json::is_boolean),
         "while_loop" => arg["body"].is_object(),
@@ -344,6 +354,8 @@ pub(crate) fn check_operations(
                 | Op::ByteSlice
                 | Op::ScalarCount
                 | Op::Utf8Size
+                | Op::Branch { .. }
+                | Op::TextBranch { .. }
                 | Op::EnumCase { .. }
                 | Op::EnumSelect { .. }
                 | Op::Periodic(_)

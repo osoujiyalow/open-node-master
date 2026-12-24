@@ -56,6 +56,47 @@ const items = new Map(
       return [id, { ja: ja.split("（")[0], eng, sig, line }];
     }),
 );
+// Imported v2 branch mappings are immutable until the key editor supports
+// duplicate detection. Do not offer raw JSON or a palette constructor.
+for (const [k, ja, eng, sig] of [
+  ["branch", "真偽分岐", "Boolean branch", "Bool, … → T"],
+  ["text_branch", "文字列分岐", "Text branch", "Text, … → T"],
+]) items.set(k, { ja, eng, sig, color: "#904aba", icon: "⑂", line: ja + " / " + eng + " · " + sig });
+
+const isBranch = k => k === "branch" || k === "text_branch";
+function branchTargets(operation) {
+  if (operation.branch) return [operation.branch.when_true, operation.branch.when_false];
+  const text = operation.text_branch;
+  return text ? [...Object.values(text.arms), text.default] : [];
+}
+
+// Preserve repeated references. Editing a loop body used twice is unsafe.
+function graphTargets(operation) {
+  const sequence = operation.sequence;
+  return [operation.call, operation.for_loop?.body, operation.while_loop?.body,
+    ...(sequence?.steps || []), sequence?.cleanup, ...branchTargets(operation)].filter(Boolean);
+}
+
+function branchPanel(panel, operation) {
+  el(panel, "p", t("分岐設定は読み取り専用です。選ばれたサブグラフだけを実行します。",
+    "Branch settings are read-only. Only the selected subgraph runs."));
+  const labels = operation.branch ? [t("真", "True"), t("偽", "False")]
+    : [...Object.keys(operation.text_branch.arms).map(key => str(key)), t("既定", "Default")];
+  const targets = branchTargets(operation);
+  const pick = el(panel, "select");
+  pick.id = "branchTarget";
+  pick.setAttribute("aria-label", t("分岐先", "Branch target"));
+  pick.style.width = "100%";
+  options(pick, targets.map((r, i) => labels[i] + " → " + r.id + " @" + r.version), 0);
+  const open = button(panel, t("↗ 分岐先を開く", "↗ Open target"), () => {
+    const d = lookup(targets[pick.selectedIndex]);
+    if (d && !composing) go(defs().indexOf(d) + 1);
+  });
+  open.id = "openBranchTarget";
+  pick.onchange = () => { open.disabled = !lookup(targets[pick.selectedIndex]); };
+  pick.onchange();
+}
+
 const realFunctions = new Set(["power", "sqrt", "log", "exp", "sin", "cos", "tan", "inverse_trig", "round_even", "ceil", "floor"]);
 const comparisonOps = new Set(["equal", "not_equal", "greater", "less", "greater_equal", "less_equal"]);
 const booleanOps = new Set(["bool_and", "bool_or", "bool_xor", "bool_not"]);
@@ -457,7 +498,7 @@ function starter(k) {
   return ref(d);
 }
 function add(k, x, y, definition) {
-  if ($("caseFrame") || !items.has(k)) return;
+  if ($("caseFrame") || !items.has(k) || isBranch(k)) return;
   if (k === "acquire") return $("daqOpen").click();
   if (k === "param" && !scope)
     return fail(
@@ -613,6 +654,10 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (isBranch(k)) {
+    if (index) return t("共通引数 ", "Shared argument ") + index;
+    return k === "branch" ? t("条件 (真偽値)", "Condition (Boolean)") : t("キー (文字列)", "Key (text)");
+  }
   if (k === "iterations" || k === "collect") return t("For ループの出力", "For loop output");
   if (k === "array_trip_count") return t("数値配列 ", "Number array ") + (index + 1);
   if (k === "tensor_stack") return t("数値または配列", "Number or tensor") + " · input=" + index;
@@ -710,6 +755,12 @@ function count(n) {
   if (booleanOps.has(k) || bitwiseOps.has(k)) return Math.max(size, logicInputs(k).length);
   if (hasListPins(k)) return Math.max(size + 1, k === "tensor_stack" ? 1 : 2);
   if (k === "array") return size + 1;
+  if (isBranch(k)) {
+    let pins = 1;
+    for (const r of new Set(branchTargets(n.op).map(lookup)))
+      pins = Math.max(pins, 1 + params(r).length);
+    return Math.max(size, pins);
+  }
   if (k === "call") return Math.max(size, params(lookup(n.op.call)).length);
   if (k.endsWith("_loop"))
     return Math.max(
@@ -1072,6 +1123,9 @@ function describe(n) {
   if (k === "constant") return brief(n.op.constant);
   if (k === "display" && !scope && result?.outputs)
     return brief(result.outputs[n.id]);
+  if (k === "branch") return t("真 / 偽", "True / False");
+  if (k === "text_branch") return Object.keys(n.op.text_branch.arms).length +
+    t(" ケース + 既定", " cases + default");
   if (k === "call") return n.op.call.id + " @" + n.op.call.version;
   if (k === "param") {
     const { index, ty } = n.op.param;
@@ -1173,7 +1227,7 @@ function draw() {
     };
     b.ondblclick = () => {
       if (openFrame(n)) return;
-      const r = n.op.call || n.op[k]?.body || n.op.sequence?.steps[0];
+      const r = n.op.call || n.op[k]?.body || n.op.sequence?.steps[0] || branchTargets(n.op).find(lookup);
       if (lookup(r)) go(defs().indexOf(lookup(r)) + 1);
     };
   }
@@ -1735,6 +1789,24 @@ function inferType(d, n, seen) {
       return { tensor: { dtype: tensor.dtype, rank: 1 } };
     }
     return typeOf(lookup(source?.op.call), v.port.id, seen);
+  }
+  if (isBranch(k)) {
+    const inputs = (n.inputs || []).map(id => typeOf(d, id, seen));
+    const selector = k === "branch" ? "bool" : "text";
+    const invalid = () => Error(t("分岐先の入力と出力の型を確認してください。",
+      "Check branch inputs and output types."));
+    if (inputs[0] !== selector) throw invalid();
+    let output;
+    for (const target of new Set(branchTargets(v).map(lookup))) {
+      if (!target) throw invalid();
+      const args = params(target);
+      if (inputs.length !== args.length + 1 ||
+          args.some((arg, i) => str(arg.op.param.ty) !== str(inputs[i + 1]))) throw invalid();
+      const ty = typeOf(target, target.output, seen);
+      if (output !== undefined && str(output) !== str(ty)) throw invalid();
+      output = ty;
+    }
+    return output;
   }
   if (k === "call" || k === "sequence") {
     const sub = lookup(v.call || v.sequence.steps.at(-1));
@@ -2812,7 +2884,8 @@ function inspect() {
     frameButton(panel, n);
     const label = field(t("ラベル", "Label"), n.label || "");
     let read = () => n.op;
-    if (k === "case") read = caseForm(n.op.case);
+    if (isBranch(k)) branchPanel(panel, n.op);
+    else if (k === "case") read = caseForm(n.op.case);
     else if (k === "collect") read = collectForm(n);
     else if (k === "array_trip_count") read = tripCountForm(n.op.array_trip_count);
     else if (k === "in_range") read = rangeForm(n.op.in_range);

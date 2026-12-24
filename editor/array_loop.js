@@ -26,10 +26,7 @@ function arrayLoopIds(bounded) {
   const callers = new Map();
   for (const graph of [project, ...defs()]) {
     for (const {op: operation} of graph.graph.nodes) {
-      const sequence = operation.sequence;
-      for (const target of [operation.call, operation.for_loop?.body, operation.while_loop?.body,
-        ...(sequence?.steps || []), sequence?.cleanup]) {
-        if (!target) continue;
+      for (const target of graphTargets(operation)) {
         names.add(target.id);
         if (graph === project || owner === project) continue;
         const key = libraryKey(target);

@@ -31,13 +31,7 @@ function libraryClosure(p, root) {
   // The Rust validator diagnoses recursive calls before any download.
   for (const d of needed.values()) {
     for (const { op } of d.graph.nodes) {
-      if (op.call) include(op.call);
-      if (op.for_loop) include(op.for_loop.body);
-      if (op.while_loop) include(op.while_loop.body);
-      if (op.sequence) {
-        for (const step of op.sequence.steps) include(step);
-        if (op.sequence.cleanup) include(op.sequence.cleanup);
-      }
+      for (const target of graphTargets(op)) include(target);
     }
   }
   return [...needed.values()];

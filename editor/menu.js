@@ -196,7 +196,7 @@
     pairLoopActions();
     if (selected.size === 1) {
       const k = op(n),
-        target = lookup(n.op.call);
+        target = lookup(n.op.call || branchTargets(n.op).find(lookup));
       if (
         target ||
         ["for_loop", "while_loop", "sequence", "case"].includes(k)

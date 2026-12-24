@@ -26,6 +26,14 @@ fn closure<'a>(defs: &'a [Subgraph], entry: &GraphRef) -> Result<Vec<&'a Subgrap
                 Op::Call(target)
                 | Op::ForLoop { body: target, .. }
                 | Op::WhileLoop { body: target, .. } => stack.push(target),
+                Op::Branch {
+                    when_true,
+                    when_false,
+                } => stack.extend([when_true, when_false]),
+                Op::TextBranch { arms, default } => {
+                    stack.extend(arms.values());
+                    stack.push(default);
+                }
                 Op::Sequence { steps, cleanup } => stack.extend(steps.iter().chain(cleanup)),
                 _ => {}
             }
@@ -270,6 +278,52 @@ mod tests {
         assert!(defs.iter().all(|d| d.version == 1));
         defs.retain(|d| d.id != "reset");
         assert_eq!(p.validate().unwrap_err().code, "UNKNOWN_GRAPH");
+    }
+
+    #[test]
+    fn closure_includes_each_branch_arm_and_default_at_its_exact_version() {
+        let mut defs: Vec<_> = (1..=7)
+            .map(|version| Subgraph {
+                id: "候補".into(),
+                version,
+                graph: Graph { nodes: vec![] },
+                output: "out".into(),
+                exports: vec![],
+                stop: None,
+            })
+            .collect();
+        let node = |op| Node {
+            id: "out".into(),
+            label: String::new(),
+            op,
+            inputs: vec![],
+            after: vec![],
+        };
+        let entry = defs[0].key();
+        let branch = Op::Branch {
+            when_true: defs[1].key(),
+            when_false: defs[2].key(),
+        };
+        let text = Op::TextBranch {
+            arms: BTreeMap::from([
+                ("開始".into(), defs[3].key()),
+                ("Start".into(), defs[4].key()),
+            ]),
+            default: defs[5].key(),
+        };
+        defs[0].graph.nodes.push(node(branch));
+        defs[2].graph.nodes.push(node(text));
+        let versions: Vec<_> = closure(&defs, &entry)
+            .unwrap()
+            .iter()
+            .map(|d| d.version)
+            .collect();
+        assert_eq!(versions, [1, 2, 3, 4, 5, 6]);
+        for index in 1..=5 {
+            let mut missing = defs.clone();
+            missing.remove(index);
+            assert_eq!(closure(&missing, &entry).unwrap_err().code, "UNKNOWN_GRAPH");
+        }
     }
 
     #[test]

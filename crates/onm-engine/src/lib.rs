@@ -680,6 +680,8 @@ impl Runtime<'_, '_> {
                         | Op::Pipeline(_)
                         | Op::StreamTap { .. }
                         | Op::Call(_)
+                        | Op::Branch { .. }
+                        | Op::TextBranch { .. }
                         | Op::Sequence { .. }
                         | Op::WhileLoop { .. }
                         | Op::ForLoop { .. }
@@ -820,6 +822,23 @@ impl Runtime<'_, '_> {
                             let called = self.call(key, args, &id)?;
                             ports.insert(node.id.as_str(), called.exports);
                             Ok(Cow::Owned(called.output))
+                        }
+                        Op::Branch {
+                            when_true,
+                            when_false,
+                        } => {
+                            let [Value::Bool(selector), rest @ ..] = args.as_slice() else {
+                                return Err(Diagnostic::new("TYPE", &id));
+                            };
+                            let target = if *selector { when_true } else { when_false };
+                            Ok(Cow::Owned(self.call(target, rest, &id)?.output))
+                        }
+                        Op::TextBranch { arms, default } => {
+                            let [Value::Text(key), rest @ ..] = args.as_slice() else {
+                                return Err(Diagnostic::new("TYPE", &id));
+                            };
+                            let target = arms.get(key).unwrap_or(default);
+                            Ok(Cow::Owned(self.call(target, rest, &id)?.output))
                         }
                         Op::Sequence { steps, cleanup } => self
                             .sequence(steps, cleanup.as_ref(), args[0], &id)

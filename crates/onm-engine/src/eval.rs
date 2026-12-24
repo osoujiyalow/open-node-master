@@ -172,6 +172,8 @@ pub(crate) fn eval(node: &Node, inputs: &[&Value]) -> Result<Value, Diagnostic> 
         | Op::Collect { .. }
         | Op::Iterations
         | Op::History
+        | Op::Branch { .. }
+        | Op::TextBranch { .. }
         | Op::Sequence { .. } => return Err(error("TYPE")),
     };
     if inputs.len() != arity {

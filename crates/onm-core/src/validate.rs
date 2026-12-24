@@ -82,6 +82,19 @@ impl Planner<'_> {
                 Op::Call(target)
                 | Op::ForLoop { body: target, .. }
                 | Op::WhileLoop { body: target, .. } => visit(target)?,
+                Op::Branch {
+                    when_true,
+                    when_false,
+                } => {
+                    visit(when_true)?;
+                    visit(when_false)?;
+                }
+                Op::TextBranch { arms, default } => {
+                    visit(default)?;
+                    for target in arms.values() {
+                        visit(target)?;
+                    }
+                }
                 Op::Sequence { steps, cleanup } => {
                     for target in steps.iter().chain(cleanup) {
                         visit(target)?;
@@ -289,6 +302,17 @@ fn output_type(
         }
     };
 
+    // Branches share a complete argument list and expose only the main output.
+    let branch_result = |selector: Type, target: &GraphRef| {
+        let callee = resolve(target)?;
+        let Some((actual, args)) = inputs.split_first() else {
+            return Err(error("ARITY"));
+        };
+        if *actual != selector {
+            return Err(error("TYPE"));
+        }
+        check(args, &callee.params, callee.result)
+    };
     let signature = |expected: &[Type], output| check(inputs, expected, output);
     let check_index = |axis: usize, text: &str| {
         crate::tensor_index(text)
@@ -705,6 +729,25 @@ fn output_type(
                 }),
                 _ => Err(error("OUTPUT")),
             }
+        }
+        Op::Branch {
+            when_true,
+            when_false,
+        } => {
+            let output = branch_result(Bool, when_true)?;
+            if branch_result(Bool, when_false)? != output {
+                return Err(error("TYPE"));
+            }
+            Ok(output)
+        }
+        Op::TextBranch { arms, default } => {
+            let output = branch_result(Text, default)?;
+            for target in arms.values() {
+                if branch_result(Text, target)? != output {
+                    return Err(error("TYPE"));
+                }
+            }
+            Ok(output)
         }
         Op::Call(target) => {
             let callee = resolve(target)?;

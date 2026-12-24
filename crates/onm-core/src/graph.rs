@@ -215,6 +215,17 @@ pub enum Op {
         default: Option<Value>,
     },
     Call(GraphRef),
+    /// Input zero selects a body. Remaining inputs supply its positional arguments.
+    Branch {
+        when_true: GraphRef,
+        when_false: GraphRef,
+    },
+    /// Match the selector exactly, without case folding or Unicode normalization.
+    TextBranch {
+        #[serde(deserialize_with = "crate::project::unique_map")]
+        arms: BTreeMap<String, GraphRef>,
+        default: GraphRef,
+    },
     Port {
         id: String,
     },
