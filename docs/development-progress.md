@@ -822,3 +822,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [IDE-007](phase11dk.md) 独立した複数の参照と共通依存先を一度に復旧。Jointly validate libraries and restore only required definitions in one undoable edit.
 - Linux fmt, Clippy, Rust 730, schema 40, offline Chromium 7 passed. 各ライブラリは単体で検証可能なものに対応。Each input library must validate independently.
+
+## 11DL　入力型によるサブグラフ選択 / Select subgraphs by input type
+
+- [SUB-005](phase11dl.md) 完全一致を優先し、無損失変換の候補が複数なら停止。Prefer exact matches and reject ambiguous lossless conversions.
+- Linux Rust 738, schema 40, Chromium 6 suites. Windows IME 未確認 / unverified.

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[入力型によるサブグラフ選択](docs/phase11dl.md)**
+
 **[複数の欠落参照を一括修復](docs/phase11dk.md)**
 
 **[欠落したサブグラフの修復](docs/phase11dj.md)**

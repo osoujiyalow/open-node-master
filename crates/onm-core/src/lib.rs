@@ -35,7 +35,10 @@ pub mod i18n;
 pub mod recovery;
 pub use graph::*;
 mod validate;
-pub use validate::{TypedPlan, TypedProgram, plan_all, plan_all_typed, public_types, validate};
+pub use validate::{
+    TypedPlan, TypedProgram, plan_all, plan_all_typed, public_types, select_implementation,
+    validate,
+};
 mod project;
 pub use project::{Project, parse_unique_json};
 

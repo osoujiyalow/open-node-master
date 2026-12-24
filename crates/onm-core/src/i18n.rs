@@ -967,6 +967,14 @@ impl Lang {
                 "終了条件が成立する前に反復上限に達しました。",
                 "Iteration limit reached before the stop condition was met.",
             ),
+            "AMBIGUOUS_IMPLEMENTATION" => (
+                "入力型に同じ優先度で一致する定義が複数あります。",
+                "Multiple implementations match the input types at the same priority.",
+            ),
+            "NO_IMPLEMENTATION" => (
+                "入力型に一致する定義がありません。",
+                "No implementation matches the input types.",
+            ),
             "UNKNOWN_GRAPH" => (
                 "指定したIDと版のサブグラフがありません。",
                 "Subgraph ID or version not found.",
@@ -1112,6 +1120,8 @@ mod tests {
             "INDEX",
             "COUNT",
             "ITERATION_LIMIT",
+            "AMBIGUOUS_IMPLEMENTATION",
+            "NO_IMPLEMENTATION",
             "UNKNOWN_GRAPH",
             "DUPLICATE_GRAPH",
             "RECURSION",

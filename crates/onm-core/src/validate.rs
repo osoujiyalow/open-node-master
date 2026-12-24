@@ -1,3 +1,6 @@
+mod overload;
+pub use overload::select_implementation;
+
 use crate::{Diagnostic, Graph, GraphRef, Node, Op, Plan, Program, Subgraph, Type, Value};
 use std::collections::{BTreeMap, BTreeSet};
 

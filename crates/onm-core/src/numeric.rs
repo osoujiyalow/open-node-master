@@ -81,7 +81,7 @@ impl Kind {
         let top = 1i128 << (width - u8::from(signed));
         Some((if signed { -top } else { 0 }, top - 1))
     }
-    fn fits(self, source: Self) -> bool {
+    pub(crate) fn fits(self, source: Self) -> bool {
         if self == source || (self == F64 && source == F32) {
             return true;
         }
