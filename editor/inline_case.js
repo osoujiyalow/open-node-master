@@ -43,6 +43,12 @@ function renderInlineCase(card, n) {
   const select = el(toolbar, "select", undefined, "caseSelect");
   select.setAttribute("aria-label", t("表示するケース", "Case to preview"));
   const next = button(toolbar, "›", () => move(1), "caseNext");
+  const find = button(toolbar, t("検索", "Find"), () => {
+    if (ready() && !wire && !document.querySelector("dialog[open]"))
+      openCaseFind({keys, caption, show, ready, enumerated, clip});
+  }, "caseFind");
+  find.disabled = !keys.length;
+  find.setAttribute("aria-haspopup", "dialog");
   previous.disabled = next.disabled = size < 2;
   select.disabled = size === 0;
   for (const [control, text] of [[previous, t("前のケース", "Previous case")],

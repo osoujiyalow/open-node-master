@@ -1,0 +1,27 @@
+.inlineCaseBody .caseNavigation button.caseFind {
+  width: auto; padding: 0 12px; font-size: 13px; font-weight: 650;
+  color: #513287; background: #eee8fb; border: 1px solid #d4c7ef;
+}
+#caseFindDialog {
+  box-sizing: border-box; width: min(32rem, 94vw); max-height: 90vh;
+  padding: 1.25rem; border: 1px solid #d4c7ef; border-radius: 14px;
+  color: #24314d; box-shadow: 0 15px 45px #1720362b;
+}
+#caseFindDialog::backdrop { background: #15214066 }
+#caseFindTitle { margin: 0 0 1rem; font-size: 1.05rem }
+#caseQuery { box-sizing: border-box; width: 100%; padding: .55rem .7rem }
+#caseFindPager { display: flex; align-items: center; justify-content: space-between; margin: .7rem 0 }
+#caseFindStatus { font-variant-numeric: tabular-nums; font-size: .9rem }
+#caseMatches {
+  height: min(43vh, 24rem); overflow: auto; overscroll-behavior: contain;
+  border: 1px solid #e0d8ec; border-radius: 7px;
+}
+#caseMatches button {
+  display: block; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere;
+  width: 100%; padding: .6rem .75rem; height: auto; font-weight: 500;
+  color: #323456; background: white; border: 0; border-radius: 0;
+  border-bottom: 1px solid #efeaf6;
+}
+#caseMatches button:is(:hover,:focus-visible) { background: #eee8fb; color: #46247e }
+#caseMatches button:focus-visible { outline: 2px solid #583989; outline-offset: -2px }
+#caseFindClose { display: block; margin: 1rem 0 0 auto }

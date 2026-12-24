@@ -942,3 +942,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-003・CTL-010](phase11ei.md) Alt＋矢印で移動し、本体の版ごとに自動配置に戻せます。IME・配線中の抑止、スクロール追従、Undo/Redoを日英のChromiumで確認。Rust 813件、スキーマ40件。
 - Verified four-direction movement, focus, scrolling, and version-specific reset in the browser.
+
+## 11EJ　ケースの全ページ検索 / Search all case pages
+
+- [CTL-003・004](phase11ej.md) 展開枠から文字列キー・列挙項目を検索。209件での日英ページ送り、変換中クリックの抑止、既定・空・結合文字の区別、実行終了後の再検索を確認。Rust 813件・スキーマ40件。
+- Verified indexed navigation, Japanese composition and read-only selection across pages.

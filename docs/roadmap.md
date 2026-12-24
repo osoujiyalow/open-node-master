@@ -165,6 +165,7 @@
 | 11EG | [ループ枠で未使用の固定入力を削除](phase11eg.md) | Remove an unused input on a loop frame |
 | 11EH | [展開したループ内でノードを移動](phase11eh.md) | Move nodes inside expanded loops |
 | 11EI | [ループ内の微調整と自動配置](phase11ei.md) | Nudge loop nodes and restore automatic layout |
+| 11EJ | [展開したケースで全ページ検索](phase11ej.md) | Find cases across all pages |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
