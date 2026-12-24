@@ -157,3 +157,17 @@ button.loopBodyNode {
 #innerAddTitle { font-size: 18px; margin: 0 0 16px }
 #innerAddKind { display:block; margin:6px 0 12px; width:100% }
 #innerAddDialog [role=alert] { color:#a01936 }
+
+#innerRemoveDialog {
+  width: min(410px, 92vw);
+  max-height: 90vh;
+  padding: 22px;
+  color: #18314b;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+#innerRemoveDialog::backdrop { background: #0c254973 }
+#innerRemoveTitle { font-size: 18px; margin: 0 }
+#innerRemoveName { max-height: 30vh; overflow: auto }
+#innerRemoveApply { background: #a01936; color: white }
+#innerRemoveDialog [role=alert] { color: #a01936 }

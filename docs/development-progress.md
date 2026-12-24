@@ -515,3 +515,9 @@ Both context click and Shift+F10 were tested. Undo restores the removed route. T
 [操作手順](phase11bn.md)。定数を追加して 2 に編集し、加算への配線を切り替えると、親の配線を維持したまま履歴が [4, 6] になった。Rust 663 件、スキーマ 38 件、日英での追加・編集・接続・解除・固定入力・表示・全例題が合格。
 
 The new control offers 20 choices. Browser tests covered cancellation, IME, shared definitions, undo, saving and running the rewired graph after reloading.
+
+## 11BO　未使用ノードの削除 / Remove disconnected children
+
+[日英の手順](phase11bo.md)。単独使用のループから、参照されていない数値定数と 19 演算を削除できる。確認中にブレークポイントが付いた場合も削除を拒否。Rust 663 件、スキーマ 38 件、枠内の追加・削除・再配線・表示・デバッグ・全例題のブラウザー試験が合格。
+
+Both languages were tested for keyboard and context-menu removal, IME, cancellation and undo. The browser checked all 19 operations, orphaned routes, shared definitions and a breakpoint added after opening the dialog.

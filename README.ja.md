@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[枠内の孤立ノードを削除](docs/phase11bo.md)**
+
 **[展開した枠内にノードを追加](docs/phase11bn.md)**
 
 **[枠内で配線を解除](docs/phase11bm.md)**

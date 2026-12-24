@@ -120,11 +120,16 @@ function renderLoopDiagram(card, n, body) {
       el(b, "small", roles.length && k !== "param" ? operation + " · " + detail : detail);
       b.title = [caption, operation, label, child.id, detail].filter((v, i, all) => all.indexOf(v) === i).join(" · ");
       b.setAttribute("aria-label", t("ループ内で開く · ", "Open in loop · ") + b.title);
-      if (!scope && loopTargetTypes(child) && child.inputs?.some(Boolean)) {
-        b.oncontextmenu = e => openInnerWireDialog(e, b, n, body, child);
-        b.onkeydown = e => {
-          if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))
+      if (!scope && (loopTargetTypes(child) || k === "constant")) {
+        const openActions = e => {
+          if (child.inputs?.some(Boolean))
             openInnerWireDialog(e, b, n, body, child);
+          else
+            openInnerRemoveDialog(e, b, n, body, child);
+        };
+        b.oncontextmenu = openActions;
+        b.onkeydown = e => {
+          if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) openActions(e);
         };
       }
       b.onpointerdown = b.ondblclick = e => e.stopPropagation();
@@ -283,4 +288,39 @@ function drawInnerAdd(header, toggle, loop, body) {
     dialog.showModal();
     kind.focus();
   };
+}
+
+function openInnerRemoveDialog(event, block, loop, body, child) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.isComposing || event.keyCode === 229 || composing || drag || wire ||
+      !block.isConnected || document.querySelector("dialog[open]") ||
+      !canRemoveInnerNode(loop, body, child)) return;
+  const dialog = el(document.body, "dialog");
+  dialog.id = "innerRemoveDialog";
+  dialog.setAttribute("aria-labelledby", "innerRemoveTitle");
+  dialog.setAttribute("aria-describedby", "innerRemoveName");
+  dialog.onclose = () => dialog.remove();
+  dialog.oncancel = e => { if (composing) e.preventDefault(); };
+  el(dialog, "h2", t("このノードを削除しますか？", "Remove this node?")).id = "innerRemoveTitle";
+  el(dialog, "p", loop.id + " › " + child.id + " · " + block.title).id = "innerRemoveName";
+  const error = el(dialog, "div");
+  error.setAttribute("role", "alert");
+  const actions = el(dialog, "div", undefined, "loopConstantActions");
+  const cancel = button(actions, t("取消", "Cancel"), () => {
+    if (!composing) dialog.close();
+  });
+  cancel.id = "innerRemoveCancel";
+  button(actions, t("削除", "Remove"), () => {
+    if (!dialog.open || composing || !block.isConnected) return;
+    try {
+      removeInnerNode(loop, body, child);
+      dialog.close();
+      $("nodes").querySelector(".inlineLoop .loopAddNode")?.focus({preventScroll:true});
+    } catch (e) {
+      error.textContent = e.message;
+    }
+  }).id = "innerRemoveApply";
+  dialog.showModal();
+  cancel.focus();
 }
