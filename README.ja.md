@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[呼び出しノードの端子ヘルプ](docs/phase11ds.md)**
+
 **[サブグラフの端子ヘルプ](docs/phase11dr.md)**
 
 **[固定版の動的呼び出し](docs/phase11dq.md)**

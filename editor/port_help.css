@@ -1,0 +1,4 @@
+#portHelpDialog { width:min(44rem,88vw); max-height:85vh; }
+.portHelpHeader { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+#portHelpText { line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; max-height:60vh; overflow:auto; padding:.8em; background:#74879d12; }
+#portHelpError { color:#b43c29; overflow-wrap:anywhere; }

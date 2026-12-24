@@ -490,6 +490,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  $("portHelpDialog")?.close();
   $("bindDialog")?.close();
   $("targetDialog")?.close();
   $("dependencyDialog")?.close();
@@ -3089,6 +3090,7 @@ function inspect() {
       read = () => ({ cast: { dtype: numericKinds[kind.selectedIndex],
         rounding: rounding.selectedIndex ? "nearest_even" : "exact" } });
     } else if (k === "call") {
+      button(panel,t("端子ヘルプ","Port help"),() => openPortHelp(defs()[pick.selectedIndex] ?? n.op.call)).id = "portHelpOpen";
       if (!scope) button(panel,t("配線型で選択…","Choose by input types…"),() => openBinding(n.id)).id = "bindOpen";
       const pick = el(panel, "select");
       pick.style.cssText = "margin-top:12px;width:100%";
@@ -3097,6 +3099,7 @@ function inspect() {
         defs().map((d) => d.id + " @" + d.version),
         defs().findIndex((d) => same(d, n.op.call)),
       );
+      pick.id = "callTarget";
       read = () => ({ call: ref(defs()[pick.selectedIndex]) });
     } else if (k === "port" && node(n.inputs?.[0])?.op === "tensor_stack_padded") {
       read = outputPortPicker(n.op.port, new Map([["valid", ["有効マスク", "Validity mask"]]]),

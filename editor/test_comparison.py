@@ -5,7 +5,7 @@ import shutil
 from playwright.sync_api import sync_playwright
 
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11DR.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11DS.html"
 expected = {"at_low": True, "at_high": False, "corrected": {"dtype": "i16", "value": "254"}}
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))

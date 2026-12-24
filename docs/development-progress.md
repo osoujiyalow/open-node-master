@@ -857,3 +857,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-011](phase11dr.md) 実行せず端子・型・必須性・既定値を表示。SDK and CLI describe ports, required inputs and defaults without execution.
 - Linux Rust 769, schema 40, Chromium 4 suites. Windows 未確認 / unverified.
+
+## 11DS　呼び出しノードの端子ヘルプ / Port help on call nodes
+
+- [SUB-011](phase11ds.md) 適用前の版を参照し、420万文字のラベルを重複送信せず表示。Preview the selected version without edits, including a 4.2 million character label.
+- Linux Rust 769, schema 40, Chromium 5 suites. Windows IME 未確認 / unverified.

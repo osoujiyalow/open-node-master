@@ -148,6 +148,7 @@
 | 11DP | [呼び出しごとに独立したサブグラフ実行](phase11dp.md) | Run isolated subgraph invocations |
 | 11DQ | [固定版の動的呼び出し](phase11dq.md) | Invoke registered versions with a checked signature |
 | 11DR | [サブグラフの端子ヘルプ](phase11dr.md) | Describe subgraph ports without execution |
+| 11DS | [呼び出しノードの端子ヘルプ](phase11ds.md) | Open port help from a call node |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
