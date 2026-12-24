@@ -299,6 +299,7 @@ function drawInnerAdd(header, toggle, loop, body) {
     for (const op of items.keys())
       if (op === "constant" || loopTargetTypes({op}))
         kind.add(new Option(title(op) + " · " + op, op));
+    kind.add(new Option(t("真偽値定数", "Boolean constant") + " · bool", "bool_constant"));
     kind.value = "constant";
     const error = el(dialog, "div");
     error.setAttribute("role", "alert");

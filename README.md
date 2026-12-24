@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Edit Boolean constants inside expanded loops](docs/phase11bt.md)
+
 > [Read the previous committed value with Feedback](docs/phase11bs.md)
 
 > [Check and run a project by condition](docs/phase11br.md)

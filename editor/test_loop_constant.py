@@ -6,7 +6,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BS.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11BT.html"
 
 
 def u64(value):
@@ -70,7 +70,8 @@ with sync_playwright() as pw:
             assert not button.is_visible()
             toggle.click()
         card.locator('.loopBodyNode[data-body-id="amount"]').wait_for()
-        assert card.locator(".loopConstantEdit").count() == int(editable)
+        assert card.locator(".loopConstantEdit").count() == 2 * int(editable)
+        assert card.locator('.loopConstantEdit[data-body-id="again"]').is_visible() == editable
         assert button.is_visible() == editable
 
     def run(expected):

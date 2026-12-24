@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ループ内の真偽値定数と停止条件](docs/phase11bt.md)**
+
 **[直前の確定値を取り出すフィードバック](docs/phase11bs.md)**
 
 **[条件で選んだプロジェクトの検証と実行](docs/phase11br.md)**

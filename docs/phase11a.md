@@ -2,7 +2,7 @@
 
 ## 積算を試す
 
-1. `python3 editor/build.py` で作成した `target/ONM-Phase11BS.html` を開き、例から **accumulator** を選択する。通常の実行では1回加算した結果が 1 になる。
+1. `python3 editor/build.py` で作成した `target/ONM-Phase11BT.html` を開き、例から **accumulator** を選択する。通常の実行では1回加算した結果が 1 になる。
 2. **状態** を開き、サブグラフ「積算」を選ぶ。初期値 0 で「読出 → サブグラフ実行 → 初期化」を実行すると、値は 0 → 1 → 0 になる。操作を追加し、サブグラフ実行の引数を `[2]` にすると 2 を加算できる。
 3. 同じ値を設定すると版だけが進む。変更イベントの欄に番号が付くのは値が変わったときだけ。読出ではどちらも変化しない。
 
@@ -26,7 +26,7 @@ cargo run --locked -p onm-cli -- --lang ja state run examples/state/accumulator.
 
 ## Try the accumulator
 
-Build with `python3 editor/build.py`, open `target/ONM-Phase11BS.html`, choose **accumulator**, then open **State**. The main graph shows a single increment when run normally. Start at zero and run Read, Apply and Reset to see 0, 1 and 0. Use the command above with `--lang en` to reproduce the table. The sample [transition](../examples/state/accumulator.onm) adds a delta to the previous value. Its default delta is one.
+Build with `python3 editor/build.py`, open `target/ONM-Phase11BT.html`, choose **accumulator**, then open **State**. The main graph shows a single increment when run normally. Start at zero and run Read, Apply and Reset to see 0, 1 and 0. Use the command above with `--lang en` to reproduce the table. The sample [transition](../examples/state/accumulator.onm) adds a delta to the previous value. Its default delta is one.
 
 The first parameter receives the current value. Its type and the main output type must match the initial value. Supply extra arguments as a JSON array. Each run starts fresh and accepts 1–256 operations. A failed operation leaves its slot unchanged. The command returns a diagnostic with a zero-based step index instead of a partial trace. The editor and CLI never persist state between runs.
 

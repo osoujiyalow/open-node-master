@@ -16,9 +16,10 @@ function loopConstantEditor(n, body) {
     if (op(child) !== "constant") return;
     const original = child.op.constant;
     const typed = typeof original?.value === "string" && numericKinds.includes(original.dtype);
-    if (!typed && !Number.isFinite(original)) return;
+    const bool = typeof original === "boolean";
+    if (!bool && !typed && !Number.isFinite(original)) return;
     const initial = typed ? original.value : str(original);
-    const dtype = typed ? original.dtype : "f64";
+    const dtype = typed ? original.dtype : bool ? "bool" : "f64";
     const id = child.id;
     const edit = el(stage, "button", "✎", "loopConstantEdit");
     edit.type = "button";
@@ -53,7 +54,11 @@ function loopConstantEditor(n, body) {
       el(dialog, "h2", t("ループ内の定数を編集", "Edit loop constant")).id = "loopConstantTitle";
       el(dialog, "p", n.id + " › " + id).id = "loopConstantSource";
       const label = el(dialog, "label", t("値", "Value") + " · " + dtype);
-      const input = el(dialog, "input");
+      const input = el(dialog, bool ? "select" : "input");
+      if (bool) {
+        el(input, "option", t("真", "True")).value = "true";
+        el(input, "option", t("偽", "False")).value = "false";
+      }
       label.htmlFor = input.id = "loopConstantValue";
       input.value = initial;
       input.autocomplete = "off";
@@ -78,11 +83,17 @@ function loopConstantEditor(n, body) {
           return;
         }
         try {
-          const literal = numericLiteral(dtype, input.value);
-          const value = typed ? {...original, value: literal.value} : Number(literal.value);
-          const unchanged = typed ? literal.value === initial : Object.is(original, value);
-          if (!unchanged) {
-            // Only one numeric literal changes. Measure its exact serialized byte delta.
+          let value;
+          if (bool) {
+            if (!["true", "false"].includes(input.value))
+              throw Error(t("真または偽を選んでください。", "Select True or False."));
+            value = input.value === "true";
+          } else {
+            const literal = numericLiteral(dtype, input.value);
+            value = typed ? {...original, value: literal.value} : Number(literal.value);
+          }
+          if (typed ? value.value !== initial : !Object.is(original, value)) {
+            // Only one literal changes. Measure its exact serialized byte delta.
             const bytes = text => new TextEncoder().encode(text).length;
             if (bytes(before) - bytes(str(original)) + bytes(str(value)) >= 8 * 1024 * 1024)
               throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
@@ -96,14 +107,14 @@ function loopConstantEditor(n, body) {
         }
       }, "primary");
       apply.id = "loopConstantApply";
-      input.onkeydown = event => {
+      if (!bool) input.onkeydown = event => {
         if (event.key !== "Enter" || event.isComposing || composing || event.keyCode === 229) return;
         event.preventDefault();
         apply.click();
       };
       dialog.showModal();
       input.focus();
-      input.select();
+      if (!bool) input.select();
     };
   };
 }

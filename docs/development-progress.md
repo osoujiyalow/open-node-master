@@ -548,3 +548,10 @@ Rust 678 / schema 38 / Chromium inner_terminal, ime_cancel, utf8, browser / fmt,
 Feedback exchanges state under one lock. Checked 256 concurrent updates, rejection of instantaneous cycles and bilingual output. No standalone canvas node.
 
 Rust 685 / schema 38 / Chromium state, inner_terminal, ime_cancel, utf8, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11BT　真偽値定数 / Boolean constants
+
+[For・While の展開枠](phase11bt.md) で真偽値の追加・編集・停止端子への配線と、孤立時の削除に対応。真で1回、偽で For は全回・While は上限エラー。停止端子が使用中の定数を保護。
+Add or edit a Boolean inside an unshared top-level loop and wire it to Stop. Verified early exit, While limit, removal guards, undo and save/reload.
+
+Rust 685 / schema 38 / Chromium inner_add, loop_constant, inner_bool, inner_remove, inner_terminal, state, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
