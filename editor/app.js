@@ -3010,7 +3010,7 @@ function inspect() {
       "Swaps the rows and columns of a rank-2 tensor. Position [i,j] becomes [j,i]."));
     frameButton(panel, n);
     const label = field(t("ラベル", "Label"), n.label || "");
-    if (k === "case") label.classList.add("caseDraftLabel");
+    if (["case", "enum_case", "enum_select"].includes(k)) label.classList.add("caseDraftLabel");
     let read = () => n.op;
     if (isBranch(k)) branchPanel(panel, n);
     else if (k === "case") read = caseForm(n.op.case);
@@ -3195,7 +3195,7 @@ function inspect() {
       t("先行ノード ID（JSON）", "Run after IDs (JSON)"),
       str(n.after || []),
     );
-    if (k === "case") after.classList.add("caseDraftAfter");
+    if (["case", "enum_case", "enum_select"].includes(k)) after.classList.add("caseDraftAfter");
     button(
       panel,
       t("適用", "Apply"),

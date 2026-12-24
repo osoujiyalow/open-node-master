@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Preserve enum item and case drafts](docs/phase11en.md)
+
 > [Keep case drafts across language changes](docs/phase11em.md)
 
 > [Page through large text case editors](docs/phase11el.md)

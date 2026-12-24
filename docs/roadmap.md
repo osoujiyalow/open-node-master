@@ -169,6 +169,7 @@
 | 11EK | [選択した日本語ケースを直接編集](phase11ek.md) | Focus the previewed case when editing |
 | 11EL | [大量の文字列ケースをページごとに編集](phase11el.md) | Page through large text case editors |
 | 11EM | [言語切替時にケースの下書きを維持](phase11em.md) | Keep case drafts across language changes |
+| 11EN | [列挙項目と分岐の下書きを維持](phase11en.md) | Preserve enum item and case drafts |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

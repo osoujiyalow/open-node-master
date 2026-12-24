@@ -57,6 +57,8 @@ function enumTypeField(id) {
 }
 
 function enumSelectForm(spec) {
+  const pending = enumLanguageDraft?.itemsDraft;
+  const draft = pending?.spec === spec ? pending : null;
   const readType = enumTypeField(spec.definition.type_id);
   const caption = el(panel, "label", t("選択中の項目", "Selected item"));
   const pick = el(panel, "select");
@@ -76,20 +78,20 @@ function enumSelectForm(spec) {
     });
   }
   function refresh() {
-    const id = pick.value === "" ? spec.selected : Number(pick.value);
+    const id = pick.value === "" ? (draft?.selected ?? spec.selected) : Number(pick.value);
     fillEnumOptions(pick, items(), id);
     for (const [row, controls] of rows) {
       controls.up.disabled = !row.previousElementSibling;
       controls.down.disabled = !row.nextElementSibling;
     }
   }
-  function addRow(item) {
+  function addRow(item, edits) {
     const row = el(list, "div", undefined, "enum-item");
     row.dataset.itemId = item.id;
     const bar = el(row, "div", undefined, "row");
     el(bar, "b", "#" + item.id);
     el(bar, "span", undefined, "gap");
-    const controls = { id: item.id, read: {} };
+    const controls = { item, id: item.id, read: {} };
     rows.set(row, controls);
     for (const [action, symbol, caption, move] of [
       ["up", "↑", t("上へ", "Move up"), () => row.previousElementSibling?.before(row)],
@@ -100,6 +102,8 @@ function enumSelectForm(spec) {
         if (composing) return;
         move();
         refresh();
+        if (action === "delete") next.focus({preventScroll:true});
+        else (b.disabled ? controls[action === "up" ? "down" : "up"] : b).focus();
       });
       b.dataset.action = action;
       b.title = caption + " #" + item.id;
@@ -115,9 +119,16 @@ function enumSelectForm(spec) {
       if (key !== "name") input.lang = key;
       controls[key] = input;
       controls.read[key] = enumTextReader(input, item[key]);
+      // Restore the edit after binding the original. Reverting to the initial
+      // display must still recover its exact CR/LF and absent translations.
+      if (edits) input.value = edits[key];
     }
   }
-  for (const item of spec.definition.items) addRow(item);
+  if (draft) {
+    for (const {item, edits} of draft.rows) addRow(item, edits);
+  } else {
+    for (const item of spec.definition.items) addRow(item);
+  }
   refresh();
   list.oninput = (e) => {
     if (!composing && !e.isComposing) refresh();
@@ -125,9 +136,16 @@ function enumSelectForm(spec) {
   list.addEventListener("compositionend", () => queueMicrotask(() => {
     if (list.isConnected && !composing) refresh();
   }));
-  const next = field(t("追加する項目の ID", "New item ID"), "");
+  const next = field(t("追加する項目の ID", "New item ID"), draft?.newId ?? "");
   next.id = "enumNewId";
   next.inputMode = "numeric";
+  list.getDraft = () => ({
+    spec, selected: Number(pick.value), newId: next.value,
+    rows: Array.from(list.children, row => {
+      const {item, name, ja, en} = rows.get(row);
+      return {item, edits: {name:name.value, ja:ja.value, en:en.value}};
+    }),
+  });
   const add = button(panel, t("＋ 項目を追加", "+ Add item"), () => {
     if (composing) return;
     const id = Number(next.value);

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[列挙項目と分岐の下書きを維持](docs/phase11en.md)**
+
 **[言語切替時にケースの下書きを維持](docs/phase11em.md)**
 
 **[大量の文字列ケースをページごとに編集](docs/phase11el.md)**

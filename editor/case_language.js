@@ -42,12 +42,16 @@ function renderCaseLanguage() {
     }
     drafts.set(id, {...readers, list, fields, x:scroller.scrollLeft, y:scroller.scrollTop});
   }
+  const enumeration = captureEnumDraft();
+  enumLanguageDraft = enumeration;
   caseLanguageDrafts = drafts;
   try {
     render();
   } finally {
     caseLanguageDrafts = undefined;
+    enumLanguageDraft = undefined;
   }
+  restoreEnumDraft(enumeration);
   for (const [id, draft] of drafts) {
     const root = $(id);
     if (!root?.contains(draft.list)) continue;
@@ -59,4 +63,36 @@ function renderCaseLanguage() {
     }
     (root.closest("aside") || root).scrollTo(draft.x, draft.y);
   }
+}
+
+// Transient, scoped to one language change. Do not parse unfinished values
+// or move a case arm by its translated label or its order in the selector.
+let enumLanguageDraft;
+function captureEnumDraft() {
+  if (!$("enumType") || selected.size !== 1) return;
+  const owner = node([...selected][0]);
+  if (!owner || !["enum_select","enum_case"].includes(op(owner))) return;
+  const fields = [];
+  for (const selector of ["#enumType", "#enumDefault", ".caseDraftLabel", ".caseDraftAfter"]) {
+    const input = panel.querySelector(selector);
+    if (input) fields.push([selector, input]);
+  }
+  const arms = new Map();
+  for (const row of panel.querySelectorAll("#enumArms [data-arm-id]"))
+    arms.set(row.dataset.armId, row.querySelector("input"));
+  const view = panel.closest("aside") || panel;
+  return {owner, fields, arms, itemsDraft:$("enumItems")?.getDraft(), view, top:view.scrollTop};
+}
+
+function restoreEnumDraft(draft) {
+  if (!draft || selected.size !== 1 || node([...selected][0]) !== draft.owner) return;
+  function copy(input, old) {
+    if (!input || !old) return;
+    input.value = old.value;
+    input.setSelectionRange(old.selectionStart, old.selectionEnd, old.selectionDirection);
+  }
+  for (const [selector, old] of draft.fields) copy(panel.querySelector(selector), old);
+  for (const row of panel.querySelectorAll("#enumArms [data-arm-id]"))
+    copy(row.querySelector("input"), draft.arms.get(row.dataset.armId));
+  draft.view.scrollTop = draft.top;
 }
