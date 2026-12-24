@@ -1,14 +1,9 @@
 // Check ownership once per diagram, then recheck on both open and apply.
 function loopConstantEditor(n, body) {
-  const owner = project;
-  function unique(list) {
-    return new Set(list.map(item => item.id)).size === list.length;
-  }
+  const owner = project, parent = current();
   function editable() {
-    return !scope && project === owner && loopExpanded(n) && node(n.id) === n &&
-      ["for_loop", "while_loop"].includes(op(n)) && frameTarget(n, 0) === body &&
-      defs().filter(d => same(d, body)).length === 1 && loopBodyUses(body) === 1 &&
-      unique(nodes()) && unique(body.graph.nodes);
+    return project === owner && current() === parent && loopExpanded(n) &&
+      ownsLoopBody(n, body);
   }
   if (!body || !editable()) return () => {};
 
@@ -56,7 +51,8 @@ function loopConstantEditor(n, body) {
       dialog.onclose = () => dialog.remove();
       dialog.oncancel = event => { if (composing) event.preventDefault(); };
       el(dialog, "h2", t("ループ内の定数を編集", "Edit loop constant")).id = "loopConstantTitle";
-      el(dialog, "p", n.id + " › " + id).id = "loopConstantSource";
+      const path = scope ? parent.id + " @" + parent.version + " › " : "";
+      el(dialog, "p", path + n.id + " › " + id).id = "loopConstantSource";
       const label = el(dialog, "label", t("値", "Value") + " · " + dtype);
       const input = el(dialog, bool ? "select" : text || array ? "textarea" : "input");
       if (bool) {

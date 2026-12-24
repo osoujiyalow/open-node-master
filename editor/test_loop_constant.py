@@ -1,4 +1,4 @@
-"""Edit numeric literals in expanded top-level loop bodies without opening a frame."""
+"""Edit numeric literals in expanded loop bodies on unshared call paths without opening a frame."""
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11CL.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11CM.html"
 
 
 def u64(value):
@@ -161,18 +161,97 @@ with sync_playwright() as pw:
     load(shared)
     expand(False)
 
-    nested = fixture()
-    inner = nested["graph"]["nodes"]
-    nested["subgraphs"].append({"id": "wrapper", "version": 1, "output": "loop",
-                                "graph": {"nodes": inner[:-1]}})
-    nested["graph"]["nodes"] = [
-        {"id": "invoke", "op": {"call": {"id": "wrapper", "version": 1}}},
-        {"id": "out", "op": "display", "inputs": ["invoke"]},
-    ]
-    load(nested)
-    page.dblclick('#nodes [data-id="invoke"]')
+    def call(node_id, target):
+        return {"id": node_id, "op": {"call": {"id": target, "version": 1}}}
+
+    def wrapped(kind):
+        doc = fixture(kind)
+        inner = doc["graph"]["nodes"]
+        doc["subgraphs"].extend([
+            {"id": "wrapper", "version": 1, "output": "loop",
+             "graph": {"nodes": inner[:-1]}},
+            {"id": "外側", "version": 1, "output": "invoke",
+             "graph": {"nodes": [call("invoke", "wrapper")]}},
+        ])
+        doc["graph"]["nodes"] = [
+            call("outer", "外側"),
+            {"id": "out", "op": "display", "inputs": ["outer"]},
+        ]
+        return doc
+
+    def enter_wrapper():
+        page.dblclick('#nodes [data-id="outer"]')
+        assert page.evaluate("current().id") == "外側"
+        page.dblclick('#nodes [data-id="invoke"]')
+        assert page.evaluate("current().id") == "wrapper"
+
+    for kind, factor in [("while", 1), ("for", 3)]:
+        if kind == "for":
+            page.click("#lang")
+        load(wrapped(kind))
+        enter_wrapper()
+        original = page.evaluate("project")
+        expand()
+        button.click()
+        value.fill("7")
+        apply.click()
+        dialog.wait_for(state="detached")
+        assert page.evaluate("[current().id, undo.length, dirty]") == ["wrapper", 1, True]
+        edited = deepcopy(original)
+        edited["subgraphs"][0]["graph"]["nodes"][2]["op"]["constant"] = 7
+        assert page.evaluate("project") == edited
+        run(7 * factor)
+        page.click("#undo")
+        assert page.evaluate("current().id") == "wrapper"
+        assert page.evaluate("project") == original
+        run(2 * factor)
+        page.click("#redo")
+        assert page.evaluate("project") == edited
+        save_reload("nested-" + kind, 7, 7 * factor)
+        enter_wrapper()
+        expand()
+        button.click()
+        assert value.input_value() == "7"
+        cancel.click()
+        dialog.wait_for(state="detached")
+
+    # A stale modal must recheck both the active scope and the ownership path.
+    for mutation in ("scope = 0", "defs().push(clone(current()))"):
+        load(wrapped("for"))
+        enter_wrapper()
+        expand()
+        button.click()
+        assert "wrapper @1" in page.inner_text("#loopConstantSource")
+        value.fill("17")
+        page.evaluate("() => { " + mutation + "; }")
+        before = snapshot()
+        apply.click()
+        assert dialog.is_visible() and page.inner_text("#loopConstantError").strip()
+        assert snapshot() == before
+        cancel.click()
+        dialog.wait_for(state="detached")
+
+    # The loop and its immediate owner each have exactly one reference, but
+    # the owner's caller is shared. Editing the literal would affect both calls.
+    shared_ancestor = wrapped("for")
+    shared_ancestor["graph"]["nodes"].append(call("extra", "外側"))
+    load(shared_ancestor)
+    before = snapshot()
+    enter_wrapper()
+    expand(False)
+    assert snapshot() == before
+
+    # A disconnected draft cycle has one incoming edge per definition and
+    # no path to main. Resolve ownership iteratively without running the draft.
+    cycle = wrapped("while")
+    cycle["graph"]["nodes"] = []
+    cycle["subgraphs"][1]["graph"]["nodes"].append(call("back", "外側"))
+    load(cycle)
+    before = snapshot()
+    page.select_option("#where", index=2)
     assert page.evaluate("current().id") == "wrapper"
     expand(False)
+    assert snapshot() == before
     assert not errors, errors
     browser.close()
-    print("OK: inline For/While numeric editing, IME, undo, exact u64 and scope limits")
+    print("OK: inline literals, nested For/While, IME, undo, exact u64, shared and cyclic owners")

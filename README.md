@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Edit loop constants inside subgraphs](docs/phase11cm.md)
+
 > [View timestamps in a time zone](docs/phase11cl.md)
 
 > [Inspect three-way conflicts in the editor](docs/phase11ck.md)

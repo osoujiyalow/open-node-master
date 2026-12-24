@@ -5,7 +5,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11CL.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11CM.html"
 
 # State advances from 2 to 7. The public sample is ten times its distance
 # from 6, so the accepted values include a negative number, zero and a positive.

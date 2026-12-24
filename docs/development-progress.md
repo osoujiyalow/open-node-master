@@ -681,3 +681,10 @@ TIM-006。表示専用。夏時間終了時のロンドン、東京の翌日、3
 Verified repeated local times in London, Tokyo midnight, half-hour offsets, nanoseconds and invalid patterns. This uses browser time zone data.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no physical devices.
+
+## 11CM　入れ子の定数編集 / Nested loop constants
+
+共有のないサブグラフ内で For・While の定数を編集。二重の呼び出し、実行、元に戻す、保存、再読込、共有と循環、適用時の対象変更を確認。
+Verified nested edits, run, undo, persistence and rejection of stale scopes, duplicate definitions, shared ancestors and cycles.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 9 suites passed. Synthetic IME, no physical devices.

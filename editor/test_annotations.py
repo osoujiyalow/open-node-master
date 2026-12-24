@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 bundle = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-          Path(__file__).resolve().parents[1] / "target/ONM-Phase11CL.html")
+          Path(__file__).resolve().parents[1] / "target/ONM-Phase11CM.html")
 fixture = {
     "schema_version": 2,
     "graph": {"nodes": [

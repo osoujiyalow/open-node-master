@@ -224,3 +224,54 @@ function addFixedLoopInput(loop, sourceId, target = null) {
   fit();
   return id;
 }
+// Inline editing changes a definition, so the entire call path must be
+// private. Check again on commit: drafts can change while a dialog is open.
+function ownsLoopBody(loop, body) {
+  const definitions = defs();
+  if (!body || body === project || !loop?.op || !Number.isInteger(scope) || scope < 0 ||
+      scope > definitions.length) return false;
+  const kind = op(loop);
+  if ((kind !== "for_loop" && kind !== "while_loop") ||
+      !same(body, loop.op[kind]?.body)) return false;
+
+  // Index exact versions once. A second edge counts even if it comes from
+  // the same node (two branch arms, repeated sequence steps, or cleanup).
+  const index = new Map();
+  for (const d of definitions) {
+    const key = libraryKey(d);
+    index.set(key, index.has(key) ? null : {definition:d, uses:0});
+  }
+  if (index.get(libraryKey(body))?.definition !== body) return false;
+  for (const parent of [project, ...definitions]) {
+    for (const caller of parent.graph.nodes) {
+      for (const target of graphTargets(caller.op)) {
+        const entry = index.get(libraryKey(target));
+        if (entry && ++entry.uses === 1) {
+          entry.parent = parent;
+          entry.caller = caller;
+        }
+      }
+    }
+  }
+
+  // Follow incoming edges iteratively, including definitions outside the
+  // visible frame trail. Unrelated, incomplete drafts need not be valid.
+  const visited = new Set();
+  let owner = body;
+  while (true) {
+    if (visited.has(owner)) return false;
+    visited.add(owner);
+    const ids = new Set();
+    for (const n of owner.graph.nodes) {
+      if (!n.id?.trim() || ids.has(n.id)) return false;
+      ids.add(n.id);
+    }
+    if (owner === project) return true;
+    const entry = index.get(libraryKey(owner));
+    if (!entry || entry.definition !== owner || entry.uses !== 1 || !owner.id.trim())
+      return false;
+    if (owner === body && (entry.parent !== current() || entry.caller !== loop))
+      return false;
+    owner = entry.parent;
+  }
+}

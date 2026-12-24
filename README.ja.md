@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[サブグラフ内のループ定数を編集](docs/phase11cm.md)**
+
 **[計測時刻の地域別表示](docs/phase11cl.md)**
 
 **[ブラウザーで3版の競合を確認](docs/phase11ck.md)**
