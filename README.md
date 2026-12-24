@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Check and run a project by condition](docs/phase11br.md)
+
 > [Select one region from build conditions](docs/phase11bq.md)
 
 > [Wire the next value and stop condition in place](docs/phase11bp.md)

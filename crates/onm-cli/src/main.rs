@@ -13,6 +13,7 @@ mod timing;
 use onm_sdk::acquisition::{Batch, materialize};
 mod debug;
 mod plugin;
+mod region;
 use onm_core::i18n::Lang;
 #[cfg(not(target_os = "wasi"))]
 use onm_core::validate_project;
@@ -125,16 +126,16 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11BQ\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11BR\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
                 "{}",
                 match lang {
                     Lang::Ja =>
-                        "check 検証のみ / run 実行 / migrate 新規ファイルへ移行 / search ノード検索 / --trace 各ノードの実測時間",
+                        "check-region / run-region は条件に合う一つのファイルを選択 / check 検証のみ / run 実行 / migrate 新規ファイルへ移行 / search ノード検索 / --trace 各ノードの実測時間",
                     Lang::En =>
-                        "check validates only / run executes / migrate writes a new v2 file / search finds nodes / --trace prints node timings",
+                        "check-region / run-region select a single matching file / check validates only / run executes / migrate writes a new v2 file / search finds nodes / --trace prints node timings",
                 }
             );
         }
@@ -265,9 +266,14 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
             let count = migrate(source, &rest[2])?;
             println!("{} {count} B", lang.message("MIGRATED"));
         }
-        (Some(command @ ("run" | "check")), Some(path), 2) => {
+        (Some(command @ ("run" | "check" | "run-region" | "check-region")), Some(first), count) => {
+            let path = match command {
+                "run-region" | "check-region" => region::select(&rest[1..])?,
+                _ if count == 2 => first,
+                _ => return Err(arg().into()),
+            };
             let p = read_project(path)?;
-            if command == "check" {
+            if matches!(command, "check" | "check-region") {
                 Batch::prepare(&p)?;
                 println!("{}", lang.message("VALID"));
             } else {
@@ -305,6 +311,10 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
 fn render_failure(lang: Lang, failure: &RunFailure) -> String {
     let first = &failure.primary;
     if failure.related.is_empty() {
+        // REGION carries one compact serde_json object with escaped line breaks.
+        if first.code == "REGION" {
+            return format!("[REGION] {} {}\n", lang.message(first.code), first.node);
+        }
         return format!(
             "[{}] {} {:?}\n",
             first.code,

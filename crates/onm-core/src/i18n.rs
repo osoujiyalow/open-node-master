@@ -1014,6 +1014,10 @@ impl Lang {
                 "Unsupported format version.",
             ),
             "JOBS" => ("並列実行数の指定が無効です。", "Invalid worker count."),
+            "REGION" => (
+                "ビルド条件から領域を一つに決定できません。",
+                "Build conditions must select exactly one valid region.",
+            ),
             "ARGUMENT" => ("引数が無効です。", "Invalid argument."),
             "VALID" => ("検証に成功しました。", "Validation passed."),
             "ELAPSED" => ("経過時間", "Elapsed time"),
@@ -1154,6 +1158,7 @@ mod tests {
             "JSON",
             "VERSION",
             "JOBS",
+            "REGION",
             "ARGUMENT",
             "VALID",
             "ELAPSED",

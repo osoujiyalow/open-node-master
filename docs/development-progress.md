@@ -534,3 +534,10 @@ Browser tests covered For and While, both languages, named and implicit collecti
 The selector reports all conflicts before loading. The engine test loads only the selected example. No editor support yet.
 
 Rust 672 / schema 38 / Chromium inner_terminal, inner_wire, case_integrity, ime_cancel, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
+
+## 11BR　条件別の検証と実行 / Conditional check and run
+
+[check-region / run-region](phase11br.md) で候補ファイルを開く前に条件を検査。日英の診断末尾は結合文字や改行を復元できる JSON。グラフ内領域の切替は未対応。
+Select a whole project before opening it. JSON diagnostics preserve Unicode IDs. In-graph selection is not included.
+
+Rust 678 / schema 38 / Chromium inner_terminal, ime_cancel, utf8, browser / fmt, Clippy 合格・passed. Windows IME・実機未確認 / no native IME or hardware tests.
