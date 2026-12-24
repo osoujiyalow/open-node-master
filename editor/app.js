@@ -3460,6 +3460,7 @@ document.onkeydown = (e) => {
     e.preventDefault();
     $("redo").click();
   }
+  if (e.key === "Delete" && e.target.closest?.(".loopRemoveInput,.loopInlet")) return;
   if (e.key === "Delete" && selected.size) remove();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();

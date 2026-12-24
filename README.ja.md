@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ループ枠で未使用の固定入力を削除](docs/phase11eg.md)**
+
 **[デバッグ履歴をJSONで保存](docs/phase11ef.md)**
 
 **[デバッグ画面で呼び出し履歴を確認](docs/phase11ee.md)**

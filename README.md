@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Remove an unused input on a loop frame](docs/phase11eg.md)
+
 > [Save debugger events as JSON](docs/phase11ef.md)
 
 > [Inspect call history in the debugger](docs/phase11ee.md)

@@ -72,3 +72,30 @@ function drawLoopTargets(stage, block, loop, child) {
     };
   }
 }
+
+// Keep the destructive action separate from the wire drop target.
+function drawLoopRemoveInput(card, n, body) {
+  if (wire || !canRemoveLoopInput(n)) return;
+  const id = params(body).at(-1).id;
+  const label = t("末尾を削除", "Remove last");
+  const remove = el(card, "button", label, "loopRemoveInput");
+  remove.type = "button";
+  remove.title = t("未使用の固定入力と配線を削除 · ", "Remove unused fixed input and wire · ") + id;
+  remove.setAttribute("aria-label", remove.title);
+  remove.onpointerdown = remove.ondblclick = e => e.stopPropagation();
+  remove.oncontextmenu = remove.ondrop = e => {
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  remove.onclick = e => {
+    e.stopPropagation();
+    if (e.defaultPrevented || composing || drag || wire || job || !remove.isConnected ||
+        !loopExpanded(n) || frameTarget(n, 0) !== body || params(body).at(-1)?.id !== id ||
+        $("caseFrame") || !$("dashboard").hidden || document.querySelector("dialog[open]")) return;
+    try {
+      removeLoopInput(n);
+    } catch (error) {
+      fail(error.message);
+    }
+  };
+}

@@ -9,7 +9,7 @@ function viewWidth(n) {
   return loopExpanded(n) ? inlineSize.w : 174;
 }
 function viewHeight(n) {
-  return loopExpanded(n) ? Math.max(inlineSize.h, height(n) + 70) : height(n);
+  return loopExpanded(n) ? Math.max(inlineSize.h, height(n) + (n.op.for_loop || n.op.while_loop ? 116 : 70)) : height(n);
 }
 function viewPositions() {
   const m = positions();
@@ -89,6 +89,7 @@ function loopToggle(card, header, n) {
   }
   card.classList.add("inlineLoop", k === "for_loop" ? "inlineFor" : "inlineWhile");
   drawLoopInlet(card, n);
+  drawLoopRemoveInput(card, n, body);
   const editable = canEditInnerLoop(n, body);
   if (editable) drawInnerAdd(header, toggle, n, body);
   drawLoopStop(card, n, body);

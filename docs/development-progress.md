@@ -927,3 +927,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-011](phase11ef.md) ブラウザーの履歴から端子値を含まないJSONを保存。Chromiumで日英の途中・完了記録をダウンロードし、CLIとブラウザーで再読込を確認。Rust 813件、スキーマ40件、既存の履歴・デバッグ・IME取消・サンプルも通過。
 - Save call metadata in original order. Verified paused and completed downloads with the CLI and browser.
+
+## 11EG　末尾の固定入力の削除 / Remove trailing fixed inputs
+
+- [ED-002・CTL-010](phase11eg.md) 展開したFor・Whileの未使用入力と経路を一括削除。共有・参照中は保護。日英で実行、Undo/Redo、保存後の表示とボタン上のDeleteキーを確認。
+- Verified loop input removal, restoration and protected parent selection in Chromium. Rust 813 and schema 40 passed locally.

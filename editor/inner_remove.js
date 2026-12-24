@@ -1,6 +1,6 @@
 // Collect the candidates once if a dialog lists all removable children.
 // Never use this snapshot to authorize a later deletion.
-function removableInnerNodes(loop, body) {
+function removableInnerNodes(loop, body, eligibleParam = null) {
   const result = new Set();
   if (composing || drag || wire || dbg.worker || !canEditInnerLoop(loop, body)) return result;
   const list = body.graph.nodes;
@@ -40,7 +40,7 @@ function removableInnerNodes(loop, body) {
     const literal = op(n) === "constant" &&
       (Number.isFinite(n.op.constant) || ["boolean", "string"].includes(typeof n.op.constant) ||
        (Array.isArray(n.op.constant) && n.op.constant.every(Number.isFinite)));
-    if (!loopTargetTypes(n) && !literal) continue;
+    if (n !== eligibleParam && !loopTargetTypes(n) && !literal) continue;
     const location = debugKey(body, n.id);
     if (!dbg.breaks.has(location) && !dbg.probes.has(location) && !dbg.values.has(location))
       result.add(n);
