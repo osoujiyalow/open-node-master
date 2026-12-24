@@ -25,7 +25,7 @@ function planInnerTerminal(loop, body, source, role) {
   for (const n of nodes()) {
     if (n.inputs?.[0] !== loop.id) continue;
     if (n.op.collect) {
-      if (collectBody(project, n) !== body)
+      if (collectBody(current(), n) !== body)
         throw Error(t("収集ノードの入力を確認してください。", "Check the collector input."));
       checkCollect(updated, n.op.collect, seen);
     }

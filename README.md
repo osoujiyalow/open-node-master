@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Wire inside nested loops](docs/phase11cn.md)
+
 > [Edit loop constants inside subgraphs](docs/phase11cm.md)
 
 > [View timestamps in a time zone](docs/phase11cl.md)

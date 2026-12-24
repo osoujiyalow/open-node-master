@@ -688,3 +688,10 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 Verified nested edits, run, undo, persistence and rejection of stale scopes, duplicate definitions, shared ancestors and cycles.
 
 fmt, Clippy, Rust 716, schema 40, Chromium 9 suites passed. Synthetic IME, no physical devices.
+
+## 11CN　サブグラフ内の配線 / Nested wiring
+
+共有のない For・While で枠内の追加・切断・再配線・端子変更・削除を検証。共有先へのドロップや固定入力経由の変更も防止。
+Verified nested wiring, terminal changes, deletion, seven undo and redo steps and shared-path rejection for fixed inputs and drops.
+
+fmt, Clippy, Rust 716, schema 40, Chromium 15 distinct suites passed, including 13 after the final guard update. Synthetic IME, no physical devices.

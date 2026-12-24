@@ -1,3 +1,8 @@
+// Recheck on every mutation. A parent can become shared after rendering.
+function canEditInnerLoop(loop, body) {
+  return loopExpanded(loop) && ownsLoopBody(loop, body);
+}
+
 // Validate only the source's dependency cone. Other unfinished nodes should
 // not prevent wiring two nodes together in a draft.
 function innerWireSourceType(body, byId, source, child) {
@@ -57,9 +62,9 @@ function checkInnerEndpoints(loop, body, source, child) {
   if (wire || composing || drag)
     throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
       "Finish parent wiring, text composition and dragging first."));
-  if (scope || !loop || !body || !source || !child || fixedLoopBody(loop) !== body)
-    throw Error(t("メイン画面のループを開き直してください。",
-      "Reopen the loop in the main diagram."));
+  if (!source || !child || !canEditInnerLoop(loop, body))
+    throw Error(t("共有されていないループを展開し直してください。",
+      "Expand an unshared loop again."));
   const list = body.graph.nodes;
   const byId = new Map(list.map(n => [n.id, n]));
   if (new Set(nodes().map(n => n.id)).size !== nodes().length || byId.size !== list.length ||
@@ -128,8 +133,8 @@ function disconnectInnerWire(loop, body, source, child, index) {
 function openInnerWireDialog(event, block, loop, body, child) {
   event.preventDefault();
   event.stopPropagation();
-  if (composing || event.isComposing || event.keyCode === 229 || scope || drag || wire ||
-      !block.isConnected || !loopExpanded(loop) || loopBodyUses(body) !== 1 ||
+  if (composing || event.isComposing || event.keyCode === 229 || drag || wire ||
+      !block.isConnected || !canEditInnerLoop(loop, body) ||
       document.querySelector("dialog[open]")) return;
   const connections = child.inputs.map((id, index) => ({
     source: body.graph.nodes.find(item => item.id === id), index,

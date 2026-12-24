@@ -2,13 +2,7 @@
 // Never use this snapshot to authorize a later deletion.
 function removableInnerNodes(loop, body) {
   const result = new Set();
-  if (scope || composing || drag || wire || dbg.worker || !loop || !body) return result;
-  try {
-    if (fixedLoopBody(loop) !== body) return result;
-  } catch {
-    // Shared bodies, ambiguous definitions and stale views are read-only here.
-    return result;
-  }
+  if (composing || drag || wire || dbg.worker || !canEditInnerLoop(loop, body)) return result;
   const list = body.graph.nodes;
   const unique = group => new Set(group.map(n => n.id)).size === group.length;
   if (!unique(nodes()) || !unique(list)) return result;

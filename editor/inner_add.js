@@ -49,9 +49,9 @@ function addInnerNode(loop, body, kind) {
   if (wire || composing || drag)
     throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
       "Finish parent wiring, text composition and dragging first."));
-  if (scope || !loop || !body || fixedLoopBody(loop) !== body)
-    throw Error(t("メイン画面のループを開き直してください。",
-      "Reopen the loop in the main diagram."));
+  if (!canEditInnerLoop(loop, body))
+    throw Error(t("共有されていないループを展開し直してください。",
+      "Expand an unshared loop again."));
   const defaults = new Map([
     ["constant", 0], ["bool_constant", false], ["text_constant", ""], ["array_constant", []],
   ]);

@@ -20,7 +20,7 @@ function fixedLoopBody(loop) {
   const body = target && libraryIndex(defs()).get(libraryKey(target));
   if (!body || body === current())
     throw Error(t("ループ本体の参照先を確認してください。", "Check the loop body reference."));
-  if (loopBodyUses(body) !== 1)
+  if (!ownsLoopBody(loop, body))
     throw Error(t("共有されているループ本体には入力を追加できません。",
       "Cannot add an input to a shared loop body."));
   return body;

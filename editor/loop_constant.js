@@ -5,7 +5,6 @@ function loopConstantEditor(n, body) {
     return project === owner && current() === parent && loopExpanded(n) &&
       ownsLoopBody(n, body);
   }
-  if (!body || !editable()) return () => {};
 
   return (stage, b, child) => {
     if (op(child) !== "constant") return;

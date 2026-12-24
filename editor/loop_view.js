@@ -89,7 +89,8 @@ function loopToggle(card, header, n) {
   }
   card.classList.add("inlineLoop", k === "for_loop" ? "inlineFor" : "inlineWhile");
   drawLoopInlet(card, n);
-  drawInnerAdd(header, toggle, n, body);
+  const editable = canEditInnerLoop(n, body);
+  if (editable) drawInnerAdd(header, toggle, n, body);
   drawLoopStop(card, n, body);
   if (k === "for_loop") drawLoopOutputs(card, n);
   card.style.width = viewWidth(n) + "px";
@@ -105,7 +106,7 @@ function loopToggle(card, header, n) {
   }
   const out = el(card, "span", t("最終値","Final"), "loopPinLabel loopFinal");
   out.title = body.output;
-  renderLoopDiagram(card, n, body);
+  renderLoopDiagram(card, n, body, editable);
 }
 
 // Reverse the temporary gap when adding a node on the parent canvas.

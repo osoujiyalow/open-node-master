@@ -35,7 +35,7 @@ function measureLoopDiagram(list) {
 }
 
 // A local dependency layout, independent of the current graph's canvas and selection.
-function renderLoopDiagram(card, n, body) {
+function renderLoopDiagram(card, n, body, editable) {
   const view = el(card, "div", undefined, "loopDiagram");
   view.onkeydown = e => {
     if (!wire || e.key !== "Escape" || e.defaultPrevented || composing || e.isComposing || e.keyCode === 229) return;
@@ -52,7 +52,12 @@ function renderLoopDiagram(card, n, body) {
     e.preventDefault();
     e.stopPropagation();
     const kind = e.dataTransfer.getData("application/onm");
-    if (composing || !items.has(kind) || frameTarget(n, 0) !== body) return;
+    if (composing || !items.has(kind) || !view.isConnected || frameTarget(n, 0) !== body) return;
+    if (!editable || !canEditInnerLoop(n, body)) {
+      $("hint").textContent = t("ループの参照先を確認し、定義を開いて編集してください。",
+        "Check loop references and open the definition to edit it.");
+      return;
+    }
     openFrame(n);
     if (current() === body) add(kind);
   };
@@ -74,7 +79,7 @@ function renderLoopDiagram(card, n, body) {
       view.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
     }
   };
-  const addConstantEditor = loopConstantEditor(n, body);
+  const addConstantEditor = editable ? loopConstantEditor(n, body) : () => {};
   const stage = el(view, "div", undefined, "loopDiagramStage");
   const {columns, links, width, height, w, h} = measureLoopDiagram(list);
   stage.style.width = w + "px";
@@ -85,7 +90,7 @@ function renderLoopDiagram(card, n, body) {
   svg.setAttribute("height", h);
   svg.setAttribute("aria-hidden", "true");
   stage.append(svg);
-  const addInnerPins = innerPins(stage, n, body);
+  const addInnerPins = editable && !wire ? innerPins(stage, n, body) : () => {};
   for (const column of columns) {
     column.forEach((block, row) => {
       const { child, col } = block, k = op(child);
@@ -123,7 +128,7 @@ function renderLoopDiagram(card, n, body) {
       el(b, "small", roles.length && k !== "param" ? operation + " · " + detail : detail);
       b.title = [caption, operation, label, child.id, detail].filter((v, i, all) => all.indexOf(v) === i).join(" · ");
       b.setAttribute("aria-label", t("ループ内で開く · ", "Open in loop · ") + b.title);
-      if (!scope && (loopTargetTypes(child) || k === "constant")) {
+      if (editable && (loopTargetTypes(child) || k === "constant")) {
         const openActions = e => {
           if (child.inputs?.some(Boolean))
             openInnerWireDialog(e, b, n, body, child);
@@ -175,7 +180,6 @@ function drawDiagramLinks(svg, links, width, height, h) {
 // Keep the pending connection local to this diagram. Redrawing or changing
 // scope discards it without touching the parent's wire or the saved graph.
 function innerPins(stage, loop, body) {
-  if (scope || wire || loopBodyUses(body) !== 1) return () => {};
   const card = stage.closest(".inlineLoop");
   const inputs = [], terminals = [], plans = new Map();
   let source, active;
@@ -400,7 +404,6 @@ function innerPins(stage, loop, body) {
 }
 
 function drawInnerAdd(header, toggle, loop, body) {
-  if (scope || loopBodyUses(body) !== 1) return;
   const control = el(header, "button", t("＋ 枠内に追加", "+ Add inside"), "loopAddNode");
   header.insertBefore(control, toggle);
   control.type = "button";
@@ -411,7 +414,7 @@ function drawInnerAdd(header, toggle, loop, body) {
   control.onclick = e => {
     e.stopPropagation();
     if (composing || wire || drag || e.defaultPrevented || !control.isConnected ||
-        !loopExpanded(loop) || document.querySelector("dialog[open]")) return;
+        !canEditInnerLoop(loop, body) || document.querySelector("dialog[open]")) return;
     const dialog = el(document.body, "dialog");
     dialog.id = "innerAddDialog";
     dialog.setAttribute("aria-labelledby", "innerAddTitle");
