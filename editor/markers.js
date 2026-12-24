@@ -1,3 +1,24 @@
+function paintTransferPath(path, index, count) {
+  path.classList.toggle("debugEdge", !!count);
+  let hint = path.querySelector("title.transferHint");
+  if (count) {
+    if (path.dataset.transfers !== String(count)) path.dataset.transfers = count;
+    const label = t("入力 " + (index + 1) + " · 通過回数 " + count + (dbg.transfersTruncated ? " 回以上" : " 回"),
+      "Input " + (index + 1) + " · Transfers " + (dbg.transfersTruncated ? "at least " : "") + count);
+    if (!hint) {
+      hint = document.createElementNS(path.namespaceURI, "title");
+      hint.classList.add("transferHint");
+      path.prepend(hint);
+    }
+    if (hint.textContent !== label) hint.textContent = label;
+    return label;
+  } else {
+    hint?.remove();
+    if (path.hasAttribute("data-transfers")) delete path.dataset.transfers;
+  }
+  return null;
+}
+
 // Input sockets receive pointer events even when their SVG wires do not.
 // Retain port names, source IDs and operation-specific hints on every repaint.
 const debugPinTitles = new WeakMap();
@@ -72,29 +93,17 @@ function paintDebug() {
     const index = Number(path.dataset.index);
     const count = dbg.open && source && target && Number.isInteger(index) &&
       dbg.transferCounts.get(debugKey(graph, [source, target, index]));
-    let hint = path.querySelector("title.transferHint");
-    if (count) {
-      if (path.dataset.transfers !== String(count)) path.dataset.transfers = count;
-      const label = t("入力 " + (index + 1) + " · 通過回数 " + count + (dbg.transfersTruncated ? " 回以上" : " 回"),
-        "Input " + (index + 1) + " · Transfers " + (dbg.transfersTruncated ? "at least " : "") + count);
-      if (!hint) {
-        hint = document.createElementNS(path.namespaceURI, "title");
-        hint.classList.add("transferHint");
-        path.prepend(hint);
-      }
-      if (hint.textContent !== label) hint.textContent = label;
+    const label = paintTransferPath(path, index, count);
+    if (label) {
       if (!observed.has(target)) observed.set(target, new Map());
       observed.get(target).set(index, label);
-    } else {
-      hint?.remove();
-      if (path.hasAttribute("data-transfers")) delete path.dataset.transfers;
     }
-    path.classList.toggle("debugEdge", !!count);
   }
   for (const card of $("nodes").children) {
     const labels = observed.get(card.dataset.id);
     for (const pin of card.querySelectorAll(":scope > .pin[data-index]"))
       paintTransferPin(pin, labels?.get(Number(pin.dataset.index)));
   }
+  paintInnerCounts();
   paintInnerDebug();
 }

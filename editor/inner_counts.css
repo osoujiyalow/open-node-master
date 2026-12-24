@@ -1,0 +1,3 @@
+.loopDiagramStage > svg > path.debugEdge:not(.order) {
+  stroke: #078a77;
+}

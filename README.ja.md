@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ループ内の配線に通過回数を表示](docs/phase11fj.md)**
+
 **[For・Whileの枠内で停止点とプローブを設定](docs/phase11fi.md)**
 
 **[Forの枠に配線して反復結果を収集](docs/phase11fh.md)**

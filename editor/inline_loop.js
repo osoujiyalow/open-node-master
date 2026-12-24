@@ -170,6 +170,7 @@ function drawDiagramLinks(svg, links, width, height, h) {
     edge.dataset.source = source.child.id;
     edge.dataset.target = target.child.id;
     if (order) edge.classList.add("order");
+    else edge.dataset.index = i;
     if (target.col === source.col + 1 && u > x) {
       const mid = (x + u) / 2;
       edge.setAttribute("d", "M" + x + " " + y + " C" + mid + " " + y + " " + mid + " " + v + " " + u + " " + v);

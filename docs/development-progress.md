@@ -1072,3 +1072,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-004・009](phase11fi.md) 枠内の停止点・プローブを切り替え、単独所有時は親画面のまま一時停止。Shared bodies show settings without a misleading caller-specific position.
 - Rust 865, schema 40, offline Chromium JA/EN, repeated pause, watch navigation, shared calls, IME simulation and wiring guards passed.
+
+## 11FJ　ループ内の配線に通過回数を表示 / Show transfer counts inside expanded loops
+
+- [DBG-010](phase11fj.md) 受信ノードに端子別の観測回数を表示。共有と順序線は除外。Show only observed deliveries on expanded loop wires.
+- Rust 865, schema 40, offline Chromium JA/EN, repeated slots, graph versions, shared bodies, reset, truncation and simulated IME passed.

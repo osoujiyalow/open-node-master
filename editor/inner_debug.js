@@ -45,6 +45,7 @@ function paintInnerDebug() {
     if (probe) details.push(t("プローブあり", "Probe set"));
     if (here) details.push(t("現在のノード", "Current node"));
     if (latest) details.push(t("直近の値", "Latest value") + " · " + debugValue(latest.value));
+    for (const hint of innerCountHints(key)) details.push(hint);
     const suffix = details.length ? "\n" + details.join(" · ") : "";
     if (b.title !== title + suffix) b.title = title + suffix;
     if (b.getAttribute("aria-description") !== description + suffix)
