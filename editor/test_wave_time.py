@@ -1,11 +1,15 @@
 """UI-013. Plot timestamps and break lines at missing samples."""
-from pathlib import Path
 import re
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))

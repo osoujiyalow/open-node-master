@@ -1,10 +1,14 @@
 """Opening the Case editor targets the exact preview row, including after search."""
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 keys = [f"測定点{i}" for i in range(101)]
 keys += ["", "default", "測定\r\n開始", "測定\n開始", "日本語の校正"]
 arms = {key: 1000 + i for i, key in enumerate(keys)}

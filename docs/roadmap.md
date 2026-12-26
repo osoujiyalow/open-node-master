@@ -234,6 +234,7 @@
 | 11GX | [枠内の配線にもデータ型を表示](phase11gx.md) | Identify data types inside expanded structures |
 | 11GY | [選んだ分岐と表示位置に戻る](phase11gy.md) | Return to the exact branch preview and viewport |
 | 11GZ | [分岐の枠内で定数を直接編集](phase11gz.md) | Edit constants inside a branch preview |
+| 11HA | [ブラウザー試験の生成先を共通化](phase11ha.md) | Share the offline editor path across browser tests |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

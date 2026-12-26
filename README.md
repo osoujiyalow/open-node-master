@@ -2,6 +2,24 @@
 
 [Product](docs/PRODUCT.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md)
 
+ONM is an independent, open-source, Rust-first visual programming environment for research, measurement, automation and general-purpose development. It aims to connect node graphs, text-based code and AI-assisted programming.
+
+## Try the offline editor
+
+With Rust and Python 3.10 or newer installed, run these commands from the repository root.
+
+```sh
+rustup target add wasm32-wasip1
+python3 editor/build.py
+```
+
+Open the HTML file printed by the build in a desktop browser. Choose **EN** and run **bilingual**. The initial value for “測定開始” produces **42**. See [first steps](docs/phase3.md), [acceptance scenarios](docs/requirements/scenarios.md) and the [development log](docs/development-progress.md).
+
+<details>
+<summary>Features and guides by phase</summary>
+
+> [Share the offline editor path across browser tests](docs/phase11ha.md)
+
 > [Edit constants inside a branch preview](docs/phase11gz.md)
 
 > [Return to the exact branch preview and viewport](docs/phase11gy.md)
@@ -444,7 +462,7 @@
 
 > [Phase 5 debugger](docs/phase5.md) · Live breakpoints, stepping, probes and execution metrics in a JSPI-capable browser. No hardware access.
 
-ONM is an independent, open-source, Rust-first visual programming environment for research, measurement, automation and general-purpose development. It aims to connect node graphs, text-based code and AI-assisted programming.
+</details>
 
 [Phase 2.5 guide and examples](docs/phase25.md) · [Two-output subgraph](examples/phase25/inspection.onm)
 

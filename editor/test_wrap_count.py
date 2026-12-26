@@ -6,8 +6,13 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html")
+        DEFAULT_HTML)
 
 # No third constant for the count. The ID count1 is already in use.
 fixture = {"schema_version": 2, "subgraphs": [], "layout": {}, "graph": {"nodes": [

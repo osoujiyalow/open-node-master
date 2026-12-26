@@ -1,11 +1,15 @@
 """Attach or reuse history displays for numeric For loops in the offline editor."""
 import json
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 
 
 def history_display(doc, owner):

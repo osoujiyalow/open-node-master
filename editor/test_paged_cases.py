@@ -1,10 +1,14 @@
 """Page through draft Case rows without normalizing keys or parsing text early."""
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 keys = [f"測定点{i}" for i in range(203)]
 keys[0], keys[100], keys[201] = "測定\r\n開始", "測定\n開始", "測定\r開始"
 arms = {k: 1000 + i for i, k in enumerate(keys)}

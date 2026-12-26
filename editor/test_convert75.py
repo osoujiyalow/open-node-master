@@ -1,11 +1,15 @@
 """Round-trip every example through the offline converter, without executing code."""
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import sync_playwright
 
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+
+html = DEFAULT_HTML
 expected = {
     "arithmetic": "multiply", "for": "for_loop", "while": "while_loop",
     "case": "case", "bool": "case", "caseText": "case",

@@ -1,11 +1,15 @@
 """ARR-002, ARR-009 and ARR-010. Run the matrix example through the offline worker."""
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import sync_playwright
 
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+
+html = DEFAULT_HTML
 def tensor(values):
     return {"shape": ["3", "2"], "data": {"dtype": "u8", "values": list(values)}}
 

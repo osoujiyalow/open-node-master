@@ -1,10 +1,15 @@
 """Run with Python Playwright after build.py. No network, devices or Windows IME."""
 import json
-from pathlib import Path
 import shutil
+
 from playwright.sync_api import sync_playwright
 
-page = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+page = DEFAULT_HTML
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     a = browser.new_page(viewport={"width": 1440, "height": 900}, offline=True)

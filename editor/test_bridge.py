@@ -1,8 +1,13 @@
 """Offline measurement preview, migration and channel export."""
 import json
-from pathlib import Path
 import shutil
+
 from playwright.sync_api import sync_playwright, expect
+
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -11,7 +16,7 @@ with sync_playwright() as pw:
     expect.set_options(timeout=30000)
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
-    html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+    html = DEFAULT_HTML
     page.route("https://onm.test/editor", lambda route: route.fulfill(body=html.read_bytes(), content_type="text/html; charset=utf-8"))
     page.goto("https://onm.test/editor")
     page.on("dialog",lambda d:d.accept())

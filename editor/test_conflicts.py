@@ -1,13 +1,17 @@
 """IDE-010. Compare base, dirty local and external revisions with the real offline worker."""
 from copy import deepcopy
 import json
-from pathlib import Path
 import re
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 
 
 def definition(version, value):

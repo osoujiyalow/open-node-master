@@ -5,8 +5,13 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
 root = Path(__file__).resolve().parents[1]
-html = (root / "target/ONM-Phase11GZ.html").read_bytes()
+html = DEFAULT_HTML.read_bytes()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     page = browser.new_page(offline=True, viewport={"width": 1400, "height": 880})

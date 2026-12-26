@@ -1287,3 +1287,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-003・004](phase11gz.md) 表示中の分岐の定数を編集。専有する定義と参照経路だけを対象にし、適用時も確認。保存・停止・エラー後のボタン復帰を検証。
 - Rust 866, schema 40 and 20 offline Chromium suites passed. Tests include JA/EN, simulated IME, shared callers, undo, UTF-8 save and reload, plus runtime selection.
+
+## 11HA　ブラウザー版のビルドと試験 / Shared offline editor path
+
+- [既定の出力先](phase11ha.md)をビルドと199本の試験で共通化した。日英の README 冒頭に製品・設計・安全と起動手順をまとめ、安全上の懸念を再確認する試験例を追記した。
+- Rust 866件、スキーマ40件、オフライン Chromium 200本（独立したタイミング表示の1本を含む）が合格。別名で生成した HTML のバイト一致、モジュール呼出しと作業フォルダーを変えた直接実行も確認した。Windows の実 IME と実機は未評価。
+- The build and editor tests share one path. All 200 browser scripts passed, including simulated Japanese composition and a separate timing viewer.

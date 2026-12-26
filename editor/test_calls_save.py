@@ -6,8 +6,13 @@ import subprocess
 
 from playwright.sync_api import expect, sync_playwright
 
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
 root = Path(__file__).resolve().parents[1]
-html = root / "target/ONM-Phase11GZ.html"
+html = DEFAULT_HTML
 cli = root / "target/debug/onm-cli"
 graph = {"id": "計測", "version": 1}
 partial = [

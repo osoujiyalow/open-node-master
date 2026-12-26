@@ -1,11 +1,15 @@
 """Scenario 5. Run the correction example through the offline worker."""
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import sync_playwright
 
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+
+html = DEFAULT_HTML
 expected = {"at_low": True, "at_high": False, "corrected": {"dtype": "i16", "value": "254"}}
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))

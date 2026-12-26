@@ -1,12 +1,16 @@
 """Edit conditional calls in the bilingual offline editor and execute the saved graph."""
 from copy import deepcopy
 import json
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 command = " 再開😀か\u3099 "
 running = "測定中 / Running"
 unknown = "不明 / Unknown"

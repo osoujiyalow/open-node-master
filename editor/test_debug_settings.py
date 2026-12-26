@@ -1,13 +1,17 @@
 """DBG-012: separate debug profiles, strict imports and byte-identical .onm files."""
 from copy import deepcopy
 import json
-from pathlib import Path
 import re
 import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 graph = {"id": "計測", "version": 1}
 project = {
     "schema_version": 2, "layout": {},

@@ -1,11 +1,15 @@
 """DBG-010: count observed transfers by graph version and socket inside a loop."""
 from copy import deepcopy
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 
 
 def fixture(example, kind, shared=False):

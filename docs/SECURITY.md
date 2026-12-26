@@ -38,6 +38,14 @@
 
 この検査は旧 SDK の直接呼び出しには及ばない。MCP は機器操作を公開していない。[機器アダプター](phase9.md)を使うホストが機種固有の制限とインターロックを担う。模擬試験では実機の停止や安全性は確認できない。
 
+## 変更後の確認例
+
+| 心配なこと | 試験と確認内容 |
+|---|---|
+| 許可が足りないのに機器を動かす | [模擬機器の権限試験](phase11i.md)で、接続と送信がどちらも 0 回であることを確認する。 |
+| 日本語の表示と実行する分岐が食い違う | [ブラウザー版をビルド](phase11ha.md)し、`python3 editor/test_case_workflow.py` で日本語の入力、分岐の選択、結果、保存・再読込を日英で照合する。 |
+| 変換の取消や別欄のクリックで値が変わる | 同じビルドで `python3 editor/test_ime_cancel.py` を実行する。Windows の実際の候補選択・取消は[シナリオ11](requirements/scenarios.md)で別に記録する。 |
+
 ## English summary
 
 Keep read, edit, run and device grants separate. Inspect files and source without executing untrusted code. Even listing MCP tools starts a server process. Use trusted hosts and simulated devices. The checks above provide no OS sandbox or physical stop guarantee. Review IDs, labels, paths and measurements before sharing files or reports. The proposed impact levels prioritize physical hazards, unauthorized execution, data disclosure and silent corruption.

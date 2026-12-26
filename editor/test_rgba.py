@@ -1,10 +1,14 @@
 """UI-016. Composite row-major straight RGBA8 without changing the raw output."""
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 opaque = [255, 0, 0, 255, 0, 0, 255, 255]
 pixels = opaque + [255, 0, 0, 0, 255, 0, 0, 128]
 white = opaque + [255, 255, 255, 255, 255, 127, 127, 255]

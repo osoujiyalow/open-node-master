@@ -2,6 +2,24 @@
 
 [製品の目的](docs/PRODUCT.md) · [設計指針](docs/DESIGN.md) · [安全と権限](docs/SECURITY.md)
 
+LabVIEWユーザーが移行しやすく、ノード・テキストコード・AIを相互に利用できる独立した開発環境を目指す。研究・計測・機器制御にも一般的な開発にも利用できるよう、Rustを中心に設計する。
+
+## ブラウザー版を試す
+
+Rust と Python 3.10 以降が使える環境で、リポジトリのルートから実行します。
+
+```sh
+rustup target add wasm32-wasip1
+python3 editor/build.py
+```
+
+最後に表示された HTML ファイルをデスクトップブラウザーで開きます。初期例 **bilingual** で「実行」を押すと「測定開始」の計算結果が **42** になります。[最初の操作](docs/phase3.md)・[日英と移行UIの受入条件](docs/requirements/scenarios.md)・[実装と試験の記録](docs/development-progress.md)を参照してください。
+
+<details>
+<summary>各フェーズの機能と使い方</summary>
+
+**[ブラウザー試験の生成先を共通化](docs/phase11ha.md)**
+
 **[分岐の枠内で定数を直接編集](docs/phase11gz.md)**
 
 **[選んだ分岐と表示位置に戻る](docs/phase11gy.md)**
@@ -444,7 +462,7 @@
 
 **[フェーズ5のデバッグ手順](docs/phase5.md)**　日英の配線図で停止点を設定し、サブグラフへのステップイン、配線の値と実行時間の確認ができます。デバッグには WebAssembly JSPI 対応ブラウザーを使います。実機制御は未実装です。
 
-LabVIEWユーザーが移行しやすく、ノード・テキストコード・AIを相互に利用できる独立した開発環境を目指す。研究・計測・機器制御にも一般的な開発にも利用できるよう、Rustを中心に設計する。
+</details>
 
 [フェーズ2.5の実行方法と4例](docs/phase25.md) ・ [温度判定のサブグラフ](examples/phase25/inspection.onm)
 

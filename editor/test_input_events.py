@@ -5,9 +5,14 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
 
 bundle = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-          Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html")
+          DEFAULT_HTML)
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     page = browser.new_page(viewport={"width": 1440, "height": 900}, offline=True)

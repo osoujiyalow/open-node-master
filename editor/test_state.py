@@ -6,8 +6,13 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
 root = Path(__file__).resolve().parents[1]
-html = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11GZ.html"
+html = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_HTML
 plan = json.loads((root / "examples/state/steps.json").read_text(encoding="utf8"))
 
 with sync_playwright() as pw:

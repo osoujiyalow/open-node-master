@@ -1,11 +1,15 @@
 """UI-001 and UI-019. Commit typed values and apply closed ranges atomically."""
-from pathlib import Path
 import re
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 
 
 def typed(dtype, value):

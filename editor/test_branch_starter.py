@@ -1,11 +1,15 @@
 """Build runnable Boolean and text branches from the palette on an empty main graph."""
-from pathlib import Path
 import json
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 
 
 def check_starter(doc, kind, previous):

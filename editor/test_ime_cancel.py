@@ -5,9 +5,14 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
 
 bundle = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-          Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html")
+          DEFAULT_HTML)
 examples = [
     ("bilingual", "sample", ".key", "測定開始", {"show_value": 42, "show_length": 4, "show_bytes": 12}),
     ("enumeration", "mode", '#enumItems [data-field="ja"]', "計測中",

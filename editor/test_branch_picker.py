@@ -1,11 +1,15 @@
 """Bound the branch inspector to one page and resolve the actual filtered destination."""
 from copy import deepcopy
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 
 
 def arms(doc):

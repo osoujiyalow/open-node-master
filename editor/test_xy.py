@@ -1,11 +1,15 @@
 """UI-015. Connect paired samples in input order and inspect the original values."""
-from pathlib import Path
 import re
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 samples = {"X": [2, 1], "Y": [5, 7], "Flat": [3, 3], "Short": [8], "Empty": [], "Empty2": []}
 nodes = []
 for name, values in samples.items():

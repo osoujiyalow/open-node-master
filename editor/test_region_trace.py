@@ -1,10 +1,14 @@
 """CTL-013. Inspect a phased region CSV without modifying or running a project."""
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 
 # Phase 2 ms, period 10 ms. Finish 0 is exactly on deadline. Finish 1
 # coincides with a later tick, so the next strictly future target is 42 ms.

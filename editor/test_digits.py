@@ -1,12 +1,16 @@
 """UI-017. Format binary64 readings without changing the graph or the gauge."""
-from pathlib import Path
 import math
 import shutil
 import sys
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 project = {
     "schema_version": 2, "subgraphs": [], "layout": {},
     "graph": {"nodes": [

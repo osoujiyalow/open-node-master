@@ -1,12 +1,16 @@
 """Page through a large branch without losing drafts or silently accepting duplicate keys."""
 from copy import deepcopy
 import json
-from pathlib import Path
 import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GZ.html"
+if __package__:
+    from .bundle_path import DEFAULT_HTML
+else:
+    from bundle_path import DEFAULT_HTML
+
+html = DEFAULT_HTML
 command = " 再測定😀か\u3099 "
 start = {"id": "start", "version": 1}
 stop = {"id": "stop", "version": 1}

@@ -22,6 +22,10 @@ cargo test --workspace --locked
 cargo run -p onm-cli -- --version
 ```
 
+## ブラウザー版の確認
+
+[ビルドと試験の手順](phase11ha.md)に従って HTML を生成し、基本試験と変更範囲の試験を実行する。新しいブラウザー試験でエディターを開くときは、[共通の出力先](../editor/bundle_path.py)を使う。
+
 ## Git運用
 - mainを安定した基準にし、今後はfeature/*やfix/*で小さく作業してPRで統合する。
 - コミット前にdiff・テスト・秘密情報混入を確認する。
