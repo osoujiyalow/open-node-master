@@ -1232,3 +1232,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-004〜007・018](phase11go.md) 展開した外枠の直接の入出力も直角主体で描き、分岐点を表示。Preserve explicit routes while rendering frame pins as automatic orthogonal paths.
 - Rust 866, schema 40, offline Chromium JA/EN, For/While, Case, two branch types, sequence, reverse routing, zoom, save and simulated IME passed.
+
+## 11GP　展開枠の迂回と分岐点 / Route around expanded frames
+
+- [ED-004〜007・018](phase11gp.md) 分離後の直角配線で枠との交差を判定し、迂回後に分岐点を計算。Check actual geometry after lane separation and preserve unrelated junctions.
+- Rust 866, schema 40, offline Chromium JA/EN, frame clearance, lane separation, manual routes, branch markers, execution, save and simulated IME passed.

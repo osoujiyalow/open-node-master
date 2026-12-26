@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Route orthogonal wires around expanded structures](docs/phase11gp.md)
+
 > [Route expanded frame terminals at right angles](docs/phase11go.md)
 
 > [Restore the selected case after editing](docs/phase11gn.md)

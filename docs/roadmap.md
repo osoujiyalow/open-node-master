@@ -223,6 +223,7 @@
 | 11GM | [空白からサブグラフ作成とデバッグを検証](phase11gm.md) | Verify extraction and debugging from a blank diagram |
 | 11GN | [ケース編集後に元の表示へ戻る](phase11gn.md) | Restore the selected case after editing |
 | 11GO | [展開した枠の入出力を直角配線に統一](phase11go.md) | Route expanded frame terminals at right angles |
+| 11GP | [展開枠を横切る直角配線を迂回](phase11gp.md) | Route orthogonal wires around expanded structures |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

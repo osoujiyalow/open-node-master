@@ -1,16 +1,9 @@
 // ED-018. Endpoint tuples keep fan-out and repeated inputs distinct.
 // The tuple is an opaque JSON key. IDs may contain separators or quotes.
-function routePath(edge, source, target, index, x, y, u, v, frame, src, dst) {
+function routePath(edge, source, target, index, x, y, u, v, src, dst) {
   edge.dataset.inputIndex = index;
   const points = wirePoints(source, target, index);
-  if (!points.length) {
-    // An expanded structure is an endpoint on its own wires. Only wires
-    // passing the structure need the obstacle detour around its bounds.
-    if (!frame || source === frame.id || target === frame.id)
-      return orthogonalPath(x, y, u, v, src, dst);
-    avoidExpandedFrame(edge, frame, x, y, u, v);
-    return;
-  }
+  if (!points.length) return orthogonalPath(x, y, u, v, src, dst);
   const via = points.map(p => "L" + p.x + " " + p.y).join(" ");
   edge.setAttribute("d", "M" + x + " " + y + " " + via + " L" + u + " " + v);
   edge.classList.add("routed");

@@ -1,36 +1,21 @@
-// Match path() in app.js. Its y coordinate is monotone, so within the
-// frame's y interval it suffices to test the exact x range of one subcurve.
-function curveHitsFrame(r, x, y, u, v) {
-  const d = Math.max(35, Math.abs(x - u) / 2);
-  if (Math.max(y, v) < r.top || Math.min(y, v) > r.bottom ||
-      Math.max(x + d, u) < r.left || Math.min(x, u - d) > r.right) return false;
-  function atY(h) {
-    if (h <= Math.min(y, v)) return y < v ? 0 : 1;
-    if (h >= Math.max(y, v)) return y < v ? 1 : 0;
-    let lo = 0, hi = 1;
-    for (let i = 0; i < 40; i++) {
-      const t = (lo + hi) / 2;
-      if ((y + (v - y) * t * t * (3 - 2 * t) < h) === (y < v)) lo = t;
-      else hi = t;
+// Test the actual orthogonal segments after lane offsets. The same point
+// arrays feed junction detection, so update them in place after a detour.
+function bypassExpandedFrame(runs, frame) {
+  const {left, right, top, bottom} = frame;
+  for (const {edge, points} of runs) {
+    if (edge.dataset.source === frame.id || edge.dataset.target === frame.id) continue;
+    for (let i = 1; i < points.length; i++) {
+      const [x,y] = points[i-1], [u,v] = points[i];
+      if (Math.max(x,u) < left || Math.min(x,u) > right ||
+          Math.max(y,v) < top || Math.min(y,v) > bottom) continue;
+      const via = avoidExpandedFrame(edge, frame, ...points[0], ...points.at(-1));
+      if (via) points.splice(0, points.length, ...via);
+      break;
     }
-    return (lo + hi) / 2;
   }
-  const a = y === v ? 0 : atY(y < v ? r.top : r.bottom);
-  const b = y === v ? 1 : atY(y < v ? r.bottom : r.top);
-  const k = u - x - 3 * d;
-  const atX = t => x + t * (3 * d + k * t * (3 - 2 * t));
-  const xs = [atX(a), atX(b)];
-  // x'(t) = 3 * (d + 2k*t*(1-t)). Reversed wires can turn twice.
-  if (k <= -2 * d) {
-    const root = Math.sqrt(1 + 2 * d / k);
-    for (const t of [(1 - root) / 2, (1 + root) / 2])
-      if (a < t && t < b) xs.push(atX(t));
-  }
-  return Math.min(...xs) <= r.right && Math.max(...xs) >= r.left;
 }
 
 function avoidExpandedFrame(edge, rect, x, y, u, v) {
-  if (!curveHitsFrame(rect, x, y, u, v)) return;
   const {left, right, top, bottom, obstacles = []} = rect;
   // Keep short horizontal leads at both pins, even for reverse connections.
   const s = y >= top && y <= bottom && x < left ? Math.min(x + 16, (x + left) / 2) : x + 16;
@@ -81,6 +66,14 @@ function avoidExpandedFrame(edge, rect, x, y, u, v) {
   candidate([s, v]);
   candidate([t, y]);
   if (!best) return; // An endpoint hidden by the frame cannot be rerouted.
+  // Two collinear legs in the same direction form one run, not a fork.
+  best = best.filter(([x,y], i) => {
+    if (i === 0 || i === best.length - 1) return true;
+    const [a,b] = best[i-1], [c,d] = best[i+1];
+    return !(x === a && x === c && (y-b)*(d-y) > 0 ||
+             y === b && y === d && (x-a)*(c-x) > 0);
+  });
   edge.setAttribute("d", "M" + best.map(p => p.join(" ")).join(" L"));
   edge.classList.add("frameDetour");
+  return best;
 }

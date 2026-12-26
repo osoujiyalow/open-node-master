@@ -1114,7 +1114,7 @@ function lines(m) {
         edge.dataset.index = i;
         paintCycleWire(edge, n, id, i, "input");
         paintWireIssue(edge, n, i);
-        const points = routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i), frame,
+        const points = routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i),
           {top:p.y, bottom:p.y + viewHeight(byId.get(id))}, {top:y, bottom:y + viewHeight(n)});
         if (points) {
           if (!fanout.has(id)) fanout.set(id, {kind:edge.dataset.wireKind, paths:[]});
@@ -1144,6 +1144,7 @@ function lines(m) {
     }
   }
   separateWireLanes(runs);
+  if (frame) bypassExpandedFrame(runs, frame);
   drawJunctions(fanout);
 }
 function isBitSetValue(value) {

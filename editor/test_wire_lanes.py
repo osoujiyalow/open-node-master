@@ -6,7 +6,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GO.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GP.html")
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -72,7 +72,10 @@ with sync_playwright() as pw:
     toggle.click()
     expect(page.locator("#wires path.frameDetour")).to_have_count(1)
     assert path("gain", "scaled", 1).evaluate("e => e.classList.contains('frameDetour')")
-    assert "C" in geometry(path("offset", "corrected", 1))
+    # The two downstream lanes shift by the expanded width (470 - 174).
+    # Both still need distinct straight runs in the gap to the next card.
+    separated(lane("scaled", "corrected", 0, 950, 231, 1016, 219),
+              lane("offset", "corrected", 1, 950, 91, 1016, 243))
     toggle.click()
     assert check_example() == initial
     page.click("#run")
