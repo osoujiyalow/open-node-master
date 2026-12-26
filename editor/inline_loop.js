@@ -102,7 +102,7 @@ function renderLoopDiagram(card, n, body, editable, usage) {
       view.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
     }
   };
-  const addConstantEditor = editable ? loopConstantEditor(n, body) : () => {};
+  const addConstantEditor = editable ? regionConstantEditor(n, body) : () => {};
   const stage = el(view, "div", undefined, "loopDiagramStage");
   const diagram = measureLoopDiagram(list);
   innerPositions(body, diagram);

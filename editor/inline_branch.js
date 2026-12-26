@@ -53,8 +53,8 @@ function renderInlineBranch(card, n) {
   }
   const stage = el(view, "div", undefined, "branchStage");
   el(view, "div", text
-    ? t("表示のみ · 実行時は配線されたキーを使います", "Preview only · Execution uses the wired key")
-    : t("表示のみ · 実行時は配線された条件を使います", "Preview only · Execution uses the wired condition"), "branchNote");
+    ? t("表示を切り替えても実行時は配線されたキーを使います", "Execution always uses the wired key")
+    : t("表示を切り替えても実行時は配線された条件を使います", "Execution always uses the wired condition"), "branchNote");
   let page = -1, shown;
   function ready(e) {
     return !composing && !drag && !wire && !e.isComposing && !e.defaultPrevented &&
@@ -127,6 +127,8 @@ function drawRegionBody(stage, definition, owner, openStep) {
   const w = Math.max(530, columns.length * (width + 36) + 12);
   const h = openStep ? Math.max(154, rows * (height + 10) + 8)
     : Math.max(198, rows * (height + 18) + 8);
+  const addEditor = !openStep && isBranch(op(owner)) &&
+    exclusivelyOwnsRegion(owner, definition) ? regionConstantEditor(owner, definition) : null;
   const pane = el(stage, "div", undefined, "branchDiagram");
   pane.style.width = w + "px";
   pane.style.height = h + "px";
@@ -157,6 +159,7 @@ function drawRegionBody(stage, definition, owner, openStep) {
     b.style.top = block.y - height / 2 + "px";
     b.style.width = width + "px";
     b.style.height = height + "px";
+    addEditor?.(pane, b, child);
     const main = child.id === definition.output;
     const name = items.has(k) ? title(k) : k;
     const value = child.op.constant;

@@ -227,13 +227,18 @@ function addFixedLoopInput(loop, sourceId, target = null) {
 // Inline editing changes a definition, so the entire call path must be
 // private. Check again on commit: drafts can change while a dialog is open.
 function ownsLoopBody(loop, body) {
-  const definitions = defs();
-  if (!body || body === project || !loop?.op || !Number.isInteger(scope) || scope < 0 ||
-      scope > definitions.length) return false;
+  if (!body || !loop?.op) return false;
   const kind = op(loop);
   if ((kind !== "for_loop" && kind !== "while_loop") ||
       !same(body, loop.op[kind]?.body)) return false;
 
+  return exclusivelyOwnsRegion(loop, body);
+}
+
+function exclusivelyOwnsRegion(caller, body) {
+  const definitions = defs();
+  if (!body || body === project || !caller?.op || !Number.isInteger(scope) || scope < 0 ||
+      scope > definitions.length) return false;
   // Index exact versions once. A second edge counts even if it comes from
   // the same node (two branch arms, repeated sequence steps, or cleanup).
   const index = new Map();
@@ -270,7 +275,7 @@ function ownsLoopBody(loop, body) {
     const entry = index.get(libraryKey(owner));
     if (!entry || entry.definition !== owner || entry.uses !== 1 || !owner.id.trim())
       return false;
-    if (owner === body && (entry.parent !== current() || entry.caller !== loop))
+    if (owner === body && (entry.parent !== current() || entry.caller !== caller))
       return false;
     owner = entry.parent;
   }

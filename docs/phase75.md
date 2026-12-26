@@ -2,11 +2,11 @@
 
 [基本の演算と型](phase7.md) に4種類の変換を追加した。各種類で対応する構文と配線の形を決めている。例えば文字列分岐を加算ループの中に置くような、種類をまたぐ任意の組み合わせには対応していない。
 
-Open ONM-Phase11GY.html, choose EN, then Convert. Select Python or Rust and one of 14 examples. Choose Use example, then Import. Close the dialog to inspect the diagram. To convert between languages, reopen Convert, select the other language and export. Imported and generated source is never executed by the converter. These are separate restricted grammars. Arbitrary programs and combinations of features are unsupported.
+Open ONM-Phase11GZ.html, choose EN, then Convert. Select Python or Rust and one of 14 examples. Choose Use example, then Import. Close the dialog to inspect the diagram. To convert between languages, reopen Convert, select the other language and export. Imported and generated source is never executed by the converter. These are separate restricted grammars. Arbitrary programs and combinations of features are unsupported.
 
 ## 日本語の分岐を試す
 
-1. `ONM-Phase11GY.html` を開き、「変換」→「Python」→「文字列分岐・数値」→「例を入力」と進む。
+1. `ONM-Phase11GZ.html` を開き、「変換」→「Python」→「文字列分岐・数値」→「例を入力」と進む。
 2. 「取り込み」を押してダイアログを閉じる。未保存のプロジェクトを置き換える際は確認が出る。取り込みだけでは実行されない。
 3. メインの文字列定数を「開始」に変え、適用して実行すると 1。「停止」では 2、それ以外では 0 になる。呼出ノードをダブルクリックするとサブグラフ内の Case を編集できる。
 4. 「変換」で Rust を選んで「書き出し」を押す。現在の配線から生成した match 式を確認し、必要に応じて .rs をダウンロードする。メインの試験入力は関数の引数になる。ラベルや配置はソースに含まれない。

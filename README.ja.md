@@ -2,6 +2,8 @@
 
 [製品の目的](docs/PRODUCT.md) · [設計指針](docs/DESIGN.md) · [安全と権限](docs/SECURITY.md)
 
+**[分岐の枠内で定数を直接編集](docs/phase11gz.md)**
+
 **[選んだ分岐と表示位置に戻る](docs/phase11gy.md)**
 
 **[枠内の配線にもデータ型を表示](docs/phase11gx.md)**

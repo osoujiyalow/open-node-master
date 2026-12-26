@@ -1,5 +1,5 @@
 .loopEditableConstant b { padding-right: 14px }
-.loopDiagramStage > .loopConstantEdit {
+:is(.loopDiagramStage, .branchDiagram) > .loopConstantEdit {
   position: absolute;
   display: grid;
   place-items: center;

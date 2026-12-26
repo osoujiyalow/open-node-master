@@ -1282,3 +1282,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-003・004](phase11gy.md) 選択キーと実行入力を分離したまま、真偽・文字列の分岐から元の位置へ戻る。日本語・既定・同名キー、共有先の版、スクロール、倍率、フォーカスを確認。
 - Rust 866, schema 40 and 17 offline Chromium suites passed including JA/EN, simulated IME, exact key, execution and save checks.
+
+## 11GZ　分岐内の定数編集 / Edit constants in a branch
+
+- [CTL-003・004](phase11gz.md) 表示中の分岐の定数を編集。専有する定義と参照経路だけを対象にし、適用時も確認。保存・停止・エラー後のボタン復帰を検証。
+- Rust 866, schema 40 and 20 offline Chromium suites passed. Tests include JA/EN, simulated IME, shared callers, undo, UTF-8 save and reload, plus runtime selection.
