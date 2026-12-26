@@ -1335,3 +1335,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [通過した入力線と回数](phase11hh.md)を真偽・文字列分岐、順次手順と後始末の表示でも確認できる。ループの観測色が型色で隠れる問題を修正した。
 - Rust 866件、スキーマ40件、オフライン Chromium 14本が合格。日英のデバッグ実行で通過色、別版、同一入力2本、切替、共有定義除外、再実行と保存内容不変を確認。
 - Transfer counts stay scoped to unshared definitions and exact input slots, including cleanup.
+
+## 11HI　枠内配線を右クリックしてデバッグ / Debug from an inner wire
+
+- [内部配線の接続元](phase11hi.md)に右クリックで停止点とプローブを設定。設定先の定義と版を表示し、操作時に配線と対象の一致を確認する。
+- Rust 866件、スキーマ40件、オフライン Chromium 14本が合格。日英・5構造で実座標の右クリック、縮小、別版、模擬IME、順序線と未解決参照の除外、古いボタンの無効化を確認。
+- Region wire menus retain exact graph scope and source identity across branch or step selection.

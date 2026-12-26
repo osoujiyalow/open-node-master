@@ -102,7 +102,8 @@
   }
 
   function debugAction(kind, target, source = null) {
-    const graph = debugGraph(),
+    const region = source?.region;
+    const graph = region ? ref(region.body) : debugGraph(),
       isBreak = kind === "breakpoint",
       marks = isBreak ? dbg.breaks : dbg.probes,
       key = debugKey(graph, target.id),
@@ -119,17 +120,15 @@
       kind,
       label + suffix,
       () => {
-        if (
-          node(target.id) !== target ||
-          debugKey(debugGraph(), target.id) !== key
-        )
-          return;
-        if (
-          source &&
-          (node(source.owner.id) !== source.owner ||
-            source.owner.inputs?.[source.index] !== target.id)
-        )
-          return;
+        if (region) {
+          // Preview selection can change in place without changing the parent.
+          const {caller, body, stage} = region;
+          if (!stage.isConnected || wire || drag || job || dbg.state === "running" ||
+              !innerDebugTarget(caller, body, graph, target, source.sourceId) ||
+              !innerDebugTarget(caller, body, graph, source.owner, source.targetId)) return;
+        } else if (node(target.id) !== target || debugKey(debugGraph(), target.id) !== key ||
+                   (source && node(source.owner.id) !== source.owner)) return;
+        if (source && source.owner.inputs?.[source.index] !== target.id) return;
         if ((isBreak ? dbg.breaks : dbg.probes).has(key) !== active) return;
         debugToggle(kind, graph, target.id);
       },
@@ -356,8 +355,9 @@
 
   // Test the displayed path in diagram coordinates, including explicit
   // waypoints and curves. A dashed debug stroke remains one continuous target.
-  function wireHits(x, y) {
-    const matrix = $("wires").getScreenCTM();
+  function wireHits(x, y, region) {
+    const svg = region ? region.stage.querySelector(":scope > svg") : $("wires");
+    const matrix = svg?.getScreenCTM();
     if (!matrix || scale <= 0) return [];
     const point = new DOMPoint(x, y).matrixTransform(matrix.inverse());
     const ctx = document.createElement("canvas").getContext("2d");
@@ -366,13 +366,14 @@
     ctx.lineJoin = "round";
     const hits = new Map();
     const byId = new Map();
-    for (const n of nodes()) byId.set(n.id, byId.has(n.id) ? null : n);
-    for (const edge of $("wires").querySelectorAll(":scope > path[data-source][data-target][data-index]")) {
+    const list = region ? region.body.graph.nodes : nodes();
+    for (const n of list) byId.set(n.id, byId.has(n.id) ? null : n);
+    for (const edge of svg.querySelectorAll(":scope > path[data-source][data-target][data-index]")) {
       const {source, target, index} = edge.dataset;
       const producer = byId.get(source), owner = byId.get(target);
       if (hits.has(source) || !producer || owner?.inputs?.[index] !== source) continue;
       if (ctx.isPointInStroke(new Path2D(edge.getAttribute("d")), point.x, point.y))
-        hits.set(source, {producer, owner, index:Number(index)});
+        hits.set(source, {producer, owner, index:Number(index), region, sourceId:source, targetId:target});
     }
     return [...hits.values()];
   }
@@ -398,7 +399,12 @@
       else inputMenu(n, index);
     } else if (n) nodeMenu(n);
     else background(x, y);
-    const caption = hits.length ? t("配線の接続元", "Wire sources") : !n
+    const region = hits[0]?.region;
+    const caption = region
+      ? t("配線の接続元", "Wire sources") + " · " + region.body.id + " @" + region.body.version +
+        (exclusivelyOwnsRegion(region.caller, region.body) ? "" :
+          t("（設定は全呼出元に共通）", " (Settings shared by all callers)"))
+      : hits.length ? t("配線の接続元", "Wire sources") : !n
       ? t("キャンバス", "Canvas")
       : pin
         ? (output
@@ -424,6 +430,22 @@
 
   let composingPress = false;
   canvas.addEventListener("pointerdown", () => { composingPress = composing; }, true);
+  // Region containers consume context menus, so inspect their SVGs in capture.
+  // Leave buttons, including child nodes and pins, to their own handlers.
+  canvas.addEventListener("contextmenu", e => {
+    const stage = e.target.closest(".loopDiagramStage, .branchDiagram");
+    if (!stage || e.target.closest("button, .order, .missingSource") ||
+        e.defaultPrevented || wire || drag || job || dbg.state === "running" ||
+        composingPress || composing || e.isComposing || $("caseFrame") || !diagramActive() ||
+        stage.closest(".choosingInnerWire") || document.querySelector("dialog[open]")) return;
+    const caller = expandedLoop, body = displayedRegionBody(caller);
+    if (!body || uniqueBranchTarget(ref(body)) !== body) return;
+    const hits = wireHits(e.clientX, e.clientY, {stage, caller, body});
+    if (!hits.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    show(e.clientX, e.clientY, null, null, hits);
+  }, true);
   canvas.addEventListener("contextmenu", (e) => {
     const blocked = composingPress;
     composingPress = false;

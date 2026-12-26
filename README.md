@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Debug a wire inside an expanded structure](docs/phase11hi.md)
+
 > [Track data transfers in expanded structures](docs/phase11hh.md)
 
 > [Debug branches and sequence steps from the parent](docs/phase11hg.md)
