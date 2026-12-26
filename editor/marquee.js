@@ -1,14 +1,19 @@
 // Selection is transient. Only commit on release, never through change() or history.
-(() => {
+const armLoopDrawing = (() => {
   const canvas = $("canvas");
-  let gesture;
+  let gesture, armed;
   const dismissals = new WeakSet();
   function blocked() {
-    return composing || drag || wire || $("caseFrame") || !diagramActive() ||
+    return (armed && (job || dbg.worker || armed.graph !== current())) || composing || drag || wire || $("caseFrame") || !diagramActive() ||
       !$("menu").hidden || document.querySelector("dialog[open]") ||
       dbg.state === "running" || dbg.state === "paused";
   }
   function cancel() {
+    if (armed) {
+      armed.prompt.remove();
+      armed = null;
+      delete canvas.dataset.drawLoop;
+    }
     if (!gesture) return;
     const { pointer, overlay, cards } = gesture;
     gesture = null;
@@ -21,18 +26,19 @@
   window.addEventListener("pointerdown", e => {
     if (!$("menu").hidden) dismissals.add(e);
     if (gesture && e.pointerId !== gesture.pointer) cancel();
+    if (armed && (e.button !== 0 || !e.target.matches("#canvas, #world, #wires, #nodes, #annotations"))) cancel();
   }, true);
   canvas.addEventListener("pointerdown", e => {
-    if (wire || e.button !== 0 || !e.shiftKey || e.altKey || e.defaultPrevented ||
+    if (wire || e.button !== 0 || (!armed && !e.shiftKey) || e.altKey || e.defaultPrevented ||
         !e.target.matches("#canvas, #world, #wires, #nodes, #annotations")) return;
     e.stopImmediatePropagation();
-    if (gesture || dismissals.has(e) || blocked() || e.isPrimary === false) return;
+    if (gesture || dismissals.has(e) || blocked() || e.isPrimary === false) return cancel();
     e.preventDefault();
     // A synthetic event may have no active pointer to capture.
-    try { canvas.setPointerCapture(e.pointerId); } catch { return; }
+    try { canvas.setPointerCapture(e.pointerId); } catch { return cancel(); }
     gesture = {
       pointer: e.pointerId, x: e.clientX, y: e.clientY, graph: current(),
-      cards: [...$("nodes").children], base: e.ctrlKey || e.metaKey ? new Set(selected) : new Set(),
+      cards: [...$("nodes").children], base: !armed && (e.ctrlKey || e.metaKey) ? new Set(selected) : new Set(),
     };
   }, true);
 
@@ -77,8 +83,15 @@
   window.addEventListener("pointerup", e => {
     if (!gesture || gesture.pointer !== e.pointerId) return;
     e.stopImmediatePropagation();
+    const kind = armed?.kind;
     const next = update(e);
     cancel();
+    if (kind) {
+      // Pass the rectangle as a draft. Escape and invalid plans must not
+      // replace the previous selection or add an entry to the undo stack.
+      if (next) openLoopWrap(kind, next);
+      return;
+    }
     if (!next || (selected.size === next.size && [...next].every(id => selected.has(id)))) return;
     selected = next;
     for (const card of $("nodes").children)
@@ -100,7 +113,7 @@
   window.addEventListener("keydown", e => {
     if (["Shift", "Control", "Meta", "Alt"].includes(e.key)) return;
     const key = e.code || e.key;
-    if (!gesture && !(e.repeat && consumed.has(key))) return;
+    if (!gesture && !armed && !(e.repeat && consumed.has(key))) return;
     cancel();
     if (composing || e.isComposing || e.keyCode === 229) return;
     consumed.add(key);
@@ -112,4 +125,16 @@
     e.preventDefault();
     e.stopImmediatePropagation();
   }, { capture: true, passive: false });
+
+  return kind => {
+    if (blocked() || gesture || job || dbg.worker || !["for_loop", "while_loop"].includes(kind)) return;
+    cancel();
+    const name = kind === "for_loop" ? "For" : "While";
+    const prompt = el(canvas, "div", name + t(" · 空白からドラッグして処理を囲む　Esc で取消",
+      " · Drag from empty space around nodes · Esc to cancel"));
+    prompt.id = "drawLoopHint";
+    prompt.setAttribute("role", "status");
+    canvas.dataset.drawLoop = kind;
+    armed = {kind, prompt, graph:current()};
+  };
 })();

@@ -84,3 +84,19 @@
   line-height: 15px;
   font-weight: 500;
 }
+#drawLoopActions { display:flex; gap:6px }
+#drawLoopActions > button:not([hidden]) {
+  margin-top:7px;
+  background:#eaf5f4;
+  color:#086559;
+  justify-content:center;
+}
+#drawLoopActions > button[hidden] { display:none }
+#drawLoopActions > button::before {
+  content:"";
+  width:13px;
+  height:10px;
+  border:1.5px dashed currentColor;
+  border-radius:2px;
+  flex:none;
+}

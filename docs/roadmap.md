@@ -247,6 +247,7 @@
 | 11HK | [別プロセスで日本語入力後の応答を監視](phase11hk.md) | Watch Japanese input responsiveness from a separate process |
 | 11HL | [日本語IMEの手動確認画面](phase11hl.md) | Guide manual Japanese IME checks |
 | 11HM | [日本語入力の不一致の理由を表示](phase11hm.md) | Explain mismatches in the manual IME check |
+| 11HN | [パレットから For・While の範囲を描く](phase11hn.md) | Draw For and While loops from the palette |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

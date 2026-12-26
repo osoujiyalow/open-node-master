@@ -1,0 +1,81 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "initial",
+        "op": {
+          "constant": 2
+        }
+      },
+      {
+        "id": "one",
+        "op": {
+          "constant": 1
+        }
+      },
+      {
+        "id": "limit",
+        "op": {
+          "constant": 4
+        }
+      },
+      {
+        "id": "next",
+        "label": "次の値 / Next",
+        "op": "add",
+        "inputs": [
+          "initial",
+          "one"
+        ]
+      },
+      {
+        "id": "done",
+        "label": "完了 / Done",
+        "op": "greater",
+        "inputs": [
+          "next",
+          "limit"
+        ]
+      },
+      {
+        "id": "out",
+        "op": "display",
+        "inputs": [
+          "next"
+        ]
+      }
+    ]
+  },
+  "subgraphs": [],
+  "layout": {
+    "onm3": {
+      "main": {
+        "initial": {
+          "x": 0,
+          "y": 0
+        },
+        "one": {
+          "x": 0,
+          "y": 165
+        },
+        "limit": {
+          "x": 0,
+          "y": 330
+        },
+        "next": {
+          "x": 300,
+          "y": 85
+        },
+        "done": {
+          "x": 300,
+          "y": 245
+        },
+        "out": {
+          "x": 600,
+          "y": 85
+        }
+      }
+    }
+  }
+}

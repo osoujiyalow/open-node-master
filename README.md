@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Draw For and While loops from the palette](docs/phase11hn.md)
+
 > [Explain mismatches in the manual IME check](docs/phase11hm.md)
 
 > [Guide manual Japanese IME checks](docs/phase11hl.md)

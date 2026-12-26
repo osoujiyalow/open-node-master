@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[パレットから For・While の範囲を描く](docs/phase11hn.md)**
+
 **[日本語入力の不一致の理由を表示](docs/phase11hm.md)**
 
 **[日本語IMEの手動確認画面](docs/phase11hl.md)**

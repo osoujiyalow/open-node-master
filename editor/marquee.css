@@ -16,3 +16,21 @@
   outline: 3px solid #126db5;
   outline-offset: 2px;
 }
+#canvas[data-draw-loop] { cursor:crosshair }
+#canvas[data-draw-loop] #hint { visibility:hidden }
+#drawLoopHint {
+  position:absolute;
+  bottom:10px;
+  left:50%;
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:96%;
+  background:#124b51;
+  padding:7px 14px;
+  border-radius:6px;
+  color:white;
+  font-size:13px;
+  z-index:4;
+  pointer-events:none;
+}
+#canvas[data-draw-loop] #selectionMarquee { border:3px solid #146863; background:#26b9ac18 }

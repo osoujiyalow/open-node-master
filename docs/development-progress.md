@@ -1365,3 +1365,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [専用画面](phase11hm.md)で開始ボタンからの F5・Delete 等の誤発火を抑止。通知と最終値を別々に照合し、遅延・重複を含む不一致の理由と定型イベントの順序を表示する。
 - Rust 866件、スキーマ40件、オフライン Chromium 8本が合格。遅延・重複・終了欠落、誤確定後の手修正、編集・実行の誤発火、ブラウザー保存領域へのアクセス0件を確認。Windows 実 IME は未評価。
 - The checker handles delayed end events, rejects corrected mismatches and blocks editor shortcuts. The normal editor has no changes to shortcut behavior.
+
+## 11HN　パレットで For・While の枠を描く / Draw loops from the palette
+
+- [右クリックのパレットから範囲を描く](phase11hn.md)操作を追加。完全に囲んだノードだけを候補とし、作成まで元の選択と履歴を保つ。日英の画面と練習用ファイルも収録。
+- Rust 866件、スキーマ40件、オフライン Chromium 13本が合格。日英で両方向からのドラッグ、取消、Undo、履歴 [3, 4, 5]、While 停止値5を確認。保存した For の例も CLI で実行した。
+- Draw a rectangle from empty diagram space. Only fully enclosed nodes are wrapped in one undo step.

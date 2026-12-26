@@ -30,6 +30,22 @@ function diagramPalette(menu, insert, close) {
   search.autocomplete = "off";
   search.spellcheck = false;
   search.placeholder = t("名前・分類・機能 ID で検索", "Search names, categories or IDs");
+  const drawing = el(palette, "div");
+  drawing.id = "drawLoopActions";
+  if (nodes().length && !job && !dbg.worker) {
+    for (const kind of ["for_loop", "while_loop"]) {
+      const name = kind === "for_loop" ? "For" : "While";
+      const b = button(drawing, t(name + " で囲む", "Draw " + name + " loop"), () => {
+        if (!b.isConnected || menu.hidden || composing || current() !== owner) return;
+        close();
+        armLoopDrawing(kind);
+      });
+      b.type = "button";
+      b.title = t(name + " ループの範囲を描く", "Draw a " + name + " loop around nodes");
+      b.dataset.drawLoop = kind;
+      b.setAttribute("role", "menuitem");
+    }
+  }
   const results = el(palette, "div");
   results.id = "diagramResults";
   search.setAttribute("aria-controls", results.id);
@@ -47,6 +63,12 @@ function diagramPalette(menu, insert, close) {
   function filter() {
     if (composing || !palette.isConnected) return;
     const query = paletteQuery(search.value);
+    for (const b of drawing.children) {
+      b.hidden = !!query && !paletteQuery(b.textContent + " " + b.title).includes(query) &&
+        !paletteMatches(b.dataset.drawLoop, query) &&
+        !paletteQuery("ループ ストラクチャー draw loop structures").includes(query);
+      b.disabled = b.hidden;
+    }
     results.replaceChildren();
     results.scrollTop = 0;
     for (const [ja, english, , keys] of ordered) {
@@ -75,7 +97,7 @@ function diagramPalette(menu, insert, close) {
         paletteCaption(b, k);
       }
     }
-    if (!results.childElementCount)
+    if (!results.childElementCount && !drawing.querySelector("button:not([hidden])"))
       el(results, "p", t("一致する項目がありません", "No matches")).setAttribute("role", "status");
   }
   search.oninput = e => { if (!e.isComposing) filter(); };
@@ -87,7 +109,7 @@ function diagramPalette(menu, insert, close) {
     if (!["Enter", "ArrowUp", "ArrowDown", "Escape"].includes(e.key)) return;
     e.preventDefault();
     if (e.key === "Escape") return close();
-    const hits = results.querySelectorAll("button");
+    const hits = [...results.querySelectorAll("button"), ...drawing.querySelectorAll("button:not([hidden])")];
     if (e.key === "Enter") {
       if (!e.repeat && search.value.trim()) hits[0]?.click();
     } else {

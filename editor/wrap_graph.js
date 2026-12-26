@@ -32,14 +32,14 @@ function checkWrapOperation(n, type) {
   if (!ok) throw Error(t("入力数と型を確認してください。", "Check input count and types.") + " " + n.id);
 }
 
-function loopWrapPlan() {
+function loopWrapPlan(region = selected) {
   const graph = current(), list = nodes();
-  const inside = list.filter(n => selected.has(n.id));
-  const outside = list.filter(n => !selected.has(n.id));
-  if (!inside.length || inside.length !== selected.size)
+  const inside = list.filter(n => region.has(n.id));
+  const outside = list.filter(n => !region.has(n.id));
+  if (!inside.length || inside.length !== region.size)
     throw Error(t("まとめる処理を選択してください。", "Select the operations to wrap."));
   const byId = new Map(list.map(n => [n.id, n]));
-  const inputs = [...new Set(inside.flatMap(n => n.inputs || []).filter(id => !selected.has(id)))];
+  const inputs = [...new Set(inside.flatMap(n => n.inputs || []).filter(id => !region.has(id)))];
   if (byId.size !== list.length || inputs.some(id => !id || !byId.has(id)))
     throw Error(t("未接続の入力または重複した ID を確認してください。", "Check unwired inputs or duplicate IDs."));
   if (defs().length >= 256 || inside.length + inputs.length + 1 > 1024)
@@ -49,7 +49,7 @@ function loopWrapPlan() {
   const pending = new Map();
   const special = new Set(["port", "history", "iterations", "collect", "timing_tap", "stream_tap", "enum_case"]);
   for (const n of list) {
-    const crosses = id => selected.has(id) !== selected.has(n.id);
+    const crosses = id => region.has(id) !== region.has(n.id);
     const restricted = id => {
       const source = byId.get(id);
       return crosses(id) && (special.has(op(n)) || (source && ["port", "history", "iterations", "collect"].includes(op(source))));
@@ -75,7 +75,7 @@ function loopWrapPlan() {
     throw Error(t("循環または未接続の入力を確認してください。",
       "Check the selection for cycles or missing inputs."));
   // Count and state cannot come from anything scheduled after this loop.
-  const downstream = new Set(selected);
+  const downstream = new Set(region);
   for (const id of downstream)
     for (const next of users.get(id)) downstream.add(next);
   if (inputs.some(id => downstream.has(id)))
@@ -91,7 +91,7 @@ function loopWrapPlan() {
   const output = outputs[0].id;
   const seen = new Map();
   const type = id => typeOf(graph, id, seen);
-  for (const id of [...inputs, ...selected]) {
+  for (const id of [...inputs, ...region]) {
     if (!["number", "bool", "text", "array"].includes(type(id)))
       throw Error(t("数値・真偽値・文字列・数値配列のみ対応しています。",
         "Use numbers, booleans, text or number arrays.") + " " + id);
@@ -141,9 +141,9 @@ function wrapCountPosition(anchor, layout, countNode) {
   return {x, y};
 }
 
-function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history = false} = {}) {
+function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history = false} = {}, region = selected) {
   if (composing) return false;
-  const plan = loopWrapPlan(), isFor = kind === "for_loop";
+  const plan = loopWrapPlan(region), isFor = kind === "for_loop";
   if ((!isFor && kind !== "while_loop") || !plan.states.includes(state))
     throw Error(t("ループの種類と初期値を確認してください。", "Check the loop kind and initial input."));
   let countNode;
@@ -152,7 +152,7 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history
       throw Error(t("反復回数は 0～100000 の整数で指定してください。",
         "Enter an integer count from 0 to 100,000."));
     // The selection is replaced by one loop and one count constant.
-    if (nodes().length - selected.size + 2 > 1024)
+    if (nodes().length - region.size + 2 > 1024)
       throw Error(t("回数ノードを追加すると1024ノードを超えます。",
         "Adding a count would exceed the 1024-node limit."));
     count = loopNodeIdFactory()("count");
@@ -165,10 +165,10 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history
 
   if (history && (!isFor || scope || history !== true))
     throw Error(t("反復履歴の表示はメインの For で利用できます。", "History display requires a For in Main."));
-  if (history && nodes().length - selected.size + 3 + (countNode ? 1 : 0) > 1024)
+  if (history && nodes().length - region.size + 3 + (countNode ? 1 : 0) > 1024)
     throw Error(t("反復履歴を追加すると1024ノードを超えます。", "Adding history would exceed the 1024-node limit."));
 
-  const parent = current(), inside = nodes().filter(n => selected.has(n.id));
+  const parent = current(), inside = nodes().filter(n => region.has(n.id));
   const extra = plan.inputs.filter(id => id !== state);
   const body = clone(inside);
   // Reuse source IDs locally so repeated uses, input order and routed wires
@@ -187,7 +187,7 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history
   const links = list => list.reduce((sum, n) =>
     sum + (n.inputs?.length || 0) + (n.after?.length || 0), 0);
   if (links(body) > 4096 ||
-      links(nodes().filter(n => !selected.has(n.id))) + loop.inputs.length + (history ? 2 : 0) > 4096)
+      links(nodes().filter(n => !region.has(n.id))) + loop.inputs.length + (history ? 2 : 0) > 4096)
     throw Error(t("配線数が 4096 本を超えるため囲めません。",
       "Wrapping would exceed the 4096-link limit."));
   const original = node(plan.output);
@@ -209,7 +209,7 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history
     defs().push(def);
     const growth = Math.max(0, height(loop) - height(original));
     for (const n of nodes()) {
-      if (selected.has(n.id) && n.id !== plan.output) parentLayout.delete(n.id);
+      if (region.has(n.id) && n.id !== plan.output) parentLayout.delete(n.id);
       else {
         const point = {...saved[n.id], ...raw.get(n.id)};
         if (point.y > anchor.y && Math.abs(point.x - anchor.x) < 174) point.y += growth;
@@ -220,7 +220,7 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history
     storePositions(parentLayout);
     project.layout.onm3[key] = Object.fromEntries(layout);
     parent.graph.nodes = nodes().flatMap(n =>
-      n === original ? [loop] : selected.has(n.id) ? [] : [n]);
+      n === original ? [loop] : region.has(n.id) ? [] : [n]);
     if (countNode) parent.graph.nodes.push(countNode);
     // Plan on the wrapped graph so ID reservations and routes include the
     // new count and frame. Commit all nodes in this single undo entry.

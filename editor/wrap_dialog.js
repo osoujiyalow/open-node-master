@@ -1,11 +1,11 @@
 // Keep the selection and graph untouched until the user confirms the feedback edge.
-function openLoopWrap(kind) {
+function openLoopWrap(kind, region = selected) {
   if (composing || drag || document.querySelector("dialog[open]")) return;
   const isFor = kind === "for_loop";
   if (!isFor && kind !== "while_loop") return;
   let plan;
   try {
-    plan = loopWrapPlan();
+    plan = loopWrapPlan(region);
   } catch (error) {
     fail(error.message);
     return;
@@ -167,7 +167,7 @@ function openLoopWrap(kind) {
       const applied = wrapLoopSelection(kind, {
         history:history?.checked,
         state: state.value, count: count?.value, iterations: entered, stop: stop?.value, limit: maximum,
-      });
+      }, region);
       if (applied) dialog.close();
       else invalid(t("ループを作成できませんでした。", "Could not create the loop."));
     } catch (error) {
