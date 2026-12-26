@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GE.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GF.html")
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -23,9 +23,11 @@ with sync_playwright() as pw:
     text = "測定開始 / Start 🧪 か\u3099 が"
 
     def place(kind):
-        area = panel.locator(".dash-outputs" if kind == "display" else ".dash-inputs")
+        area = panel.locator(".dash-body.freePanel")
         box = area.bounding_box()
-        page.mouse.click(box["x"] + 8, box["y"] + box["height"] / 2, button="right")
+        x = 336 if kind == "display" else 32
+        y = 32 + 224 * (panel.locator(".dash-card" if kind == "display" else ".dash-field").count())
+        page.mouse.click(box["x"] + x, box["y"] + y, button="right")
         page.click(f'#panelPalette [data-panel-key="{kind}"]')
         attr = "data-output" if kind == "display" else "data-input"
         return panel.locator(f'[{attr}]').last.get_attribute(attr)

@@ -1182,3 +1182,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-001・002・007〜011](phase11ge.md) 前回値と次回値を対で示し、反復番号による配列参照を識別。Direct array reads by iteration index are distinguished from fixed indices and whole-array use.
 - Rust 866, schema 40, offline Chromium JA/EN, indexed and paired arrays, saves, For/While execution, simulated IME and all examples passed.
+
+## 11GF　操作パネルの自由配置 / Place controls directly on the front panel
+
+- [UI-022・ED-001](phase11gf.md) 右クリック位置へ制御器と表示器を配置し、安定 ID に対応する座標を保存。実行後もスクロール位置を維持。A new empty panel uses a 16 px grid. Older populated graphs retain their automatic layout.
+- Rust 866, schema 40, offline Chromium JA/EN, migration workflow, panel, paired view, invalid metadata, undo/redo, IME simulation and examples passed.

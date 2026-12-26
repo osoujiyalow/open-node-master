@@ -94,6 +94,9 @@ function dashboard() {
     return h;
   };
 
+  const previous = root.querySelector(".freePanel");
+  const viewport = previous && previous.panelOwner === project
+    ? [previous.scrollLeft, previous.scrollTop] : null;
   // Keep keyboard actions in the panel when Apply or Run replaces the
   // focused button. Otherwise Delete would reach a selected diagram node.
   if (splitView() && root.contains(document.activeElement)) root.focus({preventScroll:true});
@@ -260,7 +263,6 @@ function dashboard() {
   markPending();
 
   const outputs = el(body, "div", undefined, "dash-outputs");
-  addPanelTabs(toolbar, body, controls, outputs);
   const h = heading(outputs, t("出力", "Outputs"), displays.length);
   const status = el(
     h,
@@ -325,4 +327,9 @@ function dashboard() {
         addTableButton(card, node, value, label(node));
     }
   }
+  body.panelOwner = project;
+  if (!inputs.length && !displays.length)
+    el(body, "p", t("空白を右クリックして制御器や表示器を配置", "Right-click a blank area to place a control or indicator"), "panelEmpty");
+  addPanelTabs(toolbar, body, controls, outputs);
+  if (viewport && body.classList.contains("freePanel")) body.scrollTo(...viewport);
 }

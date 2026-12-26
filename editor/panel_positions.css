@@ -1,0 +1,41 @@
+#dashFree[aria-pressed=true] { background:#e0f7ef; color:#11574c; border-color:#2a8278; }
+#dashboard .dash-body.freePanel {
+  position: relative;
+  display: block;
+  overflow: auto;
+  background-size: 16px 16px;
+  background-attachment: local;
+}
+.freePanel :is(.dash-inputs, .dash-outputs, .dash-grid) { display: contents; }
+.freePanel :is(.dash-inputs, .dash-outputs) > :is(h3, p) { display: none; }
+#dashboard .freePanel :is(.dash-field, .dash-card) {
+  position: absolute;
+  left: var(--panel-x);
+  top: var(--panel-y);
+  box-sizing: border-box;
+  width: 288px;
+  max-height: 208px;
+  min-height: 82px;
+  padding: 10px 12px;
+  margin: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  border: 1px solid #acbfd1;
+  border-top: 3px solid #2872a8;
+  border-radius: 6px;
+  background: white;
+  box-shadow: 0 2px 4px #20395e16;
+}
+#dashboard .freePanel .dash-card { border-top-color: #147261; }
+#dashboard .freePanel :is(.dash-field,.dash-card):focus-within {
+  outline: 2px solid #0e699f;
+  outline-offset: 2px;
+}
+.panelEmpty { display: none; }
+.freePanel .panelEmpty {
+  display: block;
+  pointer-events: none;
+  color: #435f7d;
+  margin: 32px;
+  text-align: center;
+}

@@ -39,7 +39,7 @@
     return best;
   }
 
-  function open(x, y) {
+  function open(x, y, point) {
     close();
     const owner = project;
     // dashboard() replaces its children on every refresh, invalidating the
@@ -66,7 +66,7 @@
         // Keep draft values pending. Only the new node belongs to this edit.
         const count = nodes().length;
         const {x, y} = terminalPosition(indicator);
-        add(kind, x, y, undefined, value);
+        add(kind, x, y, undefined, value, point);
         if (nodes().length !== count + 1) return;
         const id = nodes().at(-1).id;
         const page = indicator ? "outputs" : "inputs";
@@ -134,7 +134,7 @@
     composingPress = false;
     if (e.defaultPrevented || !blank(e.target) || blocked || !editable()) return;
     e.preventDefault();
-    open(e.clientX, e.clientY);
+    open(e.clientX, e.clientY, panelPlacement(root, e));
   });
   root.addEventListener("keydown", e => {
     if (e.defaultPrevented || !blank(e.target) || e.isComposing || e.keyCode === 229 ||

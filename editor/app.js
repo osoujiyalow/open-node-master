@@ -452,6 +452,7 @@ function change(fn) {
     fn();
     pruneWireRoutes(old.project);
     pruneInnerPositions(old.project);
+    prunePanelPositions(old.project);
   } catch (e) {
     if (str(project) !== str(old.project)) {
       project = old.project;
@@ -626,7 +627,7 @@ function starter(k) {
   defs().push(d);
   return ref(d);
 }
-function add(k, x, y, definition, initialConstant = 0) {
+function add(k, x, y, definition, initialConstant = 0, panelPoint) {
   if ($("caseFrame") || !items.has(k)) return;
   if (isBranch(k)) {
     if (composing || wire || drag || document.querySelector("dialog[open]")) return;
@@ -714,6 +715,7 @@ function add(k, x, y, definition, initialConstant = 0) {
       }
     }
     const old = positions();
+    if (panelPoint) savePanelPosition(id, panelPoint);
     nodes().push({ id, op: value, inputs: [] });
     old.set(id, storedLoopPoint(x, y, old));
     storePositions(old);

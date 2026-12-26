@@ -91,7 +91,9 @@ function panelTabs(parent, pages, initial, onSelect) {
 
 const panelLayouts = new WeakMap();
 function addPanelTabs(toolbar, body, inputs, outputs) {
-  const layout = panelLayouts.get(project) ?? {tabbed:false, page:"inputs"};
+  const layout = panelLayouts.get(project) ?? {
+    tabbed:false, page:"inputs", free:useFreePanel(),
+  };
   panelLayouts.set(project, layout);
   const pages = [
     {id:"inputs", label:t("入力", "Inputs"), element:inputs},
@@ -102,11 +104,25 @@ function addPanelTabs(toolbar, body, inputs, outputs) {
   let tabs;
   const toggle = button(toolbar, t("タブ表示", "Tabs"), () => {
     if (composing || !toggle.isConnected) return;
+    layout.free = false;
     layout.tabbed = !layout.tabbed;
     update();
   });
   toggle.id = "dashTabs";
+  const free = button(toolbar, t("自由配置", "Free layout"), () => {
+    if (composing || !free.isConnected) return;
+    layout.tabbed = false;
+    layout.free = !layout.free;
+    update();
+  });
+  free.id = "dashFree";
+  free.title = t("空白を右クリックして部品を配置", "Right-click a blank area to place a control or indicator");
+  const heading = outputs.querySelector("h3");
+  const status = heading.querySelector('[role="status"]');
   function update() {
+    free.setAttribute("aria-pressed", String(layout.free));
+    body.classList.toggle("freePanel", layout.free);
+    (layout.free ? toolbar : heading).append(status);
     toggle.setAttribute("aria-pressed", String(layout.tabbed));
     body.classList.toggle("tabbed", layout.tabbed);
     bar.hidden = !layout.tabbed;
@@ -115,6 +131,7 @@ function addPanelTabs(toolbar, body, inputs, outputs) {
     } else {
       tabs?.destroy();
       tabs = null;
+      if (layout.free) positionPanelCards(body);
     }
   }
   update();

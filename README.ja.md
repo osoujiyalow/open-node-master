@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[操作パネルの自由配置と保存](docs/phase11gf.md)**
+
 **[反復間の値と配列要素の表示](docs/phase11ge.md)**
 
 **[展開ループの回数・反復番号・停止条件](docs/phase11gd.md)**

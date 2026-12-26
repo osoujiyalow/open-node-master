@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Place and save front panel controls on a grid](docs/phase11gf.md)
+
 > [See state transfers and indexed array elements](docs/phase11ge.md)
 
 > [Find count, iteration and stop on expanded loops](docs/phase11gd.md)

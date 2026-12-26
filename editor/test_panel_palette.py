@@ -6,7 +6,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GE.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GF.html")
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -25,9 +25,11 @@ with sync_playwright() as pw:
 
     def open_palette():
         # Right-click genuine whitespace near the edge and check popup clamping.
-        box = panel.locator(".dash-outputs").bounding_box()
+        box = panel.locator(".dash-body").bounding_box()
         x = round(box["x"] + box["width"] - 32)
-        y = round(box["y"] + box["height"] - 32)
+        # Each right-click now leaves a real control at its former location.
+        y = round(box["y"] + box["height"] - 32 - panel.locator(".dash-field").count() * 240)
+        assert page.evaluate("p => document.elementFromPoint(...p).matches('.dash-body')", [x, y])
         page.mouse.click(x, y, button="right")
         expect(menu).to_be_visible()
         expect(page.locator("#menu")).to_be_hidden()
