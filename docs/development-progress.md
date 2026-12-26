@@ -1371,3 +1371,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [右クリックのパレットから範囲を描く](phase11hn.md)操作を追加。完全に囲んだノードだけを候補とし、作成まで元の選択と履歴を保つ。日英の画面と練習用ファイルも収録。
 - Rust 866件、スキーマ40件、オフライン Chromium 13本が合格。日英で両方向からのドラッグ、取消、Undo、履歴 [3, 4, 5]、While 停止値5を確認。保存した For の例も CLI で実行した。
 - Draw a rectangle from empty diagram space. Only fully enclosed nodes are wrapped in one undo step.
+
+## 11HO　分岐・手順・後始末の枠内配線 / Rewire branch and sequence bodies
+
+- [練習例と操作手順](phase11ho.md)。単独使用の定義だけ、右クリックや Shift+F10 で入力を外し、クリックかドラッグでつなぎ直せる。表示中の版と接続先を検証し、枠内で再接続できない型は事前に知らせる。
+- 接続直後の Delete で親が消える問題を再現して修正。最終ビルドで Rust 866件、スキーマ40件とオフライン Chromium 7本に合格。日英で実行先、共有、変換中、表示切替、保存と履歴を確認。文字列分岐の練習例は CLI で初期値 12 を確認。
+- Reconnect an input without leaving the parent. Focus returns to the child so Delete cannot remove the selected parent.

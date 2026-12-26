@@ -3,6 +3,13 @@ function canEditInnerLoop(loop, body) {
   return loopExpanded(loop) && ownsLoopBody(loop, body);
 }
 
+function canEditInnerWiring(owner, body) {
+  if (isBranch(op(owner)) || owner.op.sequence)
+    return !job && !dbg.worker && displayedRegionBody(owner) === body &&
+      exclusivelyOwnsRegion(owner, body);
+  return canEditInnerLoop(owner, body);
+}
+
 // Validate only the source's dependency cone. Other unfinished nodes should
 // not prevent wiring two nodes together in a draft.
 function innerWireSourceType(body, byId, source, child) {
@@ -62,9 +69,9 @@ function checkInnerTarget(loop, body, child) {
   if (wire || composing || drag)
     throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
       "Finish parent wiring, text composition and dragging first."));
-  if (!child || !canEditInnerLoop(loop, body))
-    throw Error(t("共有されていないループを展開し直してください。",
-      "Expand an unshared loop again."));
+  if (!child || !canEditInnerWiring(loop, body))
+    throw Error(t("共有されていない枠を展開し直してください。",
+      "Expand an unshared region again."));
   const list = body.graph.nodes;
   const byId = new Map(list.map(n => [n.id, n]));
   if (new Set(nodes().map(n => n.id)).size !== nodes().length || byId.size !== list.length ||
@@ -104,6 +111,27 @@ function connectInnerWire(loop, body, source, child, index) {
   const candidate = {...project, subgraphs:defs().map(d => d === body ? updated : d)};
   if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
     throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
+  applyInnerInputs(loop, body, child, inputs, next);
+  focusInnerTarget(loop, body, child);
+}
+
+// Redraw removes the active pin. Do not let Delete reach the parent selection.
+function focusInnerTarget(owner, body, child) {
+  if (displayedRegionBody(owner) !== body || !body.graph.nodes.includes(child)) return;
+  const next = [...$("nodes").querySelectorAll(".loopBodyNode,.branchBodyNode")]
+    .find(b => b.dataset.bodyId === child.id && b.closest("[data-id]")?.dataset.id === owner.id);
+  next?.focus({preventScroll:true});
+}
+
+function applyInnerInputs(owner, body, child, inputs, next) {
+  if (isBranch(op(owner)) || owner.op.sequence) {
+    const view = $("nodes").querySelector(".branchStage");
+    const scroll = view && [view.scrollLeft, view.scrollTop];
+    change(() => { child.inputs = inputs; });
+    if (scroll && displayedRegionBody(owner) === body)
+      $("nodes").querySelector(".branchStage")?.scrollTo(...scroll);
+    return;
+  }
   const diagram = measureLoopDiagram(next);
   change(() => {
     child.inputs = inputs;
@@ -130,20 +158,14 @@ function disconnectInnerWire(loop, body, child, targetId, {id, source, index}) {
   const inputs = child.inputs.slice();
   inputs[index] = "";
   while (inputs.at(-1) === "") inputs.pop();
-  const diagram = measureLoopDiagram(list.map(n => n === child ? {...n, inputs} : n));
-  change(() => {
-    // change() prunes the removed route using the original graph snapshot.
-    child.inputs = inputs;
-    inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
-  });
-  fit();
+  applyInnerInputs(loop, body, child, inputs, list.map(n => n === child ? {...n, inputs} : n));
 }
 
 function openInnerWireDialog(event, block, loop, body, child) {
   event.preventDefault();
   event.stopPropagation();
   if (composing || event.isComposing || event.keyCode === 229 || drag || wire ||
-      job || dbg.worker || !block.isConnected || !canEditInnerLoop(loop, body) ||
+      job || dbg.worker || !block.isConnected || !canEditInnerWiring(loop, body) ||
       document.querySelector("dialog[open]")) return;
   const targetId = child.id;
   const byId = new Map(body.graph.nodes.map(n => [n.id, n]));
@@ -157,7 +179,21 @@ function openInnerWireDialog(event, block, loop, body, child) {
   dialog.onclose = () => dialog.remove();
   dialog.oncancel = e => { if (composing) e.preventDefault(); };
   el(dialog, "h2", t("解除する入力を選択", "Choose an input to disconnect")).id = "innerWireTitle";
-  el(dialog, "p", loop.id + " › " + child.id);
+  el(dialog, "p", loop.id + " › " + body.id + " @" + body.version + " › " + child.id);
+  // Keep broken drafts repairable. Warn before detaching a valid source
+  // that the compact editor cannot offer as a replacement.
+  if (connections.some(({source, id}) => {
+    if (!source) return false;
+    try {
+      return !["number", "bool", "text", "array"].includes(typeOf(body, id)) ||
+        (!loopTargetTypes(source) && !["constant", "param"].includes(op(source)));
+    } catch { return false; }
+  })) {
+    el(dialog, "p", t("枠内で再接続できない入力があります。元に戻すか、定義を開いて配線してください。",
+      "Some inputs cannot be reconnected here. Use Undo or open the definition to rewire."))
+      .id = "innerWireNotice";
+    dialog.setAttribute("aria-describedby", "innerWireNotice");
+  }
   for (const connection of connections) {
     const {source, id, index} = connection;
     const label = t("入力 ", "Input ") + (index + 1) + " ← " + id +
@@ -167,10 +203,7 @@ function openInnerWireDialog(event, block, loop, body, child) {
       try {
         disconnectInnerWire(loop, body, child, targetId, connection);
         dialog.close();
-        // Redraw replaced the invoking button. Keep Delete scoped to the child.
-        const next = [...$("nodes").querySelectorAll(".loopBodyNode")]
-          .find(b => b.dataset.bodyId === child.id && b.closest("[data-id]")?.dataset.id === loop.id);
-        next?.focus({preventScroll:true});
+        focusInnerTarget(loop, body, child);
       } catch (error) {
         alert.textContent = error.message;
       }

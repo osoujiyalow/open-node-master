@@ -1,0 +1,119 @@
+{
+  "schema_version": 2,
+  "layout": {},
+  "subgraphs": [
+    {
+      "id": "処理",
+      "version": 1,
+      "output": "sum",
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": "number"
+              }
+            }
+          },
+          {
+            "id": "旧値",
+            "op": {
+              "constant": 1
+            }
+          },
+          {
+            "id": "補正",
+            "op": {
+              "constant": 7
+            }
+          },
+          {
+            "id": "sum",
+            "op": "add",
+            "inputs": [
+              "base",
+              "旧値"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "処理",
+      "version": 2,
+      "output": "sum",
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": "number"
+              }
+            }
+          },
+          {
+            "id": "旧値",
+            "op": {
+              "constant": 2
+            }
+          },
+          {
+            "id": "補正",
+            "op": {
+              "constant": 7
+            }
+          },
+          {
+            "id": "sum",
+            "op": "add",
+            "inputs": [
+              "base",
+              "旧値"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "selector",
+        "op": {
+          "constant": 10
+        }
+      },
+      {
+        "id": "region",
+        "op": {
+          "sequence": {
+            "steps": [
+              {
+                "id": "処理",
+                "version": 1
+              }
+            ],
+            "cleanup": {
+              "id": "処理",
+              "version": 2
+            }
+          }
+        },
+        "inputs": [
+          "selector"
+        ]
+      },
+      {
+        "id": "out",
+        "op": "display",
+        "inputs": [
+          "region"
+        ]
+      }
+    ]
+  }
+}

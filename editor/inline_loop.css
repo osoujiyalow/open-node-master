@@ -85,7 +85,7 @@ button.loopBodyNode {
   background: white;
 }
 
-.loopDiagramStage > :is(.innerOutput,.innerInput) {
+:is(.loopDiagramStage,.branchDiagram) > :is(.innerOutput,.innerInput) {
   position: absolute;
   z-index: 1;
   border-radius: 50%;
@@ -96,19 +96,19 @@ button.loopBodyNode {
   width: 14px;
   height: 14px;
 }
-.loopDiagramStage > .innerInput {
+:is(.loopDiagramStage,.branchDiagram) > .innerInput {
   width: 18px;
   height: 18px;
   font-size: 11px;
   line-height: 14px;
   font-weight: bold;
 }
-.loopDiagramStage > .innerOutput[aria-pressed=true],
-.loopDiagramStage > .innerInput {
+:is(.loopDiagramStage,.branchDiagram) > .innerOutput[aria-pressed=true],
+:is(.loopDiagramStage,.branchDiagram) > .innerInput {
   color: white;
   background: #214d88;
 }
-.loopDiagramStage > :is(.innerOutput,.innerInput):is(:hover,:focus-visible) {
+:is(.loopDiagramStage,.branchDiagram) > :is(.innerOutput,.innerInput):is(:hover,:focus-visible) {
   outline: 2px solid #008673;
   outline-offset: 1px;
 }
@@ -193,7 +193,7 @@ button.loopBodyNode {
   outline: 2px solid #20385a;
   outline-offset: 2px;
 }
-.loopDiagramStage > .innerOutput { touch-action: none; cursor: crosshair }
+:is(.loopDiagramStage,.branchDiagram) > .innerOutput { touch-action: none; cursor: crosshair }
 svg.innerDragPreview {
   position: fixed;
   inset: 0;

@@ -112,15 +112,15 @@ function loopTargetInputs(body, {child, index}, ty, id) {
   const expected = loopTargetTypes(child);
   if (!body.graph.nodes.includes(child) || !expected ||
       !Number.isInteger(index) || index < 0 || index >= expected.length)
-    throw Error(t("ループ内の接続先を選び直してください。", "Select the loop input target again."));
+    throw Error(t("枠内の接続先を選び直してください。", "Select the target input again."));
   const previous = child.inputs ?? [];
   if (!Array.isArray(previous) || previous.length > expected.length ||
       (index < previous.length && previous[index] !== ""))
     throw Error(t("未接続の端子を選択してください。", "Choose an unwired pin."));
   if (expected[index] !== ty || previous.some((source, i) =>
       source && (source === child.id || typeOf(body, source) !== expected[i])))
-    throw Error(t("ループ内の端子に合う型を接続してください。",
-      "Connect a value matching the input type in the loop."));
+    throw Error(t("枠内の端子に合う型を接続してください。",
+      "Connect a value matching the input type."));
   // Preserve operand order even when wiring the right input first.
   const inputs = previous.slice();
   while (inputs.length <= index) inputs.push("");

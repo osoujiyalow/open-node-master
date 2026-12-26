@@ -318,7 +318,10 @@ function drawDiagramLinks(svg, links, width, height, h, blocks, wireType, body) 
 // Keep the pending connection local to this diagram. Redrawing or changing
 // scope discards it without touching the parent's wire or the saved graph.
 function innerPins(stage, loop, body, wireType) {
-  const card = stage.closest(".inlineLoop");
+  // Keep selection and Escape scoped to a single preview, even when the
+  // surrounding card survives a change of branch or sequence step.
+  const isLoop = !!(loop.op.for_loop || loop.op.while_loop);
+  const card = isLoop ? stage.closest(".inlineLoop") : stage;
   const inputs = [], terminals = [], plans = new Map();
   let source, active;
   let dismissHint;
@@ -388,12 +391,12 @@ function innerPins(stage, loop, body, wireType) {
     registerTarget(target, () => planInnerTerminal(loop, body, source, role));
     terminals.push({target, hint});
   }
-  terminal("output", t("次回値", "Next"), t("次回値に指定", "Use as next value"));
-  if (usesLoopStop(loop))
+  if (isLoop) terminal("output", t("次回値", "Next"), t("次回値に指定", "Use as next value"));
+  if (isLoop && usesLoopStop(loop))
     terminal("stop", t("停止条件", "Stop"), t("停止条件に指定", "Use as stop condition"));
   // Use the existing collection button's space only for an eligible output.
   // The ordinary dialog remains available for other types and shared loops.
-  const fallback = card.querySelector(".loopCollectButton");
+  const fallback = isLoop && card.querySelector(".loopCollectButton");
   function collectable() {
     if (!source || job || dbg.worker || scope || !loop.op.for_loop || op(source) === "param" ||
         node(loop.id) !== loop || lookup(loop.op.for_loop.body) !== body) return false;
@@ -457,7 +460,8 @@ function innerPins(stage, loop, body, wireType) {
   }
   function ready(e) {
     return !composing && !drag && !wire && !e.defaultPrevented &&
-      stage.isConnected && loopExpanded(loop);
+      stage.isConnected && (isLoop ? loopExpanded(loop) :
+        !job && !dbg.worker && displayedRegionBody(loop) === body);
   }
   // A captured pointer can generate a click on the source even after a drop.
   // Consume that click only, never a keyboard activation or the next press.
@@ -553,7 +557,7 @@ function innerPins(stage, loop, body, wireType) {
       } catch { return; }
     }
     const output = pin("innerOutput", "", child.id, x + width - 8, y - 7,
-      t("枠内の出力を選択またはドラッグ", "Select or drag output inside loop"));
+      t("枠内の出力を選択またはドラッグ", "Select or drag output inside region"));
     const info = wireType(output, child.id);
     output.title += " · " + info.label;
     output.setAttribute("aria-label", output.title);
@@ -570,7 +574,7 @@ function innerPins(stage, loop, body, wireType) {
       if (index < (child.inputs?.length ?? 0) && child.inputs[index] !== "") continue;
       const input = pin("innerInput", String(index + 1), child.id, x - 10,
         y - height / 2 + height * (index + 0.5) / types.length - 9,
-        t("枠内で接続", "Connect inside loop") + " #" + (index + 1) + " · " + type);
+        t("枠内で接続", "Connect inside region") + " #" + (index + 1) + " · " + type);
       input.dataset.index = index;
       input.remove();
       registerTarget(input, () => planInnerWire(loop, body, source, child, index));
@@ -702,7 +706,10 @@ function positionInnerHint(socket, hint) {
     hint.style.top = Math.max(8, Math.min(box.top, innerHeight - hint.offsetHeight - 8)) + "px";
     return;
   }
-  const left = Math.min(box.left, innerWidth - hint.offsetWidth - 8);
+  // The target name sits immediately to the right of an input socket.
+  const before = box.left - hint.offsetWidth - 10;
+  const left = socket.classList.contains("innerInput") && before >= 8
+    ? before : Math.min(box.left, innerWidth - hint.offsetWidth - 8);
   const top = box.top - hint.offsetHeight - 10;
   hint.style.left = Math.max(8, left) + "px";
   hint.style.top = (top >= 8 ? top : box.bottom + 10) + "px";

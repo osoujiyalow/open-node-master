@@ -1,5 +1,7 @@
 // Rebind one body terminal without changing its callers, exports or data wires.
 function planInnerTerminal(loop, body, source, role) {
+  if (!loop.op.for_loop && !loop.op.while_loop)
+    throw Error(t("ループを選択してください。", "Select a loop."));
   const byId = checkInnerEndpoints(loop, body, source, source);
   if (role !== "output" && role !== "stop")
     throw Error(t("次回値か停止条件を選択してください。", "Choose Next or Stop."));

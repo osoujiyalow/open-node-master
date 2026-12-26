@@ -17,8 +17,8 @@ function bindInnerMenu(b, loop, body, child) {
       innerDebugTarget(loop, body, graph, child, id);
   }
   function canEdit() {
-    if (!edit || dbg.worker || !canEditInnerLoop(loop, body)) return false;
-    return child.inputs?.some(Boolean) || canRemoveInnerNode(loop, body, child);
+    if (!edit || dbg.worker || !canEditInnerWiring(loop, body)) return false;
+    return child.inputs?.some(Boolean) || (canEditInnerLoop(loop, body) && canRemoveInnerNode(loop, body, child));
   }
   function open(e) {
     const blocked = e.type === "contextmenu" && composingPress;

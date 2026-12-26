@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[分岐・手順・後始末の枠内で配線を直す](docs/phase11ho.md)**
+
 **[パレットから For・While の範囲を描く](docs/phase11hn.md)**
 
 **[日本語入力の不一致の理由を表示](docs/phase11hm.md)**

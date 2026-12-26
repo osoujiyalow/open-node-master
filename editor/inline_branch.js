@@ -42,7 +42,7 @@ function renderInlineBranch(card, n) {
   const choice = el(bar, "select", undefined, "branchChoice");
   choice.setAttribute("aria-label", t("表示する分岐先", "Branch to preview"));
   const next = button(bar, "›", e => move(1, e), "branchNext");
-  const open = button(bar, t("開く ↗", "Open ↗"), e => {
+  const open = button(bar, t("開く", "Open"), e => {
     if (!ready(e) || !shown || branchNavigationTarget(n) !== shown) return;
     openBranchFrame(n, shown);
   }, "branchOpen");
@@ -127,7 +127,7 @@ function drawRegionBody(stage, definition, owner, openStep) {
   const rows = Math.max(...columns.map(c => c.length));
   const w = Math.max(530, columns.length * (width + 36) + 12);
   const h = openStep ? Math.max(154, rows * (height + 10) + 8)
-    : Math.max(198, rows * (height + 18) + 8);
+    : Math.max(198, rows * (height + 12) + 4);
   const owned = exclusivelyOwnsRegion(owner, definition);
   const addEditor = owned ? regionConstantEditor(owner, definition) : null;
   const pane = el(stage, "div", undefined, "branchDiagram");
@@ -138,6 +138,8 @@ function drawRegionBody(stage, definition, owner, openStep) {
   svg.setAttribute("height", h);
   svg.setAttribute("aria-hidden", "true");
   pane.append(svg);
+  const wireType = diagramWireTypes(definition);
+  const addPins = owned && !wire ? innerPins(pane, owner, definition, wireType) : null;
   for (const column of columns) column.forEach((block, row) => {
     const child = block.child, k = op(child);
     block.x = Math.round((block.col + 0.5) * w / columns.length - width / 2);
@@ -161,6 +163,7 @@ function drawRegionBody(stage, definition, owner, openStep) {
     b.style.width = width + "px";
     b.style.height = height + "px";
     addEditor?.(pane, b, child);
+    addPins?.(block, width, height);
     const main = child.id === definition.output;
     const name = items.has(k) ? title(k) : k;
     const value = child.op.constant;
@@ -172,8 +175,16 @@ function drawRegionBody(stage, definition, owner, openStep) {
     b.title = definition.id + " @"+ definition.version + " · " + child.id + " · " + name + " · " + detail;
     b.setAttribute("aria-label", t("内部で開く · ", "Open inside · ") + b.title);
     drawMissingRegionInputs(svg, block, b, height);
+    if (addPins && loopTargetTypes(child) && child.inputs?.some(Boolean)) {
+      b.setAttribute("aria-keyshortcuts", "Shift+F10");
+      b.title += t(" · 右クリックで入力配線を解除", " · Right-click to disconnect input");
+      b.oncontextmenu = e => openInnerWireDialog(e, b, owner, definition, child);
+      b.onkeydown = e => {
+        if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) b.oncontextmenu(e);
+      };
+    }
     bindInnerDebug(b, owner, definition, child, owned);
     bindInnerMenu(b, owner, definition, child);
   });
-  drawDiagramLinks(svg, links, width, height, h, null, diagramWireTypes(definition), definition);
+  drawDiagramLinks(svg, links, width, height, h, null, wireType, definition);
 }
