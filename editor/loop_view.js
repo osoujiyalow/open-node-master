@@ -9,7 +9,7 @@ function viewWidth(n) {
   return loopExpanded(n) ? inlineSize.w : 174;
 }
 function viewHeight(n) {
-  return loopExpanded(n) ? Math.max(inlineSize.h, height(n) + (n.op.for_loop || n.op.while_loop ? 116 : 70)) : height(n);
+  return loopExpanded(n) ? Math.max(inlineSize.h, height(n) + (n.op.for_loop || n.op.while_loop ? 180 : 70)) : height(n);
 }
 function viewPositions() {
   const m = positions();
@@ -110,6 +110,7 @@ function loopToggle(card, header, n) {
   const out = el(card, "span", t("最終値","Final"), "loopPinLabel loopFinal");
   out.title = body.output;
   renderLoopDiagram(card, n, body, editable);
+  drawLoopIteration(card, n, body);
 }
 
 // Reverse the temporary gap when adding a node on the parent canvas.
@@ -124,4 +125,29 @@ function storedLoopPoint(x, y, raw) {
     y = Math.max(p.y + height(n) + 24, y - (viewHeight(n) - height(n)));
   }
   return {x, y};
+}
+
+// A shortcut to the existing iteration parameter, never a new parent input.
+function drawLoopIteration(card, n, body) {
+  const targets = card.querySelectorAll(".loopBodyNode.loopIteration");
+  if (targets.length !== 1) return;
+  const target = targets[0];
+  const id = target.dataset.bodyId;
+  if (!id || body.graph.nodes.filter(child => child.id === id).length !== 1) return;
+  const jump = button(card, t("i 反復番号", "i Iteration"), e => {
+    e.stopPropagation();
+    if (e.defaultPrevented || composing || drag || wire || !target.isConnected ||
+        !loopExpanded(n) || node(n.id) !== n || frameTarget(n, 0) !== body ||
+        !diagramActive() || document.querySelector("dialog[open]")) return;
+    target.click();
+  }, "loopIterationButton");
+  jump.type = "button";
+  jump.disabled = !!wire;
+  jump.title = t("反復番号を開く", "Open iteration index") + " · " + id;
+  jump.setAttribute("aria-label", jump.title);
+  jump.onpointerdown = jump.ondblclick = e => e.stopPropagation();
+  jump.oncontextmenu = jump.ondrop = e => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
 }

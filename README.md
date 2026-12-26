@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Find count, iteration and stop on expanded loops](docs/phase11gd.md)
+
 > [Inspect subgraph port names and required inputs on the diagram](docs/phase11gc.md)
 
 > [Return from a subgraph to its exact call site](docs/phase11gb.md)

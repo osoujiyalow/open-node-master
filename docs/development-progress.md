@@ -1172,3 +1172,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-003・011](phase11gc.md) 未接続の必須端子を強調し、本体・端子の右クリックで該当版の端子ヘルプを開く。Call pins expose IDs, names and defaults with version-specific help.
 - Rust 866, schema 40, offline Chromium JA/EN, call return, port rewiring, extraction, split view, wire diagnostics and simulated IME passed.
+
+## 11GD　展開ループの四隅 / Expanded loop corners
+
+- [CTL-001・002](phase11gd.md) 左上の For 回数、左下の反復番号、右下の While 停止条件を配置。反復番号での Delete が親の選択を消す問題も修正。The count wire and stop target follow their controls. Iteration navigation preserves the parent graph.
+- Rust 866, schema 40, offline Chromium JA/EN, dense scrolling, keyboard, wiring, execution, save stability and simulated IME passed.

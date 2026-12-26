@@ -1,9 +1,9 @@
-/* The last regular pin is at least 56px above the expanded card's bottom.
+/* The last regular pin is at least 110px above the expanded card's bottom.
    Keep this target in the 80px gutter to the left of the body diagram. */
 .inlineLoop > button.loopInlet {
   position: absolute;
   left: 3px;
-  bottom: 10px;
+  bottom: 38px;
   width: 73px;
   height: 28px;
   padding: 0 1px;
@@ -66,7 +66,7 @@
 
 .inlineLoop > button.loopRemoveInput {
   position: absolute;
-  bottom: 44px;
+  bottom: 72px;
   left: 3px;
   width: 73px;
   height: 26px;
@@ -87,7 +87,7 @@
 
 .inlineLoop > button.loopIndexInlet {
   position: absolute;
-  bottom: 44px;
+  bottom: 72px;
   left: 3px;
   width: 73px;
   height: 26px;

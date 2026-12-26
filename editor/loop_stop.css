@@ -43,3 +43,4 @@
   white-space: normal;
   text-wrap: balance;
 }
+.inlineWhile > .loopStopButton { top: auto; bottom: 10px; }

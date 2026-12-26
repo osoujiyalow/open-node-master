@@ -1070,7 +1070,8 @@ function path(x, y, u, v, cls) {
   $("wires").append(p);
   return p;
 }
-const pinY = (n, i) => viewHeight(n) / 2 + (i - (count(n) - 1) / 2) * 24;
+const pinY = (n, i) => loopExpanded(n) && n.op.for_loop && i === 0 ? 57 :
+  viewHeight(n) / 2 + (i - (count(n) - 1) / 2) * 24;
 let paintWireType;
 function lines(m) {
   $("wires").replaceChildren();
@@ -3501,7 +3502,7 @@ document.onkeydown = (e) => {
     e.keyCode === 229 ||
     e.defaultPrevented ||
     e.target.isContentEditable ||
-    e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineBranchBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton,.loopConstantEdit,.loopTarget,.innerOutput,.innerInput,.innerTerminal,.loopAddNode,.loopResetLayout") ||
+    e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineBranchBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton,.loopIterationButton,.loopConstantEdit,.loopTarget,.innerOutput,.innerInput,.innerTerminal,.loopAddNode,.loopResetLayout") ||
     document.querySelector("dialog[open]")
   )
     return;

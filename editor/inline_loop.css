@@ -232,3 +232,4 @@ svg.innerDragPreview {
 .innerDragPreview[data-status=unchanged] path { stroke: #536576 }
 .inlineLoop [data-drop-status=invalid].innerDropTarget { outline-color: #ba2343 }
 .inlineLoop [data-drop-status=unchanged].innerDropTarget { outline-color: #536576 }
+.inlineWhile > .innerTerminal[data-role="stop"] { top: auto; bottom: 21px; }
