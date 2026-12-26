@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Highlight detected cycles on the diagram](docs/phase11fs.md)
+
 > [Distinguish wire junctions from crossings](docs/phase11fr.md)
 
 > [Distinguish data types by wire color, weight and terminal shape](docs/phase11fq.md)

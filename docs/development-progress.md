@@ -1117,3 +1117,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-004〜007](phase11fr.md) 共通の出力から分かれる位置だけに丸印を表示。Mark only splits along a shared path without treating a crossing as a connection.
 - Rust 865, schema 40, Chromium JA/EN, multi-stage splits, independent crossings, saved bytes, undo, manual routes, type and debug overlays, simulated IME passed.
+
+## 11FS　循環経路を配線図で確認 / Highlight detected cycles on the diagram
+
+- [ED-007・008](phase11fs.md) 循環検査の経路を端子番号とグラフの版に合わせて強調。Show the reported data and ordering edges and clear stale marks on edit.
+- Rust 865, schema 40, Chromium JA/EN, cycle inspection, reverse order geometry, repeated slots, undo/redo, wire counts, debug overlays and simulated IME passed.

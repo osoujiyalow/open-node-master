@@ -460,6 +460,7 @@ function change(fn) {
     fail(e.message);
     return;
   }
+  clearCycleWires();
   record(undo, old);
   redo = [];
   dirty = true;
@@ -1099,6 +1100,7 @@ function lines(m) {
         edge.dataset.source = id;
         edge.dataset.target = n.id;
         edge.dataset.index = i;
+        paintCycleWire(edge, n, id, i, "input");
         const points = routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i), frame,
           {top:p.y, bottom:p.y + viewHeight(byId.get(id))}, {top:y, bottom:y + viewHeight(n)});
         if (points) {
@@ -1107,11 +1109,12 @@ function lines(m) {
         }
       }
     }
-    for (const id of n.after || []) {
+    for (const [i, id] of (n.after || []).entries()) {
       const p = m.get(id);
       if (p) {
+        let edge;
         if (x === p.x) {
-          const edge = document.createElementNS(
+          edge = document.createElementNS(
             "http://www.w3.org/2000/svg",
             "path",
           );
@@ -1121,7 +1124,8 @@ function lines(m) {
           );
           edge.setAttribute("class", "order");
           $("wires").append(edge);
-        } else path(p.x + viewWidth(byId.get(id)), p.y + 18, x, y + 18, "order");
+        } else edge = path(p.x + viewWidth(byId.get(id)), p.y + 18, x, y + 18, "order");
+        paintCycleWire(edge, n, id, i, "after", p, {x, y});
       }
     }
   }
@@ -1345,7 +1349,10 @@ function draw() {
           connect(n, i, wire);
       };
       paintWireType(p, out ? n.id : n.inputs?.[i], out);
-      if (!out) p.dataset.index = i;
+      if (!out) {
+        p.dataset.index = i;
+        paintCycleWire(p, n, n.inputs?.[i], i, "input");
+      }
     }
     pin(0, true);
     for (let i = 0; i < count(n); i++) pin(i, false);

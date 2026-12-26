@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[循環経路を配線図で確認](docs/phase11fs.md)**
+
 **[自動配線の分岐点と交差を区別](docs/phase11fr.md)**
 
 **[型を配線の色・太さと端子の形で表示](docs/phase11fq.md)**

@@ -1,0 +1,18 @@
+/* Keep the observed debug stroke and the source-type fill of the socket. */
+#wires > path.cycleWire[data-cycle-kind]:not(.debugEdge) {
+  stroke: #b32a45;
+  stroke-width: 3.5;
+  stroke-dasharray: 10 4 2 4;
+  stroke-linejoin: round;
+  animation: none;
+}
+#wires > path.cycleWire[data-wire-array]:not(.debugEdge) { stroke-width: 5; }
+#wires > path.order.cycleWire:not(.debugEdge) { stroke-dasharray: 5 3 1 3; }
+#nodes .node > .pin.cycleWire {
+  outline: 2px dashed #b32a45;
+  outline-offset: 2px;
+}
+#nodes .node > .pin.cycleWire:focus-visible {
+  outline-style: solid;
+  outline-width: 3px;
+}

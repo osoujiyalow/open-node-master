@@ -4,6 +4,7 @@ async function openCycles() {
     return composing || drag || job || dbg.worker || $("caseFrame") || !$("dashboard").hidden;
   }
   if (busy() || $("cycleDialog") || document.querySelector("dialog[open]")) return;
+  setCycleWires([]);
   const owner = project, snapshot = str(project);
   const request = new AbortController();
   const dialog = el(document.body, "dialog");
@@ -45,6 +46,7 @@ async function openCycles() {
   }
   function unchanged() {
     if (owner === project && str(project) === snapshot) return true;
+    setCycleWires([]);
     error.textContent = stale;
     status.textContent = "";
     prev.disabled = next.disabled = true;
@@ -92,6 +94,7 @@ async function openCycles() {
     const paths = await requestDocument(new TextEncoder().encode(snapshot).buffer,
       {cycles:true}, request.signal);
     if (!current() || !unchanged()) return;
+    setCycleWires(paths);
     rows = paths.flatMap(({graph, edges}) => edges.map(edge => ({graph, edge})));
     if (rows.length) draw(0);
     else status.textContent = t("各グラフの入力と順序指定に循環はありません。", "No cycles in input or ordering edges within graphs.");
