@@ -6,7 +6,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GV.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GW.html")
 
 # The same definition appears on all three pages, even in cleanup. No ID-only
 # lookup can distinguish these occurrences. Version 1 is a deliberate decoy.
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
         # Leave the target off-centre. Restoring the page and centring it
         # without restoring the original scroll offset would fail this check.
         target.evaluate("""b => {
-            const view = b.parentElement;
+            const view = b.closest(".inlineSequenceBody");
             view.scrollLeft = b.offsetLeft - 71;
         }""")
         original = viewport()
@@ -110,16 +110,16 @@ with sync_playwright() as pw:
         card.locator(".sequencePrev").click()
         visit("132", "100")
         # Follow a different occurrence if the user switches tabs inside.
-        diagram.locator('[data-step="132"]').click()
+        diagram.locator('.sequenceStep[data-step="132"]').click()
         page.locator('#frameBar [data-step="201"]').click()
         back.click()
-        expect(diagram.locator('[data-step="201"]')).to_be_focused()
+        expect(diagram.locator('.sequenceStep[data-step="201"]')).to_be_focused()
         assert viewport()[7] == "200" and snapshot() == before
         # Move the active step across a page boundary.
-        diagram.locator('[data-step="200"]').click()
+        diagram.locator('.sequenceStep[data-step="200"]').click()
         page.click("#stepLeft")
         back.click()
-        expect(diagram.locator('[data-step="199"]')).to_be_focused()
+        expect(diagram.locator('.sequenceStep[data-step="199"]')).to_be_focused()
         assert viewport()[7] == "100"
         page.click("#undo")
         if back.is_visible():

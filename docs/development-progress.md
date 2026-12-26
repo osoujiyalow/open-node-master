@@ -1267,3 +1267,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-001・002、ED-001](phase11gv.md) For・While の枠内へドラッグで配置。パレットからのドラッグ開始で内部スクロールがリセットされる問題を修正。外側と内側の配線中、IME 変換中、共有本体は変更しない。
 - Rust 866, schema 40 and 17 offline Chromium suites passed, including real palette drag at reduced zoom, vertical scroll, undo/redo and simulated IME in JA/EN.
+
+## 11GW　順次領域の内部配線 / Inspect sequence wiring
+
+- [CTL-005](phase11gw.md) 手順と後始末を1区画ずつ親画面で確認。内部のノード選択、定義からの復帰、重複する手順と版、日英の3段表示を確認。枠内での直接編集は未対応。
+- Rust 866, schema 40 and 15 offline Chromium suites passed including JA/EN, simulated IME, execution and save checks.

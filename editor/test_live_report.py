@@ -7,7 +7,7 @@ import subprocess
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-html = root / "target/ONM-Phase11GV.html"
+html = root / "target/ONM-Phase11GW.html"
 cli = root / "target/debug/onm-cli"
 
 

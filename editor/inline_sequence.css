@@ -101,3 +101,53 @@ button.sequenceStep {
 .sequencePages button {
   padding: 3px 12px;
 }
+.sequenceTile {
+  flex: 0 0 176px;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.sequenceTile .sequenceStep {
+  width: 100%;
+  height: 145px;
+  padding: 8px 10px;
+  gap: 2px;
+}
+.sequenceTile .sequenceStep strong { margin: 0; }
+.sequencePaged .sequenceTile .sequenceStep {
+  height: 130px;
+  padding-block: 6px;
+  line-height: 19px;
+}
+.sequencePreview, .sequenceOverview {
+  padding: 3px 9px;
+  font-size: 13px;
+  color: #164473;
+  background: #e8f2fa;
+  border-color: #abc3dc;
+}
+.inlineSequenceBody.showingStep {
+  display: block;
+  bottom: 12px;
+  padding: 0;
+  overflow: hidden;
+}
+.sequenceDetail {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+  gap: 4px;
+}
+.sequenceDetailBar { display: flex; align-items: center; gap: 10px; color: #184371; }
+.sequenceDetailBar b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sequenceOverview { flex: none; }
+.sequencePages[hidden] { display: none; }
+.sequenceDetail .branchStage { border-color: #b8cee5; }
+.sequenceDetail .branchDiagram path { stroke: #2358ad; fill: none; }
+.sequenceDetail .branchDiagram .wireJunction { fill: #2358ad; }
+.sequenceDetail .branchBodyNode { font-size: 12px; padding: 2px 4px; }
+.sequenceDetail .branchBodyNode:not(.branchResult) {
+  color: #174170;
+  background: #f3f9ff;
+  border-color: #4177ac;
+}

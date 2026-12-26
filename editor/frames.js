@@ -67,7 +67,10 @@ function returnToExpandedStructure(frame, n) {
     // A tab switch or reorder follows the active occurrence. Only reuse
     // the exact scroll offset if the original occurrence is still active.
     const {step, left} = frame.sequenceView;
-    sequenceViews.set(n, {step:frame.step, left:step === frame.step ? left : null});
+    const detail = frame.sequenceView.detail && step === frame.step &&
+      same(frame.sequenceView.detail, frame.target);
+    sequenceViews.set(n, detail ? frame.sequenceView :
+      {step:frame.step, left:step === frame.step ? left : null});
   } else inlineSize = expandedLoopSize(body);
   restoreFrameView(frame, n);
 }
@@ -98,9 +101,11 @@ function restoreFrameView(frame, n) {
   if (card?.dataset.id === n.id) {
     if (frame.scroll) card.querySelector(".loopDiagram")?.scrollTo(...frame.scroll);
     if (frame.sequenceView) {
+      const overview = card.querySelector(".sequenceOverview");
+      if (overview) return overview.focus({preventScroll:true});
       const step = card.querySelector('.sequenceStep[data-step="' + frame.step + '"]');
       if (step && !step.disabled) {
-        const view = step.parentElement;
+        const view = step.closest(".inlineSequenceBody");
         if (step.offsetLeft + step.offsetWidth <= view.scrollLeft ||
             step.offsetLeft >= view.scrollLeft + view.clientWidth)
           view.scrollLeft = step.offsetLeft - (view.clientWidth - step.offsetWidth) / 2;
@@ -152,7 +157,9 @@ function openFrame(n, step = 0) {
       frame.caller = scope ? ref(current()) : null;
       frame.target = ref(target);
       frame.view = frameViewport();
-      frame.sequenceView = {step, left:view.scrollLeft};
+      const state = sequenceViews.get(n);
+      frame.sequenceView = state?.detail && state.step === step
+        ? clone(state) : {step, left:view.scrollLeft};
     }
   }
   if (kind === "case" && loopExpanded(n)) {

@@ -15,6 +15,10 @@ function renderInlineSequence(card, n) {
     e.stopPropagation();
   };
   view.onwheel = e => {
+    if (view.classList.contains("showingStep")) {
+      if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
+      return;
+    }
     if (e.ctrlKey || e.metaKey || view.scrollWidth <= view.clientWidth) return;
     e.stopPropagation();
     if (!e.deltaX && !e.shiftKey) {
@@ -50,15 +54,19 @@ function renderInlineSequence(card, n) {
     return summaries.get(body);
   }
 
-  function addStep(r, step) {
-    const body = lookup(r);
-    const heading = step === "cleanup"
+  function stepLabel(step) {
+    return step === "cleanup"
       ? t("後始末 · 元の入力", "Cleanup · Original input")
       : t("手順 ", "Step ") + (step + 1);
+  }
+  function addStep(r, step) {
+    const body = uniqueBranchTarget(r);
+    const heading = stepLabel(step);
     const target = clipped(r.id) + "@" + clipped(r.version);
     if (view.childElementCount)
       el(view, "span", step === "cleanup" ? "┊" : "→", "sequenceArrow").setAttribute("aria-hidden", "true");
-    const b = el(view, "button", undefined, "sequenceStep");
+    const tile = el(view, "div", undefined, "sequenceTile");
+    const b = el(tile, "button", undefined, "sequenceStep");
     b.type = "button";
     b.dataset.step = String(step);
     b.disabled = !body;
@@ -73,6 +81,52 @@ function renderInlineSequence(card, n) {
           !body || !b.isConnected || node(n.id) !== n || frameTarget(n, step) !== body) return;
       openFrame(n, step);
     };
+    const preview = button(tile, t("配線を表示", "Show wiring"), e => {
+      if (!ready(preview, e) || !body || frameTarget(n, step) !== body) return;
+      const state = {step, left:view.scrollLeft, detail:ref(body)};
+      sequenceViews.set(n, state);
+      showDetail(state, body, true);
+    }, "sequencePreview");
+    preview.dataset.step = String(step);
+    preview.disabled = !body;
+    preview.setAttribute("aria-label", heading + " · " + preview.textContent);
+  }
+  function ready(b, e) {
+    return !composing && !drag && !wire && !e.defaultPrevented && b.isConnected &&
+      node(n.id) === n && loopExpanded(n) && n.op.sequence === seq;
+  }
+  // Render only the chosen occurrence. Cleanup is its own region, not a
+  // dataflow continuation from the last ordinary step.
+  function showDetail(state, body, focus) {
+    const {step, left} = state;
+    view.replaceChildren();
+    view.classList.add("showingStep");
+    const pages = card.querySelector(".sequencePages");
+    if (pages) pages.hidden = true;
+    const detail = el(view, "div", undefined, "sequenceDetail");
+    const head = el(detail, "div", undefined, "sequenceDetailBar");
+    const back = button(head, t("← 手順一覧", "← All steps"), e => {
+      if (!ready(back, e)) return;
+      sequenceViews.set(n, {step,left});
+      view.classList.remove("showingStep");
+      if (pages) pages.hidden = false;
+      renderPage();
+      view.scrollLeft = left;
+      view.querySelector('.sequencePreview[data-step="' + step + '"]')?.focus({preventScroll:true});
+    }, "sequenceOverview");
+    el(head, "b", stepLabel(step) + " · " + clipped(body.id) + "@" + body.version);
+    const stage = el(detail, "div", undefined, "branchStage");
+    drawRegionBody(stage, body, n, () => {
+      if (n.op.sequence !== seq || uniqueBranchTarget(state.detail) !== body ||
+          frameTarget(n, step) !== body) return false;
+      state.scroll = [stage.scrollLeft, stage.scrollTop];
+      return openFrame(n, step);
+    });
+    if (state.scroll) stage.scrollTo(...state.scroll);
+    stage.onscroll = () => {
+      if (stage.isConnected) state.scroll = [stage.scrollLeft, stage.scrollTop];
+    };
+    if (focus) back.focus({preventScroll:true});
   }
   const total = seq.steps.length + (seq.cleanup ? 1 : 0);
   const pageSize = 100;
@@ -82,7 +136,7 @@ function renderInlineSequence(card, n) {
   let previous, next, status;
   view.onscroll = () => {
     const state = sequenceViews.get(n);
-    if (view.isConnected && state) state.left = view.scrollLeft;
+    if (view.isConnected && state && !state.detail) state.left = view.scrollLeft;
   };
   function renderPage() {
     const end = Math.min(total, offset + pageSize);
@@ -123,6 +177,10 @@ function renderInlineSequence(card, n) {
     status = el(bar, "span");
     status.setAttribute("aria-live", "polite");
     next = pageButton(t("次へ", "Next"), "sequenceNext", pageSize);
+  }
+  if (saved?.detail && active < total) {
+    const body = uniqueBranchTarget(saved.detail);
+    if (body && frameTarget(n, saved.step) === body) return showDetail(saved, body, false);
   }
   renderPage();
   if (saved) {

@@ -2,6 +2,8 @@
 
 [Product](docs/PRODUCT.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md)
 
+> [Inspect wiring inside a sequence step](docs/phase11gw.md)
+
 > [Drop palette nodes directly inside expanded loops](docs/phase11gv.md)
 
 > [Return to the same sequence step and viewport](docs/phase11gu.md)

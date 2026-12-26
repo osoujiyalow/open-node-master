@@ -88,7 +88,7 @@ function renderInlineBranch(card, n) {
     open.title = shown ? shown.id + " @" + shown.version : t("参照先が見つかりません", "Missing target");
     stage.replaceChildren();
     stage.scrollLeft = stage.scrollTop = 0;
-    if (shown) drawBranchBody(stage, shown, n);
+    if (shown) drawRegionBody(stage, shown, n);
     else el(stage, "p", open.title + (r ? " · " + r.id + " @" + r.version : ""), "branchMissing");
   }
   function select(i, e) {
@@ -114,16 +114,19 @@ function renderInlineBranch(card, n) {
   renderChoice();
 }
 
-function drawBranchBody(stage, definition, owner) {
+function drawRegionBody(stage, definition, owner, openStep) {
   const list = definition.graph.nodes;
   if (!list.length) {
     el(stage, "p", t("空の領域", "Empty region"), "branchMissing");
     return;
   }
   const {columns, links} = measureLoopDiagram(list);
-  const width = 132, height = 56;
+  // The shorter sequence viewport fits three rows without scrolling.
+  const width = openStep ? 152 : 132, height = openStep ? 44 : 56;
+  const rows = Math.max(...columns.map(c => c.length));
   const w = Math.max(530, columns.length * (width + 36) + 12);
-  const h = Math.max(198, Math.max(...columns.map(c => c.length)) * (height + 18) + 8);
+  const h = openStep ? Math.max(154, rows * (height + 10) + 8)
+    : Math.max(198, rows * (height + 18) + 8);
   const pane = el(stage, "div", undefined, "branchDiagram");
   pane.style.width = w + "px";
   pane.style.height = h + "px";
@@ -139,8 +142,13 @@ function drawBranchBody(stage, definition, owner) {
     const b = button(pane, "", e => {
       if (composing || drag || wire || e.defaultPrevented || !b.isConnected ||
           !loopExpanded(owner) || node(owner.id) !== owner ||
-          branchNavigationTarget(owner) !== definition || !list.includes(child)) return;
-      go(defs().indexOf(definition) + 1);
+          !list.includes(child)) return;
+      if (openStep) {
+        if (!openStep() || current() !== definition) return;
+      } else {
+        if (branchNavigationTarget(owner) !== definition) return;
+        go(defs().indexOf(definition) + 1);
+      }
       selected = new Set([child.id]);
       draw();
       inspect();
