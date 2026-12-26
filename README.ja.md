@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[反復間の値と配列要素の表示](docs/phase11ge.md)**
+
 **[展開ループの回数・反復番号・停止条件](docs/phase11gd.md)**
 
 **[サブグラフの端子名と必須入力を配線図で確認](docs/phase11gc.md)**

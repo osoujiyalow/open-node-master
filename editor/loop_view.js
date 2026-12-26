@@ -98,18 +98,28 @@ function loopToggle(card, header, n) {
   if (k === "for_loop") drawLoopOutputs(card, n);
   card.style.width = viewWidth(n) + "px";
   const args = new Map(params(body).map(p => [p.op.param.index, p]));
+  const usage = loopElementUsage(body);
   for (let i = 0; i < count(n); ++i) {
     const j = i + (k === "while_loop" ? 1 : 0);
     const arg = args.get(j);
     const label = j === 0 ? t("N 回数","N Count") :
       j === 1 ? t("初期値","Initial") : arg?.id || "#" + (i + 1);
-    const caption = el(card, "span", label, "loopPinLabel");
+    const indexed = j >= 2 && usage.arrays.has(arg);
+    const caption = el(card, "span", (indexed ? "[i] " : "") + label, "loopPinLabel");
+    if (indexed) caption.classList.add("indexed");
+    if (j === 1) {
+      caption.classList.add("loopInitial");
+      el(caption, "small", t("▶ 前回値", "▶ Previous"));
+    }
     caption.style.top = pinY(n,i) + "px";
-    caption.title = label + " · " + (n.inputs?.[i] || "—");
+    const hint = indexed ? t("配列全体と今回の要素 [i]", "Full array and current element [i]") :
+      j === 1 ? t("前回値", "Previous") : null;
+    caption.title = [label, hint, n.inputs?.[i] || "—"].filter(Boolean).join(" · ");
   }
   const out = el(card, "span", t("最終値","Final"), "loopPinLabel loopFinal");
-  out.title = body.output;
-  renderLoopDiagram(card, n, body, editable);
+  el(out, "small", t("次回値 ▶", "Next ▶"));
+  out.title = t("次回値", "Next") + " · " + (body.output || "—");
+  renderLoopDiagram(card, n, body, editable, usage);
   drawLoopIteration(card, n, body);
 }
 
@@ -150,4 +160,30 @@ function drawLoopIteration(card, n, body) {
     e.preventDefault();
     e.stopPropagation();
   };
+}
+
+// Classify direct array[i] reads only. Labels, IDs and fixed numeric indices
+// cannot establish a link to the iteration parameter.
+function loopElementUsage(body) {
+  const usage = {arrays:new Set(), elements:new Set()};
+  const byId = new Map();
+  const byIndex = new Map();
+  for (const child of body.graph.nodes) {
+    byId.set(child.id, byId.has(child.id) ? null : child);
+    const index = child.op.param?.index;
+    if (index !== undefined) byIndex.set(index, byIndex.has(index) ? null : child);
+  }
+  const iteration = byIndex.get(1);
+  if (!iteration?.id || iteration.op.param.ty !== "number" || byId.get(iteration.id) !== iteration) return usage;
+  for (const child of body.graph.nodes) {
+    if (child.op !== "index" || child.inputs?.length !== 2 || child.inputs[1] !== iteration.id ||
+        byId.get(child.id) !== child) continue;
+    const array = byId.get(child.inputs[0]);
+    const p = array?.op.param;
+    if (array?.id && p?.ty === "array" && p.index >= 2 && byIndex.get(p.index) === array) {
+      usage.arrays.add(array);
+      usage.elements.add(child);
+    }
+  }
+  return usage;
 }

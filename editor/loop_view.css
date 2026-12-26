@@ -54,3 +54,12 @@
   background: #164773;
   color: white;
 }
+.loopPinLabel:is(.loopInitial, .loopFinal) { line-height: 11px; }
+.loopPinLabel > small {
+  display: block;
+  font-size: 10px;
+  line-height: 11px;
+  color: #006752;
+}
+.choosingInnerWire > .loopFinal small { display: none; }
+.loopPinLabel.indexed { color: #1b4a99; }

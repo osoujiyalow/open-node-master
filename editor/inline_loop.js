@@ -35,7 +35,7 @@ function measureLoopDiagram(list) {
 }
 
 // A local dependency layout, independent of the current graph's canvas and selection.
-function renderLoopDiagram(card, n, body, editable) {
+function renderLoopDiagram(card, n, body, editable, usage) {
   const view = el(card, "div", undefined, "loopDiagram");
   view.onkeydown = e => {
     if (!wire || e.key !== "Escape" || e.defaultPrevented || composing || e.isComposing || e.keyCode === 229) return;
@@ -117,7 +117,9 @@ function renderLoopDiagram(card, n, body, editable) {
       }
       if (child.op.param?.index === 0) role("loopPrevious", t("前回値", "Previous"));
       if (child.op.param?.index === 1) role("loopIteration", t("反復番号", "Iteration"));
-      if (child.op.param?.index >= 2) role("loopFixed", t("固定入力", "Fixed input"));
+      if (usage.elements.has(child)) role("loopElement", t("今回の要素", "Current element"));
+      if (usage.arrays.has(child)) role("loopIndexed", t("[i] 配列", "[i] Array"));
+      else if (child.op.param?.index >= 2) role("loopFixed", t("固定入力", "Fixed input"));
       if (child.id === body.output) role("loopNext", t("次回値", "Next"));
       if (usesLoopStop(n) && child.id === body.stop) role("loopStop", t("停止条件", "Stop"));
       const labels = child.label?.split(" / ");

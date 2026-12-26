@@ -1177,3 +1177,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-001・002](phase11gd.md) 左上の For 回数、左下の反復番号、右下の While 停止条件を配置。反復番号での Delete が親の選択を消す問題も修正。The count wire and stop target follow their controls. Iteration navigation preserves the parent graph.
 - Rust 866, schema 40, offline Chromium JA/EN, dense scrolling, keyboard, wiring, execution, save stability and simulated IME passed.
+
+## 11GE　反復間の値と配列要素 / State transfers and indexed elements
+
+- [CTL-001・002・007〜011](phase11ge.md) 前回値と次回値を対で示し、反復番号による配列参照を識別。Direct array reads by iteration index are distinguished from fixed indices and whole-array use.
+- Rust 866, schema 40, offline Chromium JA/EN, indexed and paired arrays, saves, For/While execution, simulated IME and all examples passed.
