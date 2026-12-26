@@ -88,6 +88,7 @@ function renderInlineBranch(card, n) {
     open.title = shown ? shown.id + " @" + shown.version : t("参照先が見つかりません", "Missing target");
     bar.querySelector(".loopAddNode")?.remove();
     bar.querySelector(".loopResetLayout")?.remove();
+    bar.querySelector(".regionOutput")?.remove();
     stage.ondrop = null;
     stage.replaceChildren();
     stage.scrollLeft = stage.scrollTop = 0;
@@ -154,7 +155,7 @@ function drawRegionBody(stage, bar, definition, owner, openStep) {
   svg.setAttribute("aria-hidden", "true");
   pane.append(svg);
   const wireType = diagramWireTypes(definition);
-  const addPins = owned && !wire ? innerPins(pane, owner, definition, wireType) : null;
+  const addPins = owned && !wire ? innerPins(pane, owner, definition, wireType, bar) : null;
   for (const column of columns) column.forEach(block => {
     const child = block.child, k = op(child);
     const b = button(pane, "", e => {

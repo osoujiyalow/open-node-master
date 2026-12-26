@@ -1,0 +1,150 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "out",
+        "label": "",
+        "op": "display",
+        "inputs": [
+          "region"
+        ],
+        "after": []
+      },
+      {
+        "id": "region",
+        "label": "",
+        "op": {
+          "sequence": {
+            "steps": [
+              {
+                "id": "処理",
+                "version": 1
+              }
+            ],
+            "cleanup": {
+              "id": "処理",
+              "version": 2
+            }
+          }
+        },
+        "inputs": [
+          "selector"
+        ],
+        "after": []
+      },
+      {
+        "id": "selector",
+        "label": "",
+        "op": {
+          "constant": 10.0
+        },
+        "inputs": [],
+        "after": []
+      }
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "処理",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "label": "",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": "number"
+              }
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "sum",
+            "label": "",
+            "op": "add",
+            "inputs": [
+              "base",
+              "旧値"
+            ],
+            "after": []
+          },
+          {
+            "id": "旧値",
+            "label": "",
+            "op": {
+              "constant": 1.0
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "補正",
+            "label": "",
+            "op": {
+              "constant": 7.0
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "補正",
+      "stop": null
+    },
+    {
+      "id": "処理",
+      "version": 2,
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "label": "",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": "number"
+              }
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "sum",
+            "label": "",
+            "op": "add",
+            "inputs": [
+              "base",
+              "旧値"
+            ],
+            "after": []
+          },
+          {
+            "id": "旧値",
+            "label": "",
+            "op": {
+              "constant": 2.0
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "補正",
+            "label": "",
+            "op": {
+              "constant": 7.0
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "sum",
+      "stop": null
+    }
+  ],
+  "layout": {}
+}

@@ -271,7 +271,7 @@ function drawDiagramLinks(svg, links, width, height, h, blocks, wireType, body) 
 
 // Keep the pending connection local to this diagram. Redrawing or changing
 // scope discards it without touching the parent's wire or the saved graph.
-function innerPins(stage, loop, body, wireType) {
+function innerPins(stage, loop, body, wireType, bar = null) {
   // Keep selection and Escape scoped to a single preview, even when the
   // surrounding card survives a change of branch or sequence step.
   const isLoop = !!(loop.op.for_loop || loop.op.while_loop);
@@ -324,7 +324,7 @@ function innerPins(stage, loop, body, wireType) {
     socket.onfocus = socket.onpointerenter = show;
   }
   function terminal(role, label, hint) {
-    const target = el(card, "button", label, "innerTerminal");
+    const target = el(bar || card, "button", label, isLoop ? "innerTerminal" : "regionOutput");
     target.remove();
     target.type = "button";
     target.dataset.role = role;
@@ -342,10 +342,13 @@ function innerPins(stage, loop, body, wireType) {
         fail(error.message);
       }
     };
+    if (!isLoop) target.addEventListener("keydown", cancelSelection);
     registerTarget(target, () => planInnerTerminal(loop, body, source, role));
     terminals.push({target, hint});
   }
   if (isLoop) terminal("output", t("次回値", "Next"), t("次回値に指定", "Use as next value"));
+  else if (bar && (!loop.op.sequence || sequenceViews.get(loop)?.step !== "cleanup"))
+    terminal("output", t("出力に指定", "Set output"), t("この領域の出力に指定", "Set this region's output"));
   if (isLoop && usesLoopStop(loop))
     terminal("stop", t("停止条件", "Stop"), t("停止条件に指定", "Use as stop condition"));
   // Use the existing collection button's space only for an eligible output.
@@ -396,7 +399,7 @@ function innerPins(stage, loop, body, wireType) {
       else {
         target.title = hint + " · " + source.id;
         target.setAttribute("aria-label", target.title);
-        card.append(target);
+        (bar || card).append(target);
       }
     }
     if (collect) {
@@ -439,7 +442,7 @@ function innerPins(stage, loop, body, wireType) {
     let preview, hovered;
     function targetAt(e) {
       const hit = document.elementFromPoint(e.clientX, e.clientY);
-      if (!hit || hit.disabled || !card.contains(hit)) return null;
+      if (!hit || hit.disabled || (!card.contains(hit) && !bar?.contains(hit))) return null;
       return plans.has(hit) ? hit : null;
     }
     function finish(target) {
@@ -496,12 +499,13 @@ function innerPins(stage, loop, body, wireType) {
     p.onpointerdown = p.ondblclick = e => e.stopPropagation();
     return p;
   }
-  card.addEventListener("keydown", e => {
+  function cancelSelection(e) {
     if (e.key !== "Escape" || !active || e.isComposing || e.keyCode === 229 || !ready(e)) return;
     e.preventDefault();
     active.focus({preventScroll:true});
     choose(null, null);
-  });
+  }
+  card.addEventListener("keydown", cancelSelection);
   return ({child, x, y}, width, height) => {
     const types = loopTargetTypes(child);
     if (!types && !["constant", "param"].includes(op(child))) return;

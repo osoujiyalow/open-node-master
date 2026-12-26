@@ -43,3 +43,18 @@
   background: #e4efff;
 }
 :is(.branchBar,.sequenceDetailBar) .loopResetLayout { margin-left: 0; }
+
+:is(.branchBar,.sequenceDetailBar):has(.regionOutput) .loopAddNode { display: none }
+:is(.branchBar,.sequenceDetailBar) .regionOutput {
+  flex: none;
+  margin-left: auto;
+  padding: 0 10px;
+  min-height: 24px;
+  background: #08785e;
+  color: white;
+  font-size: 13px;
+  font-weight: bold;
+}
+.regionOutput.innerDropTarget { outline: 3px solid #1976bf; outline-offset: 2px }
+.regionOutput[data-drop-status=invalid] { outline-color: #ba2343 }
+.regionOutput[data-drop-status=unchanged] { outline-color: #536576 }

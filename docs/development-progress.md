@@ -1407,3 +1407,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [サブグラフ端子の案内](phase11ht.md)に呼出先の版で宣言した型と、必須・任意、既定値を表示する。接続元の型と配線色を維持する。
 - Rust 866件、スキーマ40件、オフライン Chromium 11本に合格。未配線・型違い・別版・省略可能な入力と読み上げ用ラベルを日英で確認。CLI で例の出力 8 を確認した。
 - Inspect the declared input type without running the graph or recoloring the source wire.
+
+## 11HU　分岐や手順の出力を指定 / Choose a region result
+
+- [クリックとドラッグによる主出力の変更](phase11hu.md)。分岐や手順の結果を同じ型の別のノードへ切り替えられる。後始末と共有定義には表示しない。
+- Rust 866件、スキーマ40件、オフライン Chromium 15本に合格。型違い、未完成の式、追加出力との重複、古い操作、変換中、Undo、保存を検証。日英のファイルは一致し、CLIで分岐と手順の例がともに7を返した。
+- Set the output of a private branch or regular sequence step from a compatible source pin.
