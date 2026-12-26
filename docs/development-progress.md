@@ -1092,3 +1092,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-001・011](phase11fm.md) 空白を右クリックして分類・名称・機能 ID から検索。日本語変換中の誤配置と候補選択中の背面削除を防止。Search the existing catalog and insert at the original click position.
 - Rust 865, schema 40, Chromium JA/EN, zoomed placement, undo, workbench, annotations, simulated IME and debugger regressions passed.
+
+## 11FN　操作パネルで制御器と表示器を追加 / Add controls and indicators on the front panel
+
+- [UI-001〜021・ED-001](phase11fn.md) 空白の右クリックで制御器7種と表示器を追加。パネル内は自動整列。Place terminals in free diagram space and reveal the relevant panel tab.
+- Rust 865, schema 40, offline Chromium JA/EN, all 28 pairs of eight new terminals, drafts, undo, tabs, mirror, workbench and simulated IME passed.

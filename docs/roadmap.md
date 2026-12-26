@@ -195,6 +195,7 @@
 | 11FK | [ループ内の右クリックでデバッグ](phase11fk.md) | Debug loop nodes from the context menu |
 | 11FL | [抜ける呼び出しを履歴から選択](phase11fl.md) | Step out of a selected call |
 | 11FM | [配線画面の右クリックパレット](phase11fm.md) | Find functions and structures on the diagram |
+| 11FN | [操作パネルで制御器と表示器を追加](phase11fn.md) | Add controls and indicators on the front panel |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

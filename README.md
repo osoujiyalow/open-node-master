@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Add controls and indicators on the front panel](docs/phase11fn.md)
+
 > [Find functions and structures on the diagram](docs/phase11fm.md)
 
 > [Step out of a selected call](docs/phase11fl.md)

@@ -617,7 +617,7 @@ function starter(k) {
   defs().push(d);
   return ref(d);
 }
-function add(k, x, y, definition) {
+function add(k, x, y, definition, initialConstant = 0) {
   if ($("caseFrame") || !items.has(k)) return;
   if (isBranch(k)) {
     if (composing || wire || drag || document.querySelector("dialog[open]")) return;
@@ -644,7 +644,7 @@ function add(k, x, y, definition) {
     if (k === "fixed_point") value = { fixed_point: { fraction_bits: 0 } };
     if (k === "div_rem") value = { div_rem: { rounding: "toward_zero" } };
     if (k === "cast") value = { cast: { dtype: "i32", rounding: "exact" } };
-    if (k === "constant") value = { constant: 0 };
+    if (k === "constant") value = { constant: initialConstant };
     if (hasBitDirection(k)) value = { [k]: { direction: "left" } };
     if (k === "collect") value = { collect: { accept: "" } };
     if (k === "array_trip_count") value = { array_trip_count: { shortest: false } };

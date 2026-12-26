@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[操作パネルで制御器と表示器を追加](docs/phase11fn.md)**
+
 **[配線画面の右クリックパレット](docs/phase11fm.md)**
 
 **[抜ける呼び出しを履歴から選択](docs/phase11fl.md)**
