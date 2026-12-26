@@ -1,0 +1,33 @@
+.panelMove { display: none; }
+.freePanel .panelMove {
+  display: block;
+  float: left;
+  margin: 0 6px 3px 0;
+  width: 22px;
+  padding: 0;
+  line-height: 20px;
+  color: #365d80;
+  border-radius: 4px;
+  background: #edf4fa;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.freePanel .panelMove:active { cursor: grabbing; }
+.freePanel .panelMove:focus-visible { outline: 2px solid #0d5b90; }
+.panelMovePreview {
+  position: absolute;
+  z-index: 3;
+  border: 2px dashed #134c81;
+  background: #e4f2ffe6;
+  color: #114579;
+  pointer-events: none;
+  text-align: center;
+  padding: 10px;
+  border-radius: 6px;
+}
+.panelMovePreview.blocked {
+  border-color: #ab1f39;
+  background: #ffe4e8eb;
+  color: #8e132c;
+}

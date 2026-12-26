@@ -21,7 +21,22 @@ function savePanelPosition(id, point) {
   const previous = Object.hasOwn(main, id) ? main[id] : undefined;
   if (previous !== undefined && !panelMap(previous))
     throw Error(t("部品の配置情報を確認してください。", "Check the control position."));
-  project.layout.panelPositions = {...data, main:{...main, [id]:{...previous, ...point}}};
+  // Pin the other automatic cards in the same transaction. Removing this
+  // card from the automatic sequence must not shift every later control.
+  const placed = {...main, [id]:{...previous, ...point}};
+  const body = $("dashboard").querySelector(".freePanel");
+  if (body && body.panelOwner === project) {
+    const counts = new Map();
+    for (const n of project.graph.nodes) counts.set(n.id, (counts.get(n.id) || 0) + 1);
+    for (const card of panelCards(body)) {
+      const key = panelId(card);
+      if (!key || counts.get(key) !== 1 || Object.hasOwn(placed, key)) continue;
+      const current = {x:card.offsetLeft, y:card.offsetTop};
+      if (panelPointValid(current)) Object.defineProperty(placed, key,
+        {value:current, configurable:true, enumerable:true, writable:true});
+    }
+  }
+  project.layout.panelPositions = {...data, main:placed};
 }
 
 function prunePanelPositions(old) {
@@ -63,6 +78,7 @@ function panelPlacement(root, event) {
 function positionPanelCards(body) {
   const saved = project.layout?.panelPositions?.main;
   const cards = panelCards(body);
+  const terminals = new Map(project.graph.nodes.map(n => [n.id, n]));
   const counts = new Map();
   for (const card of cards) counts.set(panelId(card), (counts.get(panelId(card)) || 0) + 1);
   const occupied = [];
@@ -78,6 +94,7 @@ function positionPanelCards(body) {
   const auto = [];
   for (const card of cards) {
     const id = panelId(card);
+    if (id && counts.get(id) === 1 && terminals.has(id)) bindPanelMove(card, terminals.get(id));
     const p = panelMap(saved) && Object.hasOwn(saved, id) && saved[id];
     if (id && counts.get(id) === 1 && panelPointValid(p)) place(card, p);
     else auto.push(card);

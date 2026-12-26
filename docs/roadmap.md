@@ -214,6 +214,7 @@
 | 11GD | [展開ループの回数・反復番号・停止条件](phase11gd.md) | Find count, iteration and stop on expanded loops |
 | 11GE | [反復間の値と配列要素の表示](phase11ge.md) | See state transfers and indexed array elements |
 | 11GF | [操作パネルの自由配置と保存](phase11gf.md) | Place and save front panel controls on a grid |
+| 11GG | [操作パネル部品のドラッグとキー移動](phase11gg.md) | Move front panel controls by drag or keyboard |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

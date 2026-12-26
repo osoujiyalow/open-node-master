@@ -1187,3 +1187,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-022・ED-001](phase11gf.md) 右クリック位置へ制御器と表示器を配置し、安定 ID に対応する座標を保存。実行後もスクロール位置を維持。A new empty panel uses a 16 px grid. Older populated graphs retain their automatic layout.
 - Rust 866, schema 40, offline Chromium JA/EN, migration workflow, panel, paired view, invalid metadata, undo/redo, IME simulation and examples passed.
+
+## 11GG　操作パネルの部品を移動 / Move front panel cards
+
+- [UI-022・ED-001](phase11gg.md) 取っ手のドラッグと矢印キーで移動し、重なる移動を防止。移動後の下書きと実行結果を維持。Drag previews, Escape and keyboard steps share collision checks. Other automatic cards keep their positions.
+- Rust 866, schema 40, offline Chromium JA/EN, drag, keyboard, blocked moves, IME simulation, worker guards, undo, save and reload passed.

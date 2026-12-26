@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[操作パネル部品のドラッグとキー移動](docs/phase11gg.md)**
+
 **[操作パネルの自由配置と保存](docs/phase11gf.md)**
 
 **[反復間の値と配列要素の表示](docs/phase11ge.md)**
