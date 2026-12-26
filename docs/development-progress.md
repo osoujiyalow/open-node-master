@@ -1147,3 +1147,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-022・シナリオ12](phase11fx.md) 1文書の配線と入力を同じ画面で確認。下書き中は図をロックし、誤削除と未完了の配線持越しを防止。Preserve graph scope and zoom while switching layouts.
 - Rust 866, schema 40, Chromium JA/EN, 500–1680px, edit, run, undo, IME, validation, focus, panel and diagram palettes, debugger regressions passed. Human evaluation pending.
+
+## 11FY　並べて表示したまま端子と部品を往復 / Locate terminals and controls without leaving the paired view
+
+- [UI-022・ED-011](phase11fy.md) メインの端子・制御器・表示器の対応を左右表示のまま確認。Switch tabs, validate drafts and locate the correct terminal on Main without hiding either view.
+- Rust 866, schema 40, Chromium JA/EN, paired and standalone navigation, draft validation, undo, same-ID scopes, palettes and simulated IME passed.

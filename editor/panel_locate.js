@@ -18,15 +18,21 @@ function panelLocator() {
     const locate = button(container, t("↗ 端子", "↗ Terminal"), event => {
       if (event.defaultPrevented || !locate.isConnected || $("dashboard").hidden ||
           !livePanelTerminal(owner, target, id, kind)) return;
-      // Use the normal panel exit. A rejected draft keeps the panel open
-      // and dashboardApply focuses the invalid field, including across tabs.
-      showDashboard(false);
-      if (!$("dashboard").hidden || !livePanelTerminal(owner, target, id, kind)) return;
+      // Both layouts validate every draft. Keep the panes visible when
+      // paired and reveal a rejected field before changing graph scope.
+      if (splitView()) {
+        if (!commitPanel()) return;
+      } else {
+        showDashboard(false);
+        if (!$("dashboard").hidden) return;
+      }
+      if (!diagramActive() || !livePanelTerminal(owner, target, id, kind)) return;
       treeOpen(0, target);
       const card = $("nodes").querySelector(".node.selected");
       if (card?.dataset.id === id) {
         card.tabIndex = -1;
         card.focus({preventScroll:true});
+        if (splitView()) $("canvas").scrollIntoView({block:"nearest"});
       }
     }, "panelLocate");
     locate.type = "button";
@@ -42,9 +48,9 @@ function addDiagramLocate(action, target) {
   if (scope || (!output && !["constant", "enum_select", "bool_tensor", "rng_state"].includes(kind)) ||
       !livePanelTerminal(owner, target, id, kind)) return;
   action("locate-panel", t("操作パネルで表示", "Show on front panel"), () => {
-    if (scope || !$("dashboard").hidden || selected.size !== 1 || !selected.has(id) ||
+    if (scope || !diagramActive() || selected.size !== 1 || !selected.has(id) ||
         !livePanelTerminal(owner, target, id, kind)) return;
-    showDashboard(true);
+    if (!splitView()) showDashboard(true);
     const root = $("dashboard");
     if (root.hidden) return;
     const page = output ? "outputs" : "inputs";

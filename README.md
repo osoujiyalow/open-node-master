@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Locate terminals and controls without leaving the paired view](docs/phase11fy.md)
+
 > [View the diagram and front panel side by side](docs/phase11fx.md)
 
 > [Identify incompatible arithmetic inputs during validation](docs/phase11fw.md)
