@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Navigate between front panel items and diagram terminals](docs/phase11fo.md)
+
 > [Add controls and indicators on the front panel](docs/phase11fn.md)
 
 > [Find functions and structures on the diagram](docs/phase11fm.md)

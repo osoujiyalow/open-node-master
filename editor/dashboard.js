@@ -146,6 +146,7 @@ function dashboard() {
         "Add a Constant to the main graph.",
       ),
     );
+  const addPanelLocate = panelLocator();
   dashboardFields = inputs.map((node, index) => {
     const enumeration = node.op.enum_select;
     const booleans = node.op.bool_tensor;
@@ -158,6 +159,7 @@ function dashboard() {
     const number = typeof original === "number";
     const row = el(controls, "div", undefined, "dash-field");
     row.dataset.input = node.id;
+    addPanelLocate(row, node);
     const caption = el(row, "label", label(node));
     el(caption, "small", booleans
       ? t("真偽値配列 ", "Boolean tensor ") + brief(booleans.shape)
@@ -281,6 +283,7 @@ function dashboard() {
   for (const node of displays) {
     const card = el(grid, "article", undefined, "dash-card");
     card.dataset.output = node.id;
+    addPanelLocate(card, node);
     const value = result?.outputs?.[node.id];
     if (!Array.isArray(value)) {
       const name = el(card, "div", label(node), "dash-name");

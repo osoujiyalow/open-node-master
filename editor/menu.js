@@ -195,6 +195,7 @@
     if (!selected.has(n.id)) select([n.id]);
     pairLoopActions();
     if (selected.size === 1) {
+      addDiagramLocate(action, n);
       const k = op(n),
         target = isBranch(k) ? branchNavigationTarget(n) : lookup(n.op.call);
       if (

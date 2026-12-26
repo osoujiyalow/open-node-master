@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[操作パネルと配線図の端子を相互に移動](docs/phase11fo.md)**
+
 **[操作パネルで制御器と表示器を追加](docs/phase11fn.md)**
 
 **[配線画面の右クリックパレット](docs/phase11fm.md)**

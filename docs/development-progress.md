@@ -1097,3 +1097,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-001〜021・ED-001](phase11fn.md) 空白の右クリックで制御器7種と表示器を追加。パネル内は自動整列。Place terminals in free diagram space and reveal the relevant panel tab.
 - Rust 865, schema 40, offline Chromium JA/EN, all 28 pairs of eight new terminals, drafts, undo, tabs, mirror, workbench and simulated IME passed.
+
+## 11FO　操作パネルと配線図の端子を相互に移動 / Navigate between front panel items and diagram terminals
+
+- [UI-001〜021・ED-011](phase11fo.md) 同じ表示名でも端子 ID で対応付け。不正な入力があれば移動前に元の欄に戻す。Navigate by main-terminal identity and reveal the matching tab.
+- Rust 865, schema 40, offline Chromium JA/EN, duplicate IDs, subgraph scope, drafts, undo, tabs, mirror, palettes and simulated IME passed.
