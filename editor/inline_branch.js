@@ -88,6 +88,7 @@ function renderInlineBranch(card, n) {
     open.title = shown ? shown.id + " @" + shown.version : t("参照先が見つかりません", "Missing target");
     bar.querySelector(".loopAddNode")?.remove();
     bar.querySelector(".loopResetLayout")?.remove();
+    stage.ondrop = null;
     stage.replaceChildren();
     stage.scrollLeft = stage.scrollTop = 0;
     if (shown) drawRegionBody(stage, bar, shown, n);
@@ -130,6 +131,7 @@ function measureRegionDiagram(list, sequence) {
 
 function drawRegionBody(stage, bar, definition, owner, openStep) {
   const owned = exclusivelyOwnsRegion(owner, definition);
+  bindInnerDrop(stage, owner, definition, owned);
   if (owned) {
     drawInnerAdd(bar, null, owner, definition);
     drawLoopReset(bar, null, owner, definition);

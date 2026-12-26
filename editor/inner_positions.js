@@ -37,6 +37,11 @@ function innerPositions(body, diagram, override) {
   return true;
 }
 
+function compactDiagram(owner, list) {
+  return isBranch(op(owner)) || owner.op.sequence
+    ? measureRegionDiagram(list, !!owner.op.sequence) : measureLoopDiagram(list);
+}
+
 function moveInnerBlock(loop, body, child, x, y) {
   if (composing || wire || drag || job || dbg.worker || node(loop.id) !== loop ||
       !canEditRegionBody(loop, body) || !body.graph.nodes.includes(child) ||
@@ -50,8 +55,7 @@ function moveInnerBlock(loop, body, child, x, y) {
     }
   }
   const region = isBranch(op(loop)) || loop.op.sequence;
-  const diagram = region ? measureRegionDiagram(body.graph.nodes, !!loop.op.sequence)
-    : measureLoopDiagram(body.graph.nodes);
+  const diagram = compactDiagram(loop, body.graph.nodes);
   const prior = innerPositions(body, diagram);
   const block = diagram.columns.flat().find(b => b.child === child);
   if (!block) return;

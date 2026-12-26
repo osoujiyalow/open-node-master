@@ -53,42 +53,7 @@ function renderLoopDiagram(card, n, body, editable, usage) {
     e.preventDefault();
     e.stopPropagation();
   };
-  view.ondrop = e => {
-    e.preventDefault();
-    e.stopPropagation();
-    const kind = e.dataTransfer.getData("application/onm");
-    if (composing || drag || wire || job || dbg.worker || card.classList.contains("choosingInnerWire") ||
-        !items.has(kind) || !view.isConnected || node(n.id) !== n || frameTarget(n, 0) !== body) return;
-    if (!editable || !canEditInnerLoop(n, body)) {
-      $("hint").textContent = t("ループの参照先を確認し、定義を開いて編集してください。",
-        "Check loop references and open the definition to edit it.");
-      return;
-    }
-    if (kind !== "constant" && !loopTargetTypes({op:kind})) {
-      openFrame(n);
-      if (current() === body) add(kind);
-      return;
-    }
-    const stage = view.querySelector(".loopDiagramStage") || view;
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const point = {
-      x: (e.clientX - rect.left) * stage.offsetWidth / rect.width,
-      y: (e.clientY - rect.top) * stage.offsetHeight / rect.height,
-    };
-    const scroll = [view.scrollLeft, view.scrollTop];
-    try {
-      const id = addInnerNode(n, body, kind, point);
-      const next = $("nodes").querySelector(".inlineLoop > .loopDiagram");
-      next?.scrollTo(...scroll);
-      const added = Array.from(next?.querySelectorAll(".loopBodyNode") || [])
-        .find(b => b.dataset.bodyId === id);
-      added?.focus({preventScroll:true});
-      added?.scrollIntoView({block:"nearest", inline:"nearest"});
-    } catch (err) {
-      $("hint").textContent = err.message;
-    }
-  };
+  bindInnerDrop(view, n, body, editable);
   const list = body?.graph?.nodes;
   if (!list?.length) {
     el(view, "div", body ? t("ループ内にノードがありません", "Empty loop body")

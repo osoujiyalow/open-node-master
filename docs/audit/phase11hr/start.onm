@@ -1,0 +1,146 @@
+{
+  "schema_version": 2,
+  "layout": {
+    "loopPositions": {}
+  },
+  "subgraphs": [
+    {
+      "id": "処理",
+      "version": 1,
+      "output": "sum",
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "op": {
+              "constant": 10
+            }
+          },
+          {
+            "id": "旧値",
+            "op": {
+              "constant": 1
+            }
+          },
+          {
+            "id": "補正",
+            "op": {
+              "constant": 7
+            }
+          },
+          {
+            "id": "flag",
+            "op": {
+              "constant": true
+            }
+          },
+          {
+            "id": "sum",
+            "op": "add",
+            "inputs": [
+              "base",
+              "旧値"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "処理",
+      "version": 2,
+      "output": "base",
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "op": {
+              "constant": 10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "処理",
+      "version": 3,
+      "output": "sum",
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "op": {
+              "constant": 10
+            }
+          },
+          {
+            "id": "旧値",
+            "op": {
+              "constant": 3
+            }
+          },
+          {
+            "id": "補正",
+            "op": {
+              "constant": 7
+            }
+          },
+          {
+            "id": "flag",
+            "op": {
+              "constant": true
+            }
+          },
+          {
+            "id": "sum",
+            "op": "add",
+            "inputs": [
+              "base",
+              "旧値"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "selector",
+        "op": {
+          "constant": "停止"
+        }
+      },
+      {
+        "id": "region",
+        "op": {
+          "text_branch": {
+            "arms": {
+              "測定開始": {
+                "id": "処理",
+                "version": 1
+              },
+              "停止": {
+                "id": "処理",
+                "version": 2
+              }
+            },
+            "default": {
+              "id": "処理",
+              "version": 3
+            }
+          }
+        },
+        "inputs": [
+          "selector"
+        ]
+      },
+      {
+        "id": "out",
+        "op": "display",
+        "inputs": [
+          "region"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "out",
+        "label": "",
+        "op": "display",
+        "inputs": [
+          "region"
+        ],
+        "after": []
+      },
+      {
+        "id": "region",
+        "label": "",
+        "op": {
+          "text_branch": {
+            "arms": {
+              "停止": {
+                "id": "処理",
+                "version": 2
+              },
+              "測定開始": {
+                "id": "処理",
+                "version": 1
+              }
+            },
+            "default": {
+              "id": "処理",
+              "version": 3
+            }
+          }
+        },
+        "inputs": [
+          "selector"
+        ],
+        "after": []
+      },
+      {
+        "id": "selector",
+        "label": "",
+        "op": {
+          "constant": "停止"
+        },
+        "inputs": [],
+        "after": []
+      }
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "処理",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "label": "",
+            "op": {
+              "constant": 10.0
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "flag",
+            "label": "",
+            "op": {
+              "constant": true
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "sum",
+            "label": "",
+            "op": "add",
+            "inputs": [
+              "base",
+              "旧値"
+            ],
+            "after": []
+          },
+          {
+            "id": "旧値",
+            "label": "",
+            "op": {
+              "constant": 1.0
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "補正",
+            "label": "",
+            "op": {
+              "constant": 7.0
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "sum",
+      "stop": null
+    },
+    {
+      "id": "処理",
+      "version": 2,
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "label": "",
+            "op": {
+              "constant": 10.0
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "constant1",
+            "label": "",
+            "op": {
+              "constant": 0.0
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "base",
+      "stop": null
+    },
+    {
+      "id": "処理",
+      "version": 3,
+      "graph": {
+        "nodes": [
+          {
+            "id": "base",
+            "label": "",
+            "op": {
+              "constant": 10.0
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "flag",
+            "label": "",
+            "op": {
+              "constant": true
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "sum",
+            "label": "",
+            "op": "add",
+            "inputs": [
+              "base",
+              "旧値"
+            ],
+            "after": []
+          },
+          {
+            "id": "旧値",
+            "label": "",
+            "op": {
+              "constant": 3.0
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "補正",
+            "label": "",
+            "op": {
+              "constant": 7.0
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "sum",
+      "stop": null
+    }
+  ],
+  "layout": {
+    "loopPositions": {
+      "{\"id\":\"処理\",\"version\":2}": {
+        "constant1": {
+          "x": 368,
+          "y": 17
+        }
+      }
+    },
+    "onm3": {
+      "{\"id\":\"処理\",\"version\":2}": {
+        "constant1": {
+          "x": -234,
+          "y": 0
+        }
+      }
+    }
+  }
+}

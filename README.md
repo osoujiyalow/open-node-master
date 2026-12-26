@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Drop palette nodes into branches and steps](docs/phase11hr.md)
+
 > [Move nodes inside branches and steps](docs/phase11hq.md)
 
 > [Add and remove nodes inside branches and steps](docs/phase11hp.md)

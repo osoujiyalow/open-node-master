@@ -1389,3 +1389,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [ドラッグと Alt＋矢印](phase11hq.md)で枠内の座標を変更できる。自動配置は表示中の定義だけを対象とし、他の版や内部編集画面の座標を保つ。移動後の Delete を親に渡さない。
 - Rust 866件、スキーマ40件、オフライン Chromium 17本に合格。日英でドラッグの取消・履歴・再読込・共有を確認。分岐と手順の例はそれぞれ日英の保存結果が一致し、CLI で 12 と 11 を返した。
 - Move and reset a single region's compact positions without affecting execution or the separate body canvas.
+
+## 11HR　パレットから枠内へドラッグ / Drop nodes into private regions
+
+- [分岐・手順・後始末への追加](phase11hr.md)。表示中の版だけに定数や基本演算を置き、重なる場合は自動配置する。親への誤配置を防ぎ、共有や配線中は拒否する。
+- Rust 866件、スキーマ40件、オフライン Chromium 14本に合格。同じ位置に2回追加したときの ID・座標・履歴・再読込を検証。日英の保存ファイルが一致し、CLI でも例の出力が10のまま変わらないことを確認。
+- Drag palette items into a private branch, step or cleanup without switching graphs.

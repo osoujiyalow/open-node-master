@@ -49,7 +49,7 @@ function addInnerNode(loop, body, kind, drop) {
   if (wire || composing || drag)
     throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
       "Finish parent wiring, text composition and dragging first."));
-  if (drop ? !canEditInnerLoop(loop, body) : !canEditRegionBody(loop, body))
+  if (!canEditRegionBody(loop, body))
     throw Error(t("共有されていない枠を展開し直してください。",
       "Expand an unshared region again."));
   const defaults = new Map([
@@ -88,7 +88,7 @@ function addInnerNode(loop, body, kind, drop) {
   if (drop) {
     // Validate the new grid, whose row count and card height may change.
     // A busy drop location falls back to the automatic free slot.
-    const diagram = measureLoopDiagram(next);
+    const diagram = compactDiagram(loop, next);
     const {w,h,width,height} = diagram;
     const x = Math.max(9, Math.min(w - width - 9, Math.round(drop.x - width / 2)));
     const y = Math.max(4, Math.min(h - height - 4, Math.round(drop.y - height / 2)));
@@ -105,4 +105,55 @@ function addInnerNode(loop, body, kind, drop) {
     project.layout = layout;
   }, !drop);
   return id;
+}
+
+// Consume even rejected drops so the parent canvas never adds the node.
+function bindInnerDrop(view, owner, body, editable) {
+  const region = isBranch(op(owner)) || owner.op.sequence;
+  view.ondrop = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const kind = e.dataTransfer?.getData("application/onm");
+    if (!items.has(kind) || composing || drag || wire || job || dbg.worker ||
+        !view.isConnected || view.closest(".choosingInnerWire") || view.querySelector(".choosingInnerWire") ||
+        document.querySelector("dialog[open],.innerMovePreview,.innerDragPreview") ||
+        !body || displayedRegionBody(owner) !== body) return;
+    if (!editable || !canEditRegionBody(owner, body)) {
+      $("hint").textContent = t("枠の参照先を確認し、定義を開いて編集してください。",
+        "Check region references and open the definition to edit it.");
+      return;
+    }
+    if (kind !== "constant" && !loopTargetTypes({op:kind})) {
+      if (region) {
+        $("hint").textContent = t("このノードは定義を開いて追加してください。",
+          "Open the definition to add this node.");
+      } else {
+        openFrame(owner);
+        if (current() === body) add(kind);
+      }
+      return;
+    }
+
+    // Measure the content rather than its viewport to include scroll and zoom.
+    const stage = view.querySelector(region ? ".branchDiagram" : ".loopDiagramStage") || view;
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const point = {
+      x: (e.clientX - rect.left) * stage.offsetWidth / rect.width,
+      y: (e.clientY - rect.top) * stage.offsetHeight / rect.height,
+    };
+    const scroll = [view.scrollLeft, view.scrollTop];
+    try {
+      const id = addInnerNode(owner, body, kind, point);
+      const next = $("nodes").querySelector(region ? ".branchStage" : ".inlineLoop > .loopDiagram");
+      if (!next || displayedRegionBody(owner) !== body) return;
+      next.scrollTo(...scroll);
+      const added = Array.from(next.querySelectorAll(".loopBodyNode,.branchBodyNode"))
+        .find(b => b.dataset.bodyId === id);
+      added?.focus({preventScroll:true});
+      added?.scrollIntoView({block:"nearest", inline:"nearest"});
+    } catch (err) {
+      $("hint").textContent = err.message;
+    }
+  };
 }
