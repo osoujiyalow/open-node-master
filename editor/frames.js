@@ -350,6 +350,51 @@ function framePorts(parent, owner, n, kind) {
   ).id = "frameApply";
 }
 
+// The same edit is available in the overview and inside a step. In the
+// latter case the enclosing sequence belongs to the caller, not current().
+function insertSequenceStep(owner, n, index, cleanup) {
+  const seq = n.op.sequence;
+  const missing = () => Error(t("手順の参照先と入力配線を確認してください。",
+    "Check step references and input wiring."));
+  if (defs().length >= 256)
+    throw Error(t("定義数の上限は256件です。", "The limit is 256 definitions."));
+  const definitions = libraryIndex(defs());
+  if (!seq || index < 0 || index > seq.steps.length || (cleanup && seq.cleanup) ||
+      n.inputs?.length !== 1 || !n.inputs[0] ||
+      owner.graph.nodes.filter(item => item.id === n.inputs[0]).length !== 1 ||
+      owner.graph.nodes.filter(item => item.id === n.id).length !== 1 ||
+      graphTargets(n.op).some(r => !definitions.has(libraryKey(r)))) throw missing();
+
+  // A normal step passes the previous output through. Cleanup always
+  // receives the original input, even after a change of type.
+  const original = cleanup || !index;
+  const source = original ? owner : definitions.get(libraryKey(seq.steps[index - 1]));
+  const id = original ? n.inputs[0] : source.output;
+  if (!id || source.graph.nodes.filter(item => item.id === id).length !== 1) throw missing();
+  const ty = typeOf(source, id);
+  if (!declaredPinType(ty))
+    throw Error(t("この値の型は手順の引数にできません。",
+      "This value cannot be used as a step parameter."));
+  const d = {
+    id: leafIdFactory(owner)(cleanup ? "cleanup" : "step"),
+    version: 1,
+    output: "value",
+    graph: {nodes:[{id:"value", op:{param:{index:0, ty:clone(ty)}}}]},
+  };
+  const next = clone(seq);
+  if (cleanup) next.cleanup = ref(d);
+  else next.steps.splice(index, 0, ref(d));
+  const candidate = clone(project);
+  const parent = owner === project ? candidate : candidate.subgraphs[defs().indexOf(owner)];
+  parent.graph.nodes[owner.graph.nodes.indexOf(n)].op.sequence = next;
+  candidate.subgraphs.push(d);
+  if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
+    throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
+  defs().push(d);
+  n.op.sequence = next;
+  return cleanup ? "cleanup" : index;
+}
+
 function sequenceTabs(parent, frame, owner, n) {
   const seq = n.op.sequence,
     steps = seq.steps,
@@ -374,7 +419,11 @@ function sequenceTabs(parent, frame, owner, n) {
   const active = tabs.querySelector("[aria-current]");
   if (active) tabs.scrollLeft = active.offsetLeft - 4;
   function action(id, text, hint, fn, disabled = false) {
-    const b = button(row, text, () => change(fn));
+    const b = button(row, text, () => {
+      if (!row.isConnected || job || dbg.worker || drag || wire ||
+          frameTrail().at(-1) !== frame || n.op.sequence !== seq) return;
+      change(fn);
+    });
     b.id = id;
     b.title = hint;
     b.setAttribute("aria-label", hint);
@@ -385,24 +434,9 @@ function sequenceTabs(parent, frame, owner, n) {
     [steps[i], steps[j]] = [steps[j], steps[i]];
     frame.step = j;
   }
-  // New steps pass the preceding output through unchanged. Cleanup instead
-  // receives the original input even when a step changes the type.
   function insert(cleanup) {
-    const j = i === "cleanup" ? steps.length : i + 1;
-    const prev = lookup(steps[j - 1]);
-    const ty = cleanup
-      ? typeOf(owner, n.inputs?.[0])
-      : typeOf(prev, prev?.output);
-    const d = {
-      id: uid(cleanup ? "cleanup" : "step", defs()),
-      version: 1,
-      output: "value",
-      graph: { nodes: [{ id: "value", op: { param: { index: 0, ty } } }] },
-    };
-    defs().push(d);
-    if (cleanup) seq.cleanup = ref(d);
-    else steps.splice(j, 0, ref(d));
-    switchTo(cleanup ? "cleanup" : j);
+    const index = i === "cleanup" ? steps.length : i + 1;
+    switchTo(insertSequenceStep(owner, n, index, cleanup));
   }
   action(
     "stepLeft",

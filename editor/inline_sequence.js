@@ -155,11 +155,11 @@ function renderInlineSequence(card, n) {
       next.disabled = end === total;
     }
   }
+  view.classList.add("sequencePaged");
+  const bar = el(card, "div", undefined, "sequencePages");
+  bar.onpointerdown = bar.ondblclick = bar.onkeydown = view.onpointerdown;
+  bar.ondragover = bar.ondrop = bar.oncontextmenu = view.ondrop;
   if (total > pageSize) {
-    view.classList.add("sequencePaged");
-    const bar = el(card, "div", undefined, "sequencePages");
-    bar.onpointerdown = bar.ondblclick = bar.onkeydown = view.onpointerdown;
-    bar.ondragover = bar.ondrop = bar.oncontextmenu = view.ondrop;
     function pageButton(text, cls, delta) {
       const b = el(bar, "button", text, cls);
       b.type = "button";
@@ -179,6 +179,27 @@ function renderInlineSequence(card, n) {
     status.setAttribute("aria-live", "polite");
     next = pageButton(t("次へ", "Next"), "sequenceNext", pageSize);
   }
+  function append(cleanup, label, hint, cls) {
+    const b = button(bar, label, e => {
+      e.stopPropagation();
+      if (!ready(b, e) || e.isComposing || bar.hidden || job || dbg.worker) return;
+      let step;
+      change(() => {
+        step = insertSequenceStep(current(), n, seq.steps.length, cleanup);
+        sequenceViews.set(n, {step});
+      });
+      if (step !== undefined)
+        $("nodes").querySelector('.inlineSequence .sequenceStep[data-step="' + step + '"]')
+          ?.focus({preventScroll:true});
+    }, cls);
+    b.type = "button";
+    b.title = hint;
+  }
+  append(false, t("＋ 手順を末尾に追加", "+ Append step"),
+    t("直前の結果を受け取ります", "Receives the preceding result"), "sequenceAppend");
+  if (!seq.cleanup)
+    append(true, t("＋ 後始末を追加", "+ Add cleanup"),
+      t("順次領域の元の入力を受け取ります", "Receives the original input"), "sequenceCleanupAdd");
   if (saved?.detail && active < total) {
     const body = uniqueBranchTarget(saved.detail);
     if (body && frameTarget(n, saved.step) === body) return showDetail(saved, body, false);

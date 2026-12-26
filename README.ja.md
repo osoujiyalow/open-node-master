@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[順次領域の枠から手順と後始末を追加する](docs/phase11hw.md)**
+
 **[順次領域の枠で既存の処理を囲む](docs/phase11hv.md)**
 
 **[分岐と手順の出力を枠内で変更](docs/phase11hu.md)**

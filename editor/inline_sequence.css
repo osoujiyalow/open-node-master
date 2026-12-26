@@ -151,3 +151,14 @@ button.sequenceStep {
   background: #f3f9ff;
   border-color: #4177ac;
 }
+.sequencePages .sequenceAppend,
+.sequencePages .sequenceCleanupAdd {
+  font-size: 13px;
+  white-space: nowrap;
+  color: #164473;
+  border-color: #abc3dc;
+}
+.sequencePages .sequenceCleanupAdd {
+  color: #07685f;
+  border-color: #7ebbb4;
+}

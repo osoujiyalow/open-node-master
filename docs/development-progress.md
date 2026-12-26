@@ -1419,3 +1419,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [空白からドラッグして手順を作る](phase11hv.md)。外部入力元と外部出力が各1つの基本演算を手順1にまとめ、親の出力IDと接続を維持。操作パネルから外れる定数を確認時に表示し、入れ子の上限を事前確認する。
 - Rust 866件、スキーマ40件、オフライン Chromium 17本に合格。日英の取消・Undo・保存再読込、31段から32段への作成と33段目の拒否、CLIで例の出力3を確認した。
 - Draw a one-step sequence without changing the wiring of downstream users.
+
+## 11HW　手順と後始末を枠から追加する / Append steps and cleanup
+
+- [手順一覧からの追加](phase11hw.md)に対応。通常手順は直前の結果を、後始末は元の入力を受け取る。定義画面の途中挿入と処理を共通化し、ページをまたぐ追加時は新しい手順にフォーカスを移す。
+- Rust 866件、スキーマ40件、オフライン Chromium 19本に合格。入力元の検査追加後に関連4本を再実行した。日英の保存結果は一致し、CLIでも出力3を確認した。
+- Append a pass-through step or a single cleanup without leaving the parent diagram.

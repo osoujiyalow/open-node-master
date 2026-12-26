@@ -174,13 +174,13 @@ async function importLibrary(file) {
 
 // Adding one leaf increases the depth of every path reaching this scope.
 // Reuse neither a dangling reference nor a layout of a missing definition.
-function leafIdFactory() {
+function leafIdFactory(owner = current()) {
   const names = new Set(defs().map(d => d.id)), callers = new Map();
   for (const graph of [project, ...defs()]) {
     for (const n of graph.graph.nodes) {
       for (const target of graphTargets(n.op)) {
         names.add(target.id);
-        if (!scope || graph === project) continue;
+        if (owner === project || graph === project) continue;
         const callee = libraryKey(target);
         if (!callers.has(callee)) callers.set(callee, new Set());
         callers.get(callee).add(libraryKey(graph));
@@ -188,7 +188,7 @@ function leafIdFactory() {
     }
   }
   // Include all caller paths of a shared definition. Each new leaf adds one level.
-  let level = new Set(scope ? [layoutKey()] : []);
+  let level = new Set(owner === project ? [] : [libraryKey(owner)]);
   for (let depth = 2; level.size; depth++) {
     if (depth > 32)
       throw Error(t("サブグラフの循環または32段を超える入れ子です。",
