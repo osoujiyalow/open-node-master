@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Add and remove nodes inside branches and steps](docs/phase11hp.md)
+
 > [Rewire branches, steps and cleanup in place](docs/phase11ho.md)
 
 > [Draw For and While loops from the palette](docs/phase11hn.md)

@@ -2,7 +2,7 @@
 // Never use this snapshot to authorize a later deletion.
 function removableInnerNodes(loop, body, eligibleParam = null) {
   const result = new Set();
-  if (composing || drag || wire || dbg.worker || !canEditInnerLoop(loop, body)) return result;
+  if (composing || drag || wire || dbg.worker || (eligibleParam ? !canEditInnerLoop(loop, body) : !canEditRegionBody(loop, body))) return result;
   const list = body.graph.nodes;
   const unique = group => new Set(group.map(n => n.id)).size === group.length;
   if (!unique(nodes()) || !unique(list)) return result;
@@ -58,11 +58,8 @@ function removeInnerNode(loop, body, child) {
       "Choose an unconnected, unused node again."));
   const next = body.graph.nodes.filter(n => n !== child);
   const saved = project.layout.onm3?.[libraryKey(body)];
-  const diagram = measureLoopDiagram(next);
-  change(() => {
+  changeRegionBody(loop, body, next, () => {
     body.graph.nodes = next;
     if (saved) delete saved[child.id];
-    inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
   });
-  fit();
 }

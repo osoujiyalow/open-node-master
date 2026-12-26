@@ -1377,3 +1377,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [練習例と操作手順](phase11ho.md)。単独使用の定義だけ、右クリックや Shift+F10 で入力を外し、クリックかドラッグでつなぎ直せる。表示中の版と接続先を検証し、枠内で再接続できない型は事前に知らせる。
 - 接続直後の Delete で親が消える問題を再現して修正。最終ビルドで Rust 866件、スキーマ40件とオフライン Chromium 7本に合格。日英で実行先、共有、変換中、表示切替、保存と履歴を確認。文字列分岐の練習例は CLI で初期値 12 を確認。
 - Reconnect an input without leaving the parent. Focus returns to the child so Delete cannot remove the selected parent.
+
+## 11HP　枠内でノードを追加・削除 / Add and remove nodes in private regions
+
+- [「停止」の計算を変える](phase11hp.md)。分岐・手順・後始末で定数や基本演算を追加し、未使用なら確認して削除できる。共有定義、使用中のノード、表示切替前の対象を保護する。
+- Rust 866件、スキーマ40件、オフライン Chromium 17本に合格。日英の文字列分岐・手順の保存結果がそれぞれ一致し、再読込と CLI で 19 を確認した。
+- The bilingual exercise changes the selected Japanese branch from 12 to 19 and verifies the same target after key sorting.

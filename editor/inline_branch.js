@@ -86,9 +86,10 @@ function renderInlineBranch(card, n) {
     shown = uniqueBranchTarget(r);
     open.disabled = !shown;
     open.title = shown ? shown.id + " @" + shown.version : t("参照先が見つかりません", "Missing target");
+    bar.querySelector(".loopAddNode")?.remove();
     stage.replaceChildren();
     stage.scrollLeft = stage.scrollTop = 0;
-    if (shown) drawRegionBody(stage, shown, n);
+    if (shown) drawRegionBody(stage, bar, shown, n);
     else el(stage, "p", open.title + (r ? " · " + r.id + " @" + r.version : ""), "branchMissing");
   }
   function select(i, e) {
@@ -115,7 +116,9 @@ function renderInlineBranch(card, n) {
   renderChoice();
 }
 
-function drawRegionBody(stage, definition, owner, openStep) {
+function drawRegionBody(stage, bar, definition, owner, openStep) {
+  const owned = exclusivelyOwnsRegion(owner, definition);
+  if (owned) drawInnerAdd(bar, null, owner, definition);
   const list = definition.graph.nodes;
   if (!list.length) {
     el(stage, "p", t("空の領域", "Empty region"), "branchMissing");
@@ -128,7 +131,6 @@ function drawRegionBody(stage, definition, owner, openStep) {
   const w = Math.max(530, columns.length * (width + 36) + 12);
   const h = openStep ? Math.max(154, rows * (height + 10) + 8)
     : Math.max(198, rows * (height + 12) + 4);
-  const owned = exclusivelyOwnsRegion(owner, definition);
   const addEditor = owned ? regionConstantEditor(owner, definition) : null;
   const pane = el(stage, "div", undefined, "branchDiagram");
   pane.style.width = w + "px";
@@ -175,14 +177,7 @@ function drawRegionBody(stage, definition, owner, openStep) {
     b.title = definition.id + " @"+ definition.version + " · " + child.id + " · " + name + " · " + detail;
     b.setAttribute("aria-label", t("内部で開く · ", "Open inside · ") + b.title);
     drawMissingRegionInputs(svg, block, b, height);
-    if (addPins && loopTargetTypes(child) && child.inputs?.some(Boolean)) {
-      b.setAttribute("aria-keyshortcuts", "Shift+F10");
-      b.title += t(" · 右クリックで入力配線を解除", " · Right-click to disconnect input");
-      b.oncontextmenu = e => openInnerWireDialog(e, b, owner, definition, child);
-      b.onkeydown = e => {
-        if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) b.oncontextmenu(e);
-      };
-    }
+    if (addPins) bindInnerActions(b, owner, definition, child);
     bindInnerDebug(b, owner, definition, child, owned);
     bindInnerMenu(b, owner, definition, child);
   });

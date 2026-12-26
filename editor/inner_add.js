@@ -49,15 +49,15 @@ function addInnerNode(loop, body, kind, drop) {
   if (wire || composing || drag)
     throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
       "Finish parent wiring, text composition and dragging first."));
-  if (!canEditInnerLoop(loop, body))
-    throw Error(t("共有されていないループを展開し直してください。",
-      "Expand an unshared loop again."));
+  if (drop ? !canEditInnerLoop(loop, body) : !canEditRegionBody(loop, body))
+    throw Error(t("共有されていない枠を展開し直してください。",
+      "Expand an unshared region again."));
   const defaults = new Map([
     ["constant", 0], ["bool_constant", false], ["text_constant", ""], ["array_constant", []],
   ]);
   if (!defaults.has(kind) && (!items.has(kind) || !loopTargetTypes({op:kind})))
     throw Error(t("このノードは本体の編集画面で追加してください。",
-      "Add this node in the loop body editor."));
+      "Add this node in the body editor."));
 
   const list = body.graph.nodes;
   const unique = group => new Set(group.map(n => n.id)).size === group.length;
@@ -84,11 +84,11 @@ function addInnerNode(loop, body, kind, drop) {
   const onm3 = {...positions, [key]:{...saved, [id]:innerNodePosition(body, saved, added)}};
   const next = [...list, added];
   const updated = {...body, graph:{...body.graph, nodes:next}};
-  const diagram = measureLoopDiagram(next);
   const layout = {...project.layout, onm3};
   if (drop) {
     // Validate the new grid, whose row count and card height may change.
     // A busy drop location falls back to the automatic free slot.
+    const diagram = measureLoopDiagram(next);
     const {w,h,width,height} = diagram;
     const x = Math.max(9, Math.min(w - width - 9, Math.round(drop.x - width / 2)));
     const y = Math.max(4, Math.min(h - height - 4, Math.round(drop.y - height / 2)));
@@ -100,11 +100,9 @@ function addInnerNode(loop, body, kind, drop) {
   if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
     throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
 
-  change(() => {
+  changeRegionBody(loop, body, next, () => {
     list.push(added);
     project.layout = layout;
-    inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
-  });
-  if (!drop) fit();
+  }, !drop);
   return id;
 }

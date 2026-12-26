@@ -117,7 +117,7 @@ function renderInlineSequence(card, n) {
     }, "sequenceOverview");
     el(head, "b", stepLabel(step) + " · " + clipped(body.id) + "@" + body.version);
     const stage = el(detail, "div", undefined, "branchStage");
-    drawRegionBody(stage, body, n, () => {
+    drawRegionBody(stage, head, body, n, () => {
       if (n.op.sequence !== seq || uniqueBranchTarget(state.detail) !== body ||
           frameTarget(n, step) !== body) return false;
       state.scroll = [stage.scrollLeft, stage.scrollTop];

@@ -33,3 +33,12 @@
 .inlineBranchBody :is(button,select):is(:focus-visible,:enabled:hover) { outline: 2px solid #195593 }
 .branchMissing { margin: auto; overflow-wrap: anywhere; color: #a01936 }
 .branchNote { color: #54416e; font-size: 13px; text-align: center }
+
+:is(.branchBar,.sequenceDetailBar) .loopAddNode {
+  flex: none;
+  margin-left: auto;
+  padding: 0 9px;
+  font-size: 13px;
+  color: #184371;
+  background: #e4efff;
+}

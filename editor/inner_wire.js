@@ -3,7 +3,7 @@ function canEditInnerLoop(loop, body) {
   return loopExpanded(loop) && ownsLoopBody(loop, body);
 }
 
-function canEditInnerWiring(owner, body) {
+function canEditRegionBody(owner, body) {
   if (isBranch(op(owner)) || owner.op.sequence)
     return !job && !dbg.worker && displayedRegionBody(owner) === body &&
       exclusivelyOwnsRegion(owner, body);
@@ -69,7 +69,7 @@ function checkInnerTarget(loop, body, child) {
   if (wire || composing || drag)
     throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
       "Finish parent wiring, text composition and dragging first."));
-  if (!child || !canEditInnerWiring(loop, body))
+  if (!child || !canEditRegionBody(loop, body))
     throw Error(t("共有されていない枠を展開し直してください。",
       "Expand an unshared region again."));
   const list = body.graph.nodes;
@@ -124,20 +124,24 @@ function focusInnerTarget(owner, body, child) {
 }
 
 function applyInnerInputs(owner, body, child, inputs, next) {
+  changeRegionBody(owner, body, next, () => { child.inputs = inputs; });
+}
+
+function changeRegionBody(owner, body, next, update, refit = true) {
   if (isBranch(op(owner)) || owner.op.sequence) {
     const view = $("nodes").querySelector(".branchStage");
     const scroll = view && [view.scrollLeft, view.scrollTop];
-    change(() => { child.inputs = inputs; });
+    change(update);
     if (scroll && displayedRegionBody(owner) === body)
       $("nodes").querySelector(".branchStage")?.scrollTo(...scroll);
     return;
   }
   const diagram = measureLoopDiagram(next);
   change(() => {
-    child.inputs = inputs;
+    update();
     inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
   });
-  fit();
+  if (refit) fit();
 }
 
 // Match both endpoints and the input index. The same output can feed both
@@ -165,7 +169,7 @@ function openInnerWireDialog(event, block, loop, body, child) {
   event.preventDefault();
   event.stopPropagation();
   if (composing || event.isComposing || event.keyCode === 229 || drag || wire ||
-      job || dbg.worker || !block.isConnected || !canEditInnerWiring(loop, body) ||
+      job || dbg.worker || !block.isConnected || !canEditRegionBody(loop, body) ||
       document.querySelector("dialog[open]")) return;
   const targetId = child.id;
   const byId = new Map(body.graph.nodes.map(n => [n.id, n]));

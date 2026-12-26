@@ -165,19 +165,8 @@ function renderLoopDiagram(card, n, body, editable, usage) {
       b.setAttribute("aria-label", t("ループ内で開く · ", "Open in loop · ") + b.title);
       drawMissingRegionInputs(svg, block, b, height);
       if (editable) bindInnerKeyboard(b, n, body, child);
+      if (editable) bindInnerActions(b, n, body, child);
       bindInnerDebug(b, n, body, child, editable);
-      if (editable && (loopTargetTypes(child) || k === "constant")) {
-        const openActions = e => {
-          if (child.inputs?.some(Boolean))
-            openInnerWireDialog(e, b, n, body, child);
-          else
-            openInnerRemoveDialog(e, b, n, body, child);
-        };
-        b.oncontextmenu = openActions;
-        b.onkeydown = e => {
-          if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) openActions(e);
-        };
-      }
       bindInnerMenu(b, n, body, child);
       b.onpointerdown = b.ondblclick = e => e.stopPropagation();
       b.onclick = e => {
@@ -603,13 +592,14 @@ function drawInnerAdd(header, toggle, loop, body) {
   control.onclick = e => {
     e.stopPropagation();
     if (composing || wire || drag || e.defaultPrevented || !control.isConnected ||
-        !canEditInnerLoop(loop, body) || document.querySelector("dialog[open]")) return;
+        !canEditRegionBody(loop, body) || document.querySelector("dialog[open]")) return;
     const dialog = el(document.body, "dialog");
     dialog.id = "innerAddDialog";
     dialog.setAttribute("aria-labelledby", "innerAddTitle");
     dialog.onclose = () => dialog.remove();
     dialog.oncancel = e => { if (composing) e.preventDefault(); };
-    el(dialog, "h2", t("枠内にノードを追加", "Add a node inside the loop")).id = "innerAddTitle";
+    el(dialog, "h2", t("枠内にノードを追加", "Add a node inside the region")).id = "innerAddTitle";
+    el(dialog, "p", loop.id + " › " + body.id + " @" + body.version);
     const label = el(dialog, "label", t("ノードの種類", "Node type"));
     const kind = el(dialog, "select");
     label.htmlFor = kind.id = "innerAddKind";
@@ -631,7 +621,7 @@ function drawInnerAdd(header, toggle, loop, body) {
       try {
         const id = addInnerNode(loop, body, kind.value);
         dialog.close();
-        const added = Array.from($("nodes").querySelectorAll(".loopBodyNode"))
+        const added = Array.from($("nodes").querySelectorAll(".loopBodyNode,.branchBodyNode"))
           .find(b => b.dataset.bodyId === id);
         added?.focus({preventScroll:true});
         added?.scrollIntoView({block:"nearest", inline:"nearest"});
@@ -641,6 +631,20 @@ function drawInnerAdd(header, toggle, loop, body) {
     }, "primary").id = "innerAddApply";
     dialog.showModal();
     kind.focus();
+  };
+}
+
+function bindInnerActions(b, owner, body, child) {
+  if (!loopTargetTypes(child) && op(child) !== "constant") return;
+  b.setAttribute("aria-keyshortcuts", [b.getAttribute("aria-keyshortcuts"), "Shift+F10"].filter(Boolean).join(" "));
+  if (child.inputs?.some(Boolean))
+    b.title += t(" · 右クリックで入力配線を解除", " · Right-click to disconnect input");
+  b.oncontextmenu = e => {
+    if (child.inputs?.some(Boolean)) openInnerWireDialog(e, b, owner, body, child);
+    else openInnerRemoveDialog(e, b, owner, body, child);
+  };
+  b.onkeydown = e => {
+    if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) b.oncontextmenu(e);
   };
 }
 
@@ -670,7 +674,7 @@ function openInnerRemoveDialog(event, block, loop, body, child) {
     try {
       removeInnerNode(loop, body, child);
       dialog.close();
-      $("nodes").querySelector(".inlineLoop .loopAddNode")?.focus({preventScroll:true});
+      $("nodes").querySelector(".loopAddNode")?.focus({preventScroll:true});
     } catch (e) {
       error.textContent = e.message;
     }
