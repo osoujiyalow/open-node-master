@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[枠内で不明な接続元を表示](docs/phase11he.md)**
+
 **[展開枠で演算の型エラーを表示](docs/phase11hd.md)**
 
 **[展開した枠内の循環経路を表示](docs/phase11hc.md)**

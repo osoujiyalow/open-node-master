@@ -22,6 +22,12 @@
 #wireRoute .row { flex-wrap: wrap; }
 #wireRoute input[aria-invalid] { border-color: #b1223b; }
 #wireRoute [role="alert"] { color: #b1223b; margin-bottom: 8px; }
+#nodes :is(.loopDiagramStage, .branchDiagram) path.missingSource {
+  stroke: #b32a45;
+  stroke-width: 3;
+  stroke-dasharray: 3 2;
+  pointer-events: stroke;
+}
 #wires > path.missingSource {
   stroke: #b32a45;
   stroke-width: 3;

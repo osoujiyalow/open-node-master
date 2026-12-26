@@ -5,7 +5,12 @@ function measureLoopDiagram(list) {
     const dependencies = [...(target.child.inputs || []), ...(target.child.after || [])];
     dependencies.forEach((id, i) => {
       const source = id && blocks.get(id);
-      if (!source) return;
+      if (!source) {
+        // Empty slots are intentional. Order references have no input pin.
+        if (id && i < (target.child.inputs?.length || 0))
+          (target.missing ??= []).push({id, i, count:dependencies.length});
+        return;
+      }
       source.sinks.push(target);
       target.pending++;
       links.push({source, target, i, count: dependencies.length, order: i >= (target.child.inputs?.length || 0)});
@@ -158,6 +163,7 @@ function renderLoopDiagram(card, n, body, editable, usage) {
       el(b, "small", roles.length && k !== "param" ? operation + " · " + detail : detail);
       b.title = [caption, operation, label, child.id, detail].filter((v, i, all) => all.indexOf(v) === i).join(" · ");
       b.setAttribute("aria-label", t("ループ内で開く · ", "Open in loop · ") + b.title);
+      drawMissingRegionInputs(svg, block, b, height);
       if (editable) bindInnerKeyboard(b, n, body, child);
       bindInnerDebug(b, n, body, child, editable);
       if (editable && (loopTargetTypes(child) || k === "constant")) {
@@ -239,12 +245,26 @@ function clearInnerCards(runs, blocks, width, height, h) {
   }
 }
 
+function regionInputY(target, i, count, height) {
+  return target.y + (i + 1) * (height - 10) / (count + 1) - (height - 10) / 2;
+}
+
+function drawMissingRegionInputs(svg, block, button, height) {
+  if (!block.missing) return;
+  const hints = block.missing.map(({id, i, count}) =>
+    missingInputStub(block.child.id, i, id, block.x, regionInputY(block, i, count, height), svg));
+  // The SVG is aria-hidden, so expose the same information on the node.
+  const text = "\n" + hints.join("\n");
+  button.title += text;
+  button.setAttribute("aria-label", button.getAttribute("aria-label") + text);
+}
+
 function drawDiagramLinks(svg, links, width, height, h, blocks, wireType, body) {
   const ns = svg.namespaceURI;
   const runs = [], fanout = new Map();
   for (const {source, target, i, count, order} of links) {
     const x = source.x + width, y = source.y, u = target.x;
-    const v = target.y + (i + 1) * (height - 10) / (count + 1) - (height - 10) / 2;
+    const v = regionInputY(target, i, count, height);
     const edge = document.createElementNS(ns, "path");
     edge.dataset.source = source.child.id;
     edge.dataset.target = target.child.id;

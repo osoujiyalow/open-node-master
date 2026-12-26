@@ -1311,3 +1311,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [検証結果に対応する配線](phase11hd.md)を枠内でも強調。数値以外の入力と、共通型がない数値同士を区別し、元の型とエラーを一緒に表示する。
 - Rust 866件、スキーマ40件、オフライン Chromium 11本が合格。日英と5構造で実際の検証、スクロール、親や別版・順序線の除外、修正後の再検証を確認。
 - Show only the exact inputs returned by the Rust arithmetic validator, preserving the viewport through validation.
+
+## 11HE　枠内の不明な接続元 / Missing sources in expanded diagrams
+
+- [接続元が不明な入力](phase11he.md)を短い赤い破線で示し、ノードの読み上げ用ラベルにも入力番号と元の ID を追加。空欄と先行条件を区別する。
+- Rust 866件、スキーマ40件、オフライン Chromium 12本が合格。日英で5構造の表示、同名の親・別版、修正と取消、表示だけでは文書や履歴を変更しないことを確認。
+- Missing input stubs use the displayed definition only and do not create dataflow edges.

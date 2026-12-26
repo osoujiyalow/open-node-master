@@ -272,21 +272,25 @@ function drawJunctions(fanout, svg = $("wires"), radius = 4.5) {
 
 // A nonempty reference outside the current graph is different from an
 // intentionally empty input slot. Keep the ID available for repair.
-function missingInputHint(source) {
+function missingInputHint(source, inside = false) {
   return t("接続元が見つかりません", "Missing source") + " · " + source +
-    t("（再接続または右クリックで解除）", " (Reconnect or right-click to disconnect)");
+    (inside ? t("（内部を開いて確認）", " (Open inside to inspect)") :
+      t("（再接続または右クリックで解除）", " (Reconnect or right-click to disconnect)"));
 }
-function missingInputStub(target, index, source, x, y) {
+function missingInputStub(target, index, source, x, y, innerSvg) {
   const ns = "http://www.w3.org/2000/svg";
   const stub = document.createElementNS(ns, "path");
   stub.classList.add("missingSource");
   stub.dataset.target = target;
   stub.dataset.index = index;
-  stub.setAttribute("d", "M" + (x - 30) + " " + y + "H" + x);
+  // The compact grid leaves nine pixels beside even a manually moved card.
+  stub.setAttribute("d", "M" + (x - (innerSvg ? 9 : 30)) + " " + y + "H" + x);
   const title = document.createElementNS(ns, "title");
-  title.textContent = missingInputHint(source);
+  title.textContent = innerSvg ? t("入力 ", "Input ") + (index + 1) + " · " + missingInputHint(source, true)
+    : missingInputHint(source);
   stub.append(title);
-  $("wires").append(stub);
+  (innerSvg || $("wires")).append(stub);
+  return title.textContent;
 }
 
 // Automatic wires from different sources sometimes share a vertical run.
