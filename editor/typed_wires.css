@@ -1,13 +1,13 @@
-#wires > path[data-wire-kind], #nodes .node > .pin[data-wire-kind] {
+#wires > :is(path, .wireJunction)[data-wire-kind], #nodes .node > .pin[data-wire-kind] {
   --c: #667b8f;
 }
-#wires > path[data-wire-kind="number"], #nodes .node > .pin[data-wire-kind="number"] {
+#wires > :is(path, .wireJunction)[data-wire-kind="number"], #nodes .node > .pin[data-wire-kind="number"] {
   --c: #2167b0;
 }
-#wires > path[data-wire-kind="bool"], #nodes .node > .pin[data-wire-kind="bool"] {
+#wires > :is(path, .wireJunction)[data-wire-kind="bool"], #nodes .node > .pin[data-wire-kind="bool"] {
   --c: #20803f;
 }
-#wires > path[data-wire-kind="text"], #nodes .node > .pin[data-wire-kind="text"] {
+#wires > :is(path, .wireJunction)[data-wire-kind="text"], #nodes .node > .pin[data-wire-kind="text"] {
   --c: #b03278;
 }
 /* Retain the flow animation. Observed transfers take visual precedence. */
@@ -33,4 +33,10 @@
   height: 2px;
   margin: auto;
   background: white;
+}
+#wires > .wireJunction {
+  fill: var(--c);
+  stroke: white;
+  stroke-width: 1px;
+  pointer-events: none;
 }

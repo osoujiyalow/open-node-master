@@ -1066,6 +1066,7 @@ let paintWireType;
 function lines(m) {
   $("wires").replaceChildren();
   loopBorderWires(m);
+  const fanout = new Map();
   const byId = new Map(nodes().map((n) => [n.id, n]));
   const pivot = expandedLoop && m.get(expandedLoop.id);
   const frame = pivot && {
@@ -1098,8 +1099,12 @@ function lines(m) {
         edge.dataset.source = id;
         edge.dataset.target = n.id;
         edge.dataset.index = i;
-        routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i), frame,
+        const points = routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i), frame,
           {top:p.y, bottom:p.y + viewHeight(byId.get(id))}, {top:y, bottom:y + viewHeight(n)});
+        if (points) {
+          if (!fanout.has(id)) fanout.set(id, {kind:edge.dataset.wireKind, paths:[]});
+          fanout.get(id).paths.push(points);
+        }
       }
     }
     for (const id of n.after || []) {
@@ -1120,6 +1125,7 @@ function lines(m) {
       }
     }
   }
+  drawJunctions(fanout);
 }
 function isBitSetValue(value) {
   return Number.isInteger(value?.width) && typeof value.bits === "string";

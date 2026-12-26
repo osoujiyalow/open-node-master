@@ -4,7 +4,7 @@ function routePath(edge, source, target, index, x, y, u, v, frame, src, dst) {
   edge.dataset.inputIndex = index;
   const points = wirePoints(source, target, index);
   if (!points.length) {
-    if (!frame) orthogonalPath(edge, x, y, u, v, src, dst);
+    if (!frame) return orthogonalPath(edge, x, y, u, v, src, dst);
     else if (source !== frame.id && target !== frame.id)
       avoidExpandedFrame(edge, frame, x, y, u, v);
     return;
@@ -223,4 +223,53 @@ function orthogonalPath(edge, x, y, u, v, src, dst) {
   }
   points.push([u, v]);
   edge.setAttribute("d", points.map(([a, b], i) => (i ? "L" : "M") + a + " " + b).join(" "));
+  return points;
+}
+
+// A split requires two paths from the same output with a shared prefix.
+// At each bend, compare the outgoing directions and whether a sibling
+// continues straight. This is linear in path segments even for wide fan-out.
+function drawJunctions(fanout) {
+  for (const [source, group] of fanout) {
+    if (group.paths.length < 2) continue;
+    const drawn = new Set();
+    function visit(paths, index) {
+      const [x, y] = paths[0][index];
+      const bends = new Map();
+      let reach = 0;
+      for (const path of paths) {
+        const [u, v] = path[index + 1];
+        const distance = Math.abs(x - u) + Math.abs(y - v);
+        reach = Math.max(reach, distance);
+        if (index + 2 === path.length) continue;
+        const [a, b] = path[index + 2];
+        const direction = a === u ? (b > v ? "down" : "up") : (a > u ? "right" : "left");
+        if (!bends.has(distance)) bends.set(distance, new Map());
+        const branches = bends.get(distance);
+        if (!branches.has(direction)) branches.set(direction, []);
+        branches.get(direction).push(path);
+      }
+      for (const [distance, branches] of bends) {
+        if (distance < reach || branches.size > 1) {
+          const [u, v] = branches.values().next().value[0][index + 1];
+          const key = u + "," + v;
+          if (!drawn.has(key)) {
+            drawn.add(key);
+            const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            dot.classList.add("wireJunction");
+            dot.dataset.source = source;
+            dot.dataset.wireKind = group.kind;
+            dot.setAttribute("cx", u);
+            dot.setAttribute("cy", v);
+            dot.setAttribute("r", 4.5);
+            dot.setAttribute("aria-hidden", "true");
+            $("wires").append(dot);
+          }
+        }
+        for (const branch of branches.values())
+          if (branch.length > 1) visit(branch, index + 1);
+      }
+    }
+    visit(group.paths, 0);
+  }
 }

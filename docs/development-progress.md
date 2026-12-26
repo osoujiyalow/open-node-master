@@ -1112,3 +1112,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-004〜007](phase11fq.md) 数値・真偽値・文字列・配列を表示し、重複 ID で自動配置が停止しない不具合を修正。Type-aware colors, shapes and widths preserve live debugger highlighting.
 - Rust 865, schema 40, Chromium JA/EN, duplicate ID redraw, typed wires, array widths, overlays, tensor and numeric operations, case integrity and simulated IME passed.
+
+## 11FR　自動配線の分岐点と交差を区別 / Distinguish wire junctions from crossings
+
+- [ED-004〜007](phase11fr.md) 共通の出力から分かれる位置だけに丸印を表示。Mark only splits along a shared path without treating a crossing as a connection.
+- Rust 865, schema 40, Chromium JA/EN, multi-stage splits, independent crossings, saved bytes, undo, manual routes, type and debug overlays, simulated IME passed.

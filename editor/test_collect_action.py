@@ -5,7 +5,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11FQ.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11FR.html"
 
 
 def verify_added(original, doc, owner, config):
