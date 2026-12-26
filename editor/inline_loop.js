@@ -186,7 +186,7 @@ function renderLoopDiagram(card, n, body, editable, usage) {
     });
   }
   const manual = project.layout.loopPositions?.[libraryKey(body)];
-  drawDiagramLinks(svg, links, width, height, h, manual ? columns.flat() : null, wireType);
+  drawDiagramLinks(svg, links, width, height, h, manual ? columns.flat() : null, wireType, body);
 }
 
 // Manual positions can invalidate logical column adjacency. Check the final
@@ -239,7 +239,7 @@ function clearInnerCards(runs, blocks, width, height, h) {
   }
 }
 
-function drawDiagramLinks(svg, links, width, height, h, blocks, wireType) {
+function drawDiagramLinks(svg, links, width, height, h, blocks, wireType, body) {
   const ns = svg.namespaceURI;
   const runs = [], fanout = new Map();
   for (const {source, target, i, count, order} of links) {
@@ -284,6 +284,9 @@ function drawDiagramLinks(svg, links, width, height, h, blocks, wireType) {
       edge.setAttribute("d", "M" + x + " " + y + " Q" + (x + 7) + " " + y + " " + (x + 7) + " " + via +
         " H" + (u - 7) + " Q" + (u - 7) + " " + v + " " + u + " " + v);
     }
+    // Layout combines both lists. Diagnostics number each list independently.
+    const slot = order ? i - (target.child.inputs?.length || 0) : i;
+    markCycleWire(edge, body, target.child, source.child.id, slot, order ? "after" : "input");
     svg.append(edge);
   }
   separateWireLanes(runs.filter(r => r.points.length <= 4));

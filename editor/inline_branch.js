@@ -171,5 +171,5 @@ function drawRegionBody(stage, definition, owner, openStep) {
     b.title = definition.id + " @"+ definition.version + " · " + child.id + " · " + name + " · " + detail;
     b.setAttribute("aria-label", t("内部で開く · ", "Open inside · ") + b.title);
   });
-  drawDiagramLinks(svg, links, width, height, h, null, diagramWireTypes(definition));
+  drawDiagramLinks(svg, links, width, height, h, null, diagramWireTypes(definition), definition);
 }

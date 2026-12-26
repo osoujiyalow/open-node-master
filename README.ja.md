@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[展開した枠内の循環経路を表示](docs/phase11hc.md)**
+
 **[順次領域の手順と後始末で定数を編集](docs/phase11hb.md)**
 
 **[ブラウザー試験の生成先を共通化](docs/phase11ha.md)**

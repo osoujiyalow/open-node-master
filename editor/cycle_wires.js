@@ -36,12 +36,18 @@ function setCycleWires(paths) {
   }
   // openCycles guards both the request and the document snapshot. Never
   // replace an active composition or alter selection, history or run state.
-  if (!composing) draw();
+  if (!composing) {
+    const viewport = () => $("nodes").querySelector(".loopDiagram, .branchStage");
+    const view = expandedLoop && viewport();
+    const scroll = view && [view.scrollLeft, view.scrollTop];
+    draw();
+    if (scroll) viewport()?.scrollTo(...scroll);
+  }
 }
 
-function paintCycleWire(element, target, source, index, kind, position, destination) {
+function markCycleWire(element, body, target, source, index, kind) {
   const mark = cycleWires.get(project)?.get(target);
-  if (!mark || mark.body !== current()) return;
+  if (!mark || mark.body !== body) return;
   const {edge} = mark;
   if (edge.kind !== kind || edge.index !== index ||
       edge.source !== source || edge.target !== target.id) return;
@@ -56,7 +62,19 @@ function paintCycleWire(element, target, source, index, kind, position, destinat
     element.setAttribute("aria-label", element.title);
     return;
   }
-  // Keep order slots separate from the data attributes used by debug counts.
+  const title = element.querySelector("title");
+  if (title) title.textContent += "\n" + label;
+  else {
+    const note = document.createElementNS(element.namespaceURI, "title");
+    note.textContent = label;
+    element.append(note);
+  }
+  return true;
+}
+
+function paintCycleWire(element, target, source, index, kind, position, destination) {
+  if (!markCycleWire(element, current(), target, source, index, kind)) return;
+  // These bends use full-size cards on the parent diagram only.
   if (kind === "after" && target.id === source) {
     // A vertical self-dependency would otherwise be hidden behind the card.
     const {x, y} = position, right = x + viewWidth(target), bottom = y + viewHeight(target);
@@ -73,7 +91,4 @@ function paintCycleWire(element, target, source, index, kind, position, destinat
       element.setAttribute("d", "M" + (x + 87) + " " + y + "V" + rail + "H" + (u + 87) + "V" + v);
     }
   }
-  const title = document.createElementNS(element.namespaceURI, "title");
-  title.textContent = label;
-  element.append(title);
 }

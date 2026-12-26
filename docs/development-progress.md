@@ -1299,3 +1299,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [配線表示の鉛筆](phase11hb.md)から、ほかの操作と共有していない定義の定数を編集できる。適用する直前にも対象の手順と版、共有状態を照合する。
 - Rust 866件、スキーマ40件、オフライン Chromium 13本が合格。日英で手順2変更後の結果24、後始末のみ変更後の結果20、模擬IME、無効値、保存、取消・やり直し、同名の別版を確認。
 - Edit an unshared sequence constant in place. Tests cover output, shared definitions, stale dialogs and focus after applying.
+
+## 11HC　枠内の循環経路 / Cycle paths inside expanded structures
+
+- [循環経路の表示](phase11hc.md)をループ・真偽分岐・文字列分岐・順次領域に拡張。検査が返した定義、版、接続元、接続先、種類と番号を照合し、該当する線だけを示す。
+- Rust 866件、スキーマ40件、オフライン Chromium 12本が合格。入力2本と先行2本の区別、自己依存、同名別版、日英の説明、スクロール、編集と取消を確認。
+- Exact reported cycle edges are marked in expanded diagrams. The data type and cycle description share one tooltip.
