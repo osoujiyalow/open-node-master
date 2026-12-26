@@ -50,19 +50,25 @@ function returnToCall(frame, n) {
   restoreFrameView(frame, n);
 }
 
-function returnToExpandedLoop(frame, n) {
+function returnToExpandedStructure(frame, n) {
   if (frameTrail().at(-1) !== frame || !callNavigationReady()) return;
   const parent = frame.parent ? defs()[frame.parent - 1] : project;
   const body = current();
   const valid = (!frame.parent || uniqueBranchTarget(frame.caller) === parent) &&
     parent.graph.nodes.filter(item => item.id === frame.id).length === 1 &&
     frameOwner(frame) === n && op(n) === frame.kind &&
-    uniqueBranchTarget(frame.target) === body && frameTarget(n, 0) === body;
+    uniqueBranchTarget(frame.target) === body && frameTarget(n, frame.step) === body;
   frameTrail().pop();
   go(frame.parent);
   if (!valid || node(frame.id) !== n) return;
   expandedLoop = n;
-  inlineSize = expandedLoopSize(body);
+  if (frame.sequenceView) {
+    inlineSize = sequenceSize();
+    // A tab switch or reorder follows the active occurrence. Only reuse
+    // the exact scroll offset if the original occurrence is still active.
+    const {step, left} = frame.sequenceView;
+    sequenceViews.set(n, {step:frame.step, left:step === frame.step ? left : null});
+  } else inlineSize = expandedLoopSize(body);
   restoreFrameView(frame, n);
 }
 
@@ -77,7 +83,7 @@ function restoreFrameView(frame, n) {
   // Only recenter it when a resized canvas has lost the entire frame.
   const x = dx + scale * point.x, y = dy + scale * point.y;
   const resized = w !== view.width || h !== view.height;
-  const expanded = frame.scroll || frame.caseView;
+  const expanded = frame.scroll || frame.caseView || frame.sequenceView;
   if (expanded ? resized && (x >= w || x + scale * viewWidth(n) <= 0)
                    : x < 0 || x + scale * viewWidth(n) > w)
     dx = w / 2 - scale * (point.x + viewWidth(n) / 2);
@@ -91,6 +97,16 @@ function restoreFrameView(frame, n) {
   const card = $("nodes").querySelector(".node.selected");
   if (card?.dataset.id === n.id) {
     if (frame.scroll) card.querySelector(".loopDiagram")?.scrollTo(...frame.scroll);
+    if (frame.sequenceView) {
+      const step = card.querySelector('.sequenceStep[data-step="' + frame.step + '"]');
+      if (step && !step.disabled) {
+        const view = step.parentElement;
+        if (step.offsetLeft + step.offsetWidth <= view.scrollLeft ||
+            step.offsetLeft >= view.scrollLeft + view.clientWidth)
+          view.scrollLeft = step.offsetLeft - (view.clientWidth - step.offsetWidth) / 2;
+        return step.focus({preventScroll:true});
+      }
+    }
     card.tabIndex = -1;
     card.focus({preventScroll:true});
   }
@@ -128,6 +144,15 @@ function openFrame(n, step = 0) {
       frame.target = ref(target);
       frame.view = frameViewport();
       frame.scroll = [view.scrollLeft, view.scrollTop];
+    }
+  }
+  if (kind === "sequence" && loopExpanded(n)) {
+    const view = $("nodes").querySelector(".inlineSequence > .inlineSequenceBody");
+    if (view?.parentNode.dataset.id === n.id) {
+      frame.caller = scope ? ref(current()) : null;
+      frame.target = ref(target);
+      frame.view = frameViewport();
+      frame.sequenceView = {step, left:view.scrollLeft};
     }
   }
   if (kind === "case" && loopExpanded(n)) {
@@ -276,6 +301,7 @@ function sequenceTabs(parent, frame, owner, n) {
     const d = frameTarget(n, index);
     if (!d) return fail(t("参照先が見つかりません", "Missing step"));
     frame.step = index;
+    if (frame.sequenceView) frame.target = ref(d);
     go(defs().indexOf(d) + 1);
   }
   function tab(index, label) {
@@ -451,7 +477,7 @@ function renderFrame() {
         () => {
           if (composing || !back.isConnected) return;
           if (call) return returnToCall(frame, n);
-          if (frame.scroll) return returnToExpandedLoop(frame, n);
+          if (frame.scroll || frame.sequenceView) return returnToExpandedStructure(frame, n);
           trail.pop();
           go(frame.parent);
           if (frame.caseView) restoreCaseView(frame, n, frame.caseView.key);

@@ -1257,3 +1257,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-001〜003](phase11gt.md) JSPI 対応の単一ワーカーで確認点を待って一時停止。同一実行の続行・使用済み番号の拒否・取消時の後始末、操作パネルと出力モニターの状態を確認。収録・外部時計・機器・複数枝の一斉停止は対象外。
 - Rust 866, schema 40 and 15 offline Chromium suites passed in JA/EN with simulated IME. A separate 16-second hold preserved the remaining timeout and allowed cancellation.
+
+## 11GU　順次領域への復帰 / Return to a sequence occurrence
+
+- [CTL-005](phase11gu.md) 同一定義を繰り返し使う場合も、親の表示位置・手順のページ・横スクロール・フォーカスを復元。後始末、タブ切替、ページをまたぐ移動、取消を確認。
+- Rust 866, schema 40 and 13 offline Chromium suites passed including the corrected fixture with an explicit empty layout, JA/EN, simulated IME and saved byte comparison.

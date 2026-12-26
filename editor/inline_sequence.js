@@ -1,3 +1,8 @@
+// Preview state is local to the owner, including repeated calls to one body.
+const sequenceViews = new WeakMap();
+function sequenceSize() {
+  return {w:650, h:270};
+}
 // Preview each reference in execution order, including repeated definitions.
 function renderInlineSequence(card, n) {
   const seq = n.op.sequence;
@@ -71,7 +76,14 @@ function renderInlineSequence(card, n) {
   }
   const total = seq.steps.length + (seq.cleanup ? 1 : 0);
   const pageSize = 100;
-  let offset = 0, previous, next, status;
+  const saved = sequenceViews.get(n);
+  const active = saved?.step === "cleanup" ? seq.steps.length : saved?.step;
+  let offset = active >= 0 && active < total ? Math.floor(active / pageSize) * pageSize : 0;
+  let previous, next, status;
+  view.onscroll = () => {
+    const state = sequenceViews.get(n);
+    if (view.isConnected && state) state.left = view.scrollLeft;
+  };
   function renderPage() {
     const end = Math.min(total, offset + pageSize);
     view.replaceChildren();
@@ -101,6 +113,7 @@ function renderInlineSequence(card, n) {
         if (composing || e.isComposing || drag || e.defaultPrevented ||
             b.disabled || !b.isConnected || node(n.id) !== n) return;
         offset += delta;
+        sequenceViews.set(n, {step:offset, left:0});
         renderPage();
         if (b.disabled) (b === next ? previous : next).focus({preventScroll:true});
       };
@@ -112,4 +125,9 @@ function renderInlineSequence(card, n) {
     next = pageButton(t("次へ", "Next"), "sequenceNext", pageSize);
   }
   renderPage();
+  if (saved) {
+    const step = view.querySelector('.sequenceStep[data-step="' + saved.step + '"]');
+    if (saved.left != null) view.scrollLeft = saved.left;
+    else if (step) view.scrollLeft = step.offsetLeft - (view.clientWidth - step.offsetWidth) / 2;
+  }
 }

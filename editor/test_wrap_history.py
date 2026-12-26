@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GT.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GU.html")
 
 # Reserve default node names. No new output may replace the final-value display.
 fixture = {"schema_version": 2, "subgraphs": [], "layout": {}, "graph": {"nodes": [

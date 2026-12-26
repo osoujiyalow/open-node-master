@@ -48,7 +48,7 @@ function loopToggle(card, header, n) {
     if (composing || drag) return;
     expandedLoop = open ? null : n;
     if (expandedLoop && branch) inlineSize = {w:620, h:340};
-    else if (expandedLoop && isSequence) inlineSize = { w:650, h:270 };
+    else if (expandedLoop && isSequence) inlineSize = sequenceSize();
     else if (expandedLoop && isCase) inlineSize = { w:470, h:246 };
     else if (expandedLoop) inlineSize = expandedLoopSize(body);
     wire = null;

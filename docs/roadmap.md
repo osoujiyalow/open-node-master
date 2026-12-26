@@ -228,6 +228,7 @@
 | 11GR | [手動配置したループ内ノードを避けて配線](phase11gr.md) | Route around repositioned loop nodes |
 | 11GS | [実行・停止・一時停止を上部にまとめる](phase11gs.md) | Group Run, Stop and Pause above the shared workspace |
 | 11GT | [通常実行の一時停止と続行](phase11gt.md) | Pause and resume an ordinary run at a checkpoint |
+| 11GU | [順次領域の同じ手順と表示位置に戻る](phase11gu.md) | Return to the same sequence step and viewport |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
