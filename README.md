@@ -2,6 +2,8 @@
 
 [Product](docs/PRODUCT.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md)
 
+> [Drop palette nodes directly inside expanded loops](docs/phase11gv.md)
+
 > [Return to the same sequence step and viewport](docs/phase11gu.md)
 
 > [Pause and resume an ordinary run at a checkpoint](docs/phase11gt.md)

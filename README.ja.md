@@ -2,6 +2,8 @@
 
 [製品の目的](docs/PRODUCT.md) · [設計指針](docs/DESIGN.md) · [安全と権限](docs/SECURITY.md)
 
+**[展開中のループに部品を直接ドロップ](docs/phase11gv.md)**
+
 **[順次領域の同じ手順と表示位置に戻る](docs/phase11gu.md)**
 
 **[通常実行の一時停止と続行](docs/phase11gt.md)**

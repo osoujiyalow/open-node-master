@@ -45,7 +45,7 @@ function innerNodePosition(body, saved, added) {
   return {x, y};
 }
 
-function addInnerNode(loop, body, kind) {
+function addInnerNode(loop, body, kind, drop) {
   if (wire || composing || drag)
     throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
       "Finish parent wiring, text composition and dragging first."));
@@ -74,23 +74,37 @@ function addInnerNode(loop, body, kind) {
   const saved = positions[key] ?? {};
   if ([positions, saved].some(p => typeof p !== "object" || Array.isArray(p)))
     throw Error(t("配置情報を確認してください。", "Check the layout data."));
-  const id = innerNodeId(loop, body, kind, saved);
+  const layouts = project.layout.loopPositions, compact = layouts?.[key];
+  if (drop && [layouts, compact].some(p => p !== undefined &&
+      (!p || typeof p !== "object" || Array.isArray(p))))
+    throw Error(t("枠内の配置情報を確認してください。", "Check the frame layout data."));
+  const id = innerNodeId(loop, body, kind, {...saved, ...compact});
   const operation = defaults.has(kind) ? {constant:defaults.get(kind)} : kind;
   const added = {id, op:operation, inputs:[]};
   const onm3 = {...positions, [key]:{...saved, [id]:innerNodePosition(body, saved, added)}};
   const next = [...list, added];
   const updated = {...body, graph:{...body.graph, nodes:next}};
-  const candidate = {...project, layout:{...project.layout, onm3},
+  const diagram = measureLoopDiagram(next);
+  const layout = {...project.layout, onm3};
+  if (drop) {
+    // Validate the new grid, whose row count and card height may change.
+    // A busy drop location falls back to the automatic free slot.
+    const {w,h,width,height} = diagram;
+    const x = Math.max(9, Math.min(w - width - 9, Math.round(drop.x - width / 2)));
+    const y = Math.max(4, Math.min(h - height - 4, Math.round(drop.y - height / 2)));
+    if (innerPositions(body, diagram, {child:added, x, y}))
+      layout.loopPositions = {...layouts, [key]:{...compact, [id]:{x,y}}};
+  }
+  const candidate = {...project, layout,
     subgraphs:defs().map(d => d === body ? updated : d)};
   if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
     throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
 
-  const diagram = measureLoopDiagram(next);
   change(() => {
     list.push(added);
-    project.layout.onm3 = onm3;
+    project.layout = layout;
     inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
   });
-  fit();
+  if (!drop) fit();
   return id;
 }

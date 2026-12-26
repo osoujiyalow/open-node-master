@@ -1262,3 +1262,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-005](phase11gu.md) 同一定義を繰り返し使う場合も、親の表示位置・手順のページ・横スクロール・フォーカスを復元。後始末、タブ切替、ページをまたぐ移動、取消を確認。
 - Rust 866, schema 40 and 13 offline Chromium suites passed including the corrected fixture with an explicit empty layout, JA/EN, simulated IME and saved byte comparison.
+
+## 11GV　ループ枠への直接配置 / Palette drops inside loops
+
+- [CTL-001・002、ED-001](phase11gv.md) For・While の枠内へドラッグで配置。パレットからのドラッグ開始で内部スクロールがリセットされる問題を修正。外側と内側の配線中、IME 変換中、共有本体は変更しない。
+- Rust 866, schema 40 and 17 offline Chromium suites passed, including real palette drag at reduced zoom, vertical scroll, undo/redo and simulated IME in JA/EN.

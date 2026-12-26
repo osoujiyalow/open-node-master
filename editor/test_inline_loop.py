@@ -4,7 +4,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GU.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GV.html"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -124,11 +124,12 @@ with sync_playwright() as pw:
     page.fill("#search", "constant")
     parent_count = page.evaluate("nodes().length")
     page.locator("#palette button").first.drag_to(page.locator(".loopDiagram"))
-    assert page.evaluate("current().id") == "accumulate"
+    assert page.evaluate("[scope, expandedLoop?.id]") == [0, "integral"]
     assert page.evaluate("project.graph.nodes.length") == parent_count
-    assert page.evaluate('nodes().some(n => n.id === "constant1")')
+    has_constant = 'defs().find(d => d.id === "accumulate").graph.nodes.some(n => n.id === "constant1")'
+    assert page.evaluate(has_constant)
     page.click("#undo")
-    assert not page.evaluate('nodes().some(n => n.id === "constant1")')
+    assert not page.evaluate(has_constant)
     assert not errors, errors
     browser.close()
     print("OK: bilingual inline For and While, parent wiring, focused editing and view-only layout")

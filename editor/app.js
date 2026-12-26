@@ -1601,6 +1601,9 @@ window.onpointerup = (e) => {
   change(() => storePositions(m));
 };
 window.onpointercancel = () => {
+  // Native palette drags cancel the pointer but never start a canvas
+  // drag. Rebuilding the canvas here would reset the target scroll offset.
+  if (!drag) return;
   drag = null;
   draw();
 };
