@@ -209,6 +209,7 @@
 | 11FY | [並べて表示したまま端子と部品を往復](phase11fy.md) | Locate terminals and controls without leaving the paired view |
 | 11FZ | [空の文書から加算・分岐・型エラー修正を確認](phase11fz.md) | Verify addition, fan-out and type repair from a blank document |
 | 11GA | [Forで囲むときに反復回数を直接指定](phase11ga.md) | Enter an iteration count when wrapping a For loop |
+| 11GB | [サブグラフから元の呼び出し位置に戻る](phase11gb.md) | Return from a subgraph to its exact call site |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

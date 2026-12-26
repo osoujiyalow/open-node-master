@@ -1,4 +1,4 @@
-// A trail stores only indices and stable IDs, never references into undo snapshots.
+// Trail entries are plain values. Undo restores them alongside the cloned project.
 function frameTrail() {
   return (renderFrame.trail ??= []);
 }
@@ -12,6 +12,61 @@ function frameButton(parent, n) {
     ).id = "openFrame";
   }
 }
+// Multiple nodes (and versions of one graph) can share a callee. Never
+// infer the caller by searching other graphs for a matching node ID.
+function callSite(frame) {
+  const owner = frame.parent ? defs()[frame.parent - 1] : project;
+  if (!owner || (frame.parent && uniqueBranchTarget(frame.caller) !== owner)) return;
+  const matches = owner.graph.nodes.filter(n => n.id === frame.id);
+  const n = matches[0];
+  if (matches.length === 1 && op(n) === "call" && same(frame.target, n.op.call))
+    return n;
+}
+function callNavigationReady() {
+  return diagramActive() && !composing && !wire && !drag &&
+    !$("caseFrame") && !document.querySelector("dialog[open]");
+}
+function openCallFrame(n, target) {
+  if (!callNavigationReady() || !target || !n.id?.trim() ||
+      uniqueBranchTarget(n.op.call) !== target) return;
+  const canvas = $("canvas");
+  const frame = {
+    parent: scope, caller: scope ? ref(current()) : null, id: n.id,
+    kind: "call", target: ref(target),
+    view: { scale, dx, dy, width: canvas.clientWidth, height: canvas.clientHeight },
+  };
+  if (callSite(frame) !== n) return;
+  frameTrail().push(frame);
+  go(defs().indexOf(target) + 1);
+}
+function returnToCall(frame, n) {
+  if (!callNavigationReady() || frameTrail().at(-1) !== frame ||
+      callSite(frame) !== n || uniqueBranchTarget(frame.target) !== current()) return;
+  frameTrail().pop();
+  go(frame.parent);
+  selected = new Set([n.id]);
+  const canvas = $("canvas"), point = viewPositions().get(n.id), view = frame.view;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  scale = view.scale;
+  dx = view.dx + (w - view.width) / 2;
+  dy = view.dy + (h - view.height) / 2;
+  // If resizing or changing panes hid the call site, bring it back into view.
+  const x = dx + scale * point.x, y = dy + scale * point.y;
+  if (x < 0 || x + scale * viewWidth(n) > w)
+    dx = w / 2 - scale * (point.x + viewWidth(n) / 2);
+  if (y < 0 || y + scale * viewHeight(n) > h)
+    dy = h / 2 - scale * (point.y + viewHeight(n) / 2);
+  transform();
+  draw();
+  inspect();
+  renderTree();
+  const card = $("nodes").querySelector(".node.selected");
+  if (card?.dataset.id === n.id) {
+    card.tabIndex = -1;
+    card.focus({preventScroll:true});
+  }
+}
+
 function frameOwner(frame) {
   const owner = frame.parent ? defs()[frame.parent - 1] : project;
   return owner?.graph.nodes.find((n) => n.id === frame.id);
@@ -297,12 +352,14 @@ function renderFrame() {
   const trail = frameTrail(),
     frame = trail.at(-1);
   if (frame) {
-    const n = frameOwner(frame),
-      kind = frame.kind;
+    const kind = frame.kind, call = kind === "call",
+      n = call ? callSite(frame) : frameOwner(frame);
     if (
       !n ||
       op(n) !== kind ||
-      (kind === "case"
+      (call
+        ? uniqueBranchTarget(frame.target) !== current()
+        : kind === "case"
         ? scope !== frame.parent
         : frameTarget(n, frame.step) !== current())
     ) {
@@ -311,17 +368,24 @@ function renderFrame() {
       const owner = frame.parent ? defs()[frame.parent - 1] : project;
       const bar = document.createElement("div");
       bar.id = "frameBar";
+      if (call) bar.className = "callFrame";
       canvas.before(bar);
       const head = el(bar, "div", undefined, "frameRow");
-      button(
+      const parentName = frame.parent
+        ? owner.id + (call ? " @" + owner.version : "")
+        : t("メイン", "Main");
+      const back = button(
         head,
-        "← " + (frame.parent ? owner.id : t("メイン", "Main")),
+        "← " + parentName,
         () => {
-          if (composing) return;
+          if (composing || !back.isConnected) return;
+          if (call) return returnToCall(frame, n);
           trail.pop();
           go(frame.parent);
         },
-      ).id = "frameBack";
+      );
+      back.id = "frameBack";
+      if (call) back.title = t("呼出元に戻る", "Return to caller") + " · " + parentName + " · " + n.id;
       icon(head, kind);
       el(head, "b", title(kind) + " · " + n.id);
       if (kind === "case") {
@@ -329,7 +393,7 @@ function renderFrame() {
       } else {
         el(head, "small", current().id + " @" + current().version);
         if (kind === "sequence") sequenceTabs(bar, frame, owner, n);
-        framePorts(bar, owner, n, kind);
+        if (!call) framePorts(bar, owner, n, kind);
       }
     }
   }

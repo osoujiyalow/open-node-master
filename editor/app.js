@@ -1398,8 +1398,12 @@ function draw() {
         if (target && !composing && !wire && !drag) go(defs().indexOf(target) + 1);
         return;
       }
+      if (k === "call") {
+        if (b.isConnected) openCallFrame(n, lookup(n.op.call));
+        return;
+      }
       if (openFrame(n)) return;
-      const r = n.op.call || n.op[k]?.body || n.op.sequence?.steps[0];
+      const r = n.op[k]?.body || n.op.sequence?.steps[0];
       if (lookup(r)) go(defs().indexOf(lookup(r)) + 1);
     };
   }
@@ -3279,7 +3283,11 @@ function inspect() {
       n.op.sequence?.cleanup,
     ]) {
       const d = lookup(r);
-      if (d) button(panel, "↗ " + d.id, () => go(defs().indexOf(d) + 1));
+      if (d) button(panel, "↗ " + d.id, event => {
+        if (!event.currentTarget.isConnected) return;
+        if (k === "call") openCallFrame(n, d);
+        else go(defs().indexOf(d) + 1);
+      });
     }
     for (let i = 0; i < count(n); i++) {
       const id = n.inputs?.[i];

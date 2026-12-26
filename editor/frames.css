@@ -12,6 +12,14 @@ section:has(> #frameBar) {
 #frameBar + #canvas {
   box-shadow: inset 0 0 0 2px #459e95;
 }
+#frameBar.callFrame {
+  background: #eef4ff;
+  border-color: #5277aa;
+  color: #24466f;
+}
+#frameBar.callFrame + #canvas {
+  box-shadow: inset 0 0 0 2px #5277aa;
+}
 .frameRow,
 .frameTabs,
 .frameRow label,

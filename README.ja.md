@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[サブグラフから元の呼び出し位置に戻る](docs/phase11gb.md)**
+
 **[Forで囲むときに反復回数を直接指定](docs/phase11ga.md)**
 
 **[空の文書から加算・分岐・型エラー修正を確認](docs/phase11fz.md)**

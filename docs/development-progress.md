@@ -1162,3 +1162,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-001・移行シナリオ12](phase11ga.md) 回数を直接入力して親に定数を配置し、一度のUndoで戻す。Preserve existing count selection and avoid reserved IDs.
 - Rust 866, schema 40, Chromium JA/EN, full-width counts, bounds, simulated IME, undo, save/reload and final 5 with history [3, 4, 5] passed.
+
+## 11GB　サブグラフから元の呼び出し位置に戻る / Return from a subgraph to its exact call site
+
+- [SUB-001〜004](phase11gb.md) 3通りの入口から定義に進み、元の呼び出しを選択して表示位置を復元。Nested navigation retains caller identity and version.
+- Rust 866, schema 40, Chromium JA/EN, duplicate and ambiguous IDs, nesting, camera restoration, simulated IME, extraction and loop regressions passed. The duplicate-ID test targets the visible top card.

@@ -205,6 +205,7 @@
       ) {
         action("open", t("内部を開く", "Open inside"), () => {
           if (isBranch(k) && (composing || wire || branchNavigationTarget(n) !== target)) return;
+          if (k === "call") return openCallFrame(n, target);
           if (target) go(defs().indexOf(target) + 1);
           else openFrame(n);
         });
