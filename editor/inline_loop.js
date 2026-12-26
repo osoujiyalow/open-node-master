@@ -146,6 +146,7 @@ function renderLoopDiagram(card, n, body, editable) {
           if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) openActions(e);
         };
       }
+      bindInnerMenu(b, n, body, child);
       b.onpointerdown = b.ondblclick = e => e.stopPropagation();
       b.onclick = e => {
         e.stopPropagation();

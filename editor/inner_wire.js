@@ -154,6 +154,10 @@ function openInnerWireDialog(event, block, loop, body, child) {
       try {
         disconnectInnerWire(loop, body, source, child, index);
         dialog.close();
+        // Redraw replaced the invoking button. Keep Delete scoped to the child.
+        const next = [...$("nodes").querySelectorAll(".loopBodyNode")]
+          .find(b => b.dataset.bodyId === child.id && b.closest("[data-id]")?.dataset.id === loop.id);
+        next?.focus({preventScroll:true});
       } catch (error) {
         alert.textContent = error.message;
       }

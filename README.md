@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Debug loop nodes from the context menu](docs/phase11fk.md)
+
 > [Show transfer counts inside expanded loops](docs/phase11fj.md)
 
 > [Debug inside expanded For and While loops](docs/phase11fi.md)

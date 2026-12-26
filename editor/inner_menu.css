@@ -1,0 +1,11 @@
+#innerDebugMenu {
+  box-sizing:border-box; width:min(23rem,94vw); max-height:90vh;
+  border:1px solid #bfd2e1; border-radius:14px; color:#17334c;
+  padding:1.25rem; overflow-wrap:anywhere;
+}
+#innerDebugMenu::backdrop { background:#112b4366; }
+#innerDebugMenu h2 { margin:0; font-size:1.15rem; }
+#innerDebugMenu p { margin:.65rem 0; }
+#innerDebugMenu button { display:block; width:100%; margin-top:.5rem; text-align:left; padding:.6rem .75rem; }
+#innerDebugMenu button[aria-pressed="true"] { background:#e9f3fc; color:#174f87; }
+#innerDebugMenu #innerDebugClose { margin-top:1rem; text-align:center; }

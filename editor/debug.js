@@ -88,6 +88,7 @@ function releaseDebugger() {
 }
 function resetDebug(replace = false) {
   $("probeHistory")?.close();
+  $("innerDebugMenu")?.close();
   const stopped = !!dbg.worker;
   releaseDebugger();
   if (replace) {

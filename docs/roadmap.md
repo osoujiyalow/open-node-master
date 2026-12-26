@@ -192,6 +192,7 @@
 | 11FH | [Forの枠に配線して反復結果を収集](phase11fh.md) | Collect loop values by wiring to the For border |
 | 11FI | [For・Whileの枠内で停止点とプローブを設定](phase11fi.md) | Debug inside expanded For and While loops |
 | 11FJ | [ループ内の配線に通過回数を表示](phase11fj.md) | Show transfer counts inside expanded loops |
+| 11FK | [ループ内の右クリックでデバッグ](phase11fk.md) | Debug loop nodes from the context menu |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

@@ -1077,3 +1077,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-010](phase11fj.md) 受信ノードに端子別の観測回数を表示。共有と順序線は除外。Show only observed deliveries on expanded loop wires.
 - Rust 865, schema 40, offline Chromium JA/EN, repeated slots, graph versions, shared bodies, reset, truncation and simulated IME passed.
+
+## 11FK　ループ内の右クリックでデバッグ / Debug loop nodes from the context menu
+
+- [DBG-004・009](phase11fk.md) For・While 枠内で停止点・プローブと履歴を扱う。配線解除後のフォーカスを復元。Toggle breakpoints and probes, inspect history and keep focus after disconnect.
+- Rust 865, schema 40, offline Chromium JA/EN, inner menu, debug, counts, wiring, removal and simulated IME passed.

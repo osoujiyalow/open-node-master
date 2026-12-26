@@ -8,7 +8,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "editor"
-output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11FJ.html"
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "target/ONM-Phase11FK.html"
 
 
 def read(p):
@@ -31,7 +31,7 @@ sync_plans = {p.stem: read(p) for p in sorted((root / "examples/sync").glob("*.j
 plans = {p.stem: json.loads(read(p)) for p in sorted((root / "examples/daq").glob("*.json"))}
 sample = read(root / "examples/plugins/gain.onmp")
 licenses = ["LICENSE-MIT", "LICENSE-APACHE", "LICENSE-BRAND", "THIRD-PARTY-LICENSES.txt"]
-components = ["inner_counts", "inner_debug", "report_view", "regression_view", "probe_history", "debug_settings", "transfer_view", "cycle_view", "paged_cases", "case_find", "calls_view", "region_trace", "port_rewire", "recursive_view", "port_help", "bind_view", "target_view", "replace_labels", "rgba", "xy", "table_view", "gauge", "dial", "slider", "time_format", "compare", "dependencies", "branch_editor", "wave", "dashboard", "frames", "inline_loop", "inline_branch", "inline_case", "inline_sequence", "loop_view", "wrap_dialog", "array_limit", "collect_dialog", "marquee", "loop_inlet", "loop_outputs", "loop_stop", "loop_constant", "menu", "recovery", "tree", "debug", "debugbar", "markers", "watch", "mcp", "convert", "plugins", "daq", "bridge", "state", "enumeration", "annotations", "routes", "measurement", "signal", "sync_capture"]
+components = ["inner_menu", "inner_counts", "inner_debug", "report_view", "regression_view", "probe_history", "debug_settings", "transfer_view", "cycle_view", "paged_cases", "case_find", "calls_view", "region_trace", "port_rewire", "recursive_view", "port_help", "bind_view", "target_view", "replace_labels", "rgba", "xy", "table_view", "gauge", "dial", "slider", "time_format", "compare", "dependencies", "branch_editor", "wave", "dashboard", "frames", "inline_loop", "inline_branch", "inline_case", "inline_sequence", "loop_view", "wrap_dialog", "array_limit", "collect_dialog", "marquee", "loop_inlet", "loop_outputs", "loop_stop", "loop_constant", "menu", "recovery", "tree", "debug", "debugbar", "markers", "watch", "mcp", "convert", "plugins", "daq", "bridge", "state", "enumeration", "annotations", "routes", "measurement", "signal", "sync_capture"]
 styles = "\n".join(read(ui / f"{name}.css") for name in ["style", *components])
 scripts = "\n;\n".join(read(ui / f"{name}.js") for name in ["numeric", "range", "hold", "panel_tabs", "panel_mirror", "anchored", "tree_rows", "repair", "replace_model", "replace_files", "wave_trace", "history", "digits", "units", "app", "wrap_graph", "loop_input", "indexed_inlet", "loop_remove", "inner_positions", "inner_move", "inner_keyboard", "case_language", "array_loop", "pair_loop", "loop_history", "frame_route", "inner_wire", "inner_add", "inner_remove", "inner_terminal", "branch_starter", "collect_action", "files", "library", *components])
 page = (read(ui / "index.html")
