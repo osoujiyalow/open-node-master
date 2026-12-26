@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Find functions and structures on the diagram](docs/phase11fm.md)
+
 > [Step out of a selected call](docs/phase11fl.md)
 
 > [Debug loop nodes from the context menu](docs/phase11fk.md)

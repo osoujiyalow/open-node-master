@@ -315,6 +315,7 @@
         (x - rect.left - dx) / scale - 87,
         (y - rect.top - dy) / scale - 46,
       );
+    diagramPalette(menu, insert, close);
     for (const k of ["constant", "display"])
       action("add-" + k, t(title(k) + "を追加", "Add " + title(k)), () =>
         insert(k),
@@ -377,7 +378,7 @@
       Math.max(6, Math.min(x, innerWidth - menu.offsetWidth - 6)) + "px";
     menu.style.top =
       Math.max(6, Math.min(y, innerHeight - menu.offsetHeight - 6)) + "px";
-    menu.querySelector("button:enabled")?.focus({ preventScroll: true });
+    menu.querySelector("#diagramSearch, button:enabled")?.focus({ preventScroll: true });
   }
 
   canvas.addEventListener("contextmenu", (e) => {
@@ -437,6 +438,11 @@
         return;
       }
       if (!menu.hidden) {
+        if ($("diagramPalette") && (e.key === "Delete" || e.key === "Backspace")) {
+          e.preventDefault();
+          $("diagramSearch").focus();
+          return;
+        }
         const buttons = [...menu.querySelectorAll("button:enabled")];
         const index = buttons.indexOf(document.activeElement);
         const next = {

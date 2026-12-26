@@ -1087,3 +1087,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-008](phase11fl.md) 一時停止時に現在の呼び出しと親を選択。古い履歴と外部ファイルからの再開を防止。Only the current, untruncated synchronous chain can resume execution.
 - Rust 865, schema 40, Chromium JA/EN, simulated IME, history, live debugger and the returned-value example (3 → 6 before addition) passed.
+
+## 11FM　配線画面の右クリックパレット / Find functions and structures on the diagram
+
+- [ED-001・011](phase11fm.md) 空白を右クリックして分類・名称・機能 ID から検索。日本語変換中の誤配置と候補選択中の背面削除を防止。Search the existing catalog and insert at the original click position.
+- Rust 865, schema 40, Chromium JA/EN, zoomed placement, undo, workbench, annotations, simulated IME and debugger regressions passed.
