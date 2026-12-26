@@ -58,20 +58,27 @@ function innerWireSourceType(body, byId, source, child) {
   return types.get(source);
 }
 
-function checkInnerEndpoints(loop, body, source, child) {
+function checkInnerTarget(loop, body, child) {
   if (wire || composing || drag)
     throw Error(t("親画面の配線、文字入力、ドラッグを終了してください。",
       "Finish parent wiring, text composition and dragging first."));
-  if (!source || !child || !canEditInnerLoop(loop, body))
+  if (!child || !canEditInnerLoop(loop, body))
     throw Error(t("共有されていないループを展開し直してください。",
       "Expand an unshared loop again."));
   const list = body.graph.nodes;
   const byId = new Map(list.map(n => [n.id, n]));
   if (new Set(nodes().map(n => n.id)).size !== nodes().length || byId.size !== list.length ||
-      !source.id || !child.id || byId.get(source.id) !== source || byId.get(child.id) !== child)
+      !child.id || byId.get(child.id) !== child)
     throw Error(t("接続元と接続先の ID を確認し、選択し直してください。",
       "Check the source and target IDs and select both nodes again."));
 
+  return byId;
+}
+
+function checkInnerEndpoints(loop, body, source, child) {
+  const byId = checkInnerTarget(loop, body, child);
+  if (!source?.id || byId.get(source.id) !== source)
+    throw Error(t("接続元を選び直してください。", "Select the source again."));
   return byId;
 }
 
@@ -107,13 +114,15 @@ function connectInnerWire(loop, body, source, child, index) {
 
 // Match both endpoints and the input index. The same output can feed both
 // operands, and an old gesture must never disconnect a replacement wire.
-function disconnectInnerWire(loop, body, source, child, index) {
-  checkInnerEndpoints(loop, body, source, child);
+function disconnectInnerWire(loop, body, child, targetId, {id, source, index}) {
+  const byId = checkInnerTarget(loop, body, child);
   const list = body.graph.nodes;
   const pins = loopTargetTypes(child);
   if (!pins || !Number.isInteger(index) || index < 0 || index >= pins.length ||
       !Array.isArray(child.inputs) || child.inputs.length > pins.length ||
-      child.inputs[index] !== source.id)
+      job || dbg.worker || child.id !== targetId || !id || child.inputs[index] !== id ||
+      // If a missing source has been restored, the old action is stale too.
+      byId.get(id) !== source)
     throw Error(t("解除する配線を選び直してください。", "Select the wire to disconnect again."));
 
   // Keep the other operand on its existing pin, even if the draft is not
@@ -134,11 +143,13 @@ function openInnerWireDialog(event, block, loop, body, child) {
   event.preventDefault();
   event.stopPropagation();
   if (composing || event.isComposing || event.keyCode === 229 || drag || wire ||
-      !block.isConnected || !canEditInnerLoop(loop, body) ||
+      job || dbg.worker || !block.isConnected || !canEditInnerLoop(loop, body) ||
       document.querySelector("dialog[open]")) return;
+  const targetId = child.id;
+  const byId = new Map(body.graph.nodes.map(n => [n.id, n]));
   const connections = child.inputs.map((id, index) => ({
-    source: body.graph.nodes.find(item => item.id === id), index,
-  })).filter(({source}) => source);
+    id, index, source:byId.get(id),
+  })).filter(({id}) => id);
   if (!connections.length) return;
   const dialog = el(document.body, "dialog");
   dialog.id = "innerWireDialog";
@@ -147,12 +158,14 @@ function openInnerWireDialog(event, block, loop, body, child) {
   dialog.oncancel = e => { if (composing) e.preventDefault(); };
   el(dialog, "h2", t("解除する入力を選択", "Choose an input to disconnect")).id = "innerWireTitle";
   el(dialog, "p", loop.id + " › " + child.id);
-  for (const {source, index} of connections) {
-    const label = t("入力 ", "Input ") + (index + 1) + " ← " + source.id;
+  for (const connection of connections) {
+    const {source, id, index} = connection;
+    const label = t("入力 ", "Input ") + (index + 1) + " ← " + id +
+      (source ? "" : t("（接続元が見つかりません）", " (Missing source)"));
     const choice = button(dialog, label, () => {
       if (!dialog.open || composing || !block.isConnected) return;
       try {
-        disconnectInnerWire(loop, body, source, child, index);
+        disconnectInnerWire(loop, body, child, targetId, connection);
         dialog.close();
         // Redraw replaced the invoking button. Keep Delete scoped to the child.
         const next = [...$("nodes").querySelectorAll(".loopBodyNode")]

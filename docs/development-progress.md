@@ -1317,3 +1317,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [接続元が不明な入力](phase11he.md)を短い赤い破線で示し、ノードの読み上げ用ラベルにも入力番号と元の ID を追加。空欄と先行条件を区別する。
 - Rust 866件、スキーマ40件、オフライン Chromium 12本が合格。日英で5構造の表示、同名の親・別版、修正と取消、表示だけでは文書や履歴を変更しないことを確認。
 - Missing input stubs use the displayed definition only and do not create dataflow edges.
+
+## 11HF　不明なループ入力の解除 / Repair unresolved inputs in loops
+
+- [ループ内の右クリックと Shift+F10](phase11hf.md)で、接続元が欠落していても該当する入力だけを解除できる。デバッグ表示でも停止後に使える。
+- Rust 866件、スキーマ40件、オフライン Chromium 13本が合格。日英、模擬IME、経路と履歴、残る端子の維持、操作中の参照の復活・差替え・共有化の拒否を確認。
+- An unresolved input is removable by its exact slot and saved ID. The dialog will not disconnect a replacement wire.

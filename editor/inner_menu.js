@@ -21,9 +21,7 @@ function bindInnerMenu(b, loop, body, child) {
   }
   function canEdit() {
     if (!edit || dbg.worker || !canEditInnerLoop(loop, body)) return false;
-    if (child.inputs?.some(Boolean))
-      return child.inputs.some(input => body.graph.nodes.some(n => n.id === input));
-    return canRemoveInnerNode(loop, body, child);
+    return child.inputs?.some(Boolean) || canRemoveInnerNode(loop, body, child);
   }
   function open(e) {
     const blocked = e.type === "contextmenu" && composingPress;

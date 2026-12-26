@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[ループ内で不明な接続元を解除](docs/phase11hf.md)**
+
 **[枠内で不明な接続元を表示](docs/phase11he.md)**
 
 **[展開枠で演算の型エラーを表示](docs/phase11hd.md)**
