@@ -67,3 +67,16 @@
   gap: 8px;
   margin-top: 20px;
 }
+
+#loopWrapDialog .wrapCountMode {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+#loopWrapDialog #loopWrapDirect {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #007465;
+}

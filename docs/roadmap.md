@@ -208,6 +208,7 @@
 | 11FX | [配線図と操作パネルを並べて表示](phase11fx.md) | View the diagram and front panel side by side |
 | 11FY | [並べて表示したまま端子と部品を往復](phase11fy.md) | Locate terminals and controls without leaving the paired view |
 | 11FZ | [空の文書から加算・分岐・型エラー修正を確認](phase11fz.md) | Verify addition, fan-out and type repair from a blank document |
+| 11GA | [Forで囲むときに反復回数を直接指定](phase11ga.md) | Enter an iteration count when wrapping a For loop |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

@@ -66,10 +66,31 @@ function openLoopWrap(kind) {
   }
   state.onchange = updateExtras;
   updateExtras();
-  let count, stop, limit;
+  let count, direct, iterations, stop, limit;
   if (isFor) {
+    const toggle = el(dialog, "label", undefined, "wrapCountMode");
+    direct = el(toggle, "input");
+    direct.id = "loopWrapDirect";
+    direct.type = "checkbox";
+    direct.checked = direct.disabled = !plan.counts.length;
+    toggle.append(t("回数を指定して数値ノードを追加", "Enter a count and add a numeric node"));
     count = pick("loopWrapCount", t("反復回数の入力", "Iteration count"), plan.counts,
-      t("選択範囲の外に回数用の数値ノードが必要です。", "Add a numeric count node outside the selection."));
+      t("回数を指定してください。", "Enter an iteration count."));
+    const row = el(dialog, "div", undefined, "wrapField");
+    const label = el(row, "label", t("反復回数", "Iteration count"));
+    iterations = el(row, "input");
+    label.htmlFor = iterations.id = "loopWrapIterations";
+    iterations.inputMode = "numeric";
+    iterations.required = true;
+    iterations.setAttribute("aria-describedby", "loopWrapError");
+    function updateCount() {
+      count.disabled = count.parentElement.hidden = direct.checked;
+      iterations.disabled = row.hidden = !direct.checked;
+      count.removeAttribute("aria-invalid");
+      iterations.removeAttribute("aria-invalid");
+    }
+    direct.onchange = updateCount;
+    updateCount();
     el(dialog, "p", t("回数は 0～100000 の整数です。0 回なら初期値を返します。",
       "Use an integer count from 0 to 100,000. Zero iterations return the initial value."));
   } else {
@@ -111,10 +132,21 @@ function openLoopWrap(kind) {
       return;
     }
     for (const {select, candidates, text, missing} of choices) {
+      if (select === count && direct.checked) continue;
       if (!candidates.includes(select.value)) {
         invalid(candidates.length ? t(text + "を選択してください。", "Choose a node for " + text + ".") : missing, select);
         return;
       }
+    }
+    let entered;
+    if (direct?.checked) {
+      const raw = iterations.value.replace(/[０-９]/g, c => String(c.charCodeAt(0) - 0xff10));
+      if (!/^[0-9]+$/.test(raw) || Number(raw) > 100000) {
+        invalid(t("反復回数は 0～100000 の整数で指定してください。",
+          "Enter an integer count from 0 to 100,000."), iterations);
+        return;
+      }
+      entered = Number(raw);
     }
     const maximum = limit ? Number(limit.value) : undefined;
     if (limit && (!/^[0-9]+$/.test(limit.value) || maximum < 1 || maximum > 100000)) {
@@ -124,7 +156,7 @@ function openLoopWrap(kind) {
     }
     try {
       const applied = wrapLoopSelection(kind, {
-        state: state.value, count: count?.value, stop: stop?.value, limit: maximum,
+        state: state.value, count: count?.value, iterations: entered, stop: stop?.value, limit: maximum,
       });
       if (applied) dialog.close();
       else invalid(t("ループを作成できませんでした。", "Could not create the loop."));
@@ -133,5 +165,6 @@ function openLoopWrap(kind) {
     }
   }, "primary").id = "loopWrapApply";
   dialog.showModal();
-  (choices.find(({select}) => !select.value)?.select ?? state).focus();
+  const empty = choices.find(({select}) => !select.disabled && !select.value);
+  (empty?.select ?? (direct?.checked ? iterations : state)).focus();
 }

@@ -119,12 +119,45 @@ function loopWrapPlan() {
   return { inputs, output, states, stops, counts };
 }
 
-function wrapLoopSelection(kind, {state, count, stop, limit} = {}) {
+// Keep the count to the left of the collapsed frame. Move it up as
+// needed without displacing controls or overwriting a manual position.
+function wrapCountPosition(anchor, layout, countNode) {
+  const x = anchor.x - 234, h = height(countNode);
+  let y = anchor.y;
+  const occupied = [];
+  function avoid(p, width, height) {
+    if (p.x + width + 24 > x && p.x < x + 174 + 24)
+      occupied.push({top:p.y, bottom:p.y + height});
+  }
+  for (const n of nodes()) {
+    const p = layout.get(n.id);
+    if (p) avoid(p, 174, height(n));
+  }
+  for (const note of annotationItems()) avoid(note, 216, 136);
+  for (const box of occupied.sort((a,b) => b.bottom - a.bottom)) {
+    if (box.bottom + 24 <= y) break;
+    if (box.top < y + h + 24) y = box.top - h - 32;
+  }
+  return {x, y};
+}
+
+function wrapLoopSelection(kind, {state, count, iterations, stop, limit} = {}) {
   if (composing) return false;
   const plan = loopWrapPlan(), isFor = kind === "for_loop";
   if ((!isFor && kind !== "while_loop") || !plan.states.includes(state))
     throw Error(t("ループの種類と初期値を確認してください。", "Check the loop kind and initial input."));
-  if (isFor && !plan.counts.includes(count))
+  let countNode;
+  if (isFor && iterations !== undefined) {
+    if (!Number.isInteger(iterations) || iterations < 0 || iterations > 100000)
+      throw Error(t("反復回数は 0～100000 の整数で指定してください。",
+        "Enter an integer count from 0 to 100,000."));
+    // The selection is replaced by one loop and one count constant.
+    if (nodes().length - selected.size + 2 > 1024)
+      throw Error(t("回数ノードを追加すると1024ノードを超えます。",
+        "Adding a count would exceed the 1024-node limit."));
+    count = loopNodeIdFactory()("count");
+    countNode = {id:count, label:"反復回数 / Iteration count", op:{constant:iterations}};
+  } else if (isFor && !plan.counts.includes(count))
     throw Error(t("有効な回数入力を選択してください。", "Choose a valid count input."));
   if (!isFor && (!plan.stops.includes(stop) || !Number.isInteger(limit) || limit < 1 || limit > 100000))
     throw Error(t("真偽値の停止条件と1～100000の整数の上限が必要です。",
@@ -178,10 +211,12 @@ function wrapLoopSelection(kind, {state, count, stop, limit} = {}) {
         parentLayout.set(n.id, point);
       }
     }
+    if (countNode) parentLayout.set(countNode.id, wrapCountPosition(anchor, parentLayout, countNode));
     storePositions(parentLayout);
     project.layout.onm3[key] = Object.fromEntries(layout);
     parent.graph.nodes = nodes().flatMap(n =>
       n === original ? [loop] : selected.has(n.id) ? [] : [n]);
+    if (countNode) parent.graph.nodes.push(countNode);
     selected = new Set([loop.id]);
     expandedLoop = loop;
     inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[Forで囲むときに反復回数を直接指定](docs/phase11ga.md)**
+
 **[空の文書から加算・分岐・型エラー修正を確認](docs/phase11fz.md)**
 
 **[並べて表示したまま端子と部品を往復](docs/phase11fy.md)**

@@ -1157,3 +1157,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [移行シナリオ12の手順2](phase11fz.md) 日英の操作記録と文書を保存。Build via UI, diagnose and repair input 2, run, save, reopen in the opposite language and confirm both outputs equal 42.
 - Rust 866, schema 40, offline Chromium JA/EN, simulated IME and paired view regressions passed. Experienced-user evaluation pending.
+
+## 11GA　Forで囲むときに反復回数を直接指定 / Enter an iteration count when wrapping a For loop
+
+- [CTL-001・移行シナリオ12](phase11ga.md) 回数を直接入力して親に定数を配置し、一度のUndoで戻す。Preserve existing count selection and avoid reserved IDs.
+- Rust 866, schema 40, Chromium JA/EN, full-width counts, bounds, simulated IME, undo, save/reload and final 5 with history [3, 4, 5] passed.

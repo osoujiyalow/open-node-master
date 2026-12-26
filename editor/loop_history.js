@@ -18,7 +18,9 @@ function canShowLoopHistory(n) {
   }
 }
 
-function loopHistoryIds() {
+// Reuse this ID reservation for count constants and history displays.
+// In particular, don't repair an unrelated dangling wire by accident.
+function loopNodeIdFactory() {
   const d = current(), key = layoutKey();
   const reserved = new Set([d.output, d.stop, ...(d.exports || []),
     ...Object.keys(project.layout.onm3?.[key] || {})]);
@@ -40,6 +42,11 @@ function loopHistoryIds() {
     while (reserved.has(prefix + i)) i++;
     return prefix + i;
   }
+  return fresh;
+}
+
+function loopHistoryIds() {
+  const fresh = loopNodeIdFactory();
   return {history:fresh("history"), collect:fresh("collect"), display:fresh("display")};
 }
 
