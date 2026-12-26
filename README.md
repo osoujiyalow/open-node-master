@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Return to an expanded loop without losing your place](docs/phase11gj.md)
+
 > [Add iteration history while wrapping a For loop](docs/phase11gi.md)
 
 > [Restore front panel work areas](docs/phase11gh.md)

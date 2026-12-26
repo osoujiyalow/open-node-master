@@ -30,6 +30,11 @@ function viewPositions() {
   return m;
 }
 
+function expandedLoopSize(body) {
+  const diagram = measureLoopDiagram(body.graph.nodes);
+  return {w: Math.min(960, diagram.w + 168), h: Math.min(560, diagram.h + 74)};
+}
+
 function loopToggle(card, header, n) {
   const k = op(n);
   const branch = isBranch(k);
@@ -45,10 +50,7 @@ function loopToggle(card, header, n) {
     if (expandedLoop && branch) inlineSize = {w:620, h:340};
     else if (expandedLoop && isSequence) inlineSize = { w:650, h:270 };
     else if (expandedLoop && isCase) inlineSize = { w:470, h:246 };
-    else if (expandedLoop) {
-      const diagram = measureLoopDiagram(body.graph.nodes);
-      inlineSize = { w: Math.min(960, diagram.w + 168), h: Math.min(560, diagram.h + 74) };
-    }
+    else if (expandedLoop) inlineSize = expandedLoopSize(body);
     wire = null;
     fit();
     draw();

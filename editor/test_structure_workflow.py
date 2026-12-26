@@ -6,7 +6,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GI.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GJ.html")
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -103,8 +103,7 @@ with sync_playwright() as pw:
         corner(border, border.locator('[data-role="index"]'), True, True)
         assert page.evaluate("node([...selected][0]).op.param.index") == 1
         page.click("#frameBack")
-        if not loop.locator(".loopDiagram").is_visible():
-            loop.locator(".loopExpand").click()
+        expect(loop.locator(".loopDiagram")).to_be_visible()
         loop.locator(".loopHistoryButton").click()
         history = page.evaluate("""id => {
             const h = nodes().find(n => n.op === 'history' && n.inputs[0] === id);

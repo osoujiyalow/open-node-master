@@ -26,14 +26,17 @@ function callNavigationReady() {
   return diagramActive() && !composing && !wire && !drag &&
     !$("caseFrame") && !document.querySelector("dialog[open]");
 }
+function frameViewport() {
+  const canvas = $("canvas");
+  return {scale, dx, dy, width:canvas.clientWidth, height:canvas.clientHeight};
+}
 function openCallFrame(n, target) {
   if (!callNavigationReady() || !target || !n.id?.trim() ||
       uniqueBranchTarget(n.op.call) !== target) return;
-  const canvas = $("canvas");
   const frame = {
     parent: scope, caller: scope ? ref(current()) : null, id: n.id,
     kind: "call", target: ref(target),
-    view: { scale, dx, dy, width: canvas.clientWidth, height: canvas.clientHeight },
+    view: frameViewport(),
   };
   if (callSite(frame) !== n) return;
   frameTrail().push(frame);
@@ -44,17 +47,41 @@ function returnToCall(frame, n) {
       callSite(frame) !== n || uniqueBranchTarget(frame.target) !== current()) return;
   frameTrail().pop();
   go(frame.parent);
+  restoreFrameView(frame, n);
+}
+
+function returnToExpandedLoop(frame, n) {
+  if (frameTrail().at(-1) !== frame || !callNavigationReady()) return;
+  const parent = frame.parent ? defs()[frame.parent - 1] : project;
+  const body = current();
+  const valid = (!frame.parent || uniqueBranchTarget(frame.caller) === parent) &&
+    parent.graph.nodes.filter(item => item.id === frame.id).length === 1 &&
+    frameOwner(frame) === n && op(n) === frame.kind &&
+    uniqueBranchTarget(frame.target) === body && frameTarget(n, 0) === body;
+  frameTrail().pop();
+  go(frame.parent);
+  if (!valid || node(frame.id) !== n) return;
+  expandedLoop = n;
+  inlineSize = expandedLoopSize(body);
+  restoreFrameView(frame, n);
+}
+
+function restoreFrameView(frame, n) {
   selected = new Set([n.id]);
   const canvas = $("canvas"), point = viewPositions().get(n.id), view = frame.view;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   scale = view.scale;
   dx = view.dx + (w - view.width) / 2;
   dy = view.dy + (h - view.height) / 2;
-  // If resizing or changing panes hid the call site, bring it back into view.
+  // An expanded frame can be intentionally panned partly offscreen.
+  // Only recenter it when a resized canvas has lost the entire frame.
   const x = dx + scale * point.x, y = dy + scale * point.y;
-  if (x < 0 || x + scale * viewWidth(n) > w)
+  const resized = w !== view.width || h !== view.height;
+  if (frame.scroll ? resized && (x >= w || x + scale * viewWidth(n) <= 0)
+                   : x < 0 || x + scale * viewWidth(n) > w)
     dx = w / 2 - scale * (point.x + viewWidth(n) / 2);
-  if (y < 0 || y + scale * viewHeight(n) > h)
+  if (frame.scroll ? resized && (y >= h || y + scale * viewHeight(n) <= 0)
+                   : y < 0 || y + scale * viewHeight(n) > h)
     dy = h / 2 - scale * (point.y + viewHeight(n) / 2);
   transform();
   draw();
@@ -62,6 +89,7 @@ function returnToCall(frame, n) {
   renderTree();
   const card = $("nodes").querySelector(".node.selected");
   if (card?.dataset.id === n.id) {
+    if (frame.scroll) card.querySelector(".loopDiagram")?.scrollTo(...frame.scroll);
     card.tabIndex = -1;
     card.focus({preventScroll:true});
   }
@@ -91,7 +119,17 @@ function openFrame(n, step = 0) {
     fail(t("参照先が見つかりません", "Missing body definition"));
     return true;
   }
-  frameTrail().push({ parent: scope, id: n.id, kind, step });
+  const frame = {parent:scope, id:n.id, kind, step};
+  if (loopExpanded(n) && (kind === "for_loop" || kind === "while_loop")) {
+    const view = $("nodes").querySelector(".inlineLoop > .loopDiagram");
+    if (view && view.parentNode.dataset.id === n.id) {
+      frame.caller = scope ? ref(current()) : null;
+      frame.target = ref(target);
+      frame.view = frameViewport();
+      frame.scroll = [view.scrollLeft, view.scrollTop];
+    }
+  }
+  frameTrail().push(frame);
   go(target ? defs().indexOf(target) + 1 : scope);
   return true;
 }
@@ -380,6 +418,7 @@ function renderFrame() {
         () => {
           if (composing || !back.isConnected) return;
           if (call) return returnToCall(frame, n);
+          if (frame.scroll) return returnToExpandedLoop(frame, n);
           trail.pop();
           go(frame.parent);
         },

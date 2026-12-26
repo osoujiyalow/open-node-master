@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ループから展開位置に戻る](docs/phase11gj.md)**
+
 **[For作成と同時に反復履歴を表示](docs/phase11gi.md)**
 
 **[操作パネルの作業位置を復元](docs/phase11gh.md)**

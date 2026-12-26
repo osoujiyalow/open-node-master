@@ -1202,3 +1202,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-001・002、シナリオ12.3](phase11gi.md) 反復履歴を作成時に選択可能。While の上限に全角数字を受理。Recorded the blank-canvas For and While gestures and bilingual diagram captures.
 - Rust 866, schema 40, offline Chromium JA/EN, history 0/3 passes, first-pass stop, node/link limits, undo/redo, save and simulated IME passed.
+
+## 11GJ　展開ループへの復帰 / Restore expanded loop context
+
+- [CTL-001・002](phase11gj.md) 内部定義からループ枠に戻ると展開状態、倍率、位置、内部スクロール、選択を復元。Return from the iteration shortcut, body nodes or stop control to the exact loop version.
+- Rust 866, schema 40, offline Chromium JA/EN, 12 loop return paths, calls, nested frames, structure workflow, save and simulated IME passed.
