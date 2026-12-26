@@ -1,13 +1,13 @@
-#wires > :is(path, .wireJunction)[data-wire-kind], #nodes .node > .pin[data-wire-kind] {
+#wires > :is(path, .wireJunction)[data-wire-kind], #nodes :is(.pin, .innerOutput, path, .wireJunction)[data-wire-kind] {
   --c: #667b8f;
 }
-#wires > :is(path, .wireJunction)[data-wire-kind="number"], #nodes .node > .pin[data-wire-kind="number"] {
+#wires > :is(path, .wireJunction)[data-wire-kind="number"], #nodes :is(.pin, .innerOutput, path, .wireJunction)[data-wire-kind="number"] {
   --c: #2167b0;
 }
-#wires > :is(path, .wireJunction)[data-wire-kind="bool"], #nodes .node > .pin[data-wire-kind="bool"] {
+#wires > :is(path, .wireJunction)[data-wire-kind="bool"], #nodes :is(.pin, .innerOutput, path, .wireJunction)[data-wire-kind="bool"] {
   --c: #20803f;
 }
-#wires > :is(path, .wireJunction)[data-wire-kind="text"], #nodes .node > .pin[data-wire-kind="text"] {
+#wires > :is(path, .wireJunction)[data-wire-kind="text"], #nodes :is(.pin, .innerOutput, path, .wireJunction)[data-wire-kind="text"] {
   --c: #b03278;
 }
 /* Retain the flow animation. Observed transfers take visual precedence. */
@@ -40,3 +40,18 @@
   stroke-width: 1px;
   pointer-events: none;
 }
+
+/* Match data edges across nested diagrams. Order-only paths keep their
+   original dashed stroke. Only the painted line should receive a hover. */
+#nodes :is(.loopDiagramStage, .branchDiagram) path[data-wire-kind] {
+  stroke: var(--c);
+  stroke-width: 2.5;
+  pointer-events: stroke;
+}
+#nodes :is(.loopDiagramStage, .branchDiagram) path[data-wire-array] { stroke-width: 4.5; }
+#nodes .wireJunction[data-wire-kind] { fill: var(--c); }
+#nodes .innerOutput[data-wire-kind] { border-color: var(--c); }
+#nodes .innerOutput[data-wire-kind][aria-pressed="true"] { background: var(--c); }
+#nodes .innerOutput[data-wire-kind="bool"] { border-radius: 3px; }
+#nodes .innerOutput[data-wire-kind="text"] { border-radius: 7px 2px; }
+#nodes .innerOutput[data-wire-array] { border-radius: 2px; border-width: 4px; }

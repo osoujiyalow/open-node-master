@@ -4,7 +4,7 @@ import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GW.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GX.html"
 
 
 def definition(version, ty):

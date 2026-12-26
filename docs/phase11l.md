@@ -2,7 +2,7 @@
 
 ## 操作例
 
-`python3 editor/build.py` で作成した `target/ONM-Phase11GW.html` を開き、**utf8** を選んで実行する。CLI では `onm-cli run examples/utf8.onm` で同じ[グラフ](../examples/utf8.onm)を試せる。
+`python3 editor/build.py` で作成した `target/ONM-Phase11GX.html` を開き、**utf8** を選んで実行する。CLI では `onm-cli run examples/utf8.onm` で同じ[グラフ](../examples/utf8.onm)を試せる。
 
 入力 [65, 240, 159, 152, 128, 66] を UTF-8 として復号すると「A😀B」になる。文字数は 3、バイト数は 6。開始位置 1、個数 1 のとき、文字列からは「😀」、バイト列からは [240] を得る。「😀」を再符号化すると [240, 159, 152, 128]。単独の [240] は不完全な UTF-8 なので復号できない。
 

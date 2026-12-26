@@ -6,7 +6,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GW.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GX.html"
 project = {
     "schema_version": 2, "subgraphs": [], "layout": {},
     "graph": {"nodes": [

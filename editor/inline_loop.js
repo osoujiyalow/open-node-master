@@ -115,7 +115,8 @@ function renderLoopDiagram(card, n, body, editable, usage) {
   svg.setAttribute("height", h);
   svg.setAttribute("aria-hidden", "true");
   stage.append(svg);
-  const addInnerPins = editable && !wire ? innerPins(stage, n, body) : () => {};
+  const wireType = diagramWireTypes(body);
+  const addInnerPins = editable && !wire ? innerPins(stage, n, body, wireType) : () => {};
   for (const column of columns) {
     column.forEach(block => {
       const { child } = block, k = op(child);
@@ -185,7 +186,7 @@ function renderLoopDiagram(card, n, body, editable, usage) {
     });
   }
   const manual = project.layout.loopPositions?.[libraryKey(body)];
-  drawDiagramLinks(svg, links, width, height, h, manual ? columns.flat() : null);
+  drawDiagramLinks(svg, links, width, height, h, manual ? columns.flat() : null, wireType);
 }
 
 // Manual positions can invalidate logical column adjacency. Check the final
@@ -238,7 +239,7 @@ function clearInnerCards(runs, blocks, width, height, h) {
   }
 }
 
-function drawDiagramLinks(svg, links, width, height, h, blocks) {
+function drawDiagramLinks(svg, links, width, height, h, blocks, wireType) {
   const ns = svg.namespaceURI;
   const runs = [], fanout = new Map();
   for (const {source, target, i, count, order} of links) {
@@ -251,6 +252,13 @@ function drawDiagramLinks(svg, links, width, height, h, blocks) {
     else edge.dataset.index = i;
     const adjacent = target.col === source.col + 1 && u > x;
     if (!order) {
+      if (wireType) {
+        const info = wireType(edge, source.child.id);
+        const label = document.createElementNS(ns, "title");
+        label.textContent = source.child.id + " · " + info.label + " → " + target.child.id +
+          t(" · 入力 ", " · Input ") + (i + 1);
+        edge.append(label);
+      }
       let points;
       if (adjacent) {
         // Forward connections use the same lane spacing as the parent.
@@ -265,7 +273,7 @@ function drawDiagramLinks(svg, links, width, height, h, blocks) {
           " H" + b + " V" + v + " H" + u);
       }
       runs.push({edge, points});
-      if (!fanout.has(source.child.id)) fanout.set(source.child.id, {paths:[]});
+      if (!fanout.has(source.child.id)) fanout.set(source.child.id, {kind:edge.dataset.wireKind, paths:[]});
       fanout.get(source.child.id).paths.push(points);
     } else if (adjacent) {
       const mid = (x + u) / 2;
@@ -285,7 +293,7 @@ function drawDiagramLinks(svg, links, width, height, h, blocks) {
 
 // Keep the pending connection local to this diagram. Redrawing or changing
 // scope discards it without touching the parent's wire or the saved graph.
-function innerPins(stage, loop, body) {
+function innerPins(stage, loop, body, wireType) {
   const card = stage.closest(".inlineLoop");
   const inputs = [], terminals = [], plans = new Map();
   let source, active;
@@ -522,6 +530,9 @@ function innerPins(stage, loop, body) {
     }
     const output = pin("innerOutput", "", child.id, x + width - 8, y - 7,
       t("枠内の出力を選択またはドラッグ", "Select or drag output inside loop"));
+    const info = wireType(output, child.id);
+    output.title += " · " + info.label;
+    output.setAttribute("aria-label", output.title);
     output.setAttribute("aria-pressed", "false");
     output.onpointerdown = e => startDrag(e, output, child);
     output.onclick = e => {

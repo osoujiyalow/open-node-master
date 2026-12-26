@@ -2,6 +2,8 @@
 
 [製品の目的](docs/PRODUCT.md) · [設計指針](docs/DESIGN.md) · [安全と権限](docs/SECURITY.md)
 
+**[枠内の配線にもデータ型を表示](docs/phase11gx.md)**
+
 **[順次領域の各手順に内部配線を表示](docs/phase11gw.md)**
 
 **[展開中のループに部品を直接ドロップ](docs/phase11gv.md)**

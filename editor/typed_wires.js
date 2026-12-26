@@ -71,7 +71,7 @@ function diagramWireTypes(graph) {
     const info = source(id);
     element.dataset.wireKind = info.kind;
     if (info.array) element.dataset.wireArray = "true";
-    if (output === undefined) return;
+    if (output === undefined) return info;
     const name = output ? id : t("入力", "Input");
     const type = !output && !id ? t("未接続", "Unconnected") : info.label;
     element.title += " · " + name + " · " + type;

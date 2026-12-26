@@ -231,6 +231,7 @@
 | 11GU | [順次領域の同じ手順と表示位置に戻る](phase11gu.md) | Return to the same sequence step and viewport |
 | 11GV | [展開中のループに部品を直接ドロップ](phase11gv.md) | Drop palette nodes directly inside expanded loops |
 | 11GW | [順次領域の各手順に内部配線を表示](phase11gw.md) | Inspect wiring inside a sequence step |
+| 11GX | [枠内の配線にもデータ型を表示](phase11gx.md) | Identify data types inside expanded structures |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

@@ -1272,3 +1272,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-005](phase11gw.md) 手順と後始末を1区画ずつ親画面で確認。内部のノード選択、定義からの復帰、重複する手順と版、日英の3段表示を確認。枠内での直接編集は未対応。
 - Rust 866, schema 40 and 15 offline Chromium suites passed including JA/EN, simulated IME, execution and save checks.
+
+## 11GX　枠内データ線の型 / Wire types inside structures
+
+- [ED-004〜007](phase11gx.md) ループ、分岐、順次領域の内部配線・分岐点・ループ出力端子を型で色分け。親の同名ノードとは別に判定し、配列は太線、説明は日英対応。
+- Rust 866, schema 40 and 17 offline Chromium suites passed. CSS, type labels, arm selection, run results and simulated IME were checked in JA/EN.
