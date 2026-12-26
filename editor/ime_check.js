@@ -36,6 +36,8 @@
   const outcome = el(guide, "p");
   outcome.id = "imeOutcome";
   outcome.setAttribute("role", "status");
+  const events = el(guide, "p", "", "imeNote");
+  events.id = "imeEvents";
   const results = el(guide, "p", "", "imeNote");
   const note = el(guide, "p", "", "imeNote");
   const scores = new Map();
@@ -43,11 +45,15 @@
   // Disable whole-editor shortcuts in the separate exercise. Leave native
   // input, navigation and composition events to the original controls.
   window.addEventListener("keydown", e => {
-    if (!e.target.closest("input,textarea,select,button")) e.stopImmediatePropagation();
+    if (!e.target.closest("input,textarea,select")) {
+      e.stopImmediatePropagation();
+      if (e.key === "F5" && !composing && !e.isComposing) e.preventDefault();
+    }
   }, true);
 
   function reset(active) {
     const ticket = ++round;
+    events.textContent = "";
     en = $("imeLanguage").value === "en";
     const lang = language(t("表示", "Language"), ["日本語", "English"]);
     const kind = subject(t("入力欄", "Field"), t(["文字列ケース", "列挙項目"], ["Text case", "Enum item"]));
@@ -105,27 +111,73 @@
     if (!active) return status("ready", t("「1回試す」を押すと、A 欄の「準備」が選択されます。", "Start a trial to select 準備 in field A."));
     status("waiting", t("入力待ち · 変換後に B をクリックしてください。", "Waiting for composition and a click on B."));
     const before = str(project);
-    let starts = 0, ends = 0, moving = false, finished = false;
-    a.addEventListener("compositionstart", () => starts++);
-    a.addEventListener("compositionend", () => ends++);
-    b.addEventListener("pointerdown", () => { moving = composing; });
+    // Display only the order of these fixed event categories, never their data.
+    const trace = [];
+    let starts = 0, ends = 0, moving = false, pressed = false, clicked = false;
+    let endedAsExpected = false, passed = false;
+    function record(kind) {
+      if (ticket === round && trace.length < 12) trace.push(kind);
+    }
+    a.addEventListener("compositionstart", () => {
+      starts++;
+      record(t("A 変換開始", "A start"));
+    });
+    a.addEventListener("compositionend", event => {
+      ends++;
+      endedAsExpected = event.data === (action === "cancel" ? "" : "測定開始");
+      record(t("A 変換終了", "A end"));
+      if (ticket === round && passed) {
+        passed = false;
+        score[action]--;
+        score.failed++;
+        update();
+        events.textContent = trace.join(" → ");
+        status("fail", t("判定後に A の変換終了が再度届きました。", "A received another composition end after the check."));
+      }
+    });
+    b.addEventListener("pointerdown", () => {
+      pressed = true;
+      moving = activeCompositions.has(a);
+      record(t("B 押下", "B press"));
+    });
+    b.addEventListener("focus", () => record(t("B フォーカス", "B focus")));
     b.addEventListener("click", () => {
-      if (finished) return;
-      finished = true;
-      requestAnimationFrame(() => {
+      if (clicked || ticket !== round) return;
+      clicked = true;
+      record(t("B クリック", "B click"));
+      const startTime = performance.now();
+      function check() {
         if (ticket !== round) return;
-        const ok = starts === 1 && ends === 1 && !job && !result && !composing &&
-          moving === (action === "blur") && document.activeElement === b &&
-          a.isConnected && b.isConnected && b.value === "停止" &&
-          a.value === (action === "cancel" ? "準備" : "測定開始") &&
-          !dirty && !undo.length && !redo.length && str(project) === before;
-        if (ok) score[action]++;
+        const elapsed = performance.now() - startTime;
+        // Some IMEs finish after focus moved to B. Give that same A field
+        // time to settle without accepting input from a later trial.
+        if (activeCompositions.has(a) && elapsed < 2000) return requestAnimationFrame(check);
+        const issues = [];
+        if (job || result || dirty || undo.length || redo.length || str(project) !== before)
+          issues.push(t("実行状態か文書が変わりました。", "Run or document state changed."));
+        if (!a.isConnected || !b.isConnected || document.activeElement !== b)
+          issues.push(t("B にフォーカスが残っていません。", "B did not retain focus."));
+        if (elapsed > 2000)
+          issues.push(t("B のクリック後に2秒を超えました。", "More than two seconds elapsed after clicking B."));
+        if (starts !== 1 || ends !== 1 || composing)
+          issues.push(t("A の変換開始・終了を各1回確認できませんでした。", "Expected one start and one end in A."));
+        if (ends === 1 && !endedAsExpected)
+          issues.push(t("確定または取消の通知が期待と異なります。", "Commit or cancellation did not match the expected action."));
+        if (!pressed || moving !== (action === "blur"))
+          issues.push(t("B を押した時点の変換状態が選んだ操作と異なります。", "Composition state on pressing B did not match the chosen action."));
+        if (b.value !== "停止") issues.push(t("B の値が変わりました。", "B changed."));
+        if (a.value !== (action === "cancel" ? "準備" : "測定開始"))
+          issues.push(t("A の値が期待と異なります。", "A did not match the expected value."));
+        a.readOnly = b.readOnly = true;
+        passed = !issues.length;
+        if (passed) score[action]++;
         else score.failed++;
         update();
-        status(ok ? "pass" : "fail", ok
-          ? t("一致しました。次の確認も「1回試す」から始めます。", "Matched. Start another trial to continue.")
-          : t("不一致です。操作と変換状態を確認してください。", "Mismatch. Check the selected action and composition state."));
-      });
+        events.textContent = trace.join(" → ");
+        if (issues.length) status("fail", issues.join(" "));
+        else status("pass", t("一致しました。次の確認も「1回試す」から始めます。", "Matched. Start another trial to continue."));
+      }
+      requestAnimationFrame(check);
     });
     a.focus();
     a.select();

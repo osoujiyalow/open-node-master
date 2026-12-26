@@ -28,6 +28,15 @@ def exercise(html):
         errors, workers = [], []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("worker", lambda _: workers.append(True))
+        page.evaluate("""() => {
+            window.storageCalls = 0;
+            for (const name of ['localStorage','sessionStorage']) {
+                Object.defineProperty(window, name, {get() {
+                    window.storageCalls++;
+                    throw Error('Storage is disabled in this exercise');
+                }});
+            }
+        }""")
         page.set_content(html, timeout=60000)
         cdp = page.context.new_cdp_session(page)
         outcome = page.locator("#imeOutcome")
@@ -84,6 +93,8 @@ def exercise(html):
             state("waiting")
             page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
             state("fail" if wrong else "pass")
+            events = page.locator("#imeEvents").text_content()
+            assert "→" in events and text not in events
             if wrong:
                 assert text not in outcome.text_content()
             expected = "準備" if action == "cancel" else text
@@ -112,7 +123,54 @@ def exercise(html):
         choose("#imeLanguage", "ja")
         choose("#imeKind", "text")
         check_count(4)
-        assert not errors, errors
+        # A focused guide button must not trigger graph shortcuts.
+        page.click("#imeStart")
+        before = snapshot()
+        start = page.locator("#imeStart")
+        for key in ("F5", "Delete", "F9"):
+            start.press(key)
+        assert not workers and snapshot() == before
+        assert page.evaluate("!dbg.worker && !dbg.breaks.size")
+        # An ordinary edit after an incorrect composition must not pass.
+        source.evaluate("a => a.select()")
+        compose("そくていかいし")
+        cdp.send("Input.insertText", {"text": "誤確定"})
+        source.fill("測定開始")
+        target.click()
+        state("fail")
+        check_count(4)
+        assert "誤確定" not in outcome.text_content()
+        # A late end for A must be observed even after clicking B.
+        choose("#imeAction", "blur")
+        page.click("#imeStart")
+        source.evaluate("""a => {
+            a.dispatchEvent(new CompositionEvent('compositionstart', {bubbles:true}));
+            a.value = '測定開始';
+        }""")
+        target.click()
+        page.wait_for_timeout(80)
+        state("waiting")
+        send_end = """a => a.dispatchEvent(new CompositionEvent('compositionend',
+            {bubbles:true, data:'測定開始'}))"""
+        source.evaluate(send_end)
+        state("pass")
+        check_count(5)
+        source.evaluate(send_end)
+        state("fail")
+        check_count(4)
+        # A trial with no end notification must fail, even with the right value.
+        page.click("#imeStart")
+        source.evaluate("""a => {
+            a.dispatchEvent(new CompositionEvent('compositionstart', {bubbles:true}));
+            a.value = '測定開始';
+        }""")
+        target.click()
+        state("fail")
+        check_count(4)
+        source.evaluate(send_end)
+        state("fail")
+        assert page.evaluate("window.storageCalls") == 0
+        assert not workers and not errors, errors
         browser.close()
 
 

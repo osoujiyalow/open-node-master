@@ -1359,3 +1359,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [専用HTML](phase11hl.md)で、固定した模擬データの文字列と列挙項目を日英で確認できる。候補クリック、Enter、Esc、変換中の移動を選んで、一致・不一致を画面内で集計する。
 - Rust 866件、スキーマ40件、オフライン Chromium 11本が合格。誤確定を含む模擬入力で画面と判定を検証。クラウドの管理設定で file URL の直接起動はできず、生成HTMLをメモリーで検査した。Windows実IMEは未評価。
 - A separate offline page guides manual IME checks with bundled data only. Synthetic input validates the checker, not the native candidate window.
+
+## 11HM　日本語入力の不一致の理由 / Manual IME diagnostics
+
+- [専用画面](phase11hm.md)で開始ボタンからの F5・Delete 等の誤発火を抑止。通知と最終値を別々に照合し、遅延・重複を含む不一致の理由と定型イベントの順序を表示する。
+- Rust 866件、スキーマ40件、オフライン Chromium 8本が合格。遅延・重複・終了欠落、誤確定後の手修正、編集・実行の誤発火、ブラウザー保存領域へのアクセス0件を確認。Windows 実 IME は未評価。
+- The checker handles delayed end events, rejects corrected mismatches and blocks editor shortcuts. The normal editor has no changes to shortcut behavior.
