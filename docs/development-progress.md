@@ -1227,3 +1227,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-003・シナリオ11](phase11gn.md) キーの改名と前の行の削除をまたいで同じ行を表示し、元の位置・倍率を復元。Follow the exact row through rename, deletion, Apply or Back without normalizing keys.
 - Rust 866, schema 40, offline Chromium JA/EN, 200 and 203 rows, CRLF, CDP composition, duplicates, scroll, undo and all examples passed.
+
+## 11GO　展開枠の直角配線 / Orthogonal frame connections
+
+- [ED-004〜007・018](phase11go.md) 展開した外枠の直接の入出力も直角主体で描き、分岐点を表示。Preserve explicit routes while rendering frame pins as automatic orthogonal paths.
+- Rust 866, schema 40, offline Chromium JA/EN, For/While, Case, two branch types, sequence, reverse routing, zoom, save and simulated IME passed.

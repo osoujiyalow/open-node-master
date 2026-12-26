@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[展開した枠の入出力を直角配線に統一](docs/phase11go.md)**
+
 **[ケース編集後に元の表示へ戻る](docs/phase11gn.md)**
 
 **[空白からサブグラフ作成とデバッグを検証](docs/phase11gm.md)**

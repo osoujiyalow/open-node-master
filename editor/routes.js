@@ -4,9 +4,11 @@ function routePath(edge, source, target, index, x, y, u, v, frame, src, dst) {
   edge.dataset.inputIndex = index;
   const points = wirePoints(source, target, index);
   if (!points.length) {
-    if (!frame) return orthogonalPath(x, y, u, v, src, dst);
-    else if (source !== frame.id && target !== frame.id)
-      avoidExpandedFrame(edge, frame, x, y, u, v);
+    // An expanded structure is an endpoint on its own wires. Only wires
+    // passing the structure need the obstacle detour around its bounds.
+    if (!frame || source === frame.id || target === frame.id)
+      return orthogonalPath(x, y, u, v, src, dst);
+    avoidExpandedFrame(edge, frame, x, y, u, v);
     return;
   }
   const via = points.map(p => "L" + p.x + " " + p.y).join(" ");

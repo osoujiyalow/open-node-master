@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Route expanded frame terminals at right angles](docs/phase11go.md)
+
 > [Restore the selected case after editing](docs/phase11gn.md)
 
 > [Verify extraction and debugging from a blank diagram](docs/phase11gm.md)
