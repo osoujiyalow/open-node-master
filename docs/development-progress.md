@@ -1347,3 +1347,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [試験用の既定先](phase11hj.md)を「停止」と同じ数値を返す別版に分け、呼び出し履歴で「測定開始」「停止」「停止中」を区別した。製品のサンプルと実行仕様は変更していない。
 - Rust 866件、スキーマ40件、オフライン Chromium 14本が合格。模擬IME、列挙ID 2と0、取消・再適用、別言語で保存内容と配線を確認した。Windows実IMEは未評価。
 - Checked the exact called definition for equal-output alternatives and the identity of renamed enum items across both language directions.
+
+## 11HK　日本語入力直後の無応答を監視 / Out-of-process response check
+
+- [別プロセスの監視](phase11hk.md)で日英と文字列・列挙の4通りを各100回、取消・確定・別欄への移動の計1,200操作で検査した。
+- Rust 866件、スキーマ40件、オフライン Chromium 11本が合格。今回の Linux 環境での最長応答は281.0 ms。独立した無応答の模擬試験でも2秒の期限で失敗を検出。実Windows IMEは未評価。
+- The watchdog runs independently of the renderer. These timings include host scheduling and reflect one Chromium simulation only.

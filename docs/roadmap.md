@@ -244,6 +244,7 @@
 | 11HH | [枠内の配線で通過回数を確認](phase11hh.md) | Track data transfers in expanded structures |
 | 11HI | [枠内の配線を右クリックしてデバッグ](phase11hi.md) | Debug a wire inside an expanded structure |
 | 11HJ | [日本語ケースの実行先を履歴で照合](phase11hj.md) | Verify Japanese case targets against execution history |
+| 11HK | [別プロセスで日本語入力後の応答を監視](phase11hk.md) | Watch Japanese input responsiveness from a separate process |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
