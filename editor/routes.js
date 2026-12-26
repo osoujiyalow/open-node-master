@@ -1,10 +1,11 @@
 // ED-018. Endpoint tuples keep fan-out and repeated inputs distinct.
 // The tuple is an opaque JSON key. IDs may contain separators or quotes.
-function routePath(edge, source, target, index, x, y, u, v, frame) {
+function routePath(edge, source, target, index, x, y, u, v, frame, src, dst) {
   edge.dataset.inputIndex = index;
   const points = wirePoints(source, target, index);
   if (!points.length) {
-    if (frame && source !== frame.id && target !== frame.id)
+    if (!frame) orthogonalPath(edge, x, y, u, v, src, dst);
+    else if (source !== frame.id && target !== frame.id)
       avoidExpandedFrame(edge, frame, x, y, u, v);
     return;
   }
@@ -197,4 +198,29 @@ function editWireRoute(n, index) {
   original.forEach(append);
   refresh();
   dialog.showModal();
+}
+
+// Automatic data paths are display geometry. Keep saved waypoints and the
+// expanded-frame obstacle router independent of these short Manhattan runs.
+function orthogonalPath(edge, x, y, u, v, src, dst) {
+  const points = [[x, y]];
+  if (u > x) {
+    if (v !== y) {
+      const middle = x + (u - x) / 2;
+      points.push([middle, y], [middle, v]);
+    }
+  } else {
+    // Route backwards between vertically separated cards when possible,
+    // otherwise use the nearer outer rail. Always approach both pins from
+    // the correct side, even if the endpoint columns touch or coincide.
+    const top = Math.min(src.top, dst.top) - 18;
+    const bottom = Math.max(src.bottom, dst.bottom) + 18;
+    const rail = src.bottom < dst.top ? (src.bottom + dst.top) / 2 :
+      dst.bottom < src.top ? (dst.bottom + src.top) / 2 :
+      y + v - 2 * top <= 2 * bottom - y - v ? top : bottom;
+    const right = x + 16, left = u - 16;
+    points.push([right, y], [right, rail], [left, rail], [left, v]);
+  }
+  points.push([u, v]);
+  edge.setAttribute("d", points.map(([a, b], i) => (i ? "L" : "M") + a + " " + b).join(" "));
 }

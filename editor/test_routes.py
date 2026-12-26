@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11FO.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11FP.html")
 
 fixture = {
     "schema_version": 2,
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     def check_routed():
         assert page.evaluate("project.layout.wireRoutes") == {"main": route}
         assert "L1 2 L3 4 L" in first.get_attribute("d")
-        assert "C" in second.get_attribute("d")
+        assert "L" in second.get_attribute("d") and "C" not in second.get_attribute("d")
         assert page.evaluate('node("差").inputs') == ["a", "a"]
 
     edit()
@@ -92,14 +92,14 @@ with sync_playwright() as pw:
     edit()
     page.click("#routeReset")
     page.click("#routeApply")
-    assert "C" in first.get_attribute("d")
+    assert "L" in first.get_attribute("d") and "C" not in first.get_attribute("d")
     assert page.evaluate("!project.layout.wireRoutes && undo.length === 1")
     page.click("#undo")
     check_routed()
     page.evaluate('connect(node("差"),0,"b")')
     page.evaluate('connect(node("差"),0,"a")')
     assert page.evaluate("!project.layout.wireRoutes")
-    assert "C" in first.get_attribute("d")
+    assert "L" in first.get_attribute("d") and "C" not in first.get_attribute("d")
     page.click("#undo")
     page.click("#undo")
     check_routed()

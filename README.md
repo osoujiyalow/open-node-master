@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Use right angles for automatic data wires](docs/phase11fp.md)
+
 > [Navigate between front panel items and diagram terminals](docs/phase11fo.md)
 
 > [Add controls and indicators on the front panel](docs/phase11fn.md)

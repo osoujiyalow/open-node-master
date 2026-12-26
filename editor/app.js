@@ -1095,7 +1095,8 @@ function lines(m) {
         edge.dataset.source = id;
         edge.dataset.target = n.id;
         edge.dataset.index = i;
-        routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i), frame);
+        routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i), frame,
+          {top:p.y, bottom:p.y + viewHeight(byId.get(id))}, {top:y, bottom:y + viewHeight(n)});
       }
     }
     for (const id of n.after || []) {

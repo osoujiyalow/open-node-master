@@ -1102,3 +1102,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-001〜021・ED-011](phase11fo.md) 同じ表示名でも端子 ID で対応付け。不正な入力があれば移動前に元の欄に戻す。Navigate by main-terminal identity and reveal the matching tab.
 - Rust 865, schema 40, offline Chromium JA/EN, duplicate IDs, subgraph scope, drafts, undo, tabs, mirror, palettes and simulated IME passed.
+
+## 11FP　通常のデータ配線を直角に表示 / Use right angles for automatic data wires
+
+- [ED-004〜007・018](phase11fp.md) 通常の自動配線を水平・垂直に描画。逆方向は端点の上下の空きを使う。Manual waypoints and expanded-frame detours keep their existing rules.
+- Rust 865, schema 40, Chromium JA/EN, reverse and narrow paths, pin geometry, zoom, undo, saved bytes, execution, frame detours, counts and simulated IME passed.
