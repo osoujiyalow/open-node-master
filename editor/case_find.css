@@ -25,3 +25,15 @@
 #caseMatches button:is(:hover,:focus-visible) { background: #eee8fb; color: #46247e }
 #caseMatches button:focus-visible { outline: 2px solid #583989; outline-offset: -2px }
 #caseFindClose { display: block; margin: 1rem 0 0 auto }
+#dashboard button.panelCaseKeys {
+  margin-top: 6px;
+  padding: 4px 9px;
+  border: 1px solid #c9c0e0;
+  background: #f2eefb;
+  color: #48316e;
+  font-size: 13px;
+}
+#dashboard button.panelCaseKeys:enabled:is(:hover,:focus-visible) {
+  color: white;
+  background: #54398a;
+}

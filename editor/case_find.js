@@ -1,6 +1,6 @@
 // Only original indices leave the search dialog. The query, folded text and
 // clipped labels are never used as keys in the case table.
-function openCaseFind({keys, caption, show, ready, enumerated, clip}) {
+function openCaseFind({keys, caption, show, ready, enumerated, clip, panel = false}) {
   if (!ready() || $("caseFindDialog")) return;
   if (job || dbg.worker) {
     $("hint").textContent = t("実行を終了してから検索してください。", "Finish the run before searching.");
@@ -8,7 +8,11 @@ function openCaseFind({keys, caption, show, ready, enumerated, clip}) {
   }
   const dialog = el(document.body, "dialog");
   dialog.id = "caseFindDialog";
-  const title = el(dialog, "h3", t("ケースを検索 · 表示のみ", "Find a case · Preview only"));
+  const title = el(dialog, "h3", panel
+    ? t("入力するキーを選択", "Choose a key for this input")
+    : t("ケースを検索 · 表示のみ", "Find a case · Preview only"));
+  if (panel) el(dialog, "p", t("選択後に入力を適用すると、接続先すべてに同じ値を渡します。",
+    "Applying the selected key sends the same value to all connected inputs."));
   title.id = "caseFindTitle";
   dialog.setAttribute("aria-labelledby", title.id);
   const input = el(dialog, "input");
@@ -81,9 +85,54 @@ function openCaseFind({keys, caption, show, ready, enumerated, clip}) {
   const redraw = new MutationObserver(() => {
     if (dialog.open && !ready() && !composing) dialog.close();
   });
-  redraw.observe($("nodes"), {childList:true});
+  redraw.observe($(panel ? "dashboard" : "nodes"), {childList:true});
   dialog.onclose = () => { redraw.disconnect(); dialog.remove(); };
   dialog.showModal();
   filter();
   input.focus();
+}
+
+// Index only direct selector inputs. One main control can feed several
+// selectors. Keep exact strings and preserve the first occurrence of each.
+function panelCaseChoices() {
+  const byId = new Map(), choices = new Map();
+  for (const n of project.graph.nodes) byId.set(n.id, byId.has(n.id) ? null : n);
+  for (const n of project.graph.nodes) {
+    const spec = n.op.case || n.op.text_branch;
+    if (!spec || !n.inputs?.[0] || byId.get(n.id) !== n) continue;
+    const source = byId.get(n.inputs[0]);
+    if (typeof source?.op.constant !== "string") continue;
+    const keys = choices.get(source) || new Set();
+    for (const key of Object.keys(spec.arms || {})) keys.add(key);
+    if (keys.size) choices.set(source, keys);
+  }
+  return choices;
+}
+
+function addPanelCaseKeys(row, field, node, choices, markPending) {
+  const owner = project;
+  const original = node.op.constant;
+  const keys = [...choices];
+  const choose = button(row, t("キーを選択", "Choose key"), () => {
+    if (!ready() || document.querySelector("dialog[open]")) return;
+    openCaseFind({keys, caption:key => str(key), ready, panel:true, show:i => {
+      const key = keys[i];
+      if (!ready() || typeof key !== "string") return;
+      field.value = key;
+      // Textareas round-trip CR and CRLF as LF. Keep the actual key
+      // separately until the user edits the text or applies the draft.
+      if (key === original) dashboardDrafts.delete(node);
+      else dashboardDrafts.set(node, {original, value:field.value, exactKey:key});
+      field.removeAttribute("aria-invalid");
+      markPending();
+    }, clip:(text, limit) => text.length <= limit ? text :
+      text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, "") + "…"});
+  }, "panelCaseKeys");
+  choose.type = "button";
+  choose.disabled = field.disabled || !!dbg.worker || !!wire;
+  choose.title = t("接続先に登録されたキーを入力欄に入れます", "Fill the input from the connected case keys");
+  function ready() {
+    return owner === project && node.op.constant === original && field.isConnected &&
+      !$("dashboard").hidden && !field.disabled && !composing && !job && !dbg.worker && !wire && !drag;
+  }
 }

@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 
-page = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GK.html"
+page = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GL.html"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     a = browser.new_page(viewport={"width": 1440, "height": 900}, offline=True)

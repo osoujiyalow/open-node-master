@@ -7,7 +7,7 @@ import shutil
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-html = root / "target/ONM-Phase11GK.html"
+html = root / "target/ONM-Phase11GL.html"
 example = (root / "examples/transfers.json").read_bytes()
 maximum = 2**64 - 1
 

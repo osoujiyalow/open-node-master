@@ -1212,3 +1212,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-003・シナリオ12.3](phase11gk.md) 日英の検索語で通常のケースと配線済みの文字列分岐を表示。Show the wired key's role and test preview versus execution.
 - Rust 866, schema 40, offline Chromium JA/EN, CDP composition, start/stop switching, case editing, paging and UTF-8 reload passed.
+
+## 11GL　登録済みのキーを選ぶ / Pick registered keys
+
+- [CTL-003・UI-005](phase11gl.md) 文字列制御器から接続先のケースキーを検索し、適用前の下書きに設定する。Preserve exact strings and line endings when choosing a key.
+- Rust 866, schema 40, offline Chromium JA/EN, direct and shared selectors, CR/LF/CRLF, Unicode, IME simulation, drafts, undo, redo and execution passed.

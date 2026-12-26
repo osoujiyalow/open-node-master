@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Choose registered case keys on the front panel](docs/phase11gl.md)
+
 > [Find a wired text branch by searching for Case Structure](docs/phase11gk.md)
 
 > [Return to an expanded loop without losing your place](docs/phase11gj.md)

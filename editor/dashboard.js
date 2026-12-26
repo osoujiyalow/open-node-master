@@ -155,6 +155,7 @@ function dashboard() {
       ),
     );
   const addPanelLocate = panelLocator();
+  const caseChoices = panelCaseChoices();
   dashboardFields = inputs.map((node, index) => {
     const enumeration = node.op.enum_select;
     const booleans = node.op.bool_tensor;
@@ -201,6 +202,8 @@ function dashboard() {
     const initial = String(display).replace(/\r\n?/g, "\n");
     const edit = () => {
       const value = toggle ? field.checked : field.value;
+      const prior = dashboardDrafts.get(node);
+      if (prior?.exactKey !== undefined && value === prior.value) return;
       if (value === (toggle ? original : initial)) dashboardDrafts.delete(node);
       else dashboardDrafts.set(node, { original, value });
       field.removeAttribute("aria-invalid");
@@ -217,7 +220,10 @@ function dashboard() {
       addSlider(row, node, field, label(node));
       addDial(row, node, field, label(node));
     }
+    if (caseChoices.has(node)) addPanelCaseKeys(row, field, node, caseChoices.get(node), markPending);
     const read = () => {
+      const draft = dashboardDrafts.get(node);
+      if (draft?.exactKey !== undefined && field.value === draft.value) return draft.exactKey;
       if (rng) return rngStateValue(rng, field.value);
       if (enumeration) return Number(field.value);
       if (toggle) return field.checked;

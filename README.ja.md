@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[登録したケースキーを操作パネルで選択](docs/phase11gl.md)**
+
 **[ケース検索と配線済みの文字列分岐](docs/phase11gk.md)**
 
 **[ループから展開位置に戻る](docs/phase11gj.md)**
