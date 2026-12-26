@@ -138,6 +138,7 @@
     b.title = label + " · " + target.id;
     b.setAttribute("role", "menuitemcheckbox");
     b.setAttribute("aria-checked", String(active));
+    return b;
   }
 
   function historyAction(n) {
@@ -349,16 +350,51 @@
     ).disabled = !redo.length;
   }
 
-  function show(x, y, n, pin) {
+  // Test the displayed path in diagram coordinates, including explicit
+  // waypoints and curves. A dashed debug stroke remains one continuous target.
+  function wireHits(x, y) {
+    const matrix = $("wires").getScreenCTM();
+    if (!matrix || scale <= 0) return [];
+    const point = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx) return [];
+    ctx.lineWidth = 9 / scale;
+    ctx.lineJoin = "round";
+    const hits = new Map();
+    const byId = new Map();
+    for (const n of nodes()) byId.set(n.id, byId.has(n.id) ? null : n);
+    for (const edge of $("wires").querySelectorAll(":scope > path[data-source][data-target][data-index]")) {
+      const {source, target, index} = edge.dataset;
+      const producer = byId.get(source), owner = byId.get(target);
+      if (hits.has(source) || !producer || owner?.inputs?.[index] !== source) continue;
+      if (ctx.isPointInStroke(new Path2D(edge.getAttribute("d")), point.x, point.y))
+        hits.set(source, {producer, owner, index:Number(index)});
+    }
+    return [...hits.values()];
+  }
+
+  function wireMenu(hits) {
+    for (const [i, hit] of hits.entries()) {
+      if (i) divider();
+      for (const kind of ["probe", "breakpoint"]) {
+        const b = debugAction(kind, hit.producer, hit);
+        b.dataset.wireSource = hit.producer.id;
+        if (hits.length > 1) b.querySelector("kbd")?.remove();
+      }
+    }
+  }
+
+  function show(x, y, n, pin, hits = []) {
     close();
     const output = pin?.classList.contains("out");
     const index = Number(pin?.dataset.index);
-    if (pin) {
+    if (hits.length) wireMenu(hits);
+    else if (pin) {
       if (output) outputMenu(n);
       else inputMenu(n, index);
     } else if (n) nodeMenu(n);
     else background(x, y);
-    const caption = !n
+    const caption = hits.length ? t("配線の接続元", "Wire sources") : !n
       ? t("キャンバス", "Canvas")
       : pin
         ? (output
@@ -382,7 +418,12 @@
     menu.querySelector("#diagramSearch, button:enabled")?.focus({ preventScroll: true });
   }
 
+  let composingPress = false;
+  canvas.addEventListener("pointerdown", () => { composingPress = composing; }, true);
   canvas.addEventListener("contextmenu", (e) => {
+    const blocked = composingPress;
+    composingPress = false;
+    if (blocked) return;
     if ($("caseFrame") || composing || !$("dashboard").hidden) return;
     if (e.target.closest("input,textarea,select,[contenteditable]")) return;
     e.preventDefault();
@@ -392,6 +433,7 @@
       e.clientY,
       card && node(card.dataset.id),
       e.target.closest(".pin"),
+      card || wire || drag || e.target.closest(".loopBorder") ? [] : wireHits(e.clientX, e.clientY),
     );
   });
   document.addEventListener(
@@ -426,6 +468,10 @@
         !e.metaKey &&
         !e.shiftKey
       ) {
+        if (!menu.hidden && menu.querySelectorAll('[data-wire-source][data-action="breakpoint"]').length > 1) {
+          e.preventDefault();
+          return;
+        }
         const item = menu.hidden
           ? null
           : menu.querySelector('[data-action="breakpoint"]');
@@ -439,6 +485,10 @@
         return;
       }
       if (!menu.hidden) {
+        if (menu.querySelector("[data-wire-source]") && (e.key === "Delete" || e.key === "Backspace")) {
+          e.preventDefault();
+          return;
+        }
         if ($("diagramPalette") && (e.key === "Delete" || e.key === "Backspace")) {
           e.preventDefault();
           $("diagramSearch").focus();

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[配線の右クリックでプローブと停止点を設定](docs/phase11fv.md)**
+
 **[重なる縦配線を接続元ごとに分離](docs/phase11fu.md)**
 
 **[見つからない接続元を入力端子に表示](docs/phase11ft.md)**

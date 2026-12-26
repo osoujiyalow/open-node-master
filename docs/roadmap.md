@@ -203,6 +203,7 @@
 | 11FS | [循環経路を配線図で確認](phase11fs.md) | Highlight detected cycles on the diagram |
 | 11FT | [見つからない接続元を入力端子に表示](phase11ft.md) | Mark missing sources at the affected inputs |
 | 11FU | [重なる縦配線を接続元ごとに分離](phase11fu.md) | Separate overlapping vertical wire runs |
+| 11FV | [配線の右クリックでプローブと停止点を設定](phase11fv.md) | Set probes and breakpoints directly on wires |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

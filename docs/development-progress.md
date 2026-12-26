@@ -1132,3 +1132,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-004〜007](phase11fu.md) 前向きの自動配線が縦方向に重なった場合に間隔を確保。Keep each producer's branches together and preserve manual geometry.
 - Rust 865, schema 40, Chromium JA/EN, shared and independent runs, frames, manual routes, zoom, execution, cycle, missing sources and simulated IME passed.
+
+## 11FV　配線の右クリックでプローブと停止点を設定 / Set probes and breakpoints directly on wires
+
+- [DBG-004・009](phase11fv.md) 分岐元を共通化し、交差では対象を明示選択。Right-click automatic or manual wires to inspect sources without choosing an arbitrary producer.
+- Rust 865, schema 40, Chromium JA/EN, wire hit testing, crossing selection, F9, shared branches, zoom, workbench, debugger, routes and simulated IME passed.

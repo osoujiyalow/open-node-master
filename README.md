@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Set probes and breakpoints directly on wires](docs/phase11fv.md)
+
 > [Separate overlapping vertical wire runs](docs/phase11fu.md)
 
 > [Mark missing sources at the affected inputs](docs/phase11ft.md)
