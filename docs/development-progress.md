@@ -1431,3 +1431,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [配線図での作成例](phase11hx.md)。条件端子と不一致時に返す入力を選んで真偽・文字列分岐を作る。元の出力ID・内部の配線経路・枠外の操作ロックを保ち、確定前にRustで検査する。
 - Rust 866件とスキーマ40件に合格。初回はChromium 25本と分岐の境界試験、修正後に関連16本を確認。日英の保存内容は一致し、CLIでも「測定開始」で3、「停止」で2を返した。実機IMEは未確認。
 - Wrap a selection in a Boolean or exact text branch, choosing the fallback input explicitly.
+
+## 11HY　枠で選んだキーの編集 / Edit the previewed case key
+
+- [表示中の文字列キーに移動](phase11hy.md)。分岐表で該当行を選択し、重複を修正するときも編集した行に戻す。適用後のプレビューは改名したキーを追い、配線した条件には触れない。
+- Rust 866件、スキーマ40件、オフライン Chromium 19本に合格。日英で24キーの2ページ目、変換中の保護、検査中の対象変更、改名・削除・Undoを確認した。Windows IME実機は未確認。
+- Focus the displayed key across pages and keep the wired selector unchanged.

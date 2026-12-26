@@ -42,6 +42,15 @@ function renderInlineBranch(card, n) {
   const choice = el(bar, "select", undefined, "branchChoice");
   choice.setAttribute("aria-label", t("表示する分岐先", "Branch to preview"));
   const next = button(bar, "›", e => move(1, e), "branchNext");
+  const edit = text && button(bar, t("キー編集", "Edit key"), e => {
+    const key = keys[index];
+    if (!ready(e) || key === null || !shown || job || dbg.worker ||
+        displayedBranch.get(n)?.()?.key !== key) return;
+    // A key identifies an occurrence even when several keys share a body.
+    editBranch(n, {key, current:() => loopExpanded(n) && view.isConnected &&
+      !job && !dbg.worker && !drag && !wire && displayedBranch.get(n)?.()?.key === key});
+  }, "branchEditKey");
+  if (edit) edit.title = t("表示中のキーを分岐表で編集", "Edit the displayed key in the branch table");
   const open = button(bar, t("開く", "Open"), e => {
     if (!ready(e) || !shown || branchNavigationTarget(n) !== shown) return;
     openBranchFrame(n, shown);
@@ -84,6 +93,7 @@ function renderInlineBranch(card, n) {
     choice.value = String(index);
     const r = target(keys[index]);
     shown = uniqueBranchTarget(r);
+    if (edit) edit.disabled = !shown || keys[index] === null;
     open.disabled = !shown;
     open.title = shown ? shown.id + " @" + shown.version : t("参照先が見つかりません", "Missing target");
     bar.querySelector(".loopAddNode")?.remove();

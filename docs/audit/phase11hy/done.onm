@@ -1,0 +1,345 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "command",
+        "label": "操作 / Command",
+        "op": {
+          "constant": "測定開始"
+        },
+        "inputs": [],
+        "after": []
+      },
+      {
+        "id": "guard",
+        "label": "正の場合のみ除算 / Divide only if positive",
+        "op": {
+          "branch": {
+            "when_true": {
+              "id": "ratio",
+              "version": 1
+            },
+            "when_false": {
+              "id": "fallback",
+              "version": 1
+            }
+          }
+        },
+        "inputs": [
+          "positive",
+          "value",
+          "scale"
+        ],
+        "after": []
+      },
+      {
+        "id": "mode",
+        "label": "操作別の処理 / Command handler",
+        "op": {
+          "text_branch": {
+            "arms": {
+              "測定-01": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-02": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-03": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-04": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-05": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-06": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-07": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-08": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-09": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-10": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-11": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-12": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-13": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-14": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-15": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-16": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-17": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-18": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-19": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-20": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-21": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定-23": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定終了": {
+                "id": "stop",
+                "version": 1
+              },
+              "測定開始": {
+                "id": "start",
+                "version": 1
+              }
+            },
+            "default": {
+              "id": "unknown",
+              "version": 1
+            }
+          }
+        },
+        "inputs": [
+          "command"
+        ],
+        "after": []
+      },
+      {
+        "id": "positive",
+        "label": "除数が正 / Positive divisor",
+        "op": "greater",
+        "inputs": [
+          "scale",
+          "zero"
+        ],
+        "after": []
+      },
+      {
+        "id": "result",
+        "label": "結果 / Result",
+        "op": "display",
+        "inputs": [
+          "guard"
+        ],
+        "after": []
+      },
+      {
+        "id": "scale",
+        "label": "除数 / Divisor",
+        "op": {
+          "constant": 0.0
+        },
+        "inputs": [],
+        "after": []
+      },
+      {
+        "id": "status",
+        "label": "状態 / Status",
+        "op": "display",
+        "inputs": [
+          "mode"
+        ],
+        "after": []
+      },
+      {
+        "id": "value",
+        "label": "測定値 / Reading",
+        "op": {
+          "constant": 12.0
+        },
+        "inputs": [],
+        "after": []
+      },
+      {
+        "id": "zero",
+        "label": "",
+        "op": {
+          "constant": 0.0
+        },
+        "inputs": [],
+        "after": []
+      }
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "fallback",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {
+            "id": "raw",
+            "label": "",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": "number"
+              }
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "unused",
+            "label": "",
+            "op": {
+              "param": {
+                "index": 1,
+                "ty": "number"
+              }
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "raw",
+      "stop": null
+    },
+    {
+      "id": "ratio",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {
+            "id": "quotient",
+            "label": "",
+            "op": "divide",
+            "inputs": [
+              "x",
+              "y"
+            ],
+            "after": []
+          },
+          {
+            "id": "x",
+            "label": "",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": "number"
+              }
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "y",
+            "label": "",
+            "op": {
+              "param": {
+                "index": 1,
+                "ty": "number"
+              }
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "quotient",
+      "stop": null
+    },
+    {
+      "id": "start",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {
+            "id": "on",
+            "label": "",
+            "op": {
+              "constant": "測定中 / Running"
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "on",
+      "stop": null
+    },
+    {
+      "id": "stop",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {
+            "id": "off",
+            "label": "",
+            "op": {
+              "constant": "停止 / Stopped"
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "off",
+      "stop": null
+    },
+    {
+      "id": "unknown",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {
+            "id": "other",
+            "label": "",
+            "op": {
+              "constant": "不明 / Unknown"
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "other",
+      "stop": null
+    }
+  ],
+  "layout": {}
+}

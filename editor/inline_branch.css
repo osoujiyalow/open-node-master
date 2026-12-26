@@ -58,3 +58,11 @@
 .regionOutput.innerDropTarget { outline: 3px solid #1976bf; outline-offset: 2px }
 .regionOutput[data-drop-status=invalid] { outline-color: #ba2343 }
 .regionOutput[data-drop-status=unchanged] { outline-color: #536576 }
+.branchBar .branchEditKey {
+  flex: none;
+  padding-inline: 8px;
+  background: #f0eaff;
+  border-color: #cbbbe4;
+  font-size: 13px;
+}
+.branchBar:has(.branchEditKey) :is(.branchPrev,.branchNext) { padding-inline: 8px; }

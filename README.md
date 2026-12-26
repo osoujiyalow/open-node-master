@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Edit the displayed case key from its frame](docs/phase11hy.md)
+
 > [Draw a case structure around existing operations](docs/phase11hx.md)
 
 > [Append steps and cleanup in the sequence overview](docs/phase11hw.md)

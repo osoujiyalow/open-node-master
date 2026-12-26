@@ -1,10 +1,12 @@
 // Keep edits local until all keys and graph references can be committed together.
-function editBranch(n) {
+function editBranch(n, preview) {
   if (composing || drag || wire || document.querySelector("dialog[open]") ||
       !n || node(n.id) !== n || !isBranch(op(n))) return;
   const owner = project, before = str(project), library = defs().map(ref);
   const indices = new Map(library.map((d, i) => [str(d), i]));
   const text = n.op.text_branch;
+  const initial = preview ? Object.keys(text.arms).indexOf(preview.key) : -1;
+  if (preview && (initial < 0 || !preview.current())) return;
   const dialog = el(document.body, "dialog");
   dialog.id = "branchEditor";
   dialog.setAttribute("aria-labelledby", "branchTitle");
@@ -28,6 +30,9 @@ function editBranch(n) {
     const escaped = key.includes("\r");
     return {value:escaped ? str(key) : key, escaped, target:text.arms[key]};
   }) : [];
+  // Track the draft object across page changes, deletion and key reordering.
+  const editing = drafts[initial];
+  let previewKey;
   let fixed, page = 0, prev, next, status;
   const lastPage = () => Math.max(0, Math.ceil(drafts.length / pageSize) - 1);
   function updatePager() {
@@ -118,7 +123,7 @@ function editBranch(n) {
     status.setAttribute("aria-live", "polite");
     next = button(pager, t("次へ", "Next"), () => navigate(page + 1));
     next.id = "branchNext";
-    renderPage(0);
+    renderPage(initial < 0 ? 0 : Math.floor(initial / pageSize));
     button(dialog, t("＋ キーを追加", "+ Add key"), () => {
       if (busy || composing) return;
       remember();
@@ -158,11 +163,12 @@ function editBranch(n) {
     }};
     remember();
     const entries = new Map();
+    previewKey = null; // Removing the viewed key selects the default case.
     for (const [index, draft] of drafts.entries()) {
-      function reject(field, message) {
-        const at = Math.floor(index / pageSize);
+      function reject(field, message, row = index) {
+        const at = Math.floor(row / pageSize);
         if (at !== page) renderPage(at);
-        invalid(fields.get(rows.children[index % pageSize])[field], message);
+        invalid(fields.get(rows.children[row % pageSize])[field], message);
       }
       const {escaped, target} = draft;
       let key = draft.value;
@@ -176,10 +182,15 @@ function editBranch(n) {
       }
       if (/[\uD800-\uDFFF]/u.test(key))
         reject("input", t("無効な Unicode 文字を修正してください。", "Correct the invalid Unicode text."));
-      if (entries.has(key))
-        reject("input", t("キーが重複しています。", "Duplicate key.") + " " + str(key));
+      if (entries.has(key)) {
+        // Re-focus the row being renamed, even if the unchanged duplicate
+        // appears later in the table on a different page.
+        const conflict = previewKey === key && key !== preview?.key ? drafts.indexOf(editing) : index;
+        reject("input", t("キーが重複しています。", "Duplicate key.") + " " + str(key), conflict);
+      }
       if (!target || !indices.has(str(ref(target))))
         reject("select", t("分岐先を選択してください。", "Choose a branch target."));
+      if (draft === editing) previewKey = key;
       entries.set(key, target);
     }
     return {text_branch:{arms:Object.fromEntries(entries), default:readTarget(fixed)}};
@@ -198,13 +209,16 @@ function editBranch(n) {
     if (composing || busy || !dialog.open) return;
     clearError();
     try {
-      if (project !== owner || node(n.id) !== n || str(project) !== before)
+      if (project !== owner || node(n.id) !== n || str(project) !== before ||
+          (preview && !preview.current()))
         throw Error(t("編集対象が変わりました。開き直してください。",
           "The target changed. Reopen the editor."));
       const next = operation();
       lock(true);
-      await applyBranchEdit(n, next, before, dialog);
+      await applyBranchEdit(n, next, before, dialog, preview, previewKey);
       dialog.close();
+      if (preview && loopExpanded(n))
+        $("nodes").querySelector(".inlineBranch .branchChoice")?.focus({preventScroll:true});
     } catch (e) {
       error.textContent = e.message || String(e);
     } finally {
@@ -212,10 +226,16 @@ function editBranch(n) {
     }
   }, "primary").id = "branchApply";
   dialog.showModal();
+  if (editing) {
+    const input = fields.get(rows.children[initial % pageSize]).input;
+    input.focus({preventScroll:true});
+    input.select();
+    input.scrollIntoView({block:"center", inline:"nearest"});
+  }
 }
 
 // Validate the detached candidate without executing the graph or opening devices.
-async function applyBranchEdit(n, operation, before, dialog) {
+async function applyBranchEdit(n, operation, before, dialog, preview, previewKey) {
   if (str(n.op) === str(operation)) return;
   const owner = project, index = scope;
   const candidate = clone(project);
@@ -224,10 +244,18 @@ async function applyBranchEdit(n, operation, before, dialog) {
   changed.op = operation;
   await validateBranchCandidate(candidate, index, changed, before);
   if (!dialog.open || composing || owner !== project || index !== scope ||
-      node(n.id) !== n || str(project) !== before)
+      node(n.id) !== n || str(project) !== before || (preview && !preview.current()))
     throw Error(t("編集対象が変わりました。開き直してください。",
       "The target changed. Reopen the editor."));
-  change(() => { n.op = operation; });
+  change(() => {
+    n.op = operation;
+    if (preview) {
+      const source = node(n.inputs?.[0]);
+      inlineBranchSelection.set(n, {
+        spec:operation.text_branch, source, selector:source?.op.constant, key:previewKey,
+      });
+    }
+  });
 }
 
 // Use the same check when wrapping operations. The matched body contains

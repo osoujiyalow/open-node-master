@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[展開したケースから日本語キーの編集行を開く](docs/phase11hy.md)**
+
 **[配線済みの処理をケース分岐で囲む](docs/phase11hx.md)**
 
 **[順次領域の枠から手順と後始末を追加する](docs/phase11hw.md)**
