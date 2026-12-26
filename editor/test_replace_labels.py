@@ -5,7 +5,7 @@ import shutil
 
 from playwright.sync_api import sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11FP.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11FQ.html"
 fixture = {
     "schema_version": 2,
     "graph": {"nodes": [

@@ -1107,3 +1107,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-004〜007・018](phase11fp.md) 通常の自動配線を水平・垂直に描画。逆方向は端点の上下の空きを使う。Manual waypoints and expanded-frame detours keep their existing rules.
 - Rust 865, schema 40, Chromium JA/EN, reverse and narrow paths, pin geometry, zoom, undo, saved bytes, execution, frame detours, counts and simulated IME passed.
+
+## 11FQ　配線と端子から型を読む / Read types from wires and terminals
+
+- [ED-004〜007](phase11fq.md) 数値・真偽値・文字列・配列を表示し、重複 ID で自動配置が停止しない不具合を修正。Type-aware colors, shapes and widths preserve live debugger highlighting.
+- Rust 865, schema 40, Chromium JA/EN, duplicate ID redraw, typed wires, array widths, overlays, tensor and numeric operations, case integrity and simulated IME passed.

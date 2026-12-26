@@ -198,6 +198,7 @@
 | 11FN | [操作パネルで制御器と表示器を追加](phase11fn.md) | Add controls and indicators on the front panel |
 | 11FO | [操作パネルと配線図の端子を相互に移動](phase11fo.md) | Navigate between front panel items and diagram terminals |
 | 11FP | [通常のデータ配線を直角に表示](phase11fp.md) | Use right angles for automatic data wires |
+| 11FQ | [型を配線の色・太さと端子の形で表示](phase11fq.md) | Distinguish data types by wire color, weight and terminal shape |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

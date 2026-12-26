@@ -1,0 +1,36 @@
+#wires > path[data-wire-kind], #nodes .node > .pin[data-wire-kind] {
+  --c: #667b8f;
+}
+#wires > path[data-wire-kind="number"], #nodes .node > .pin[data-wire-kind="number"] {
+  --c: #2167b0;
+}
+#wires > path[data-wire-kind="bool"], #nodes .node > .pin[data-wire-kind="bool"] {
+  --c: #20803f;
+}
+#wires > path[data-wire-kind="text"], #nodes .node > .pin[data-wire-kind="text"] {
+  --c: #b03278;
+}
+/* Retain the flow animation. Observed transfers take visual precedence. */
+#wires > path[data-wire-kind]:not(.debugEdge) {
+  stroke: var(--c);
+}
+#wires > path[data-wire-array]:not(.debugEdge) {
+  stroke-width: 4.5;
+}
+#nodes .node > .pin[data-wire-kind="bool"] {
+  border-radius: 3px;
+}
+#nodes .node > .pin[data-wire-kind="text"] {
+  border-radius: 7px 2px;
+}
+#nodes .node > .pin[data-wire-array] {
+  border-radius: 2px;
+}
+#nodes .node > .pin[data-wire-array]::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 2px;
+  margin: auto;
+  background: white;
+}

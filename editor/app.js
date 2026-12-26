@@ -964,7 +964,8 @@ function positions() {
       bottom.set(col, y + height(n) + 40);
       progress = true;
     }
-    if (map.size === list.length) break;
+    // Duplicate IDs share a map entry. The final pass must still terminate.
+    if (map.size === list.length || i === list.length) break;
     if (!progress) i = list.length - 1;
   }
   return map;
@@ -1061,6 +1062,7 @@ function path(x, y, u, v, cls) {
   return p;
 }
 const pinY = (n, i) => viewHeight(n) / 2 + (i - (count(n) - 1) / 2) * 24;
+let paintWireType;
 function lines(m) {
   $("wires").replaceChildren();
   loopBorderWires(m);
@@ -1092,6 +1094,7 @@ function lines(m) {
           y + pinY(n, i),
           !dbg.open && result?.trace ? "flow" : "",
         );
+        paintWireType(edge, id);
         edge.dataset.source = id;
         edge.dataset.target = n.id;
         edge.dataset.index = i;
@@ -1265,6 +1268,7 @@ function describe(n) {
   return items.get(k).sig;
 }
 function draw() {
+  paintWireType = diagramWireTypes(current());
   const m = viewPositions(),
     a = $("nodes");
   a.replaceChildren();
@@ -1334,6 +1338,7 @@ function draw() {
         if (!out && wire && e.button === 0 && !composing && !e.defaultPrevented)
           connect(n, i, wire);
       };
+      paintWireType(p, out ? n.id : n.inputs?.[i], out);
       if (!out) p.dataset.index = i;
     }
     pin(0, true);
@@ -1514,7 +1519,7 @@ $("canvas").ondrop = (e) => {
   );
 };
 function typeOf(d, id, seen = new Map()) {
-  const n = d?.graph.nodes.find((n) => n.id === id);
+  const n = seen.resolveNode ? seen.resolveNode(d, id) : d?.graph.nodes.find((n) => n.id === id);
   if (seen.get(n)) return seen.get(n);
   if (!n || seen.has(n))
     throw Error(t("配線を確認してください", "Check input wiring"));

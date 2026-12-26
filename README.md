@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Distinguish data types by wire color, weight and terminal shape](docs/phase11fq.md)
+
 > [Use right angles for automatic data wires](docs/phase11fp.md)
 
 > [Navigate between front panel items and diagram terminals](docs/phase11fo.md)

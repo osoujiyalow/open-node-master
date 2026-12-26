@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[型を配線の色・太さと端子の形で表示](docs/phase11fq.md)**
+
 **[通常のデータ配線を直角に表示](docs/phase11fp.md)**
 
 **[操作パネルと配線図の端子を相互に移動](docs/phase11fo.md)**
