@@ -1,3 +1,4 @@
-.loopDiagramStage > svg > path.debugEdge:not(.order) {
+/* Observed wires take precedence over the default data type color. */
+#nodes :is(.loopDiagramStage, .branchDiagram) > svg > path.debugEdge:not(.order) {
   stroke: #078a77;
 }

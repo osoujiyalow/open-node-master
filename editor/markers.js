@@ -104,6 +104,11 @@ function paintDebug() {
     for (const pin of card.querySelectorAll(":scope > .pin[data-index]"))
       paintTransferPin(pin, labels?.get(Number(pin.dataset.index)));
   }
+  paintInnerObservations();
+}
+
+// Switching a branch or step replaces only the preview, not the outer diagram.
+function paintInnerObservations() {
   paintInnerCounts();
   paintInnerDebug();
 }

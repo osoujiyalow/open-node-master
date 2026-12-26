@@ -1329,3 +1329,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [停止点とプローブ](phase11hg.md)を枠内の F9・Shift+F9 とデバッグメニューから設定できる。別の呼出箇所と共有する定義では現在位置と直近値を枠内表示しない。
 - Rust 866件、スキーマ40件、オフライン Chromium 15本が合格。日英の分岐・手順・後始末の設定、模擬IME、真偽分岐の停止と履歴、共有定義と別版の区別を確認。
 - Debug in the displayed region using its exact definition version. Shared definitions retain common settings and history.
+
+## 11HH　枠内配線の通過回数 / Transfers in expanded structures
+
+- [通過した入力線と回数](phase11hh.md)を真偽・文字列分岐、順次手順と後始末の表示でも確認できる。ループの観測色が型色で隠れる問題を修正した。
+- Rust 866件、スキーマ40件、オフライン Chromium 14本が合格。日英のデバッグ実行で通過色、別版、同一入力2本、切替、共有定義除外、再実行と保存内容不変を確認。
+- Transfer counts stay scoped to unshared definitions and exact input slots, including cleanup.

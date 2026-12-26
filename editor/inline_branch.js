@@ -99,7 +99,7 @@ function renderInlineBranch(card, n) {
     index = i;
     inlineBranchSelection.set(n, {spec, source, selector, key:keys[index]});
     renderChoice();
-    paintInnerDebug();
+    paintInnerObservations();
   }
   function move(delta, e) {
     select((page + delta) * pageSize, e);

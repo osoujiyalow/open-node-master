@@ -89,6 +89,7 @@ with sync_playwright() as pw:
                 edge = stage.locator(f'svg > path[data-source="{source}"][data-target="{target}"]'
                                      f'[data-index="{i}"]:not(.order)')
                 expect(edge).to_have_attribute("data-transfers", str(expected))
+                expect(edge).to_have_css("stroke", "rgb(7, 138, 119)")
                 title = edge.locator("title.transferHint")
                 label = (f"入力 {i+1} · 通過回数 {expected} 回" if language == "ja"
                          else f"Input {i+1} · Transfers {expected}")

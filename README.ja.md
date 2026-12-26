@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[枠内の配線で通過回数を確認](docs/phase11hh.md)**
+
 **[分岐と順次領域の中で停止点とプローブを使う](docs/phase11hg.md)**
 
 **[ループ内で不明な接続元を解除](docs/phase11hf.md)**

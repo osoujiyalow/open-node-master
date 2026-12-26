@@ -241,6 +241,7 @@
 | 11HE | [枠内で不明な接続元を表示](phase11he.md) | Identify missing sources inside expanded structures |
 | 11HF | [ループ内で不明な接続元を解除](phase11hf.md) | Disconnect unresolved inputs in expanded loops |
 | 11HG | [分岐と順次領域の中で停止点とプローブを使う](phase11hg.md) | Debug branches and sequence steps from the parent |
+| 11HH | [枠内の配線で通過回数を確認](phase11hh.md) | Track data transfers in expanded structures |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
