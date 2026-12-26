@@ -1082,3 +1082,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-004・009](phase11fk.md) For・While 枠内で停止点・プローブと履歴を扱う。配線解除後のフォーカスを復元。Toggle breakpoints and probes, inspect history and keep focus after disconnect.
 - Rust 865, schema 40, offline Chromium JA/EN, inner menu, debug, counts, wiring, removal and simulated IME passed.
+
+## 11FL　抜ける呼び出しを履歴から選択 / Step out of a selected call
+
+- [DBG-008](phase11fl.md) 一時停止時に現在の呼び出しと親を選択。古い履歴と外部ファイルからの再開を防止。Only the current, untruncated synchronous chain can resume execution.
+- Rust 865, schema 40, Chromium JA/EN, simulated IME, history, live debugger and the returned-value example (3 → 6 before addition) passed.

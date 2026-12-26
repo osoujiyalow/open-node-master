@@ -6,6 +6,7 @@ function debugTransport(config, memorySize) {
   let breaks = new Map(config.breaks);
   let command = "into",
     depth = 0,
+    targetFrame,
     ticket = 0,
     resolvePause;
   let pending = "",
@@ -13,6 +14,20 @@ function debugTransport(config, memorySize) {
     done,
     lastYield = performance.now();
   let calls = [], callsTruncated = false;
+  // Track active invocations across progress messages. Equal depths can
+  // represent different iterations or sibling calls.
+  const parents = new Map();
+  function inCurrentChain(id) {
+    if (callsTruncated) return false;
+    let current = at.frame;
+    while (parents.has(current)) {
+      if (current === id) return true;
+      const parent = parents.get(current);
+      if (parent === null || parent >= current) break;
+      current = parent;
+    }
+    return false;
+  }
   // Keep a bounded prefix across all progress and pause messages. Charge
   // compact UTF-8 JSON plus commas and reserve 64 extra bytes per event
   // for the replay view (unique edge, step index and up to 20 time digits).
@@ -57,7 +72,13 @@ function debugTransport(config, memorySize) {
     for (const line of lines) {
       if (!line.trim()) continue;
       const event = JSON.parse(line);
-      if (event.kind === "call") { calls.push(event.event); continue; }
+      if (event.kind === "call") {
+        const {start, end} = event.event;
+        if (start) parents.set(start.id, start.parent);
+        if (end) parents.delete(end.id);
+        calls.push(event.event);
+        continue;
+      }
       if (event.kind === "truncated") { callsTruncated = true; continue; }
       if (event.kind === "done") {
         done = event;
@@ -107,10 +128,12 @@ function debugTransport(config, memorySize) {
     if (
       !resolvePause ||
       data.ticket !== ticket ||
-      !["into", "over", "out", "continue"].includes(data.command)
+      !["into", "over", "out", "continue", "outFrame"].includes(data.command) ||
+      (data.command === "outFrame" && !inCurrentChain(data.frame))
     )
       return;
     command = data.command;
+    targetFrame = data.frame;
     depth = at.depth;
     const resume = resolvePause;
     resolvePause = null;
@@ -153,6 +176,7 @@ function debugTransport(config, memorySize) {
       command === "into" ||
       (command === "over" && at.depth <= depth) ||
       (command === "out" && at.depth < depth) ||
+      (command === "outFrame" && (callsTruncated || !parents.has(targetFrame))) ||
       match !== false
     ) {
       // Accumulate only running intervals, excluding time spent paused.

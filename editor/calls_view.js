@@ -17,6 +17,7 @@ function openCalls() {
   el(header, "h2", t("呼び出し履歴", "Call history")).id = "callsTitle";
   button(header, t("閉じる", "Close"), () => { if (!composing) dialog.close(); });
   const tools = el(dialog, "div", undefined, "callsTools");
+  const updateFrameAction = setupFrameAction(tools, dialog, snapshot);
   const file = el(el(tools, "label", t("記録を開く（JSON）", "Open events (JSON)")), "input");
   file.id = "callsFile";
   file.type = "file";
@@ -98,6 +99,7 @@ function openCalls() {
   }
   function show(records, name) {
     rows = records;
+    updateFrameAction(rows === snapshot);
     warning.hidden = rows !== snapshot || !truncated;
     save.disabled = rows !== snapshot || !rows.length || !bytes || oversized;
     source.textContent = name === null ? t("開いた時点のデバッグ履歴", "Debugger snapshot at open") :
@@ -116,6 +118,7 @@ function openCalls() {
     cancelRequest();
     const current = request = new AbortController();
     const stale = () => !dialog.open || current !== request;
+    updateFrameAction(false);
     dialog.setAttribute("aria-busy", "true");
     error.textContent = "";
     try {
@@ -129,11 +132,63 @@ function openCalls() {
     } catch (e) {
       if (!stale()) error.textContent = selected.name + t(" を開けません。表示は変更していません。", " could not be opened. Previous view retained. ") + e.message;
     } finally {
-      if (request === current) cancelRequest();
+      if (request === current) {
+        cancelRequest();
+        updateFrameAction(rows === snapshot);
+      }
     }
   };
   dialog.oncancel = e => { if (composing) e.preventDefault(); };
   dialog.onclose = () => { cancelRequest(); dialog.remove(); };
   show(snapshot, null);
   dialog.showModal();
+}
+
+// DBG-008. Only a live synchronous parent chain is a stepping target.
+// Imported and incomplete histories remain available for inspection only.
+function setupFrameAction(tools, dialog, snapshot) {
+  const worker = dbg.worker, session = worker?.sessionId;
+  const at = dbg.at, ticket = dbg.ticket, frame = at?.frame;
+  const pick = el(el(tools, "label", t("抜けるフレーム", "Frame to step out of")), "select");
+  pick.id = "callsFrame";
+  const step = button(tools, t("選択フレームを抜ける", "Step out of frame"), () => {
+    if (!dialog.open || !dialog.isConnected || composing || step.disabled || pick.disabled ||
+        dialog.getAttribute("aria-busy") === "true") return;
+    const selected = chain[pick.selectedIndex];
+    if (!live() || !selected || String(selected.id) !== pick.value) {
+      updateFrameAction(false);
+      return;
+    }
+    dialog.close();
+    if (!composing && live()) debugCommand("outFrame", selected.id);
+  });
+  step.id = "callsStepOut";
+  step.title = t("メインを選ぶと実行終了まで進みます。", "Choose Main to continue to completion.");
+
+  // The worker numbers frames in start order from zero. Never infer a parent
+  // from depth or a previous row; asynchronous origins are not parents.
+  const chain = liveFrames(snapshot);
+  for (const row of chain) {
+    const name = row.graph ? row.graph.id + " @" + row.graph.version :
+      t("メイン（実行終了まで）", "Main (to completion)");
+    pick.add(new Option("#" + row.id + " · " + name, String(row.id)));
+  }
+  let snapshotVisible = false;
+  function live() {
+    if (!snapshotVisible || !chain.length || !dbg.open || dbg.state !== "paused" ||
+        !worker || dbg.worker !== worker || !session || worker.sessionId !== session ||
+        !Number.isSafeInteger(ticket) || ticket !== dbg.ticket || dbg.at !== at ||
+        at.frame !== frame || dbg.callsTruncated) return false;
+    return chain.every(row => {
+      const actual = dbg.calls[row.id];
+      return actual?.id === row.id && actual.status === null && actual.parent === row.parent &&
+        (row.graph ? actual.graph && same(row.graph, actual.graph) : actual.graph === null);
+    });
+  }
+  function updateFrameAction(isSnapshot) {
+    snapshotVisible = isSnapshot;
+    pick.disabled = step.disabled = !live();
+  }
+  updateFrameAction(false);
+  return updateFrameAction;
 }

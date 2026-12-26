@@ -9,3 +9,5 @@
 .callsTable :is(th,td) { text-align:left; padding:.6rem; border-bottom:1px solid #d2e1ec; }
 .callsTable th { background:#17354d; color:white; position:sticky; top:0; }
 .callsTable tbody tr:nth-child(even) { background:#f1f6fa; }
+.callsTools label, #callsFrame { max-width:100%; }
+#callsFrame { display:block; width:18rem; }

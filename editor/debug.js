@@ -233,7 +233,23 @@ function debugMessage(data) {
   }
   renderDebug();
 }
-function debugCommand(command) {
+function liveFrames(snapshot = dbg.calls) {
+  const frame = dbg.at?.frame;
+  if (dbg.state !== "paused" || dbg.callsTruncated || !Number.isSafeInteger(frame)) return [];
+  const path = [];
+  let id = frame;
+  while (id >= 0) {
+    const entry = snapshot[id];
+    if (!entry || entry.id !== id || entry.status !== null) return [];
+    path.push(entry);
+    if (id === 0) return entry.parent === null && entry.graph === null ? path : [];
+    if (!entry.graph || !Number.isSafeInteger(entry.parent) || entry.parent >= id) return [];
+    id = entry.parent;
+  }
+  return [];
+}
+
+function debugCommand(command, frame) {
   if (composing || !dbg.open) return;
   if (command === "stop") {
     releaseDebugger();
@@ -274,14 +290,15 @@ function debugCommand(command) {
   } else {
     if (
       dbg.state !== "paused" ||
-      !["into", "over", "out", "continue"].includes(command)
+      !["into", "over", "out", "continue", "outFrame"].includes(command) ||
+      (command === "outFrame" && !liveFrames().some(row => row.id === frame))
     )
       return;
     dbg.state = "running";
     syncPanelMirror();
     dbg.error = "";
     dbg.worker.postMessage({
-      command,
+      command, frame,
       ticket: dbg.ticket,
       breaks: debugBreaks(),
     });
