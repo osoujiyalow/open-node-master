@@ -6,11 +6,44 @@ body > header:has(#split) {
 body > header:has(#split) :is(strong, button, #views) { flex-shrink: 0; }
 body > header:has(#split) strong { margin-right: 8px; }
 body > header:has(#split) #example { width: clamp(138px, 13vw, 218px); }
-@media (max-width: 1370px) {
+@media (max-width: 1450px) {
   body > header:has(#split) { gap: 4px; font-size: 13px; padding-inline: 9px; }
   body > header:has(#split) button { padding-inline: 8px; }
   body > header:has(#split) #run { padding-inline: 12px; }
 }
+
+#executionTools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  margin-right: 6px;
+}
+#executionTools #run { min-width: 6em; padding-inline: 10px; }
+#executionTools :is(#toolbarStop, #toolbarPause) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 2.5em;
+  height: 2.7em;
+}
+#executionTools svg { width: 1.4em; fill: currentColor; }
+#toolbarStop { color: #ff9085; }
+#toolbarStop:enabled:hover { background: #ffe2de; color: #a72121; }
+#toolbarPause[data-resume="true"] { color: #45e1be; }
+#toolbarPause:enabled:hover { color: #06655e; }
+#executionTools #run::before {
+  content: "";
+  display: inline-block;
+  width: .75em;
+  height: .85em;
+  margin-right: .4em;
+  vertical-align: -.07em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+#executionTools #run[data-busy="true"] { background: #f9dfac; }
+#executionTools #run[data-busy="true"]::before { height: .75em; clip-path: none; }
 
 /* Use the same light drafting grid behind both front panel layouts. */
 #dashboard .dash-body {

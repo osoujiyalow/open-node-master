@@ -2,6 +2,8 @@
 
 [製品の目的](docs/PRODUCT.md) · [設計指針](docs/DESIGN.md) · [安全と権限](docs/SECURITY.md)
 
+**[実行・停止・一時停止を上部にまとめる](docs/phase11gs.md)**
+
 **[手動配置したループ内ノードを避けて配線](docs/phase11gr.md)**
 
 **[ループと分岐の枠内に直角配線と分岐点を表示](docs/phase11gq.md)**

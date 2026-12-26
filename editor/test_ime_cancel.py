@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 
 bundle = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-          Path(__file__).resolve().parents[1] / "target/ONM-Phase11GR.html")
+          Path(__file__).resolve().parents[1] / "target/ONM-Phase11GS.html")
 examples = [
     ("bilingual", "sample", ".key", "測定開始", {"show_value": 42, "show_length": 4, "show_bytes": 12}),
     ("enumeration", "mode", '#enumItems [data-field="ja"]', "計測中",
@@ -147,23 +147,27 @@ with sync_playwright() as pw:
             assert state(page) == before
             run(page, expected)
             assert page.evaluate("result !== inputTest.previous")
-    page.evaluate("""() => {
-        const field = $("search");
-        field.dispatchEvent(new CompositionEvent('compositionstart', {bubbles:true}));
-        let stopped = 0;
-        const start = () => job = {terminate: () => stopped++};
-        const button = $('run');
-        const press = () => button.dispatchEvent(new PointerEvent('pointerdown',
-            {bubbles:true, pointerId:42, button:0}));
-        const click = () => button.dispatchEvent(new PointerEvent('click',
-            {bubbles:true, pointerId:42, detail:1, cancelable:true}));
-        start(); press(); click();
-        if (job || stopped !== 1) throw Error('stop blocked');
-        start(); press(); stop();
-        field.dispatchEvent(new CompositionEvent('compositionend', {bubbles:true}));
-        click();
-        if (job || stopped !== 2) throw Error('stop restarted a finished worker');
-    }""")
+    for stop_button in ("run", "toolbarStop"):
+        page.evaluate("""stopButton => {
+          const field = $("search");
+          field.dispatchEvent(new CompositionEvent('compositionstart', {bubbles:true}));
+          let stopped = 0;
+          const start = () => {
+            job = {terminate: () => stopped++};
+            syncExecutionTools();
+          };
+          const button = $(stopButton);
+          const press = () => button.dispatchEvent(new PointerEvent('pointerdown',
+              {bubbles:true, pointerId:42, button:0}));
+          const click = () => button.dispatchEvent(new PointerEvent('click',
+              {bubbles:true, pointerId:42, detail:1, cancelable:true}));
+          start(); press(); click();
+          if (job || stopped !== 1) throw Error('stop blocked');
+          start(); press(); stop();
+          field.dispatchEvent(new CompositionEvent('compositionend', {bubbles:true}));
+          click();
+          if (job || stopped !== 2) throw Error('stop restarted a finished worker');
+        }""", stop_button)
     assert not errors, errors
     browser.close()
 print("OK: selected IME cancellation, overlap, field removal and pointer guard in both languages")

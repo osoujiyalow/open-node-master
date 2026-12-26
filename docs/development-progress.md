@@ -1247,3 +1247,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-004〜007・018](phase11gr.md) 手動配置したループ内のデータ線をノードの外側に迂回。分岐位置の探索から再帰を除き、1,024 ノードの For で計算結果 8 と分岐点 1 個を検証。
 - A bounded pass routes around loop nodes. Iterative junction detection handles long shared paths. Rust 866, schema 40 and 15 offline Chromium suites passed, including JA/EN and simulated IME.
+
+## 11GS　実行操作の共通配置 / Shared execution controls
+
+- [UI-022・DBG-001〜003](phase11gs.md) 操作パネル・配線図・並列表示に共通の実行ボタン群を左上に配置。通常の停止、デバッグ中の停止・一時停止・続行、IME 変換中の保護を確認。
+- Run and dedicated Stop plus debug Pause and Continue in the shared header. Rust 866, schema 40 and 14 offline Chromium suites passed in JA/EN with simulated IME.

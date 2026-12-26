@@ -2,6 +2,8 @@
 
 [Product](docs/PRODUCT.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md)
 
+> [Group Run, Stop and Pause above the shared workspace](docs/phase11gs.md)
+
 > [Route around repositioned loop nodes](docs/phase11gr.md)
 
 > [Show orthogonal connections and junctions inside loops and branches](docs/phase11gq.md)

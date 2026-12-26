@@ -288,7 +288,7 @@ function stop(completed=false) {
     job = null;
     syncPanelMirror();
   }
-  $("run").textContent = "▶  " + t("実行", "Run");
+  syncExecutionTools();
 }
 function execute(run, buffer, fileName, save = false, restored = false, held = []) {
   stop();
@@ -309,7 +309,7 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
   job.cooperative = !!(run && !job.live && !buffer && !save &&
     WebAssembly.Suspending && WebAssembly.promising);
   if(job.live) startMonitor();
-  $("run").textContent = "■ " + t("停止", "Stop");
+  syncExecutionTools();
   result = null;
   trace = false;
   draw();
@@ -573,7 +573,7 @@ function render() {
   $("search").placeholder = t("検索  /  Search", "Search  /  検索");
   $("undo").disabled = !undo.length;
   $("redo").disabled = !redo.length;
-  if (!job) $("run").textContent = "▶  " + t("実行", "Run");
+  syncExecutionTools();
   options(
     $("example"),
     [name + "  ▾", t("＋ 新規", "＋ New"), ...Object.keys(examples)],
@@ -3375,7 +3375,7 @@ $("lang").onclick = () => {
     renderCaseLanguage();
   }
 };
-$("run").onclick = () => {
+function cancelJob() {
   if (job?.cooperative) {
     if (job.stopping) return;
     job.stopping = true;
@@ -3391,7 +3391,18 @@ $("run").onclick = () => {
   } else if (job) {
     stop();
     fail(t("停止しました", "Stopped"));
-  } else if (!composing) {
+  }
+}
+$("toolbarStop").onclick = () => {
+  if (job) cancelJob();
+  else if (debugEnabled("stop")) debugDispatch("stop");
+};
+$("toolbarPause").onclick = () => {
+  if (debugEnabled("stop")) debugDispatch(dbg.state === "paused" ? "continue" : "pause");
+};
+$("run").onclick = () => {
+  if (job) cancelJob();
+  else if (!composing && !dbg.worker) {
     if ($("dashboard").hidden) execute(true);
     else dashboardApply(true);
   }
@@ -3478,7 +3489,7 @@ document.addEventListener("pointerdown", (e) => {
   if (composing && e.button === 0) {
     composingPresses.set(action, {
       pointer: e.pointerId,
-      running: action === $("run") ? job : null,
+      running: action === $("run") || action === $("toolbarStop") ? job : null,
     });
     e.stopImmediatePropagation();
   }
@@ -3496,7 +3507,7 @@ document.addEventListener("click", (e) => {
   if (blocked) composingPresses.delete(action);
   // Allow stopping only the worker that was running at pointerdown.
   // A finished worker must not turn the same click into a new run.
-  if (action === $("run") && job && (!blocked || press.running === job)) return;
+  if ((action === $("run") || action === $("toolbarStop")) && job && (!blocked || press.running === job)) return;
   if (composing || blocked) {
     e.preventDefault();
     e.stopImmediatePropagation();
