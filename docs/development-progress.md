@@ -1167,3 +1167,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-001〜004](phase11gb.md) 3通りの入口から定義に進み、元の呼び出しを選択して表示位置を復元。Nested navigation retains caller identity and version.
 - Rust 866, schema 40, Chromium JA/EN, duplicate and ambiguous IDs, nesting, camera restoration, simulated IME, extraction and loop regressions passed. The duplicate-ID test targets the visible top card.
+
+## 11GC　呼び出し側で必須入力と既定値を確認 / Inspect required and defaulted subgraph ports
+
+- [SUB-003・011](phase11gc.md) 未接続の必須端子を強調し、本体・端子の右クリックで該当版の端子ヘルプを開く。Call pins expose IDs, names and defaults with version-specific help.
+- Rust 866, schema 40, offline Chromium JA/EN, call return, port rewiring, extraction, split view, wire diagnostics and simulated IME passed.

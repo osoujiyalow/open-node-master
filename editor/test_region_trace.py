@@ -4,7 +4,7 @@ import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GB.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GC.html"
 
 # Phase 2 ms, period 10 ms. Finish 0 is exactly on deadline. Finish 1
 # coincides with a later tick, so the next strictly future target is 42 ms.

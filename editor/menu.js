@@ -210,6 +210,7 @@
           else openFrame(n);
         });
       }
+      callHelpAction(action, n);
       historyAction(n);
       arrayLoopAction(n);
       action("rename", t("ラベルを編集", "Edit label"), rename, "F2");
@@ -233,6 +234,7 @@
   }
 
   function outputMenu(n) {
+    callHelpAction(action, n);
     historyAction(n);
     arrayLoopAction(n);
     const consumers = nodes().filter((other) => other.inputs?.includes(n.id));
@@ -292,6 +294,7 @@
   }
 
   function inputMenu(n, i) {
+    callHelpAction(action, n);
     const id = n.inputs?.[i];
     const producer = id && node(id);
     if (producer) debugAction("probe", producer, { owner: n, index: i });

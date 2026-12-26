@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[サブグラフの端子名と必須入力を配線図で確認](docs/phase11gc.md)**
+
 **[サブグラフから元の呼び出し位置に戻る](docs/phase11gb.md)**
 
 **[Forで囲むときに反復回数を直接指定](docs/phase11ga.md)**

@@ -2,3 +2,16 @@
 .portHelpHeader { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
 #portHelpText { line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; max-height:60vh; overflow:auto; padding:.8em; background:#74879d12; }
 #portHelpError { color:#b43c29; overflow-wrap:anywhere; }
+#nodes .node > .pin.requiredMissing {
+  background: white;
+  border: 3px solid #b32a45;
+  border-radius: 3px;
+}
+#nodes .node > .pin.requiredMissing::after {
+  content: "";
+  display: block;
+  margin: auto;
+  width: 4px;
+  height: 4px;
+  background: #b32a45;
+}

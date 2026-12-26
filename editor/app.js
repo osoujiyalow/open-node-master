@@ -1329,6 +1329,7 @@ function draw() {
     b.title =
       n.id + " · " + title(k) + "\n" + (n.label || "") + "\n" + describe(n);
     loopToggle(b, header, n);
+    const callPin = k === "call" ? callPinInfo(n.op.call) : null;
     function pin(i, out) {
       const p = el(
         b,
@@ -1363,6 +1364,7 @@ function draw() {
           connect(n, i, wire);
       };
       paintWireType(p, out ? n.id : n.inputs?.[i], out);
+      if (callPin) callPin(p, i, out);
       if (!out) {
         p.dataset.index = i;
         const source = n.inputs?.[i];

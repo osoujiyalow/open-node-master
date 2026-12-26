@@ -48,3 +48,45 @@ async function openPortHelp(target) {
     text.removeAttribute("aria-busy");
   }
 }
+
+// SUB-003/011. Parameter order follows the declared index, not the order
+// of nodes in the definition. Do not present an ambiguous draft as a contract.
+function callPinInfo(call) {
+  const body = uniqueBranchTarget(call);
+  if (!body) return;
+  const args = params(body);
+  const ids = new Map();
+  for (const n of body.graph.nodes) ids.set(n.id, ids.has(n.id) ? null : n);
+  if (args.some((n, i) => n.op.param.index !== i || ids.get(n.id) !== n)) return;
+  return (pin, index, out) => {
+    const port = out ? ids.get(body.output) : args[index];
+    if (!port?.id?.trim()) return;
+    const names = port.label?.split(" / ");
+    const name = names?.length === 2 ? t(...names) : port.label;
+    pin.dataset.port = port.id;
+    const details = [port.id, name && name !== port.id ? name : null];
+    if (!out) {
+      const value = port.op.param.default;
+      const required = value === undefined || value === null;
+      pin.dataset.required = String(required);
+      details.push(required ? t("必須", "Required") : t("既定値", "Default") + " " + brief(value));
+      if (required && !pin.classList.contains("connected")) {
+        pin.classList.add("requiredMissing");
+        pin.setAttribute("aria-invalid", "true");
+      }
+    }
+    pin.title += " · " + details.filter(Boolean).join(" · ");
+    pin.setAttribute("aria-label", pin.title);
+  };
+}
+
+function callHelpAction(action, n) {
+  if (op(n) !== "call" || !n.id?.trim() || nodes().filter(item => item.id === n.id).length !== 1) return;
+  const target = uniqueBranchTarget(n.op.call);
+  if (!target) return;
+  const key = ref(target);
+  action("port-help", t("端子ヘルプ", "Port help") + " · " + key.id + " @" + key.version, () => {
+    if (node(n.id) !== n || !same(key, n.op.call) || uniqueBranchTarget(key) !== target) return;
+    openPortHelp(key);
+  });
+}
