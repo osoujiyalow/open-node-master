@@ -39,7 +39,7 @@ function innerPositions(body, diagram, override) {
 
 function moveInnerBlock(loop, body, child, x, y) {
   if (composing || wire || drag || job || dbg.worker || node(loop.id) !== loop ||
-      !canEditInnerLoop(loop, body) || !body.graph.nodes.includes(child) ||
+      !canEditRegionBody(loop, body) || !body.graph.nodes.includes(child) ||
       document.querySelector("dialog[open]")) return;
   const key = libraryKey(body), all = project.layout.loopPositions;
   const saved = all?.[key];
@@ -49,7 +49,9 @@ function moveInnerBlock(loop, body, child, x, y) {
       return;
     }
   }
-  const diagram = measureLoopDiagram(body.graph.nodes);
+  const region = isBranch(op(loop)) || loop.op.sequence;
+  const diagram = region ? measureRegionDiagram(body.graph.nodes, !!loop.op.sequence)
+    : measureLoopDiagram(body.graph.nodes);
   const prior = innerPositions(body, diagram);
   const block = diagram.columns.flat().find(b => b.child === child);
   if (!block) return;
@@ -60,13 +62,15 @@ function moveInnerBlock(loop, body, child, x, y) {
     $("hint").textContent = t("枠内の空いている場所に移動してください。", "Move to an empty area inside the frame.");
     return;
   }
-  const view = $("nodes").querySelector(".inlineLoop > .loopDiagram");
+  const viewport = region ? ".branchStage" : ".inlineLoop > .loopDiagram";
+  const view = $("nodes").querySelector(viewport);
   const scroll = view && [view.scrollLeft, view.scrollTop];
   change(() => {
     project.layout.loopPositions = {...all, [key]:{...(prior ? saved : {}), [child.id]:{x,y}}};
   });
-  if (scroll && loopExpanded(loop))
-    $("nodes").querySelector(".inlineLoop > .loopDiagram")?.scrollTo(...scroll);
+  if (scroll && displayedRegionBody(loop) === body)
+    $("nodes").querySelector(viewport)?.scrollTo(...scroll);
+  focusInnerTarget(loop, body, child);
 }
 
 function pruneInnerPositions(before) {

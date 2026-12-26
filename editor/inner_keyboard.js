@@ -20,16 +20,14 @@ function bindInnerKeyboard(b, loop, body, child) {
     e.stopPropagation();
     if (!b.isConnected || b.matches(":active") || composingPresses.has(b) ||
         b.closest(".choosingInnerWire") || document.querySelector(".innerMovePreview,.innerDragPreview") ||
-        frameTarget(loop, 0) !== body) return;
+        displayedRegionBody(loop) !== body) return;
     try {
       // moveInnerBlock rechecks ownership and execution state, then restores
       // the diagram scroll after the synchronous redraw.
       moveInnerBlock(loop, body, child, x, y);
       if (!b.isConnected) {
-        const next = Array.from($("nodes").querySelectorAll(".loopBodyNode"))
-          .find(button => button.dataset.bodyId === child.id);
-        next?.focus({preventScroll:true});
-        const view = next?.closest(".loopDiagram");
+        const next = document.activeElement;
+        const view = next?.closest(".loopDiagram,.branchStage");
         if (view) {
           const stage = next.parentElement;
           const left = stage.offsetLeft + next.offsetLeft;
@@ -59,9 +57,10 @@ function drawLoopReset(header, toggle, loop, body) {
   reset.onclick = e => {
     e.stopPropagation();
     if (e.defaultPrevented || composing || wire || drag || job || dbg.worker || !reset.isConnected ||
-        reset.closest(".choosingInnerWire") || document.querySelector("dialog[open],.innerMovePreview,.innerDragPreview") ||
-        !canEditInnerLoop(loop, body) || project.layout.loopPositions?.[key] !== saved) return;
+        reset.closest(".node")?.querySelector(".choosingInnerWire") || reset.closest(".choosingInnerWire") ||
+        document.querySelector("dialog[open],.innerMovePreview,.innerDragPreview") ||
+        !canEditRegionBody(loop, body) || project.layout.loopPositions?.[key] !== saved) return;
     change(() => { delete project.layout.loopPositions[key]; });
-    $("nodes").querySelector(".inlineLoop .loopExpand")?.focus({preventScroll:true});
+    $("nodes").querySelector(".node:is(.inlineBranch,.inlineSequence,.inlineLoop) .loopExpand")?.focus({preventScroll:true});
   };
 }

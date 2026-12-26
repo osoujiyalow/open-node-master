@@ -1383,3 +1383,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [「停止」の計算を変える](phase11hp.md)。分岐・手順・後始末で定数や基本演算を追加し、未使用なら確認して削除できる。共有定義、使用中のノード、表示切替前の対象を保護する。
 - Rust 866件、スキーマ40件、オフライン Chromium 17本に合格。日英の文字列分岐・手順の保存結果がそれぞれ一致し、再読込と CLI で 19 を確認した。
 - The bilingual exercise changes the selected Japanese branch from 12 to 19 and verifies the same target after key sorting.
+
+## 11HQ　分岐・手順・後始末の枠内配置 / Reposition nodes in private regions
+
+- [ドラッグと Alt＋矢印](phase11hq.md)で枠内の座標を変更できる。自動配置は表示中の定義だけを対象とし、他の版や内部編集画面の座標を保つ。移動後の Delete を親に渡さない。
+- Rust 866件、スキーマ40件、オフライン Chromium 17本に合格。日英でドラッグの取消・履歴・再読込・共有を確認。分岐と手順の例はそれぞれ日英の保存結果が一致し、CLI で 12 と 11 を返した。
+- Move and reset a single region's compact positions without affecting execution or the separate body canvas.

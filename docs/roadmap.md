@@ -250,6 +250,7 @@
 | 11HN | [パレットから For・While の範囲を描く](phase11hn.md) | Draw For and While loops from the palette |
 | 11HO | [分岐・手順・後始末の枠内で配線を直す](phase11ho.md) | Rewire branches, steps and cleanup in place |
 | 11HP | [分岐・手順・後始末の枠内でノードを追加・削除](phase11hp.md) | Add and remove nodes inside branches and steps |
+| 11HQ | [分岐・手順・後始末の枠内配置を調整](phase11hq.md) | Move nodes inside branches and steps |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

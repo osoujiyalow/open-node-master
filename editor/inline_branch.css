@@ -16,7 +16,7 @@
 .branchDiagram { flex: none; position: relative; margin: auto }
 .branchDiagram svg { position: absolute; inset: 0; pointer-events: none }
 .branchDiagram path { stroke-width: 1.8; stroke: #65577f }
-.branchDiagram .branchBodyNode {
+:is(.branchDiagram .branchBodyNode,.innerMovePreview.branchBodyNode) {
   position: absolute;
   display: grid;
   place-content: center stretch;
@@ -28,13 +28,13 @@
   background: #faf7ff;
   color: #49346a;
 }
-.branchDiagram .branchResult { border-color: #08785e; background: #ecfcf7; color: #085444 }
+:is(.branchDiagram .branchResult,.innerMovePreview.branchResult) { border-color: #08785e; background: #ecfcf7; color: #085444 }
 .branchBodyNode > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .inlineBranchBody :is(button,select):is(:focus-visible,:enabled:hover) { outline: 2px solid #195593 }
 .branchMissing { margin: auto; overflow-wrap: anywhere; color: #a01936 }
 .branchNote { color: #54416e; font-size: 13px; text-align: center }
 
-:is(.branchBar,.sequenceDetailBar) .loopAddNode {
+:is(.branchBar,.sequenceDetailBar) :is(.loopAddNode,.loopResetLayout) {
   flex: none;
   margin-left: auto;
   padding: 0 9px;
@@ -42,3 +42,4 @@
   color: #184371;
   background: #e4efff;
 }
+:is(.branchBar,.sequenceDetailBar) .loopResetLayout { margin-left: 0; }

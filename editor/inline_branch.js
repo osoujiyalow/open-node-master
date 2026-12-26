@@ -87,6 +87,7 @@ function renderInlineBranch(card, n) {
     open.disabled = !shown;
     open.title = shown ? shown.id + " @" + shown.version : t("参照先が見つかりません", "Missing target");
     bar.querySelector(".loopAddNode")?.remove();
+    bar.querySelector(".loopResetLayout")?.remove();
     stage.replaceChildren();
     stage.scrollLeft = stage.scrollTop = 0;
     if (shown) drawRegionBody(stage, bar, shown, n);
@@ -116,21 +117,31 @@ function renderInlineBranch(card, n) {
   renderChoice();
 }
 
+function measureRegionDiagram(list, sequence) {
+  const {columns, links} = measureLoopDiagram(list);
+  // The shorter sequence viewport fits three rows without scrolling.
+  const width = sequence ? 152 : 132, height = sequence ? 44 : 56;
+  const rows = Math.max(...columns.map(c => c.length));
+  const w = Math.max(530, columns.length * (width + 36) + 12);
+  const h = sequence ? Math.max(154, rows * (height + 10) + 8)
+    : Math.max(198, rows * (height + 12) + 4);
+  return {columns, links, width, height, w, h};
+}
+
 function drawRegionBody(stage, bar, definition, owner, openStep) {
   const owned = exclusivelyOwnsRegion(owner, definition);
-  if (owned) drawInnerAdd(bar, null, owner, definition);
+  if (owned) {
+    drawInnerAdd(bar, null, owner, definition);
+    drawLoopReset(bar, null, owner, definition);
+  }
   const list = definition.graph.nodes;
   if (!list.length) {
     el(stage, "p", t("空の領域", "Empty region"), "branchMissing");
     return;
   }
-  const {columns, links} = measureLoopDiagram(list);
-  // The shorter sequence viewport fits three rows without scrolling.
-  const width = openStep ? 152 : 132, height = openStep ? 44 : 56;
-  const rows = Math.max(...columns.map(c => c.length));
-  const w = Math.max(530, columns.length * (width + 36) + 12);
-  const h = openStep ? Math.max(154, rows * (height + 10) + 8)
-    : Math.max(198, rows * (height + 12) + 4);
+  const diagram = measureRegionDiagram(list, !!openStep);
+  innerPositions(definition, diagram);
+  const {columns, links, width, height, w, h} = diagram;
   const addEditor = owned ? regionConstantEditor(owner, definition) : null;
   const pane = el(stage, "div", undefined, "branchDiagram");
   pane.style.width = w + "px";
@@ -142,10 +153,8 @@ function drawRegionBody(stage, bar, definition, owner, openStep) {
   pane.append(svg);
   const wireType = diagramWireTypes(definition);
   const addPins = owned && !wire ? innerPins(pane, owner, definition, wireType) : null;
-  for (const column of columns) column.forEach((block, row) => {
+  for (const column of columns) column.forEach(block => {
     const child = block.child, k = op(child);
-    block.x = Math.round((block.col + 0.5) * w / columns.length - width / 2);
-    block.y = Math.round((row + 0.5) * h / column.length);
     const b = button(pane, "", e => {
       if (composing || drag || wire || e.defaultPrevented || !b.isConnected ||
           !loopExpanded(owner) || node(owner.id) !== owner ||
@@ -177,9 +186,15 @@ function drawRegionBody(stage, bar, definition, owner, openStep) {
     b.title = definition.id + " @"+ definition.version + " · " + child.id + " · " + name + " · " + detail;
     b.setAttribute("aria-label", t("内部で開く · ", "Open inside · ") + b.title);
     drawMissingRegionInputs(svg, block, b, height);
-    if (addPins) bindInnerActions(b, owner, definition, child);
+    if (addPins) {
+      b.style.cursor = "grab";
+      bindInnerMove(b, pane, owner, definition, child);
+      bindInnerKeyboard(b, owner, definition, child);
+      bindInnerActions(b, owner, definition, child);
+    }
     bindInnerDebug(b, owner, definition, child, owned);
     bindInnerMenu(b, owner, definition, child);
   });
-  drawDiagramLinks(svg, links, width, height, h, null, wireType, definition);
+  const manual = project.layout.loopPositions?.[libraryKey(definition)];
+  drawDiagramLinks(svg, links, width, height, h, manual ? columns.flat() : null, wireType, definition);
 }
