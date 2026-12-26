@@ -136,24 +136,33 @@ function bindInnerDrop(view, owner, body, editable) {
 
     // Measure the content rather than its viewport to include scroll and zoom.
     const stage = view.querySelector(region ? ".branchDiagram" : ".loopDiagramStage") || view;
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const point = {
-      x: (e.clientX - rect.left) * stage.offsetWidth / rect.width,
-      y: (e.clientY - rect.top) * stage.offsetHeight / rect.height,
-    };
-    const scroll = [view.scrollLeft, view.scrollTop];
-    try {
-      const id = addInnerNode(owner, body, kind, point);
-      const next = $("nodes").querySelector(region ? ".branchStage" : ".inlineLoop > .loopDiagram");
-      if (!next || displayedRegionBody(owner) !== body) return;
-      next.scrollTo(...scroll);
-      const added = Array.from(next.querySelectorAll(".loopBodyNode,.branchBodyNode"))
-        .find(b => b.dataset.bodyId === id);
-      added?.focus({preventScroll:true});
-      added?.scrollIntoView({block:"nearest", inline:"nearest"});
-    } catch (err) {
-      $("hint").textContent = err.message;
-    }
+    const point = innerPoint(stage, e);
+    if (point) placeInnerNode(view, owner, body, kind, point);
   };
+}
+
+function innerPoint(stage, e) {
+  const rect = stage.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  return {
+    x: (e.clientX - rect.left) * stage.offsetWidth / rect.width,
+    y: (e.clientY - rect.top) * stage.offsetHeight / rect.height,
+  };
+}
+
+function placeInnerNode(view, owner, body, kind, point) {
+  const region = isBranch(op(owner)) || owner.op.sequence;
+  const scroll = [view.scrollLeft, view.scrollTop];
+  try {
+    const id = addInnerNode(owner, body, kind, point);
+    const next = $("nodes").querySelector(region ? ".branchStage" : ".inlineLoop > .loopDiagram");
+    if (!next || displayedRegionBody(owner) !== body) return;
+    next.scrollTo(...scroll);
+    const added = Array.from(next.querySelectorAll(".loopBodyNode,.branchBodyNode"))
+      .find(b => b.dataset.bodyId === id);
+    added?.focus({preventScroll:true});
+    added?.scrollIntoView({block:"nearest", inline:"nearest"});
+  } catch (err) {
+    $("hint").textContent = err.message;
+  }
 }

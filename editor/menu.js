@@ -375,6 +375,14 @@
       if (ctx.isPointInStroke(new Path2D(edge.getAttribute("d")), point.x, point.y))
         hits.set(source, {producer, owner, index:Number(index), region, sourceId:source, targetId:target});
     }
+    // Order wires and missing-input stubs are not empty canvas. The SVG
+    // ignores pointer events so check these strokes in local coordinates too.
+    if (region && !hits.size) {
+      for (const edge of svg.querySelectorAll(":scope > path.order,:scope > path.missingSource")) {
+        if (ctx.isPointInStroke(new Path2D(edge.getAttribute("d")), point.x, point.y))
+          return null;
+      }
+    }
     return [...hits.values()];
   }
 
@@ -415,6 +423,10 @@
         : selected.size > 1
           ? selected.size + t(" 個を選択中", " selected")
           : title(op(n)) + " · " + n.id;
+    present(x, y, caption);
+  }
+
+  function present(x, y, caption) {
     menu.setAttribute("aria-label", caption);
     const heading = el(menu, "small", caption);
     heading.title = caption;
@@ -428,23 +440,42 @@
     menu.querySelector("#diagramSearch, button:enabled")?.focus({ preventScroll: true });
   }
 
+  function regionPalette(e, stage, caller, body) {
+    const view = stage.closest(".loopDiagram,.branchStage");
+    const point = innerPoint(stage, e);
+    function ready() {
+      return stage.isConnected && !job && !dbg.worker && !wire && !drag &&
+        !stage.closest(".choosingInnerWire") && !document.querySelector("dialog[open],.innerMovePreview,.innerDragPreview") &&
+        displayedRegionBody(caller) === body && canEditRegionBody(caller, body);
+    }
+    if (!point || !ready()) return;
+    close();
+    diagramPalette(menu, kind => {
+      if (ready()) placeInnerNode(view, caller, body, kind, point);
+    }, close, body);
+    present(e.clientX, e.clientY, caller.id + " › " + body.id + " @" + body.version);
+  }
+
   let composingPress = false;
   canvas.addEventListener("pointerdown", () => { composingPress = composing; }, true);
   // Region containers consume context menus, so inspect their SVGs in capture.
   // Leave buttons, including child nodes and pins, to their own handlers.
   canvas.addEventListener("contextmenu", e => {
-    const stage = e.target.closest(".loopDiagramStage, .branchDiagram");
-    if (!stage || e.target.closest("button, .order, .missingSource") ||
+    const view = e.target.closest(".loopDiagram, .branchStage");
+    if (!view || e.target.closest("button, .order, .missingSource") ||
         e.defaultPrevented || wire || drag || job || dbg.state === "running" ||
         composingPress || composing || e.isComposing || $("caseFrame") || !diagramActive() ||
-        stage.closest(".choosingInnerWire") || document.querySelector("dialog[open]")) return;
+        view.closest(".choosingInnerWire") || view.querySelector(".choosingInnerWire") ||
+        document.querySelector("dialog[open]")) return;
+    const stage = view.querySelector(".loopDiagramStage,.branchDiagram") || view;
     const caller = expandedLoop, body = displayedRegionBody(caller);
     if (!body || uniqueBranchTarget(ref(body)) !== body) return;
     const hits = wireHits(e.clientX, e.clientY, {stage, caller, body});
-    if (!hits.length) return;
+    if (!hits) return;
     e.preventDefault();
     e.stopPropagation();
-    show(e.clientX, e.clientY, null, null, hits);
+    if (hits.length) show(e.clientX, e.clientY, null, null, hits);
+    else regionPalette(e, stage, caller, body);
   }, true);
   canvas.addEventListener("contextmenu", (e) => {
     const blocked = composingPress;
@@ -476,6 +507,23 @@
   document.addEventListener(
     "keydown",
     (e) => {
+      // Dispatch before the parent shortcuts. Removing the focused result
+      // must not leave Delete or Ctrl+D targeting the parent selection.
+      if (!menu.hidden && e.target.closest?.("#diagramPalette[data-region]") &&
+          !composing && !e.isComposing && e.keyCode !== 229 && !e.defaultPrevented) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+          $("nodes").querySelector(".loopAddNode")?.focus({preventScroll:true});
+          return;
+        }
+        if (e.target.closest("button") &&
+            !["ArrowDown","ArrowUp","Home","End","Delete","Backspace"].includes(e.key)) {
+          e.stopPropagation();
+          return;
+        }
+      }
       if (
         $("caseFrame") ||
         composing ||

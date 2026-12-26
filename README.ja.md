@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[枠内を右クリックしてノードを配置](docs/phase11hs.md)**
+
 **[分岐・手順・後始末へパレットから配置](docs/phase11hr.md)**
 
 **[分岐・手順・後始末の枠内配置を調整](docs/phase11hq.md)**

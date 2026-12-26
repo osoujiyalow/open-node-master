@@ -18,11 +18,13 @@ function paletteCaption(button, k) {
 }
 
 // The canvas menu owns dismissal and translates the click into graph coordinates.
-function diagramPalette(menu, insert, close) {
+function diagramPalette(menu, insert, close, region = null) {
   const owner = current();
   const palette = el(menu, "div");
   palette.id = "diagramPalette";
-  const caption = t("関数とストラクチャー", "Functions & structures");
+  if (region) palette.dataset.region = region.id;
+  const caption = region ? t("枠内に追加", "Add inside") :
+    t("関数とストラクチャー", "Functions & structures");
   const label = el(palette, "label", caption);
   const search = el(palette, "input");
   label.htmlFor = search.id = "diagramSearch";
@@ -32,7 +34,7 @@ function diagramPalette(menu, insert, close) {
   search.placeholder = t("名前・分類・機能 ID で検索", "Search names, categories or IDs");
   const drawing = el(palette, "div");
   drawing.id = "drawLoopActions";
-  if (nodes().length && !job && !dbg.worker) {
+  if (!region && nodes().length && !job && !dbg.worker) {
     for (const kind of ["for_loop", "while_loop"]) {
       const name = kind === "for_loop" ? "For" : "While";
       const b = button(drawing, t(name + " で囲む", "Draw " + name + " loop"), () => {
@@ -74,7 +76,8 @@ function diagramPalette(menu, insert, close) {
     for (const [ja, english, , keys] of ordered) {
       const category = paletteQuery(ja + " " + english);
       const hits = keys.split(" ").filter(k =>
-        category.includes(query) || paletteMatches(k, query)
+        (!region || k === "constant" || loopTargetTypes({op:k})) &&
+        (category.includes(query) || paletteMatches(k, query))
       );
       if (!hits.length) continue;
       const group = el(results, "div");

@@ -1395,3 +1395,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [分岐・手順・後始末への追加](phase11hr.md)。表示中の版だけに定数や基本演算を置き、重なる場合は自動配置する。親への誤配置を防ぎ、共有や配線中は拒否する。
 - Rust 866件、スキーマ40件、オフライン Chromium 14本に合格。同じ位置に2回追加したときの ID・座標・履歴・再読込を検証。日英の保存ファイルが一致し、CLI でも例の出力が10のまま変わらないことを確認。
 - Drag palette items into a private branch, step or cleanup without switching graphs.
+
+## 11HS　枠内を右クリックして追加 / Add from a local palette
+
+- [日英の枠内パレット](phase11hs.md)を追加。For・While・分岐・手順・後始末の空白から定数や基本演算を配置できる。配線とノードのメニューを維持し、Esc 後の Delete を親に渡さない。
+- Rust 866件、スキーマ40件、オフライン Chromium 13本に合格。空の枠、余白、共有、古いメニュー、全角検索、変換中、Undo・Redo を確認した。
+- Right-click empty space to add a supported node at the pointer, with a version check before insertion.
