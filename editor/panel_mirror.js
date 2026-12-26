@@ -145,7 +145,9 @@ function syncPanelMirror(refresh = false) {
     }
     const session = job?.sessionId ?? dbg.worker?.sessionId ?? mirrorSessions.get(result) ?? "—";
     renderMirror(view.doc, session, view.bindings, project, result, !!(job?.sessionId || dbg.worker));
-    if (dbg.worker && dbg.state === "paused")
+    if (runControlStatus())
+      view.doc.getElementById("mirrorState").textContent = runControlStatus();
+    else if (dbg.worker && dbg.state === "paused")
       view.doc.getElementById("mirrorState").textContent = t("一時停止中", "Paused");
     if (result?.held?.length)
       view.doc.getElementById("mirrorState").textContent += " · " + heldSummary(result.held);

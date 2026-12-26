@@ -2,6 +2,8 @@
 
 [Product](docs/PRODUCT.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md)
 
+> [Pause and resume an ordinary run at a checkpoint](docs/phase11gt.md)
+
 > [Group Run, Stop and Pause above the shared workspace](docs/phase11gs.md)
 
 > [Route around repositioned loop nodes](docs/phase11gr.md)

@@ -1252,3 +1252,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-022・DBG-001〜003](phase11gs.md) 操作パネル・配線図・並列表示に共通の実行ボタン群を左上に配置。通常の停止、デバッグ中の停止・一時停止・続行、IME 変換中の保護を確認。
 - Run and dedicated Stop plus debug Pause and Continue in the shared header. Rust 866, schema 40 and 14 offline Chromium suites passed in JA/EN with simulated IME.
+
+## 11GT　通常実行の一時停止と続行 / Pause and resume an ordinary run
+
+- [DBG-001〜003](phase11gt.md) JSPI 対応の単一ワーカーで確認点を待って一時停止。同一実行の続行・使用済み番号の拒否・取消時の後始末、操作パネルと出力モニターの状態を確認。収録・外部時計・機器・複数枝の一斉停止は対象外。
+- Rust 866, schema 40 and 15 offline Chromium suites passed in JA/EN with simulated IME. A separate 16-second hold preserved the remaining timeout and allowed cancellation.

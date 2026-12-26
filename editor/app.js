@@ -290,6 +290,44 @@ function stop(completed=false) {
   }
   syncExecutionTools();
 }
+// A pause request still counts against the deadline until the worker
+// acknowledges it. A cancellation must also restart the remaining budget.
+function armRunTimer(worker) {
+  worker.deadline = performance.now() + worker.remaining;
+  worker.timer = setTimeout(() => {
+    if (job !== worker || worker.pauseTicket) return;
+    stop();
+    fail(t("時間切れ", "Timeout"));
+  }, worker.remaining);
+}
+function runControlStatus() {
+  if (job?.stopping) return t("停止処理中…", "Stopping…");
+  if (job?.pauseTicket) return t("一時停止中", "Paused");
+  if (job?.pausePending) return t("一時停止待ち…", "Pausing…");
+  return "";
+}
+function syncRunStatus() {
+  // Only change the live status. Rebuilding the panel here loses focus.
+  const label = runControlStatus();
+  $("status").textContent = label || t("実行中…", "Running…");
+  const panel = $("dashRunStatus");
+  if (panel) panel.textContent = label || t("処理中…", "Working…");
+  syncPanelMirror();
+  syncExecutionTools();
+}
+function pauseRun() {
+  if (!job?.cooperative || job.stopping || composing || job.pausePending) return;
+  if (job.pauseTicket) {
+    const resume = job.pauseTicket;
+    job.pauseTicket = null;
+    armRunTimer(job);
+    job.postMessage({resume});
+  } else {
+    job.pausePending = true;
+    job.postMessage({pause:true});
+  }
+  syncRunStatus();
+}
 function execute(run, buffer, fileName, save = false, restored = false, held = []) {
   stop();
   resetDebug();
@@ -317,8 +355,25 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
   $("status").textContent = "…";
   job.onmessage = ({ data }) => {
     if(job!==activeJob)return;
+    if (data.invalidResume) {
+      if (!job.stopping) $("status").textContent = t("無効な続行要求です", "Invalid resume request");
+      return;
+    }
+    if (data.paused) {
+      if (job.stopping || !job.pausePending) return;
+      job.pausePending = false;
+      job.remaining = Math.max(0, job.deadline - performance.now());
+      if (!job.remaining) {
+        stop();
+        return fail(t("時間切れ", "Timeout"));
+      }
+      clearTimeout(job.timer);
+      job.pauseTicket = data.paused;
+      syncRunStatus();
+      return;
+    }
     if(data.checkpoint) {
-      if (!job.stopping) $("status").textContent = t("実行中…", "Running…");
+      if (!job.stopping && !job.pausePending) $("status").textContent = t("実行中…", "Running…");
       return;
     }
     if(data.frame){monitorFrame(data.frame);return;}
@@ -368,11 +423,8 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
     stop();
     fail(e.message);
   };
-  job.timer = setTimeout(() => {
-    if (job !== activeJob) return;
-    stop();
-    fail(t("時間切れ", "Timeout"));
-  }, job.live ? 90000 : 15000);
+  job.remaining = job.live ? 90000 : 15000;
+  armRunTimer(job);
   job.postMessage({ lang: t("ja", "en"), run, input, cooperative: job.cooperative, draft: save || !!buffer });
 }
 const workerUrl = URL.createObjectURL(
@@ -392,6 +444,7 @@ function report() {
     : result?.trace
       ? "✓ " + (result.ns / 1e6).toFixed(2) + " ms"
       : "";
+  if (job) $("status").textContent = runControlStatus() || t("処理中…", "Working…");
   if (!result?.trace) {
     el(
       a,
@@ -3379,7 +3432,12 @@ function cancelJob() {
   if (job?.cooperative) {
     if (job.stopping) return;
     job.stopping = true;
-    $("status").textContent = t("停止処理中…", "Stopping…");
+    job.pausePending = false;
+    if (job.pauseTicket) {
+      job.pauseTicket = null;
+      armRunTimer(job);
+    }
+    syncRunStatus();
     // Keep edit/save shortcuts and clicks from terminating the worker mid-cleanup.
     const wait = job.waitDialog = document.createElement("dialog");
     wait.textContent = $("status").textContent;
@@ -3398,6 +3456,7 @@ $("toolbarStop").onclick = () => {
   else if (debugEnabled("stop")) debugDispatch("stop");
 };
 $("toolbarPause").onclick = () => {
+  if (job) return pauseRun();
   if (debugEnabled("stop")) debugDispatch(dbg.state === "paused" ? "continue" : "pause");
 };
 $("run").onclick = () => {

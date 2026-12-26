@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GS.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GT.html")
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -89,7 +89,7 @@ with sync_playwright() as pw:
         }""", action)
         page.wait_for_function("!job")
         info = page.evaluate("window.toolbarTest")
-        assert info and info["stop"] and not info["pause"] and info["stopping"], info
+        assert info and info["stop"] and info["pause"] and info["stopping"], info
         assert ("停止" if lang == "ja" else "Stop") in info["run"]
         expect(page.locator("#report")).to_contain_text("CANCELLED")
         assert page.evaluate("!result && !document.querySelector('dialog:modal')")

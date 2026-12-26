@@ -272,7 +272,7 @@ function dashboard() {
     h,
     "small",
     job
-      ? t("処理中…", "Working…")
+      ? runControlStatus() || t("処理中…", "Working…")
       : result?.trace
         ? t("実行完了", "Completed") +
           " · " +
@@ -282,6 +282,7 @@ function dashboard() {
           ? t("検証のみ完了", "Validation only")
           : t("未実行", "Not run"),
   );
+  status.id = "dashRunStatus";
   status.setAttribute("role", "status");
   if (!displays.length)
     el(

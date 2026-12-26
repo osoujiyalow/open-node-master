@@ -209,10 +209,27 @@ function engineBytes() {
 // Minimal WASI preview 1 host. No directories, environment variables or sockets.
 self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion, cooperative } }) => {
   const controlled = cooperative === true && run && !draft && !debug && !conversion;
-  let cancelled = false;
-  // Install the latch before the first await, including Wasm compilation.
+  let cancelled = false, pauseRequested = false, ticket = 0, resolvePause;
+  let pausedMs = 0;
+  // Install the latches before the first await, including Wasm compilation.
+  // Consume each ticket synchronously so an old resume cannot release a
+  // subsequent pause. Cancellation wins and also wakes a suspended read.
   if (controlled) self.onmessage = ({ data }) => {
-    if (data?.cancel === true) cancelled = true;
+    if (data?.cancel === true) {
+      cancelled = true;
+      pauseRequested = false;
+      resolvePause?.();
+      resolvePause = undefined;
+    } else if (data && Object.hasOwn(data, "resume")) {
+      if (!resolvePause || data.resume !== ticket) {
+        postMessage({invalidResume:true});
+        return;
+      }
+      resolvePause();
+      resolvePause = undefined;
+    } else if (data?.pause === true && !cancelled && !resolvePause) {
+      pauseRequested = true;
+    }
   };
   try {
     const encode = (s) => new TextEncoder().encode(s);
@@ -323,7 +340,8 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion, co
       clock_time_get(id, precision, p) {
         view().setBigUint64(
           p,
-          BigInt(Math.round(performance.now() * 1e6)),
+          // WASI CLOCKID_MONOTONIC excludes only acknowledged run pauses.
+          BigInt(Math.round((performance.now() - (id === 1 ? pausedMs : 0)) * 1e6)),
           true,
         );
         return 0;
@@ -364,6 +382,16 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion, co
           if (polls === 2 || performance.now() - lastYield >= 8) {
             await new Promise(resolve => setTimeout(resolve, 0));
             lastYield = performance.now();
+          }
+          if (pauseRequested && !cancelled) {
+            pauseRequested = false;
+            const since = performance.now();
+            await new Promise(resolve => {
+              resolvePause = resolve;
+              postMessage({paused:++ticket});
+            });
+            lastYield = performance.now();
+            pausedMs += lastYield - since;
           }
           signal[0] = cancelled ? 1 : 0;
           bytes = signal;

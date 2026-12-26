@@ -59,7 +59,8 @@ function debugDispatch(action) {
 // Keep the three controls in place across the panel, diagram and split view.
 function syncExecutionTools() {
   const run = $("run"), stop = $("toolbarStop"), pause = $("toolbarPause");
-  const active = debugEnabled("stop"), resume = dbg.state === "paused";
+  const active = debugEnabled("stop"), resume = dbg.state === "paused" || !!job?.pauseTicket;
+  const canPause = active || (job?.cooperative && !job.stopping);
   $("executionTools").setAttribute("aria-label", t("実行操作", "Execution controls"));
   run.dataset.busy = String(!!job);
   const runLabel = job ? t("停止", "Stop") : t("実行", "Run");
@@ -67,11 +68,13 @@ function syncExecutionTools() {
   stop.disabled = !job && !active;
   stop.title = t("停止", "Stop");
   stop.setAttribute("aria-label", stop.title);
-  pause.disabled = !active;
+  pause.disabled = !canPause || !!job?.pausePending;
   pause.dataset.resume = String(resume);
-  const label = resume ? t("続行", "Continue") : t("一時停止", "Pause");
+  const label = job?.pausePending ? t("一時停止待ち", "Pausing") :
+    resume ? t("続行", "Continue") : t("一時停止", "Pause");
   pause.setAttribute("aria-label", label);
-  pause.title = active ? label : t("一時停止はデバッグ実行中に使えます", "Pause is available while debugging");
+  pause.title = canPause ? label : t("一時停止は対応する通常実行とデバッグ実行で使えます",
+    "Pause is available for supported runs and debugging");
   pause.querySelector("path").setAttribute("d", resume ?
     "M4 3L16 10L4 17Z" : "M4 3h4v14H4zM12 3h4v14h-4z");
 }
