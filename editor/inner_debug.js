@@ -1,6 +1,24 @@
 // Debug settings belong to the exact body definition, including when several
-// loops share it. Toggling them does not edit the body or select its parent.
+// regions share it. Toggling them does not edit the body or select its parent.
 const innerDebugBindings = new WeakMap();
+
+// A preview can change without changing the selected parent diagram.
+function displayedRegionBody(owner) {
+  if (!loopExpanded(owner) || node(owner.id) !== owner) return;
+  if (isBranch(op(owner))) return branchNavigationTarget(owner);
+  if (owner.op.sequence) {
+    const state = sequenceViews.get(owner);
+    if (!state?.detail) return;
+    const body = uniqueBranchTarget(state.detail);
+    if (body && frameTarget(owner, state.step) === body) return body;
+  } else if (owner.op.for_loop || owner.op.while_loop) return frameTarget(owner, 0);
+}
+
+function innerDebugTarget(owner, body, graph, child, id) {
+  return displayedRegionBody(owner) === body && same(body, graph) &&
+    uniqueBranchTarget(graph) === body && id.trim() && child.id === id &&
+    debugNode(graph, id) === child && body.graph.nodes.filter(n => n.id === id).length === 1;
+}
 
 function bindInnerDebug(b, loop, body, child, owned) {
   const graph = ref(body), id = child.id;
@@ -19,10 +37,7 @@ function bindInnerDebug(b, loop, body, child, owned) {
         b.matches(":active") || composingPresses.has(b) || b.closest(".choosingInnerWire") ||
         $("caseFrame") || !diagramActive() || !$("menu").hidden ||
         document.querySelector("dialog[open],.innerMovePreview,.innerDragPreview")) return;
-    if (!loopExpanded(loop) || node(loop.id) !== loop || !same(body, graph) ||
-        frameTarget(loop, 0) !== body || defs().filter(d => same(d, graph)).length !== 1 ||
-        !id.trim() || child.id !== id || debugNode(graph, id) !== child ||
-        body.graph.nodes.filter(n => n.id === id).length !== 1) return;
+    if (!innerDebugTarget(loop, body, graph, child, id)) return;
     debugToggle(e.shiftKey ? "probe" : "breakpoint", graph, id);
   });
 }
@@ -30,7 +45,7 @@ function bindInnerDebug(b, loop, body, child, owned) {
 function paintInnerDebug() {
   const at = dbg.open && (dbg.state === "paused" || dbg.state === "running") && dbg.at;
   const current = at && debugKey(at.graph, at.id);
-  for (const b of $("nodes").querySelectorAll(".loopDiagramStage > .loopBodyNode")) {
+  for (const b of $("nodes").querySelectorAll(".loopDiagramStage > .loopBodyNode, .branchDiagram > .branchBodyNode")) {
     const binding = innerDebugBindings.get(b);
     if (!binding) continue;
     const {key, title, description} = binding;
@@ -54,17 +69,16 @@ function paintInnerDebug() {
 }
 
 // A shared definition may have stopped in another caller. Only keep the
-// parent view when the entire chain identifies one enclosing loop.
+// parent view when the entire chain identifies one enclosing region.
 function revealInnerPause(graph, id) {
   const loop = expandedLoop;
-  if (!graph || !loop || $("caseFrame") || node(loop.id) !== loop ||
-      !(loop.op.for_loop || loop.op.while_loop)) return false;
-  const body = frameTarget(loop, 0);
-  if (!body || !same(body, graph) || !ownsLoopBody(loop, body)) return false;
+  if (!graph || !loop || $("caseFrame")) return false;
+  const body = displayedRegionBody(loop);
+  if (!body || !same(body, graph) || !exclusivelyOwnsRegion(loop, body)) return false;
   const key = debugKey(graph, id);
-  const target = [...$("nodes").querySelectorAll(".loopBodyNode")]
+  const target = [...$("nodes").querySelectorAll(".loopBodyNode, .branchBodyNode")]
     .find(b => innerDebugBindings.get(b)?.key === key);
-  const view = target?.closest(".loopDiagram");
+  const view = target?.closest(".loopDiagram, .branchStage");
   if (!view) return false;
   const rect = target.getBoundingClientRect(), bounds = view.getBoundingClientRect();
   if (rect.left < bounds.left || rect.right > bounds.right)

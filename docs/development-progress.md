@@ -1323,3 +1323,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [ループ内の右クリックと Shift+F10](phase11hf.md)で、接続元が欠落していても該当する入力だけを解除できる。デバッグ表示でも停止後に使える。
 - Rust 866件、スキーマ40件、オフライン Chromium 13本が合格。日英、模擬IME、経路と履歴、残る端子の維持、操作中の参照の復活・差替え・共有化の拒否を確認。
 - An unresolved input is removable by its exact slot and saved ID. The dialog will not disconnect a replacement wire.
+
+## 11HG　分岐と順次領域のデバッグ / Debug branches and sequences
+
+- [停止点とプローブ](phase11hg.md)を枠内の F9・Shift+F9 とデバッグメニューから設定できる。別の呼出箇所と共有する定義では現在位置と直近値を枠内表示しない。
+- Rust 866件、スキーマ40件、オフライン Chromium 15本が合格。日英の分岐・手順・後始末の設定、模擬IME、真偽分岐の停止と履歴、共有定義と別版の区別を確認。
+- Debug in the displayed region using its exact definition version. Shared definitions retain common settings and history.

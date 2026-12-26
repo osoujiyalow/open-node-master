@@ -1,6 +1,6 @@
 /* Keep the center of each side clear for terminals and hit testing. */
-.loopDiagramStage > .loopBodyNode.hasBreakpoint::before,
-.loopDiagramStage > .loopBodyNode.hasProbe::after {
+:is(.loopDiagramStage > .loopBodyNode, .branchDiagram > .branchBodyNode).hasBreakpoint::before,
+:is(.loopDiagramStage > .loopBodyNode, .branchDiagram > .branchBodyNode).hasProbe::after {
   content:"";
   position:absolute;
   top:-5px;
@@ -11,15 +11,17 @@
   pointer-events:none;
   box-shadow:0 1px 3px #10253a55;
 }
-.loopDiagramStage > .loopBodyNode.hasBreakpoint::before {
+:is(.loopDiagramStage > .loopBodyNode, .branchDiagram > .branchBodyNode).hasBreakpoint::before {
   left:8px;
   background:#c72d48;
 }
-.loopDiagramStage > .loopBodyNode.hasProbe::after {
+:is(.loopDiagramStage > .loopBodyNode, .branchDiagram > .branchBodyNode).hasProbe::after {
   right:8px;
   background:radial-gradient(circle, white 0 2px, #215abc 2px);
 }
-.loopDiagramStage > .loopBodyNode.debugCurrent {
+:is(.loopDiagramStage > .loopBodyNode, .branchDiagram > .branchBodyNode).debugCurrent {
   background:#fff7d6;
   box-shadow:0 0 0 3px #ffca57, 0 2px 5px #854d0e30;
 }
+/* Leave the constant pencil unobstructed. */
+.branchDiagram > .branchBodyNode.loopEditableConstant.hasProbe::after { right: 24px; }

@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Debug branches and sequence steps from the parent](docs/phase11hg.md)
+
 > [Disconnect unresolved inputs in expanded loops](docs/phase11hf.md)
 
 > [Identify missing sources inside expanded structures](docs/phase11he.md)

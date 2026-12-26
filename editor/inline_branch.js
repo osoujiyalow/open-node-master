@@ -99,6 +99,7 @@ function renderInlineBranch(card, n) {
     index = i;
     inlineBranchSelection.set(n, {spec, source, selector, key:keys[index]});
     renderChoice();
+    paintInnerDebug();
   }
   function move(delta, e) {
     select((page + delta) * pageSize, e);
@@ -127,8 +128,8 @@ function drawRegionBody(stage, definition, owner, openStep) {
   const w = Math.max(530, columns.length * (width + 36) + 12);
   const h = openStep ? Math.max(154, rows * (height + 10) + 8)
     : Math.max(198, rows * (height + 18) + 8);
-  const addEditor = exclusivelyOwnsRegion(owner, definition)
-    ? regionConstantEditor(owner, definition) : null;
+  const owned = exclusivelyOwnsRegion(owner, definition);
+  const addEditor = owned ? regionConstantEditor(owner, definition) : null;
   const pane = el(stage, "div", undefined, "branchDiagram");
   pane.style.width = w + "px";
   pane.style.height = h + "px";
@@ -171,6 +172,8 @@ function drawRegionBody(stage, definition, owner, openStep) {
     b.title = definition.id + " @"+ definition.version + " · " + child.id + " · " + name + " · " + detail;
     b.setAttribute("aria-label", t("内部で開く · ", "Open inside · ") + b.title);
     drawMissingRegionInputs(svg, block, b, height);
+    bindInnerDebug(b, owner, definition, child, owned);
+    bindInnerMenu(b, owner, definition, child);
   });
   drawDiagramLinks(svg, links, width, height, h, null, diagramWireTypes(definition), definition);
 }

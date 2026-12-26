@@ -14,10 +14,7 @@ function bindInnerMenu(b, loop, body, child) {
     return dbg.open && dbg.state !== "running" && !composing && !job && !drag && !wire && b.isConnected &&
       !$("caseFrame") && diagramActive() && $("menu").hidden &&
       !b.closest(".choosingInnerWire") && !document.querySelector(".innerMovePreview,.innerDragPreview") &&
-      loopExpanded(loop) && node(loop.id) === loop && same(body, graph) &&
-      frameTarget(loop, 0) === body && defs().filter(d => same(d, graph)).length === 1 &&
-      id.trim() && child.id === id && debugNode(graph, id) === child &&
-      body.graph.nodes.filter(n => n.id === id).length === 1;
+      innerDebugTarget(loop, body, graph, child, id);
   }
   function canEdit() {
     if (!edit || dbg.worker || !canEditInnerLoop(loop, body)) return false;
@@ -38,9 +35,9 @@ function bindInnerMenu(b, loop, body, child) {
     const dialog = el(document.body, "dialog");
     dialog.id = "innerDebugMenu";
     dialog.setAttribute("aria-labelledby", "innerDebugTitle");
-    el(dialog, "h2", t("枠内のデバッグ", "Debug loop node")).id = "innerDebugTitle";
+    el(dialog, "h2", t("枠内のデバッグ", "Debug region node")).id = "innerDebugTitle";
     el(dialog, "p", graph.id + " v" + graph.version + " / " + id);
-    if (!ownsLoopBody(loop, body))
+    if (!exclusivelyOwnsRegion(loop, body))
       el(dialog, "p", t("共有本体の設定と履歴は呼び出し元すべてに共通です。",
         "Settings and history for this shared body cover all callers."));
     function close() {

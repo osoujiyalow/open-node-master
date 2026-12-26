@@ -86,6 +86,7 @@ function renderInlineSequence(card, n) {
       const state = {step, left:view.scrollLeft, detail:ref(body)};
       sequenceViews.set(n, state);
       showDetail(state, body, true);
+      paintInnerDebug();
     }, "sequencePreview");
     preview.dataset.step = String(step);
     preview.disabled = !body;
