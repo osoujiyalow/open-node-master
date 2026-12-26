@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[操作パネルの作業位置を復元](docs/phase11gh.md)**
+
 **[操作パネル部品のドラッグとキー移動](docs/phase11gg.md)**
 
 **[操作パネルの自由配置と保存](docs/phase11gf.md)**

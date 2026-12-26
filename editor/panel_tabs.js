@@ -120,6 +120,7 @@ function addPanelTabs(toolbar, body, inputs, outputs) {
   const heading = outputs.querySelector("h3");
   const status = heading.querySelector('[role="status"]');
   function update() {
+    rememberPanelViewport(body);
     free.setAttribute("aria-pressed", String(layout.free));
     body.classList.toggle("freePanel", layout.free);
     (layout.free ? toolbar : heading).append(status);
@@ -131,7 +132,10 @@ function addPanelTabs(toolbar, body, inputs, outputs) {
     } else {
       tabs?.destroy();
       tabs = null;
-      if (layout.free) positionPanelCards(body);
+      if (layout.free) {
+        positionPanelCards(body);
+        restorePanelViewport(body);
+      }
     }
   }
   update();

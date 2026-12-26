@@ -30,10 +30,15 @@ function savePanelPosition(id, point) {
     for (const n of project.graph.nodes) counts.set(n.id, (counts.get(n.id) || 0) + 1);
     for (const card of panelCards(body)) {
       const key = panelId(card);
-      if (!key || counts.get(key) !== 1 || Object.hasOwn(placed, key)) continue;
+      if (!key || key === id || counts.get(key) !== 1) continue;
+      // Keep collision-displaced cards where the user sees them. Preserve
+      // unknown metadata and leave unreadable legacy entries untouched.
+      const entry = Object.hasOwn(placed, key) ? placed[key] : undefined;
+      if (entry !== undefined && !panelPointValid(entry)) continue;
       const current = {x:card.offsetLeft, y:card.offsetTop};
+      if (entry?.x === current.x && entry?.y === current.y) continue;
       if (panelPointValid(current)) Object.defineProperty(placed, key,
-        {value:current, configurable:true, enumerable:true, writable:true});
+        {value:{...entry, ...current}, configurable:true, enumerable:true, writable:true});
     }
   }
   project.layout.panelPositions = {...data, main:placed};
@@ -101,4 +106,19 @@ function positionPanelCards(body) {
   }
   const cols = Math.max(1, Math.floor((body.clientWidth - 16) / panelCell.w));
   auto.forEach((card, i) => place(card, {x:16 + i % cols * panelCell.w, y:16}));
+}
+
+// The same document has independent full and paired scroll ranges.
+// The first visit to either layout inherits the other view when possible.
+function rememberPanelViewport(body) {
+  if (!body?.classList.contains("freePanel") || body.panelOwner !== project ||
+      !body.clientWidth || !body.clientHeight) return;
+  const layout = panelLayouts.get(project);
+  if (layout) layout[splitView() ? "pairedView" : "fullView"] = [body.scrollLeft, body.scrollTop];
+}
+
+function restorePanelViewport(body) {
+  const {pairedView, fullView} = panelLayouts.get(project);
+  const point = splitView() ? pairedView ?? fullView : fullView ?? pairedView;
+  if (point) body.scrollTo(...point);
 }

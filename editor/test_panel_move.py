@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GG.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GH.html")
 fixture = {
     "schema_version": 2, "subgraphs": [],
     "graph": {"nodes": [
@@ -198,6 +198,18 @@ with sync_playwright() as pw:
     drag("value", 1, -1)
     assert snapshot() == before
     verify("value", 23, 24)
+    # A hand-edited draft may contain two identical positions. Keep the
+    # displaced neighbor visible in the same place when the first moves.
+    old["layout"]["panelPositions"]["main"] = {
+        "value":{"x":16,"y":16}, "note":{"x":16,"y":16,"keep":"注釈"},
+        "result":{"x":832,"y":64},
+    }
+    page.evaluate("old => load(old, 'Overlapping')", old)
+    assert card("note").evaluate("e => e.offsetTop") == 240
+    drag("value", 336, 0)
+    verify("value", 352, 16)
+    verify("note", 16, 240)
+    assert page.evaluate("project.layout.panelPositions.main.note.keep") == "注釈"
     assert len(labels) == 2 and all(labels), labels
     assert not errors, errors
     browser.close()

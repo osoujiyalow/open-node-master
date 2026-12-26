@@ -33,6 +33,10 @@ function showDashboard(open, split = false) {
     draw();
   }
   const canvas = $("canvas"), width = canvas.clientWidth, height = canvas.clientHeight;
+  // Read the old bounds before hiding or resizing the panel.
+  const previous = panel.querySelector(".freePanel");
+  rememberPanelViewport(previous);
+  if (previous) previous.panelOwner = null;
   panel.hidden = !open;
   document.querySelector("main").classList.toggle("splitView", split);
   diagramAccess(false);

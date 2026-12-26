@@ -1192,3 +1192,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-022・ED-001](phase11gg.md) 取っ手のドラッグと矢印キーで移動し、重なる移動を防止。移動後の下書きと実行結果を維持。Drag previews, Escape and keyboard steps share collision checks. Other automatic cards keep their positions.
 - Rust 866, schema 40, offline Chromium JA/EN, drag, keyboard, blocked moves, IME simulation, worker guards, undo, save and reload passed.
+
+## 11GH　操作パネルの作業位置 / Front panel viewport
+
+- [UI-022・シナリオ12](phase11gh.md) 単独と並べて表示でスクロール位置を別々に復元し、文書をまたいで引き継がない。Restore both axes across diagram, tab and language switches. Keep displaced neighbors stable in overlapping drafts.
+- Rust 866, schema 40, offline Chromium JA/EN, view transitions, same-name file isolation, undo/redo preservation, IME simulation and all examples passed.

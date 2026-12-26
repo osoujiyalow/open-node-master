@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Restore front panel work areas](docs/phase11gh.md)
+
 > [Move front panel controls by drag or keyboard](docs/phase11gg.md)
 
 > [Place and save front panel controls on a grid](docs/phase11gf.md)
