@@ -94,6 +94,9 @@ function dashboard() {
     return h;
   };
 
+  // Keep keyboard actions in the panel when Apply or Run replaces the
+  // focused button. Otherwise Delete would reach a selected diagram node.
+  if (splitView() && root.contains(document.activeElement)) root.focus({preventScroll:true});
   root.replaceChildren();
   const toolbar = el(root, "div", undefined, "dash-toolbar");
   el(toolbar, "h2", t("操作パネル", "Front panel"));
@@ -101,7 +104,11 @@ function dashboard() {
   el(toolbar, "span", undefined, "gap");
   const pending = el(toolbar, "small");
   function markPending() {
-    pending.textContent = inputs.some((n) => dashboardDrafts.has(n))
+    const changed = inputs.some(n => dashboardDrafts.has(n));
+    diagramAccess(changed);
+    pending.textContent = changed && splitView()
+      ? t("配線図を編集するには入力を適用または戻してください", "Apply or reset inputs to edit the diagram")
+      : changed
       ? t("未適用の変更あり", "Unapplied changes")
       : "";
   }

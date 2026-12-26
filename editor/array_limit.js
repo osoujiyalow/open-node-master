@@ -1,6 +1,6 @@
 function openArrayLimit(n) {
   if (composing || drag || document.querySelector("dialog[open]") || $("caseFrame") ||
-      !$("dashboard").hidden || !n || node(n.id) !== n) return;
+      !diagramActive() || !n || node(n.id) !== n) return;
   const owner = current(), original = project, before = str(project);
   const selection = new Set(selected);
   const card = [...$("nodes").children].find(item => item.dataset.id === n.id);

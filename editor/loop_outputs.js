@@ -19,7 +19,7 @@ function drawLoopOutputs(card, n) {
       e.stopPropagation();
       if (e.defaultPrevented || composing || drag || wire || scope || !control.isConnected ||
           !loopExpanded(n) || node(n.id) !== n || !n.op.for_loop ||
-          lookup(n.op.for_loop.body) !== body || $("caseFrame") || !$("dashboard").hidden ||
+          lookup(n.op.for_loop.body) !== body || $("caseFrame") || !diagramActive() ||
           document.querySelector("dialog[open]")) return;
       try {
         action(n);

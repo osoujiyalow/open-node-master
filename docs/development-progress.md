@@ -1142,3 +1142,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-007](phase11fw.md) Rust の検証器が特定した加減乗算の入力番号とグラフの版を図上で照合。Highlight non-numeric operands individually or both sides of a failed promotion without parsing error text.
 - Rust 866, schema 40, Chromium JA/EN, one and two invalid operands, mixed integers, graph versions, edits, rerun, undo, wire overlays and simulated IME passed.
+
+## 11FX　配線図と操作パネルを並べて表示 / View the diagram and front panel side by side
+
+- [UI-022・シナリオ12](phase11fx.md) 1文書の配線と入力を同じ画面で確認。下書き中は図をロックし、誤削除と未完了の配線持越しを防止。Preserve graph scope and zoom while switching layouts.
+- Rust 866, schema 40, Chromium JA/EN, 500–1680px, edit, run, undo, IME, validation, focus, panel and diagram palettes, debugger regressions passed. Human evaluation pending.

@@ -569,6 +569,7 @@ function render() {
     ["paletteTitle", "ノード一覧", "Nodes"],
     ["diagram", "配線図", "Diagram"],
     ["front", "操作パネル", "Front panel"],
+    ["split", "並べて表示", "Side by side"],
   ])
     $(id).textContent = t(ja, english);
   $("search").placeholder = t("検索  /  Search", "Search  /  検索");
@@ -3341,19 +3342,7 @@ function inspect() {
 function commitPanel() {
   return !composing && ($("dashboard").hidden || dashboardApply(false));
 }
-function showDashboard(open) {
-  if (composing || open === !$("dashboard").hidden) return;
-  if (!open && !commitPanel()) return;
-  if (dbg.worker) return;
-  if (open && dbg.open) debugSetOpen(false);
-  $("menu").hidden = true;
-  $("dashboard").hidden = !open;
-  for (const part of document.querySelectorAll("main > :not(#dashboard)"))
-    part.inert = open;
-  $("diagram").setAttribute("aria-pressed", String(!open));
-  $("front").setAttribute("aria-pressed", String(open));
-  dashboard();
-}
+$("split").onclick = () => showDashboard(true, true);
 $("diagram").onclick = () => showDashboard(false);
 $("front").onclick = () => showDashboard(true);
 $("lang").onclick = () => {
@@ -3492,7 +3481,7 @@ document.addEventListener("click", (e) => {
 document.onkeydown = (e) => {
   if (
     $("caseFrame") ||
-    !$("dashboard").hidden ||
+    !diagramActive() || e.target.closest?.("#dashboard") ||
     e.isComposing ||
     composing ||
     e.keyCode === 229 ||

@@ -36,7 +36,7 @@ function loopConstantEditor(n, body) {
     };
     function valid() {
       return !wire && !drag && edit.isConnected && b.isConnected && !$("caseFrame") &&
-        $("dashboard").hidden && editable() && child.id === id && body.graph.nodes.includes(child) &&
+        diagramActive() && editable() && child.id === id && body.graph.nodes.includes(child) &&
         op(child) === "constant" && Object.is(child.op.constant, original) &&
         (!typed || (original.dtype === dtype && original.value === initial));
     }

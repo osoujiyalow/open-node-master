@@ -4,7 +4,7 @@
   let gesture;
   const dismissals = new WeakSet();
   function blocked() {
-    return composing || drag || wire || $("caseFrame") || !$("dashboard").hidden ||
+    return composing || drag || wire || $("caseFrame") || !diagramActive() ||
       !$("menu").hidden || document.querySelector("dialog[open]") ||
       dbg.state === "running" || dbg.state === "paused";
   }

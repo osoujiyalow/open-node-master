@@ -1,7 +1,7 @@
 // ED-008. Inspect a snapshot; never apply a worker result to another graph.
 async function openCycles() {
   function busy() {
-    return composing || drag || job || dbg.worker || $("caseFrame") || !$("dashboard").hidden;
+    return composing || drag || job || dbg.worker || $("caseFrame") || !diagramActive();
   }
   if (busy() || $("cycleDialog") || document.querySelector("dialog[open]")) return;
   setCycleWires([]);

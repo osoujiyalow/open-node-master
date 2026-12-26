@@ -205,6 +205,7 @@
 | 11FU | [重なる縦配線を接続元ごとに分離](phase11fu.md) | Separate overlapping vertical wire runs |
 | 11FV | [配線の右クリックでプローブと停止点を設定](phase11fv.md) | Set probes and breakpoints directly on wires |
 | 11FW | [算術演算の型エラーを入力ごとに表示](phase11fw.md) | Identify incompatible arithmetic inputs during validation |
+| 11FX | [配線図と操作パネルを並べて表示](phase11fx.md) | View the diagram and front panel side by side |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

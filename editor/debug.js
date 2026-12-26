@@ -56,7 +56,7 @@ function debugLocate(graph, id) {
   treeOpen(graph ? defs().indexOf(lookup(graph)) + 1 : 0, target);
 }
 function debugToggle(kind, graph, id) {
-  if (composing || !debugNode(graph, id)) return;
+  if (composing || !debugNode(graph, id) || (splitView() && !focusDebugDiagram())) return;
   const key = debugKey(graph, id);
   const map = kind === "probe" ? dbg.probes : dbg.breaks;
   if (!map.delete(key)) map.set(key, { graph, id });

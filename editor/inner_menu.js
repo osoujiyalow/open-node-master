@@ -12,7 +12,7 @@ function bindInnerMenu(b, loop, body, child) {
 
   function ready() {
     return dbg.open && dbg.state !== "running" && !composing && !job && !drag && !wire && b.isConnected &&
-      !$("caseFrame") && $("dashboard").hidden && $("menu").hidden &&
+      !$("caseFrame") && diagramActive() && $("menu").hidden &&
       !b.closest(".choosingInnerWire") && !document.querySelector(".innerMovePreview,.innerDragPreview") &&
       loopExpanded(loop) && node(loop.id) === loop && same(body, graph) &&
       frameTarget(loop, 0) === body && defs().filter(d => same(d, graph)).length === 1 &&

@@ -18,7 +18,7 @@
         composing ||
         current() !== owner ||
         $("caseFrame") ||
-        !$("dashboard").hidden
+        !diagramActive()
       )
         return;
       run();
@@ -424,7 +424,7 @@
     const blocked = composingPress;
     composingPress = false;
     if (blocked) return;
-    if ($("caseFrame") || composing || !$("dashboard").hidden) return;
+    if ($("caseFrame") || composing || !diagramActive()) return;
     if (e.target.closest("input,textarea,select,[contenteditable]")) return;
     e.preventDefault();
     const card = e.target.closest(".node");
@@ -455,7 +455,7 @@
         composing ||
         e.isComposing ||
         e.keyCode === 229 ||
-        !$("dashboard").hidden ||
+        !diagramActive() || e.target.closest?.("#dashboard") ||
         e.defaultPrevented ||
         e.target.closest?.("input,textarea,select,dialog,[contenteditable],.loopExpand,.loopBodyNode,.inlineCaseBody,.inlineBranchBody,.inlineSequenceBody,.sequencePages,.loopHistoryButton,.loopCollectButton,.loopStopButton,.loopConstantEdit,.loopTarget,.innerOutput,.innerInput,.innerTerminal,.loopAddNode") ||
         document.querySelector("dialog[open]")

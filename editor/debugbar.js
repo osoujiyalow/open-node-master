@@ -43,7 +43,7 @@ function debugEnabled(action) {
 }
 
 function debugSetOpen(open) {
-  if (composing || !$("dashboard").hidden || (!open && debugEnabled("stop")))
+  if (composing || !focusDebugDiagram() || (!open && debugEnabled("stop")))
     return;
   dbg.open = open;
   renderDebug();
@@ -51,7 +51,7 @@ function debugSetOpen(open) {
 }
 
 function debugDispatch(action) {
-  if (composing || !$("dashboard").hidden || !debugEnabled(action)) return;
+  if (composing || !focusDebugDiagram() || !debugEnabled(action)) return;
   if (!dbg.open) debugSetOpen(true);
   debugCommand(action);
 }
@@ -147,7 +147,7 @@ document.addEventListener("keydown", (event) => {
     event.altKey ||
     event.metaKey ||
     event.ctrlKey ||
-    !$("dashboard").hidden ||
+    !diagramActive() || event.target.closest?.("#dashboard") ||
     event.target.isContentEditable ||
     event.target.closest?.("input, textarea, select, dialog") ||
     document.querySelector("dialog[open]")

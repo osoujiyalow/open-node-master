@@ -99,7 +99,7 @@ function drawLoopRemoveInput(card, n, body) {
     e.stopPropagation();
     if (e.defaultPrevented || composing || drag || wire || job || !remove.isConnected ||
         !loopExpanded(n) || frameTarget(n, 0) !== body || params(body).at(-1)?.id !== id ||
-        $("caseFrame") || !$("dashboard").hidden || document.querySelector("dialog[open]")) return;
+        $("caseFrame") || !diagramActive() || document.querySelector("dialog[open]")) return;
     try {
       removeLoopInput(n);
     } catch (error) {

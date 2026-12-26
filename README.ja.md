@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[配線図と操作パネルを並べて表示](docs/phase11fx.md)**
+
 **[算術演算の型エラーを入力ごとに表示](docs/phase11fw.md)**
 
 **[配線の右クリックでプローブと停止点を設定](docs/phase11fv.md)**

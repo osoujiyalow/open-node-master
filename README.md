@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [View the diagram and front panel side by side](docs/phase11fx.md)
+
 > [Identify incompatible arithmetic inputs during validation](docs/phase11fw.md)
 
 > [Set probes and breakpoints directly on wires](docs/phase11fv.md)

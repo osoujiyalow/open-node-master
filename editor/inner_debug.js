@@ -17,7 +17,7 @@ function bindInnerDebug(b, loop, body, child, owned) {
     e.stopPropagation();
     if (e.repeat || job || drag || wire || !b.isConnected || document.activeElement !== b ||
         b.matches(":active") || composingPresses.has(b) || b.closest(".choosingInnerWire") ||
-        $("caseFrame") || !$("dashboard").hidden || !$("menu").hidden ||
+        $("caseFrame") || !diagramActive() || !$("menu").hidden ||
         document.querySelector("dialog[open],.innerMovePreview,.innerDragPreview")) return;
     if (!loopExpanded(loop) || node(loop.id) !== loop || !same(body, graph) ||
         frameTarget(loop, 0) !== body || defs().filter(d => same(d, graph)).length !== 1 ||

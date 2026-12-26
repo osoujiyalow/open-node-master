@@ -25,7 +25,7 @@ function drawLoopStop(card, n, body) {
     e.stopPropagation();
     if (e.defaultPrevented || composing || drag || wire || !control.isConnected ||
         !loopExpanded(n) || node(n.id) !== n || op(n) !== kind || frameTarget(n, 0) !== body ||
-        $("caseFrame") || !$("dashboard").hidden || document.querySelector("dialog[open]")) return;
+        $("caseFrame") || !diagramActive() || document.querySelector("dialog[open]")) return;
     openFrame(n);
     if (activeLoop() === n) $(usesLoopStop(n) ? "frameStop" : "frameEarlyExit")?.focus();
   };

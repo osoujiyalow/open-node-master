@@ -31,7 +31,7 @@ function addAnnotation(clientX, clientY) {
 }
 
 function annotationEditor(note, point) {
-  if (composing || drag || $("annotationDialog") || $("caseFrame") || !$("dashboard").hidden) return;
+  if (composing || drag || $("annotationDialog") || $("caseFrame") || !diagramActive()) return;
   const owner = current();
   const dialog = el(document.body, "dialog");
   dialog.id = "annotationDialog";

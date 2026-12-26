@@ -1,6 +1,6 @@
 function openCollection(n, source = null) {
   if (composing || drag || scope || document.querySelector("dialog[open]") ||
-      $("caseFrame") || !$("dashboard").hidden || !n?.op?.for_loop || node(n.id) !== n) return;
+      $("caseFrame") || !diagramActive() || !n?.op?.for_loop || node(n.id) !== n) return;
   const card = [...$("nodes").children].find(item => item.dataset.id === n.id);
   if (!card) return;
   let plan;

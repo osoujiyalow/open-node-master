@@ -47,7 +47,7 @@ function diagramPalette(menu, insert, close) {
           if (!b.isConnected || menu.hidden || composing) return;
           close();
           if (current() !== owner || wire || drag || $("caseFrame") ||
-              !$("dashboard").hidden || document.querySelector("dialog[open]")) return;
+              !diagramActive() || document.querySelector("dialog[open]")) return;
           insert(k);
         });
         b.dataset.paletteKey = k;

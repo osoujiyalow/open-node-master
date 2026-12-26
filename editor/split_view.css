@@ -1,0 +1,142 @@
+/* Leave room for all three view buttons in both languages. */
+body > header:has(#split) {
+  gap: 6px;
+  padding-inline: 14px;
+}
+body > header:has(#split) :is(strong, button, #views) { flex-shrink: 0; }
+body > header:has(#split) strong { margin-right: 8px; }
+body > header:has(#split) #example { width: clamp(138px, 13vw, 218px); }
+@media (max-width: 1370px) {
+  body > header:has(#split) { gap: 4px; font-size: 13px; padding-inline: 9px; }
+  body > header:has(#split) button { padding-inline: 8px; }
+  body > header:has(#split) #run { padding-inline: 12px; }
+}
+
+/* Use the same light drafting grid behind both front panel layouts. */
+#dashboard .dash-body {
+  background-color: #f1f5f9;
+  background-image: linear-gradient(#dce5ee99 1px, transparent 1px),
+                    linear-gradient(90deg, #dce5ee99 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+#dashboard .dash-inputs { background: #ffffff4d; }
+
+body:has(> main.splitView) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-width: 0;
+}
+body:has(> main.splitView) > header { flex: none; }
+main.splitView {
+  flex: 1 0 540px;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 36vw, 620px);
+  grid-template-rows: minmax(0, 1fr);
+}
+main.splitView > aside { display: none; }
+main.splitView > section { grid-template-columns: minmax(0, 1fr); }
+main.splitView > #dashboard {
+  position: relative;
+  inset: auto;
+  min-width: 0;
+  border-left: 1px solid #b4c6d9;
+}
+.splitView .dash-toolbar {
+  padding: 8px 12px;
+  gap: 5px;
+  align-content: start;
+}
+.splitView .dash-toolbar h2 { font-size: 15px; }
+.splitView .dash-toolbar small:empty { display: none; }
+.splitView .dash-toolbar button {
+  padding: 6px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.splitView .dash-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.splitView .dash-body:not(.tabbed) { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.splitView .dash-inputs,
+.splitView .dash-outputs {
+  min-height: 0;
+  padding: 0 14px 16px;
+  scrollbar-width: thin;
+}
+.splitView .dash-inputs {
+  border-right: 0;
+  border-bottom: 1px solid #bdcddd;
+}
+.splitView .dash-body h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: auto;
+  min-height: 36px;
+  margin: 0 -14px;
+  padding: 4px 14px;
+  background: #eaf0f6;
+  border-bottom: 1px solid #d0dbe5;
+  font-size: 14px;
+}
+.splitView .dash-field { padding: 9px 0; border-color: #d5dfea; }
+.splitView .dash-field label, .splitView .dash-name { font-size: 13px; gap: 6px; }
+.splitView .dash-field input:not([role="switch"]), .splitView .dash-field textarea {
+  padding: 6px 8px;
+  background-color: white;
+}
+.splitView .dash-grid { gap: 9px; padding-top: 10px; }
+.splitView .dash-card { padding: 12px; border-radius: 7px; }
+.splitView .dash-card output, .splitView .dash-empty { margin-top: 6px; font-size: 19px; }
+.splitView .dash-body :focus { scroll-margin-block: 44px 8px; }
+.splitView footer nav {
+  height: auto;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.splitView footer nav button { white-space: nowrap; padding-inline: 6px; }
+
+#dashboard .panelLocate { font-family: "Segoe UI Symbol", "DejaVu Sans", system-ui, sans-serif; }
+.splitView .dash-field :is(.sliderOpen, .dialOpen), .splitView .dash-name button {
+  padding: 4px 7px;
+  font-size: 12px;
+}
+.splitView .dash-field .rangeSettings:not([open]) {
+  display: inline-block;
+  margin-inline-start: 9px;
+}
+.splitView .dash-field small { flex-shrink: 1; }
+.splitView .dash-name { flex-wrap: wrap; }
+.splitView .dash-card .digitLabel { margin-top: 6px; }
+.splitView .dash-card :is(.displayDigits, .displayUnit) { padding-block: 5px; }
+.splitView .dash-array .wave-area { height: clamp(124px, 16vh, 216px); }
+
+@media (max-width: 1130px) {
+  body:has(> main.splitView) > header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 6px;
+  }
+  body:has(> main.splitView) #views + .gap {
+    flex-basis: 100%;
+    height: 0;
+  }
+  .splitView .dash-toolbar button { padding-inline: 6px; }
+  .splitView section > nav { font-size: 12px; }
+  .splitView section > nav button { padding-inline: 5px; }
+  .splitView #hint { width: max-content; max-width: 96%; white-space: normal; }
+}
+@media (max-width: 699px) {
+  main.splitView {
+    flex-basis: 1000px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 460px minmax(0, 1fr);
+  }
+  main.splitView > #dashboard { border-left: 0; border-top: 1px solid #b4c6d9; }
+}
