@@ -1,3 +1,22 @@
+// Normalization is confined to palette queries. Never fold case keys.
+function paletteQuery(text) {
+  return text.normalize("NFKC").trim().toLowerCase().replace(/\s+/gu, " ");
+}
+function paletteMatches(k, query) {
+  if (paletteQuery(items.get(k).line + " " + title(k)).includes(query)) return true;
+  if (k !== "case" && k !== "text_branch") return false;
+  const structure = "ケース".includes(query) || query === "case" || query === "cases" ||
+    query === "ケース構造" || query === "文字列ケース" || query === "text case structure" ||
+    (query.startsWith("ケース") && "ケースストラクチャー".startsWith(query.replace(" ", ""))) ||
+    (query.startsWith("case ") && "case structure".startsWith(query));
+  return structure || (k === "text_branch" &&
+    ["配線済みの例", "wired example"].some(label => label.includes(query)));
+}
+function paletteCaption(button, k) {
+  const name = el(button, "span", title(k));
+  if (k === "text_branch") el(name, "small", t("配線済みの例", "Wired example"), "wiredExample");
+}
+
 // The canvas menu owns dismissal and translates the click into graph coordinates.
 function diagramPalette(menu, insert, close) {
   const owner = current();
@@ -23,19 +42,17 @@ function diagramPalette(menu, insert, close) {
     return index < 0 ? priority.length : index;
   };
   const ordered = [...groups].sort((a, b) => rank(a) - rank(b));
-  const fold = text => text.normalize("NFKC").toLowerCase();
+
 
   function filter() {
     if (composing || !palette.isConnected) return;
-    const query = fold(search.value.trim());
+    const query = paletteQuery(search.value);
     results.replaceChildren();
     results.scrollTop = 0;
     for (const [ja, english, , keys] of ordered) {
-      const category = fold(ja + " " + english);
+      const category = paletteQuery(ja + " " + english);
       const hits = keys.split(" ").filter(k =>
-        category.includes(query) ||
-        fold(items.get(k).line + " " + title(k)).includes(query) ||
-        (k === "case" && "ケース".includes(query))
+        category.includes(query) || paletteMatches(k, query)
       );
       if (!hits.length) continue;
       const group = el(results, "div");
@@ -55,7 +72,7 @@ function diagramPalette(menu, insert, close) {
         b.title = items.get(k).line;
         icon(b, k);
         b.firstElementChild.setAttribute("aria-hidden", "true");
-        el(b, "span", title(k));
+        paletteCaption(b, k);
       }
     }
     if (!results.childElementCount)

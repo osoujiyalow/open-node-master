@@ -119,7 +119,8 @@ function renderInlineCase(card, n) {
     const text = typeof value === "string" ? str(clip(value, 2048)) : brief(value);
     preview.textContent = clip(String(text ?? "—"), 2048);
     status.textContent = (fallback ? t("既定", "Default") : String(index + 1)) + " / " + keys.length +
-      t(" ケース · 表示のみ", " cases · Preview only");
+      (enumerated ? t(" ケース · 表示のみ", " cases · Preview only")
+        : t(" ケース · 実行時は配線されたキーを使います", " cases · Execution uses the wired key"));
   }
   function show(i) {
     if (!ready() || !Number.isInteger(i) || i < firstIndex || i >= keys.length) {

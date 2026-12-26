@@ -534,20 +534,17 @@ function load(p, n) {
 function palette() {
   const a = $("palette");
   a.replaceChildren();
+  const query = paletteQuery($("search").value);
   for (const [ja, english, , keys] of groups) {
     const hits = keys
       .split(" ")
-      .filter((k) =>
-        (items.get(k).line + title(k))
-          .toLowerCase()
-          .includes($("search").value.trim().toLowerCase()),
-      );
+      .filter(k => paletteMatches(k, query));
     if (!hits.length) continue;
     el(a, "h4", t(ja, english));
     for (const k of hits) {
       const b = button(a, "", () => add(k));
       icon(b, k);
-      el(b, "span", title(k));
+      paletteCaption(b, k);
       b.title = items.get(k).line;
       b.draggable = true;
       b.ondragstart = (e) => e.dataTransfer.setData("application/onm", k);
@@ -790,6 +787,7 @@ const namedPorts = {
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
 function inputCaption(k, index) {
+  if (k === "case" && !index) return t("キー (文字列)", "Key (text)");
   if (isBranch(k)) {
     if (index) return t("共通引数 ", "Shared argument ") + index;
     return k === "branch" ? t("条件 (真偽値)", "Condition (Boolean)") : t("キー (文字列)", "Key (text)");

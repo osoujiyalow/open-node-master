@@ -77,3 +77,10 @@
     grid-column: 2;
   }
 }
+.wiredExample {
+  display: block;
+  color: #32634e;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 500;
+}

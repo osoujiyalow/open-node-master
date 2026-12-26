@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Find a wired text branch by searching for Case Structure](docs/phase11gk.md)
+
 > [Return to an expanded loop without losing your place](docs/phase11gj.md)
 
 > [Add iteration history while wrapping a For loop](docs/phase11gi.md)

@@ -1207,3 +1207,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-001・002](phase11gj.md) 内部定義からループ枠に戻ると展開状態、倍率、位置、内部スクロール、選択を復元。Return from the iteration shortcut, body nodes or stop control to the exact loop version.
 - Rust 866, schema 40, offline Chromium JA/EN, 12 loop return paths, calls, nested frames, structure workflow, save and simulated IME passed.
+
+## 11GK　ケース検索と配線済みの例 / Search for a wired text branch
+
+- [CTL-003・シナリオ12.3](phase11gk.md) 日英の検索語で通常のケースと配線済みの文字列分岐を表示。Show the wired key's role and test preview versus execution.
+- Rust 866, schema 40, offline Chromium JA/EN, CDP composition, start/stop switching, case editing, paging and UTF-8 reload passed.

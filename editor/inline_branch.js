@@ -52,7 +52,9 @@ function renderInlineBranch(card, n) {
     b.setAttribute("aria-label", label);
   }
   const stage = el(view, "div", undefined, "branchStage");
-  el(view, "div", t("表示の切替は実行条件に影響しません", "Preview selection does not change execution"), "branchNote");
+  el(view, "div", text
+    ? t("表示のみ · 実行時は配線されたキーを使います", "Preview only · Execution uses the wired key")
+    : t("表示のみ · 実行時は配線された条件を使います", "Preview only · Execution uses the wired condition"), "branchNote");
   let page = -1, shown;
   function ready(e) {
     return !composing && !drag && !wire && !e.isComposing && !e.defaultPrevented &&

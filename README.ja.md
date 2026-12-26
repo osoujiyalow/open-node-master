@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ケース検索と配線済みの文字列分岐](docs/phase11gk.md)**
+
 **[ループから展開位置に戻る](docs/phase11gj.md)**
 
 **[For作成と同時に反復履歴を表示](docs/phase11gi.md)**

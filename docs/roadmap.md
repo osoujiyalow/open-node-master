@@ -218,6 +218,7 @@
 | 11GH | [操作パネルの作業位置を復元](phase11gh.md) | Restore front panel work areas |
 | 11GI | [For作成と同時に反復履歴を表示](phase11gi.md) | Add iteration history while wrapping a For loop |
 | 11GJ | [ループから展開位置に戻る](phase11gj.md) | Return to an expanded loop without losing your place |
+| 11GK | [ケース検索と配線済みの文字列分岐](phase11gk.md) | Find a wired text branch by searching for Case Structure |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
