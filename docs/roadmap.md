@@ -245,6 +245,7 @@
 | 11HI | [枠内の配線を右クリックしてデバッグ](phase11hi.md) | Debug a wire inside an expanded structure |
 | 11HJ | [日本語ケースの実行先を履歴で照合](phase11hj.md) | Verify Japanese case targets against execution history |
 | 11HK | [別プロセスで日本語入力後の応答を監視](phase11hk.md) | Watch Japanese input responsiveness from a separate process |
+| 11HL | [日本語IMEの手動確認画面](phase11hl.md) | Guide manual Japanese IME checks |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

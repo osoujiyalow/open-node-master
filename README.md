@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Guide manual Japanese IME checks](docs/phase11hl.md)
+
 > [Watch Japanese input responsiveness from a separate process](docs/phase11hk.md)
 
 > [Verify Japanese case targets against execution history](docs/phase11hj.md)

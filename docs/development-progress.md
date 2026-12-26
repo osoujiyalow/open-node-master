@@ -1353,3 +1353,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [別プロセスの監視](phase11hk.md)で日英と文字列・列挙の4通りを各100回、取消・確定・別欄への移動の計1,200操作で検査した。
 - Rust 866件、スキーマ40件、オフライン Chromium 11本が合格。今回の Linux 環境での最長応答は281.0 ms。独立した無応答の模擬試験でも2秒の期限で失敗を検出。実Windows IMEは未評価。
 - The watchdog runs independently of the renderer. These timings include host scheduling and reflect one Chromium simulation only.
+
+## 11HL　日本語 IME 手動確認画面 / Manual Japanese IME checker
+
+- [専用HTML](phase11hl.md)で、固定した模擬データの文字列と列挙項目を日英で確認できる。候補クリック、Enter、Esc、変換中の移動を選んで、一致・不一致を画面内で集計する。
+- Rust 866件、スキーマ40件、オフライン Chromium 11本が合格。誤確定を含む模擬入力で画面と判定を検証。クラウドの管理設定で file URL の直接起動はできず、生成HTMLをメモリーで検査した。Windows実IMEは未評価。
+- A separate offline page guides manual IME checks with bundled data only. Synthetic input validates the checker, not the native candidate window.

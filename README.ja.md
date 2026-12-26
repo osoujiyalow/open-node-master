@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[日本語IMEの手動確認画面](docs/phase11hl.md)**
+
 **[別プロセスで日本語入力後の応答を監視](docs/phase11hk.md)**
 
 **[日本語ケースの実行先を履歴で照合](docs/phase11hj.md)**
