@@ -59,8 +59,8 @@ function debugDispatch(action) {
 // Keep the three controls in place across the panel, diagram and split view.
 function syncExecutionTools() {
   // Save, validation failures and debugger stop can finish without a draw.
-  if (expandedLoop && isBranch(op(expandedLoop))) {
-    for (const edit of $("nodes").querySelectorAll(".inlineBranch .loopConstantEdit"))
+  if (expandedLoop && (isBranch(op(expandedLoop)) || op(expandedLoop) === "sequence")) {
+    for (const edit of $("nodes").querySelectorAll(".branchDiagram .loopConstantEdit"))
       edit.disabled = !!(job || dbg.worker || wire);
   }
   const run = $("run"), stop = $("toolbarStop"), pause = $("toolbarPause");

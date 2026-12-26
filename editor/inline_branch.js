@@ -127,8 +127,8 @@ function drawRegionBody(stage, definition, owner, openStep) {
   const w = Math.max(530, columns.length * (width + 36) + 12);
   const h = openStep ? Math.max(154, rows * (height + 10) + 8)
     : Math.max(198, rows * (height + 18) + 8);
-  const addEditor = !openStep && isBranch(op(owner)) &&
-    exclusivelyOwnsRegion(owner, definition) ? regionConstantEditor(owner, definition) : null;
+  const addEditor = exclusivelyOwnsRegion(owner, definition)
+    ? regionConstantEditor(owner, definition) : null;
   const pane = el(stage, "div", undefined, "branchDiagram");
   pane.style.width = w + "px";
   pane.style.height = h + "px";

@@ -1293,3 +1293,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [既定の出力先](phase11ha.md)をビルドと199本の試験で共通化した。日英の README 冒頭に製品・設計・安全と起動手順をまとめ、安全上の懸念を再確認する試験例を追記した。
 - Rust 866件、スキーマ40件、オフライン Chromium 200本（独立したタイミング表示の1本を含む）が合格。別名で生成した HTML のバイト一致、モジュール呼出しと作業フォルダーを変えた直接実行も確認した。Windows の実 IME と実機は未評価。
 - The build and editor tests share one path. All 200 browser scripts passed, including simulated Japanese composition and a separate timing viewer.
+
+## 11HB　順次領域の手順と後始末で定数を編集 / Edit step and cleanup constants
+
+- [配線表示の鉛筆](phase11hb.md)から、ほかの操作と共有していない定義の定数を編集できる。適用する直前にも対象の手順と版、共有状態を照合する。
+- Rust 866件、スキーマ40件、オフライン Chromium 13本が合格。日英で手順2変更後の結果24、後始末のみ変更後の結果20、模擬IME、無効値、保存、取消・やり直し、同名の別版を確認。
+- Edit an unshared sequence constant in place. Tests cover output, shared definitions, stale dialogs and focus after applying.

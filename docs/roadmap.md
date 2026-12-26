@@ -235,6 +235,7 @@
 | 11GY | [選んだ分岐と表示位置に戻る](phase11gy.md) | Return to the exact branch preview and viewport |
 | 11GZ | [分岐の枠内で定数を直接編集](phase11gz.md) | Edit constants inside a branch preview |
 | 11HA | [ブラウザー試験の生成先を共通化](phase11ha.md) | Share the offline editor path across browser tests |
+| 11HB | [順次領域の手順と後始末で定数を編集](phase11hb.md) | Edit constants in sequence steps and cleanup |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

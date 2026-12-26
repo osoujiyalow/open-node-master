@@ -1,11 +1,20 @@
 // Check ownership once per diagram, then recheck on both open and apply.
 function regionConstantEditor(n, body) {
   const branch = isBranch(op(n));
+  const sequence = n.op.sequence;
+  const preview = sequence && sequenceViews.get(n);
+  const step = preview?.step;
   const owner = project, parent = current();
+  function stillDisplayed() {
+    if (branch) return branchNavigationTarget(n) === body;
+    return sequence && n.op.sequence === sequence && preview?.detail &&
+      sequenceViews.get(n) === preview && preview.step === step &&
+      uniqueBranchTarget(preview.detail) === body && frameTarget(n, step) === body;
+  }
   function editable() {
-    return project === owner && current() === parent && loopExpanded(n) &&
-      (branch ? !job && !dbg.worker && branchNavigationTarget(n) === body &&
-        exclusivelyOwnsRegion(n, body) : ownsLoopBody(n, body));
+    if (project !== owner || current() !== parent || !loopExpanded(n)) return false;
+    if (!branch && !sequence) return ownsLoopBody(n, body);
+    return !job && !dbg.worker && stillDisplayed() && exclusivelyOwnsRegion(n, body);
   }
 
   return (stage, b, child) => {
@@ -23,7 +32,7 @@ function regionConstantEditor(n, body) {
     const id = child.id;
     const edit = el(stage, "button", "✎", "loopConstantEdit");
     edit.type = "button";
-    edit.disabled = !!wire || (branch && !!(job || dbg.worker));
+    edit.disabled = !!wire || !!((branch || sequence) && (job || dbg.worker));
     edit.dataset.bodyId = id;
     edit.title = t("定数を編集", "Edit constant") + " · " + id + " · " + dtype;
     edit.setAttribute("aria-label", edit.title);
@@ -51,10 +60,13 @@ function regionConstantEditor(n, body) {
       dialog.setAttribute("aria-labelledby", "loopConstantTitle");
       dialog.onclose = () => dialog.remove();
       dialog.oncancel = event => { if (composing) event.preventDefault(); };
-      el(dialog, "h2", branch ? t("分岐内の定数を編集", "Edit branch constant") :
-        t("ループ内の定数を編集", "Edit loop constant")).id = "loopConstantTitle";
+      const title = branch ? t("分岐内の定数を編集", "Edit branch constant") :
+        !sequence ? t("ループ内の定数を編集", "Edit loop constant") :
+        step === "cleanup" ? t("後始末の定数を編集", "Edit cleanup constant") :
+        t("手順内の定数を編集", "Edit step constant");
+      el(dialog, "h2", title).id = "loopConstantTitle";
       const path = scope ? parent.id + " @" + parent.version + " › " : "";
-      const region = branch ? body.id + " @" + body.version + " › " : "";
+      const region = branch || sequence ? body.id + " @" + body.version + " › " : "";
       el(dialog, "p", path + n.id + " › " + region + id).id = "loopConstantSource";
       const label = el(dialog, "label", t("値", "Value") + " · " + dtype);
       const input = el(dialog, bool ? "select" : text || array ? "textarea" : "input");
@@ -161,11 +173,11 @@ function regionConstantEditor(n, body) {
               if (!valid() || str(project) !== before)
                 throw Error(t("編集対象が変わりました。", "The target changed."));
             }
-            const view = branch && stage.closest(".branchStage");
+            const view = stage.closest(".branchStage");
             const scroll = view && [view.scrollLeft, view.scrollTop];
             change(() => { child.op.constant = value; });
-            if (scroll && loopExpanded(n) && branchNavigationTarget(n) === body) {
-              const next = $("nodes").querySelector(".inlineBranch .branchStage");
+            if (scroll && loopExpanded(n) && stillDisplayed()) {
+              const next = $("nodes").querySelector(".branchStage");
               next?.scrollTo(...scroll);
               const focus = [...(next?.querySelectorAll(".loopConstantEdit") || [])]
                 .find(b => b.dataset.bodyId === id);
