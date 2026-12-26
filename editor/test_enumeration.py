@@ -150,6 +150,71 @@ with sync_playwright() as pw:
     page.click('#menu [data-action="extract"]')
     assert page.evaluate("defs().some(d => d.id === 'EnumPart')")
     run(2, 42)
+
+    # Scenario 11. Both items start with different names so a missed commit
+    # cannot pass by retaining the original caption. Keep English labels.
+    def compose(text):
+        cdp.send("Input.imeSetComposition", {
+            "text": text, "selectionStart": len(text), "selectionEnd": len(text),
+        })
+
+    def signature(graph):
+        nodes = {n["id"]: n for n in graph["nodes"]}
+        assert len(nodes) == len(graph["nodes"]) == 4
+        return (nodes["mode"]["op"]["enum_select"], nodes["branch"]["op"]["enum_case"],
+                {key: node.get("inputs", []) for key, node in nodes.items()})
+
+    for language, other in (("ja", "en"), ("en", "ja")):
+        if page.locator("html").get_attribute("lang") != language:
+            page.click("#lang")
+        original = page.evaluate("examples.enumeration")
+        selection, cases, wiring = signature(original["graph"])
+        items = selection["definition"]["items"]
+        assert [item["id"] for item in items] == [0, 2]
+        items[0].update(name="休止", ja="休止")
+        page.evaluate("doc => load(doc, '列挙の編集')", original)
+        page.click(mode)
+        before = page.evaluate("str([project, undo, redo, dirty])")
+        for item, reading, text in ((items[1], "そくていかいし", "測定開始"), (items[0], "ていし", "停止")):
+            for key in ("name", "ja"):
+                field = page.locator(f'#enumItems [data-item-id="{item["id"]}"] [data-field="{key}"]')
+                field.select_text()
+                compose(reading)
+                assert page.evaluate("composing")
+                compose("")
+                page.wait_for_function("!composing")
+                assert field.input_value() == item[key]
+                field.select_text()
+                compose(reading)
+                cdp.send("Input.insertText", {"text": text})
+                assert field.input_value() == text and page.evaluate("!composing && !job")
+                item[key] = text
+        assert page.evaluate("str([project, undo, redo, dirty])") == before
+        page.click(apply)
+        page.click("#undo")
+        assert page.evaluate("node('mode').op.enum_select.definition.items.map(i => i.ja)") == ["休止", "計測中"]
+        page.click("#redo")
+        expected = (selection, cases, wiring)
+        assert signature(page.evaluate("project.graph")) == expected
+        with page.expect_download() as saved:
+            page.click("#save")
+        data = saved.value.path().read_bytes()
+        assert signature(json.loads(data.decode("utf-8"))["graph"]) == expected
+
+        page.click("#lang")
+        assert page.locator("html").get_attribute("lang") == other
+        page.evaluate("load(examples.bilingual, '別の文書')")
+        filename = "列挙-" + language
+        page.set_input_files("#file", {"name": filename + ".onm", "mimeType": "application/json", "buffer": data})
+        page.wait_for_function("expected => !job && name === expected", arg=filename)
+        assert signature(page.evaluate("project.graph")) == expected
+        run(2, 42)
+        page.click(mode)
+        assert items[1][other] in page.inner_text("#enumSelected option:checked")
+        page.select_option("#enumSelected", value="0")
+        assert items[0][other] in page.inner_text("#enumSelected option:checked")
+        page.click(apply)
+        run(0, 0)
     assert not errors, errors
     browser.close()
 print("OK: enum identity, bilingual composition, reordering, reload, runtime selection and deletion")

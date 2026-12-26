@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Verify Japanese case targets against execution history](docs/phase11hj.md)
+
 > [Debug a wire inside an expanded structure](docs/phase11hi.md)
 
 > [Track data transfers in expanded structures](docs/phase11hh.md)

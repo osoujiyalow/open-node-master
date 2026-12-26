@@ -1341,3 +1341,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [内部配線の接続元](phase11hi.md)に右クリックで停止点とプローブを設定。設定先の定義と版を表示し、操作時に配線と対象の一致を確認する。
 - Rust 866件、スキーマ40件、オフライン Chromium 14本が合格。日英・5構造で実座標の右クリック、縮小、別版、模擬IME、順序線と未解決参照の除外、古いボタンの無効化を確認。
 - Region wire menus retain exact graph scope and source identity across branch or step selection.
+
+## 11HJ　日本語ケースの実行先を照合 / Verify Japanese case execution
+
+- [試験用の既定先](phase11hj.md)を「停止」と同じ数値を返す別版に分け、呼び出し履歴で「測定開始」「停止」「停止中」を区別した。製品のサンプルと実行仕様は変更していない。
+- Rust 866件、スキーマ40件、オフライン Chromium 14本が合格。模擬IME、列挙ID 2と0、取消・再適用、別言語で保存内容と配線を確認した。Windows実IMEは未評価。
+- Checked the exact called definition for equal-output alternatives and the identity of renamed enum items across both language directions.

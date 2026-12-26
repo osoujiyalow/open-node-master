@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[日本語ケースの実行先を履歴で照合](docs/phase11hj.md)**
+
 **[枠内の配線を右クリックしてデバッグ](docs/phase11hi.md)**
 
 **[枠内の配線で通過回数を確認](docs/phase11hh.md)**

@@ -69,6 +69,26 @@ with sync_playwright() as pw:
         assert page.evaluate("id => node(id).op.constant", source) == key
         assert page.evaluate("result?.outputs") == {display: expected}
 
+    def verify_single_call(key, target, expected):
+        assert page.evaluate("id => node(id).op.constant", source) == key
+        before = snapshot()
+        if not page.evaluate("dbg.open"):
+            page.click("#debugToggle")
+        page.click("#debugStart")
+        page.wait_for_function("dbg.state === 'paused'")
+        page.click("#debugContinue")
+        page.wait_for_function("dbg.state !== 'running'")
+        assert page.evaluate("dbg.state") == "done", page.evaluate("dbg.error")
+        assert page.evaluate("result.outputs") == {display: expected}
+        calls = page.evaluate("dbg.calls")
+        assert not page.evaluate("dbg.callsTruncated")
+        # Main plus exactly one versioned definition. Equal outputs alone cannot
+        # show whether Stop or the fallback ran.
+        assert [call["graph"] for call in calls] == [None, target], calls
+        assert calls[1]["parent"] == calls[0]["id"] and all(call["status"] for call in calls)
+        assert snapshot() == before
+        page.click("#debugToggle")
+
     for lang in ("ja", "en"):
         expect(page.locator("html")).to_have_attribute("lang", lang)
         page.select_option("#example", index=1)
@@ -136,12 +156,21 @@ with sync_playwright() as pw:
         commit(field, "ていし", "停止")
         run_panel("停止", 0)
         page.click("#diagram")
+        # Keep the shipped example unchanged. In the test document only,
+        # route fallback to a different version with the same output as Stop.
+        fallback = {**arms["停止"], "version": 2}
+        page.evaluate("""([id, ref]) => change(() => {
+            const branch = node(id).op.text_branch;
+            project.subgraphs.push({...clone(lookup(branch.arms["停止"])), ...ref});
+            branch.default = ref;
+        })""", [branch["id"], fallback])
         with page.expect_download() as saved:
             page.click("#save")
         data = saved.value.path().read_bytes()
         graph = {n["id"]: n for n in json.loads(data)["graph"]["nodes"]}
         assert graph[source]["op"]["constant"] == "停止"
         assert graph[branch["id"]]["op"]["text_branch"]["arms"] == arms
+        assert graph[branch["id"]]["op"]["text_branch"]["default"] == fallback
         assert graph[branch["id"]]["inputs"] == [source]
         assert graph[display]["inputs"] == [branch["id"]]
 
@@ -153,12 +182,19 @@ with sync_playwright() as pw:
                                        "buffer": data})
         page.wait_for_function("expected => !job && name === expected", arg=name)
         run(0)
+        verify_single_call("停止", arms["停止"], 0)
         page.click("#front")
         expect(field).to_have_value("停止")
         commit(field, "そくていかいし", "測定開始")
         run_panel("測定開始", 1)
         page.click("#diagram")
+        verify_single_call("測定開始", arms["測定開始"], 1)
+        page.click("#front")
+        commit(field, "ていしちゅう", "停止中")
+        run_panel("停止中", 0)
+        page.click("#diagram")
+        verify_single_call("停止中", fallback, 0)
 
     assert not errors, errors
     browser.close()
-    print("OK: ja/en case search, wired branch, preview, CDP composition, run and UTF-8 reload")
+    print("OK: ja/en case search, wired branch, preview, CDP composition, UTF-8 reload and exact calls")
