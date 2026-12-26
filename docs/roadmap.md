@@ -253,6 +253,7 @@
 | 11HQ | [分岐・手順・後始末の枠内配置を調整](phase11hq.md) | Move nodes inside branches and steps |
 | 11HR | [分岐・手順・後始末へパレットから配置](phase11hr.md) | Drop palette nodes into branches and steps |
 | 11HS | [枠内を右クリックしてノードを配置](phase11hs.md) | Open the palette inside an expanded region |
+| 11HT | [サブグラフの入力端子に期待型を表示](phase11ht.md) | Show expected types on subgraph input pins |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

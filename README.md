@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Show expected types on subgraph input pins](docs/phase11ht.md)
+
 > [Open the palette inside an expanded region](docs/phase11hs.md)
 
 > [Drop palette nodes into branches and steps](docs/phase11hr.md)

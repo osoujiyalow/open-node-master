@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[サブグラフの入力端子に期待型を表示](docs/phase11ht.md)**
+
 **[枠内を右クリックしてノードを配置](docs/phase11hs.md)**
 
 **[分岐・手順・後始末へパレットから配置](docs/phase11hr.md)**

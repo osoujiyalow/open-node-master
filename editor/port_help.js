@@ -49,6 +49,22 @@ async function openPortHelp(target) {
   }
 }
 
+// Match the SDK's type_name for serializable parameter types. A draft
+// may have an incomplete declaration. Never infer it from the wire.
+function declaredPinType(ty) {
+  if (ty === "number") return "f64";
+  if (ty === "bool" || ty === "text") return ty;
+  if (ty === "array") return "array<f64>";
+  if (!ty || typeof ty !== "object" || Object.keys(ty).length !== 1) return null;
+  if (numericKinds.includes(ty.scalar) && ty.scalar !== "f64") return ty.scalar;
+  if (numericKinds.includes(ty.vector)) return "vector<" + ty.vector + ">";
+  const tensor = ty.tensor;
+  if (numericKinds.includes(tensor?.dtype) && Number.isSafeInteger(tensor.rank) &&
+      tensor.rank > 0 && Object.keys(tensor).length === 2)
+    return "tensor<" + tensor.dtype + ", " + tensor.rank + ">";
+  return null;
+}
+
 // SUB-003/011. Parameter order follows the declared index, not the order
 // of nodes in the definition. Do not present an ambiguous draft as a contract.
 function callPinInfo(call) {
@@ -69,7 +85,9 @@ function callPinInfo(call) {
       const value = port.op.param.default;
       const required = value === undefined || value === null;
       pin.dataset.required = String(required);
-      details.push(required ? t("必須", "Required") : t("既定値", "Default") + " " + brief(value));
+      const type = declaredPinType(port.op.param.ty);
+      details.push(type ? t("期待型 ", "Expected ") + type : t("宣言型不明", "Unknown declared type"));
+      details.push(required ? t("必須", "Required") : t("任意 · 既定値 ", "Optional · Default ") + brief(value));
       if (required && !pin.classList.contains("connected")) {
         pin.classList.add("requiredMissing");
         pin.setAttribute("aria-invalid", "true");

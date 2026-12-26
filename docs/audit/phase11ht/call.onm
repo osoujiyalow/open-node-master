@@ -1,0 +1,101 @@
+{
+  "schema_version": 2,
+  "layout": {},
+  "graph": {
+    "nodes": [
+      {
+        "id": "seed",
+        "op": {
+          "constant": 8
+        }
+      },
+      {
+        "id": "match",
+        "op": {
+          "call": {
+            "id": "計測",
+            "version": 2
+          }
+        },
+        "inputs": [
+          "seed"
+        ]
+      },
+      {
+        "id": "out",
+        "op": "display",
+        "inputs": [
+          "match"
+        ]
+      }
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "計測",
+      "version": 1,
+      "output": "sum",
+      "graph": {
+        "nodes": [
+          {
+            "id": "sample",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": {
+                  "scalar": "i8"
+                }
+              }
+            }
+          },
+          {
+            "id": "sum",
+            "op": "add",
+            "inputs": [
+              "sample",
+              "sample"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "計測",
+      "version": 2,
+      "output": "sum",
+      "graph": {
+        "nodes": [
+          {
+            "id": "bias",
+            "label": "補正 / Offset",
+            "op": {
+              "param": {
+                "index": 1,
+                "ty": "number",
+                "default": 0
+              }
+            }
+          },
+          {
+            "id": "sample",
+            "label": "試料 / Sample",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": "number"
+              }
+            }
+          },
+          {
+            "id": "sum",
+            "op": "add",
+            "inputs": [
+              "sample",
+              "bias"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

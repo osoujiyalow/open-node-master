@@ -1401,3 +1401,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [日英の枠内パレット](phase11hs.md)を追加。For・While・分岐・手順・後始末の空白から定数や基本演算を配置できる。配線とノードのメニューを維持し、Esc 後の Delete を親に渡さない。
 - Rust 866件、スキーマ40件、オフライン Chromium 13本に合格。空の枠、余白、共有、古いメニュー、全角検索、変換中、Undo・Redo を確認した。
 - Right-click empty space to add a supported node at the pointer, with a version check before insertion.
+
+## 11HT　入力端子の期待型 / Declared input types
+
+- [サブグラフ端子の案内](phase11ht.md)に呼出先の版で宣言した型と、必須・任意、既定値を表示する。接続元の型と配線色を維持する。
+- Rust 866件、スキーマ40件、オフライン Chromium 11本に合格。未配線・型違い・別版・省略可能な入力と読み上げ用ラベルを日英で確認。CLI で例の出力 8 を確認した。
+- Inspect the declared input type without running the graph or recoloring the source wire.
