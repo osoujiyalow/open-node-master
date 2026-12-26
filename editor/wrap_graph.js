@@ -141,7 +141,7 @@ function wrapCountPosition(anchor, layout, countNode) {
   return {x, y};
 }
 
-function wrapLoopSelection(kind, {state, count, iterations, stop, limit} = {}) {
+function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history = false} = {}) {
   if (composing) return false;
   const plan = loopWrapPlan(), isFor = kind === "for_loop";
   if ((!isFor && kind !== "while_loop") || !plan.states.includes(state))
@@ -163,6 +163,11 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit} = {}) {
     throw Error(t("真偽値の停止条件と1～100000の整数の上限が必要です。",
       "Select a Boolean stop and an integer limit from 1 to 100000."));
 
+  if (history && (!isFor || scope || history !== true))
+    throw Error(t("反復履歴の表示はメインの For で利用できます。", "History display requires a For in Main."));
+  if (history && nodes().length - selected.size + 3 + (countNode ? 1 : 0) > 1024)
+    throw Error(t("反復履歴を追加すると1024ノードを超えます。", "Adding history would exceed the 1024-node limit."));
+
   const parent = current(), inside = nodes().filter(n => selected.has(n.id));
   const extra = plan.inputs.filter(id => id !== state);
   const body = clone(inside);
@@ -182,7 +187,7 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit} = {}) {
   const links = list => list.reduce((sum, n) =>
     sum + (n.inputs?.length || 0) + (n.after?.length || 0), 0);
   if (links(body) > 4096 ||
-      links(nodes().filter(n => !selected.has(n.id))) + loop.inputs.length > 4096)
+      links(nodes().filter(n => !selected.has(n.id))) + loop.inputs.length + (history ? 2 : 0) > 4096)
     throw Error(t("配線数が 4096 本を超えるため囲めません。",
       "Wrapping would exceed the 4096-link limit."));
   const original = node(plan.output);
@@ -217,6 +222,15 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit} = {}) {
     parent.graph.nodes = nodes().flatMap(n =>
       n === original ? [loop] : selected.has(n.id) ? [] : [n]);
     if (countNode) parent.graph.nodes.push(countNode);
+    // Plan on the wrapped graph so ID reservations and routes include the
+    // new count and frame. Commit all nodes in this single undo entry.
+    if (history) {
+      const {added, onm3} = planLoopHistory(loop);
+      if (added) {
+        parent.graph.nodes.push(...added);
+        project.layout.onm3 = onm3;
+      }
+    }
     selected = new Set([loop.id]);
     expandedLoop = loop;
     inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};

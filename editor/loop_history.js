@@ -76,7 +76,7 @@ function loopHistoryLayout(anchor, added) {
   return {...project.layout.onm3, [layoutKey()]:Object.fromEntries(saved)};
 }
 
-function showLoopHistory(n) {
+function planLoopHistory(n) {
   if (composing || drag)
     throw Error(t("文字入力とドラッグを終了してください。", "Finish text composition and dragging first."));
   if (!canShowLoopHistory(n))
@@ -92,15 +92,7 @@ function showLoopHistory(n) {
   const ids = new Set(histories.map(item => item.id));
   const existing = list.find(item => op(item) === "display" &&
     item.inputs?.length === 1 && ids.has(item.inputs[0]));
-  if (existing) {
-    selected = new Set([existing.id]);
-    wire = null;
-    draw();
-    inspect();
-    renderTree();
-    fit();
-    return existing.id;
-  }
+  if (existing) return {existing};
 
   const fresh = loopHistoryIds();
   const history = histories[0] || {
@@ -122,8 +114,23 @@ function showLoopHistory(n) {
   };
   if (new TextEncoder().encode(str(candidate)).length >= 8 * 1024 * 1024)
     throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
+  return {added, display, onm3};
+}
+
+function showLoopHistory(n) {
+  const {existing, added, display, onm3} = planLoopHistory(n);
+  if (existing) {
+    selected = new Set([existing.id]);
+    wire = null;
+    draw();
+    inspect();
+    renderTree();
+    fit();
+    return existing.id;
+  }
+
   change(() => {
-    list.push(...added);
+    nodes().push(...added);
     project.layout.onm3 = onm3;
     selected = new Set([display.id]);
   });

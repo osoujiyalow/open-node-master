@@ -66,7 +66,7 @@ function openLoopWrap(kind) {
   }
   state.onchange = updateExtras;
   updateExtras();
-  let count, direct, iterations, stop, limit;
+  let count, direct, iterations, history, stop, limit;
   if (isFor) {
     const toggle = el(dialog, "label", undefined, "wrapCountMode");
     direct = el(toggle, "input");
@@ -93,6 +93,13 @@ function openLoopWrap(kind) {
     updateCount();
     el(dialog, "p", t("回数は 0～100000 の整数です。0 回なら初期値を返します。",
       "Use an integer count from 0 to 100,000. Zero iterations return the initial value."));
+    if (!scope) {
+      const show = el(dialog, "label", undefined, "wrapCountMode");
+      history = el(show, "input");
+      history.id = "loopWrapHistory";
+      history.type = "checkbox";
+      show.append(t("反復ごとの値を配列で表示", "Display values by iteration as an array"));
+    }
   } else {
     stop = pick("loopWrapStop", t("真なら停止", "Stop if true"), plan.stops,
       t("選択範囲に停止条件となる真偽値ノードが必要です。", "Include a boolean stop condition in the selection."));
@@ -119,6 +126,7 @@ function openLoopWrap(kind) {
     e.target.removeAttribute("aria-invalid");
     alert.textContent = "";
   };
+  const decimal = field => field.value.replace(/[０-９]/g, c => String(c.charCodeAt(0) - 0xff10));
   const actions = el(dialog, "div", undefined, "wrapActions");
   button(actions, t("取消", "Cancel"), () => {
     if (!composing) dialog.close();
@@ -140,7 +148,7 @@ function openLoopWrap(kind) {
     }
     let entered;
     if (direct?.checked) {
-      const raw = iterations.value.replace(/[０-９]/g, c => String(c.charCodeAt(0) - 0xff10));
+      const raw = decimal(iterations);
       if (!/^[0-9]+$/.test(raw) || Number(raw) > 100000) {
         invalid(t("反復回数は 0～100000 の整数で指定してください。",
           "Enter an integer count from 0 to 100,000."), iterations);
@@ -148,14 +156,16 @@ function openLoopWrap(kind) {
       }
       entered = Number(raw);
     }
-    const maximum = limit ? Number(limit.value) : undefined;
-    if (limit && (!/^[0-9]+$/.test(limit.value) || maximum < 1 || maximum > 100000)) {
+    const rawLimit = limit && decimal(limit);
+    const maximum = limit ? Number(rawLimit) : undefined;
+    if (limit && (!/^[0-9]+$/.test(rawLimit) || maximum < 1 || maximum > 100000)) {
       invalid(t("反復上限は 1～100000 の整数で指定してください。",
         "Enter an integer limit from 1 to 100,000."), limit);
       return;
     }
     try {
       const applied = wrapLoopSelection(kind, {
+        history:history?.checked,
         state: state.value, count: count?.value, iterations: entered, stop: stop?.value, limit: maximum,
       });
       if (applied) dialog.close();

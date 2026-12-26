@@ -1197,3 +1197,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-022・シナリオ12](phase11gh.md) 単独と並べて表示でスクロール位置を別々に復元し、文書をまたいで引き継がない。Restore both axes across diagram, tab and language switches. Keep displaced neighbors stable in overlapping drafts.
 - Rust 866, schema 40, offline Chromium JA/EN, view transitions, same-name file isolation, undo/redo preservation, IME simulation and all examples passed.
+
+## 11GI　For と反復履歴の同時作成 / Wrap a For with iteration history
+
+- [CTL-001・002、シナリオ12.3](phase11gi.md) 反復履歴を作成時に選択可能。While の上限に全角数字を受理。Recorded the blank-canvas For and While gestures and bilingual diagram captures.
+- Rust 866, schema 40, offline Chromium JA/EN, history 0/3 passes, first-pass stop, node/link limits, undo/redo, save and simulated IME passed.

@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[For作成と同時に反復履歴を表示](docs/phase11gi.md)**
+
 **[操作パネルの作業位置を復元](docs/phase11gh.md)**
 
 **[操作パネル部品のドラッグとキー移動](docs/phase11gg.md)**
