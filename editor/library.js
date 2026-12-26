@@ -171,3 +171,40 @@ async function importLibrary(file) {
     };
   });
 }
+
+// Adding one leaf increases the depth of every path reaching this scope.
+// Reuse neither a dangling reference nor a layout of a missing definition.
+function leafIdFactory() {
+  const names = new Set(defs().map(d => d.id)), callers = new Map();
+  for (const graph of [project, ...defs()]) {
+    for (const n of graph.graph.nodes) {
+      for (const target of graphTargets(n.op)) {
+        names.add(target.id);
+        if (!scope || graph === project) continue;
+        const callee = libraryKey(target);
+        if (!callers.has(callee)) callers.set(callee, new Set());
+        callers.get(callee).add(libraryKey(graph));
+      }
+    }
+  }
+  // Include all caller paths of a shared definition. Each new leaf adds one level.
+  let level = new Set(scope ? [layoutKey()] : []);
+  for (let depth = 2; level.size; depth++) {
+    if (depth > 32)
+      throw Error(t("サブグラフの循環または32段を超える入れ子です。",
+        "A subgraph cycle or nesting beyond 32 levels was detected."));
+    const parents = new Set();
+    for (const id of level)
+      for (const caller of callers.get(id) || []) parents.add(caller);
+    level = parents;
+  }
+  return prefix => {
+    for (let i = 1; ; i++) {
+      const id = prefix + i, key = libraryKey({id, version:1});
+      if (names.has(id) || ["onm3","wireRoutes","annotations","loopPositions"].some(field =>
+        Object.hasOwn(project.layout[field] || {}, key))) continue;
+      names.add(id);
+      return id;
+    }
+  };
+}

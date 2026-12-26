@@ -1413,3 +1413,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [クリックとドラッグによる主出力の変更](phase11hu.md)。分岐や手順の結果を同じ型の別のノードへ切り替えられる。後始末と共有定義には表示しない。
 - Rust 866件、スキーマ40件、オフライン Chromium 15本に合格。型違い、未完成の式、追加出力との重複、古い操作、変換中、Undo、保存を検証。日英のファイルは一致し、CLIで分岐と手順の例がともに7を返した。
 - Set the output of a private branch or regular sequence step from a compatible source pin.
+
+## 11HV　既存処理を順次領域で囲む / Wrap a selection in a sequence
+
+- [空白からドラッグして手順を作る](phase11hv.md)。外部入力元と外部出力が各1つの基本演算を手順1にまとめ、親の出力IDと接続を維持。操作パネルから外れる定数を確認時に表示し、入れ子の上限を事前確認する。
+- Rust 866件、スキーマ40件、オフライン Chromium 17本に合格。日英の取消・Undo・保存再読込、31段から32段への作成と33段目の拒否、CLIで例の出力3を確認した。
+- Draw a one-step sequence without changing the wiring of downstream users.

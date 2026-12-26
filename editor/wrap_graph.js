@@ -27,13 +27,19 @@ function checkWrapOperation(n, type) {
     checkCaseTypes(n.op.case.arms, n.op.case.default);
     ok = matches("text");
   } else {
-    throw Error(t("この処理はループにまとめられません。", "Cannot wrap this operation in a loop.") + " " + n.id);
+    throw Error(t("この処理は枠にまとめられません。", "Cannot wrap this operation in a region.") + " " + n.id);
   }
   if (!ok) throw Error(t("入力数と型を確認してください。", "Check input count and types.") + " " + n.id);
 }
 
 function loopWrapPlan(region = selected) {
+  return regionWrapPlan(region, false);
+}
+
+function regionWrapPlan(region, sequence) {
   const graph = current(), list = nodes();
+  libraryIndex(defs());
+  const stepId = leafIdFactory()("step");
   const inside = list.filter(n => region.has(n.id));
   const outside = list.filter(n => !region.has(n.id));
   if (!inside.length || inside.length !== region.size)
@@ -42,7 +48,7 @@ function loopWrapPlan(region = selected) {
   const inputs = [...new Set(inside.flatMap(n => n.inputs || []).filter(id => !region.has(id)))];
   if (byId.size !== list.length || inputs.some(id => !id || !byId.has(id)))
     throw Error(t("未接続の入力または重複した ID を確認してください。", "Check unwired inputs or duplicate IDs."));
-  if (defs().length >= 256 || inside.length + inputs.length + 1 > 1024)
+  if (defs().length >= 256 || inside.length + inputs.length + (sequence ? 0 : 1) > 1024)
     throw Error(t("サブグラフまたはノード数の上限を超えます。", "Too many subgraphs or nodes."));
 
   const users = new Map(list.map(n => [n.id, []]));
@@ -97,6 +103,12 @@ function loopWrapPlan(region = selected) {
         "Use numbers, booleans, text or number arrays.") + " " + id);
   }
   for (const n of inside) checkWrapOperation(n, type);
+  if (sequence) {
+    if (inputs.length !== 1)
+      throw Error(t("順次領域に渡す入力元を1つにしてください。定数も一緒に囲めます。",
+        "Use one input source for a sequence. You can include constants in the rectangle."));
+    return {inputs, output, stepId};
+  }
   const states = inputs.filter(id => type(id) === "number");
   if (type(output) !== "number" || !states.length)
     throw Error(t("初期値と最終値には数値が必要です。",
@@ -116,7 +128,7 @@ function loopWrapPlan(region = selected) {
     // An unrelated unfinished draft cannot supply a count.
     try { return type(n.id) === "number"; } catch { return false; }
   }).map(n => n.id);
-  return { inputs, output, states, stops, counts };
+  return { inputs, output, states, stops, counts, stepId };
 }
 
 // Keep the count to the left of the collapsed frame. Move it up as
@@ -179,35 +191,54 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history
   body.push(...args);
   const index = uid("iteration", body);
   body.push({id:index, op:{param:{index:1, ty:"number"}}});
-  const def = {id:uid("step", defs()), version:1, output:plan.output,
+  const def = {id:plan.stepId, version:1, output:plan.output,
     graph:{nodes:body}, ...(!isFor && {stop})};
   const loop = {id:plan.output, op:{[kind]:{body:ref(def), ...(!isFor && {max_iterations:limit})}},
     inputs:[...(isFor ? [count] : []), state, ...extra]};
+  return commitRegionWrap(region, plan, def, args, loop, {index, countNode, history});
+}
+
+function wrapSequenceSelection(region) {
+  if (composing || job || dbg.worker || drag || wire) return false;
+  const plan = regionWrapPlan(region, true);
+  const input = plan.inputs[0];
+  const arg = {id:input, op:{param:{index:0, ty:typeOf(current(), input)}}};
+  const body = clone(nodes().filter(n => region.has(n.id)));
+  body.push(arg);
+  const def = {id:plan.stepId, version:1, output:plan.output, graph:{nodes:body}};
+  const frame = {id:plan.output, op:{sequence:{steps:[ref(def)]}}, inputs:[input]};
+  return commitRegionWrap(region, plan, def, [arg], frame);
+}
+
+function commitRegionWrap(region, plan, def, args, frame, {index, countNode, history} = {}) {
+  const parent = current(), inside = nodes().filter(n => region.has(n.id));
+  const body = def.graph.nodes;
   // The editor-draft reader budgets each graph independently.
   const links = list => list.reduce((sum, n) =>
     sum + (n.inputs?.length || 0) + (n.after?.length || 0), 0);
   if (links(body) > 4096 ||
-      links(nodes().filter(n => !region.has(n.id))) + loop.inputs.length + (history ? 2 : 0) > 4096)
+      links(nodes().filter(n => !region.has(n.id))) + frame.inputs.length + (history ? 2 : 0) > 4096)
     throw Error(t("配線数が 4096 本を超えるため囲めません。",
       "Wrapping would exceed the 4096-link limit."));
   const original = node(plan.output);
-  if (original.label !== undefined) loop.label = original.label;
+  if (original.label !== undefined) frame.label = original.label;
   const raw = positions(), key = str(ref(def));
   const saved = project.layout.onm3?.[layoutKey()] || {};
   const layout = new Map([...inside, ...args].map(({id}) =>
     [id, {...saved[id], ...raw.get(id)}]));
-  const left = Math.min(...[...layout.values()].map(p => p.x));
-  const bottom = Math.max(...[...layout].map(([id,p]) => p.y + height(node(id))));
-  layout.set(index, {x:left, y:bottom + 40});
-  const diagram = measureLoopDiagram(body);
+  if (index) {
+    const left = Math.min(...[...layout.values()].map(p => p.x));
+    const bottom = Math.max(...[...layout].map(([id,p]) => p.y + height(node(id))));
+    layout.set(index, {x:left, y:bottom + 40});
+  }
   change(() => {
     const mapping = new Map([...inside, ...args].map(({id}) => [id,id]));
     copyWireRoutes(inside, key, mapping);
     const parentLayout = new Map(Object.entries(saved));
     const anchor = raw.get(original.id);
-    // count(loop) resolves the new body, so register it before measuring.
+    // count(frame) resolves the new body, so register it before measuring.
     defs().push(def);
-    const growth = Math.max(0, height(loop) - height(original));
+    const growth = Math.max(0, height(frame) - height(original));
     for (const n of nodes()) {
       if (region.has(n.id) && n.id !== plan.output) parentLayout.delete(n.id);
       else {
@@ -220,22 +251,24 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history
     storePositions(parentLayout);
     project.layout.onm3[key] = Object.fromEntries(layout);
     parent.graph.nodes = nodes().flatMap(n =>
-      n === original ? [loop] : region.has(n.id) ? [] : [n]);
+      n === original ? [frame] : region.has(n.id) ? [] : [n]);
     if (countNode) parent.graph.nodes.push(countNode);
     // Plan on the wrapped graph so ID reservations and routes include the
     // new count and frame. Commit all nodes in this single undo entry.
     if (history) {
-      const {added, onm3} = planLoopHistory(loop);
+      const {added, onm3} = planLoopHistory(frame);
       if (added) {
         parent.graph.nodes.push(...added);
         project.layout.onm3 = onm3;
       }
     }
-    selected = new Set([loop.id]);
-    expandedLoop = loop;
-    inlineSize = {w:Math.min(960, diagram.w + 168), h:Math.min(560, diagram.h + 74)};
+    if (new TextEncoder().encode(str(project)).length >= 8 * 1024 * 1024)
+      throw Error(t("保存上限の8 MiBを超えます。", "The document would exceed the 8 MiB save limit."));
+    selected = new Set([frame.id]);
+    expandedLoop = frame;
+    inlineSize = frame.op.sequence ? sequenceSize() : expandedLoopSize(def);
   });
-  if (node(loop.id) !== loop) return false;
+  if (node(frame.id) !== frame) return false;
   fit();
   return true;
 }

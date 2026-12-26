@@ -32,29 +32,7 @@ async function addBranchStarter(kind, x, y) {
       }
     } catch { /* Unknown route formats are preserved. */ }
   }
-  const names = new Set(defs().map(d => d.id)), callers = new Map();
-  for (const graph of [project, ...defs()]) {
-    for (const n of graph.graph.nodes) {
-      for (const target of graphTargets(n.op)) {
-        names.add(target.id);
-        if (!scope || graph === project) continue;
-        const callee = libraryKey(target);
-        if (!callers.has(callee)) callers.set(callee, new Set());
-        callers.get(callee).add(libraryKey(graph));
-      }
-    }
-  }
-  // Include all caller paths of a shared definition. Each new leaf adds one level.
-  let level = new Set(scope ? [key] : []);
-  for (let depth = 2; level.size; depth++) {
-    if (depth > 32)
-      throw Error(t("サブグラフの循環または32段を超える入れ子です。",
-        "A subgraph cycle or nesting beyond 32 levels was detected."));
-    const parents = new Set();
-    for (const id of level)
-      for (const caller of callers.get(id) || []) parents.add(caller);
-    level = parents;
-  }
+  const freshDefinition = leafIdFactory();
   function fresh(prefix) {
     for (let i = 1; ; i++) {
       const id = prefix + i, location = debugKey(debugGraph(), id);
@@ -62,12 +40,7 @@ async function addBranchStarter(kind, x, y) {
     }
   }
   function leaf(prefix, value) {
-    for (let i = 1; ; i++) {
-      const id = prefix + i, target = libraryKey({id, version:1});
-      if (names.has(id) || ["onm3", "wireRoutes", "annotations"].some(field =>
-        Object.hasOwn(project.layout[field] || {}, target))) continue;
-      return {id, version:1, output:"value", graph:{nodes:[{id:"value", op:{constant:value}}]}};
-    }
+    return {id:freshDefinition(prefix), version:1, output:"value", graph:{nodes:[{id:"value", op:{constant:value}}]}};
   }
   const one = leaf("branchOne", 1), zero = leaf("branchZero", 0);
   const text = kind === "text_branch";

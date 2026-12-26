@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Draw a sequence around existing operations](docs/phase11hv.md)
+
 > [Choose the result of a branch or step in place](docs/phase11hu.md)
 
 > [Show expected types on subgraph input pins](docs/phase11ht.md)

@@ -35,15 +35,17 @@ function diagramPalette(menu, insert, close, region = null) {
   const drawing = el(palette, "div");
   drawing.id = "drawLoopActions";
   if (!region && nodes().length && !job && !dbg.worker) {
-    for (const kind of ["for_loop", "while_loop"]) {
-      const name = kind === "for_loop" ? "For" : "While";
-      const b = button(drawing, t(name + " で囲む", "Draw " + name + " loop"), () => {
+    for (const kind of ["for_loop", "while_loop", "sequence"]) {
+      const name = kind === "for_loop" ? "For" : kind === "while_loop" ? "While" : t("順次領域", "sequence");
+      const b = button(drawing, kind === "sequence"
+        ? t("順次領域で囲む", "Draw sequence") : t(name + " で囲む", "Draw " + name + " loop"), () => {
         if (!b.isConnected || menu.hidden || composing || current() !== owner) return;
         close();
         armLoopDrawing(kind);
       });
       b.type = "button";
-      b.title = t(name + " ループの範囲を描く", "Draw a " + name + " loop around nodes");
+      b.title = kind === "sequence" ? t("順次領域の範囲を描く", "Draw a sequence around nodes") :
+        t(name + " ループの範囲を描く", "Draw a " + name + " loop around nodes");
       b.dataset.drawLoop = kind;
       b.setAttribute("role", "menuitem");
     }
@@ -68,7 +70,8 @@ function diagramPalette(menu, insert, close, region = null) {
     for (const b of drawing.children) {
       b.hidden = !!query && !paletteQuery(b.textContent + " " + b.title).includes(query) &&
         !paletteMatches(b.dataset.drawLoop, query) &&
-        !paletteQuery("ループ ストラクチャー draw loop structures").includes(query);
+        !paletteQuery(b.dataset.drawLoop === "sequence" ? "ストラクチャー draw structures" :
+          "ループ ストラクチャー draw loop structures").includes(query);
       b.disabled = b.hidden;
     }
     results.replaceChildren();

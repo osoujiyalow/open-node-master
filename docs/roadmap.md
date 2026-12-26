@@ -255,6 +255,7 @@
 | 11HS | [枠内を右クリックしてノードを配置](phase11hs.md) | Open the palette inside an expanded region |
 | 11HT | [サブグラフの入力端子に期待型を表示](phase11ht.md) | Show expected types on subgraph input pins |
 | 11HU | [分岐と手順の出力を枠内で変更](phase11hu.md) | Choose the result of a branch or step in place |
+| 11HV | [順次領域の枠で既存の処理を囲む](phase11hv.md) | Draw a sequence around existing operations |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

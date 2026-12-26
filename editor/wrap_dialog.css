@@ -1,4 +1,4 @@
-#loopWrapDialog {
+:is(#loopWrapDialog,#sequenceWrapDialog) {
   width: min(540px, 90vw);
   max-width: 90vw;
   max-height: 90vh;
@@ -8,73 +8,73 @@
   box-shadow: 0 18px 60px #071d3d45;
   overflow-wrap: anywhere;
 }
-#loopWrapDialog::backdrop {
+:is(#loopWrapDialog,#sequenceWrapDialog)::backdrop {
   background: #0c254973;
 }
-#loopWrapTitle {
+:is(#loopWrapTitle,#sequenceWrapTitle) {
   font-size: 19px;
   margin: 0;
 }
-#loopWrapDialog p {
+:is(#loopWrapDialog,#sequenceWrapDialog) p {
   margin: 10px 0 16px;
   color: #405872;
   line-height: 1.6;
 }
-#loopWrapDialog .wrapField {
+:is(#loopWrapDialog,#sequenceWrapDialog) .wrapField {
   margin-top: 12px;
 }
-#loopWrapDialog label,
-#loopWrapDialog dt {
+:is(#loopWrapDialog,#sequenceWrapDialog) label,
+:is(#loopWrapDialog,#sequenceWrapDialog) dt {
   display: block;
   color: #254564;
   font-size: 13px;
   font-weight: 650;
 }
-#loopWrapDialog :is(input, select) {
+:is(#loopWrapDialog,#sequenceWrapDialog) :is(input, select) {
   width: 100%;
   margin-top: 4px;
   border-color: #8194ab;
 }
-#loopWrapDialog dl {
+:is(#loopWrapDialog,#sequenceWrapDialog) dl {
   margin: 14px 0;
   border-left: 4px solid #007465;
   padding: 12px 14px;
   background: #eef9f6;
   border-radius: 6px;
 }
-#loopWrapDialog dd {
+:is(#loopWrapDialog,#sequenceWrapDialog) dd {
   margin: 3px 0 0;
   max-height: 14vh;
   overflow: auto;
 }
-#loopWrapDialog dd + dt {
+:is(#loopWrapDialog,#sequenceWrapDialog) dd + dt {
   margin-top: 10px;
 }
-#loopWrapDialog :focus-visible {
+:is(#loopWrapDialog,#sequenceWrapDialog) :focus-visible {
   outline: 3px solid #1d5691;
   outline-offset: 2px;
 }
-#loopWrapDialog [aria-invalid="true"] {
+:is(#loopWrapDialog,#sequenceWrapDialog) [aria-invalid="true"] {
   border-color: #ad193a;
 }
-#loopWrapError {
+:is(#loopWrapError,#sequenceWrapError) {
   color: #a01936;
   margin-top: 12px;
 }
-#loopWrapDialog .wrapActions {
+:is(#loopWrapDialog,#sequenceWrapDialog) .wrapActions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
 }
 
-#loopWrapDialog .wrapCountMode {
+:is(#loopWrapDialog,#sequenceWrapDialog) .wrapCountMode {
   display: flex;
   gap: 8px;
   align-items: center;
   cursor: pointer;
 }
-#loopWrapDialog #loopWrapDirect {
+:is(#loopWrapDialog,#sequenceWrapDialog) #loopWrapDirect {
   width: 16px;
   height: 16px;
   margin: 0;

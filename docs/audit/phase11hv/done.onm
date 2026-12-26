@@ -1,0 +1,119 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "next",
+        "label": "次の値 / Next",
+        "op": {
+          "sequence": {
+            "steps": [
+              {
+                "id": "step1",
+                "version": 1
+              }
+            ],
+            "cleanup": null
+          }
+        },
+        "inputs": [
+          "seed"
+        ],
+        "after": []
+      },
+      {
+        "id": "out",
+        "label": "",
+        "op": "display",
+        "inputs": [
+          "next"
+        ],
+        "after": []
+      },
+      {
+        "id": "seed",
+        "label": "",
+        "op": {
+          "constant": 2.0
+        },
+        "inputs": [],
+        "after": []
+      }
+    ]
+  },
+  "subgraphs": [
+    {
+      "id": "step1",
+      "version": 1,
+      "graph": {
+        "nodes": [
+          {
+            "id": "next",
+            "label": "次の値 / Next",
+            "op": "add",
+            "inputs": [
+              "seed",
+              "one"
+            ],
+            "after": []
+          },
+          {
+            "id": "one",
+            "label": "",
+            "op": {
+              "constant": 1.0
+            },
+            "inputs": [],
+            "after": []
+          },
+          {
+            "id": "seed",
+            "label": "",
+            "op": {
+              "param": {
+                "index": 0,
+                "ty": "number"
+              }
+            },
+            "inputs": [],
+            "after": []
+          }
+        ]
+      },
+      "output": "next",
+      "stop": null
+    }
+  ],
+  "layout": {
+    "onm3": {
+      "main": {
+        "next": {
+          "x": 300,
+          "y": 180
+        },
+        "out": {
+          "x": 600,
+          "y": 180
+        },
+        "seed": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "{\"id\":\"step1\",\"version\":1}": {
+        "next": {
+          "x": 300,
+          "y": 180
+        },
+        "one": {
+          "x": 0,
+          "y": 180
+        },
+        "seed": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    }
+  }
+}

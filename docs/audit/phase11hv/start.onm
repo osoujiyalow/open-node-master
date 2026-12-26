@@ -1,0 +1,58 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "seed",
+        "op": {
+          "constant": 2
+        }
+      },
+      {
+        "id": "one",
+        "op": {
+          "constant": 1
+        }
+      },
+      {
+        "id": "next",
+        "label": "次の値 / Next",
+        "op": "add",
+        "inputs": [
+          "seed",
+          "one"
+        ]
+      },
+      {
+        "id": "out",
+        "op": "display",
+        "inputs": [
+          "next"
+        ]
+      }
+    ]
+  },
+  "subgraphs": [],
+  "layout": {
+    "onm3": {
+      "main": {
+        "seed": {
+          "x": 0,
+          "y": 0
+        },
+        "one": {
+          "x": 0,
+          "y": 180
+        },
+        "next": {
+          "x": 300,
+          "y": 180
+        },
+        "out": {
+          "x": 600,
+          "y": 180
+        }
+      }
+    }
+  }
+}

@@ -84,7 +84,9 @@
   line-height: 15px;
   font-weight: 500;
 }
-#drawLoopActions { display:flex; gap:6px }
+#drawLoopActions { display:flex; flex-wrap:wrap; gap:6px }
+#drawLoopActions > button { flex:1 0 45% }
+#drawLoopActions > [data-draw-loop="sequence"] { flex-basis:100%; margin-top:0 }
 #drawLoopActions > button:not([hidden]) {
   margin-top:7px;
   background:#eaf5f4;

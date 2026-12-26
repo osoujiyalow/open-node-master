@@ -56,6 +56,7 @@ function openLoopWrap(kind, region = selected) {
   el(summary, "dd", caption(plan.output)).id = "loopWrapOutput";
   el(summary, "dt", t("全反復で共通の入力", "Inputs shared across iterations"));
   const extras = el(summary, "dd");
+  showWrappedControls(summary, region);
   extras.id = "loopWrapExtras";
   extras.setAttribute("aria-live", "polite");
   function updateExtras() {
@@ -177,4 +178,69 @@ function openLoopWrap(kind, region = selected) {
   dialog.showModal();
   const empty = choices.find(({select}) => !select.disabled && !select.value);
   (empty?.select ?? (direct?.checked ? iterations : state)).focus();
+}
+
+function showWrappedControls(list, region) {
+  if (scope) return;
+  const controls = nodes().filter(n => region.has(n.id) && op(n) === "constant");
+  if (!controls.length) return;
+  el(list, "dt", t("枠内へ移り、操作パネルから外れる入力", "Inputs moving off the front panel") +
+    " (" + controls.length + ")");
+  el(list, "dd", controls.map(n => n.id).join(" · "), "wrappedControls");
+}
+
+function openSequenceWrap(region = selected) {
+  if (composing || drag || wire || job || dbg.worker || document.querySelector("dialog[open]")) return;
+  const chosen = new Set(region), previous = new Set(selected);
+  let plan;
+  try {
+    plan = regionWrapPlan(chosen, true);
+  } catch (error) {
+    fail(error.message);
+    return;
+  }
+  const owner = project, parent = current(), before = str(project);
+  const dialog = el(document.body, "dialog");
+  dialog.id = "sequenceWrapDialog";
+  dialog.setAttribute("aria-labelledby", "sequenceWrapTitle");
+  dialog.setAttribute("aria-describedby", "sequenceWrapIntro");
+  dialog.onclose = () => dialog.remove();
+  dialog.oncancel = e => { if (composing) e.preventDefault(); };
+  el(dialog, "h2", t("順次領域で囲む", "Wrap in a sequence")).id = "sequenceWrapTitle";
+  el(dialog, "p", t("囲んだ処理を手順 1 にまとめます。入力を一度だけ受け取り、結果を元の接続先に渡します。",
+    "Move the enclosed operations into step 1. Run the step once and send its result to the original destinations."))
+    .id = "sequenceWrapIntro";
+  const list = el(dialog, "dl");
+  for (const [label, id] of [[t("入力元", "Input source"), plan.inputs[0]], [t("出力", "Output"), plan.output]]) {
+    el(list, "dt", label);
+    el(list, "dd", id);
+  }
+  showWrappedControls(list, chosen);
+  const alert = el(dialog, "div");
+  alert.setAttribute("role", "alert");
+  alert.id = "sequenceWrapError";
+  const actions = el(dialog, "div", undefined, "wrapActions");
+  const cancel = button(actions, t("取消", "Cancel"), () => {
+    if (!composing) dialog.close();
+  });
+  cancel.id = "sequenceWrapCancel";
+  button(actions, t("順次領域を作成", "Create sequence"), () => {
+    if (composing || !dialog.open || job || dbg.worker || drag || wire) return;
+    if (owner !== project || current() !== parent || str(project) !== before ||
+        previous.size !== selected.size || [...previous].some(id => !selected.has(id))) {
+      alert.textContent = t("グラフまたは選択が変わりました。選択し直してください。",
+        "The graph or selection changed. Select the nodes again.");
+      return;
+    }
+    try {
+      if (wrapSequenceSelection(chosen)) {
+        dialog.close();
+        $("nodes").querySelector(".inlineSequence .sequenceExpand")?.focus({preventScroll:true});
+      } else alert.textContent = $("report").textContent;
+    } catch (error) {
+      alert.textContent = error.message;
+    }
+  }, "primary").id = "sequenceWrapApply";
+  dialog.showModal();
+  cancel.focus();
 }
