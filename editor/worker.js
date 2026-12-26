@@ -229,7 +229,7 @@ self.onmessage = async ({ data: { input, lang, run, draft, debug, conversion, co
           ? controlled ? "editor-run-cancellable" : "editor-run"
           : draft
             ? "editor-draft"
-            : "editor-check"]),
+            : "editor-check-ui"]),
     ].map((s) => encode(s + "\0"));
     let bytes = new Uint8Array(input),
       streams = [[], [], []];

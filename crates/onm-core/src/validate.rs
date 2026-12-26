@@ -10,6 +10,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_DEPTH: usize = 32;
 
+// Capture the exact graph, input order and resolved types before propagating
+// the normal validation error. Ordinary validation never constructs a report.
+type FailureHook<'a> = dyn FnMut(Option<&GraphRef>, &Node, &[Type], &Diagnostic) + 'a;
+
 /// Engine-only metadata is separate from the public schedule literals.
 #[derive(Debug, PartialEq, Eq)]
 pub struct TypedPlan {
@@ -58,7 +62,12 @@ struct Planner<'a> {
 impl Planner<'_> {
     // Resolve dependencies before their callers so output types are available
     // even for a chain of calls whose value types change at every step.
-    fn prepare(&mut self, key: &GraphRef, caller: &str) -> Result<usize, Diagnostic> {
+    fn prepare(
+        &mut self,
+        key: &GraphRef,
+        caller: &str,
+        hook: &mut FailureHook<'_>,
+    ) -> Result<usize, Diagnostic> {
         if let Some(sig) = self.signatures.get(key) {
             // A cached callee may have been reached on a much shorter path.
             if self.active.len() + sig.depth > MAX_DEPTH {
@@ -82,7 +91,7 @@ impl Planner<'_> {
         let mut required = BTreeMap::new();
         for node in &body.graph.nodes {
             let mut visit = |target: &GraphRef| -> Result<(), Diagnostic> {
-                depth = depth.max(1 + self.prepare(target, &node.id)?);
+                depth = depth.max(1 + self.prepare(target, &node.id, hook)?);
                 Ok(())
             };
             match &node.op {
@@ -124,7 +133,7 @@ impl Planner<'_> {
         if !params.keys().copied().eq(0..params.len()) {
             return Err(Diagnostic::new("PARAM", &body.id));
         }
-        let (mut plan, outputs) = plan_graph(&body.graph, &self.signatures, false)?;
+        let (mut plan, outputs) = plan_graph_at(&body.graph, &self.signatures, Some(key), hook)?;
         let result = *outputs
             .get(body.output.as_str())
             .ok_or_else(|| Diagnostic::new("OUTPUT", &body.id))?;
@@ -169,7 +178,7 @@ pub fn plan_all(graph: &Graph, subgraphs: &[Subgraph]) -> Result<Program, Diagno
 /// Build the execution schedule and collection metadata in one validation pass.
 pub fn plan_all_typed(graph: &Graph, subgraphs: &[Subgraph]) -> Result<TypedProgram, Diagnostic> {
     let planner = prepare_library(subgraphs)?;
-    let (main, _) = plan_graph(graph, &planner.signatures, true)?;
+    let (main, _) = plan_graph(graph, &planner.signatures)?;
     Ok(TypedProgram {
         main,
         bodies: planner.plans,
@@ -201,13 +210,19 @@ pub fn plan_invocation(
     };
     check_required_inputs(&call, &planner.signatures)?;
     output_type(None, &call, inputs, &planner.signatures)?;
-    let (main, _) = plan_graph(&Graph { nodes: Vec::new() }, &planner.signatures, true)?;
+    let (main, _) = plan_graph(&Graph { nodes: Vec::new() }, &planner.signatures)?;
     Ok(TypedProgram {
         main,
         bodies: planner.plans,
     })
 }
 fn prepare_library(subgraphs: &[Subgraph]) -> Result<Planner<'_>, Diagnostic> {
+    prepare_library_with(subgraphs, &mut |_, _, _, _| {})
+}
+fn prepare_library_with<'a>(
+    subgraphs: &'a [Subgraph],
+    hook: &mut FailureHook<'_>,
+) -> Result<Planner<'a>, Diagnostic> {
     let mut planner = Planner::default();
     for body in subgraphs {
         if body.id.trim().is_empty() {
@@ -223,7 +238,7 @@ fn prepare_library(subgraphs: &[Subgraph]) -> Result<Planner<'_>, Diagnostic> {
     }
     let keys: Vec<_> = planner.definitions.keys().cloned().collect();
     for key in keys {
-        planner.prepare(&key, &key.id)?;
+        planner.prepare(&key, &key.id, hook)?;
     }
     Ok(planner)
 }
@@ -1140,8 +1155,17 @@ fn check_required_inputs(
 fn plan_graph<'a>(
     graph: &'a Graph,
     signatures: &BTreeMap<GraphRef, Signature>,
-    main: bool,
 ) -> Result<(TypedPlan, BTreeMap<&'a str, Type>), Diagnostic> {
+    plan_graph_at(graph, signatures, None, &mut |_, _, _, _| {})
+}
+
+fn plan_graph_at<'a>(
+    graph: &'a Graph,
+    signatures: &BTreeMap<GraphRef, Signature>,
+    scope: Option<&GraphRef>,
+    hook: &mut FailureHook<'_>,
+) -> Result<(TypedPlan, BTreeMap<&'a str, Type>), Diagnostic> {
+    let main = scope.is_none();
     let nodes = &graph.nodes;
     let crate::cycle::Dependencies {
         ids,
@@ -1164,7 +1188,8 @@ fn plan_graph<'a>(
                 return Err(Diagnostic::new("PARAM", &node.id));
             }
             let producer = node.inputs.first().map(|id| &nodes[ids[id.as_str()]].op);
-            let ty = output_type(producer, node, &inputs, signatures)?;
+            let ty = output_type(producer, node, &inputs, signatures)
+                .inspect_err(|error| hook(scope, node, &inputs, error))?;
             if matches!(node.op, Op::History) {
                 let source = &nodes[ids[node.inputs[0].as_str()]];
                 if !matches!(source.op, Op::ForLoop { .. }) {
@@ -1198,6 +1223,71 @@ fn plan_graph<'a>(
         },
         outputs,
     ))
+}
+
+/// A failed binary arithmetic check. Input indices are zero-based.
+#[derive(Debug, serde::Serialize)]
+pub struct WireIssue {
+    pub graph: Option<GraphRef>,
+    pub target: String,
+    pub code: &'static str,
+    pub inputs: Vec<WireInput>,
+    pub invalid_indices: Vec<usize>,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct WireInput {
+    pub source: String,
+    pub index: usize,
+    pub actual: Type,
+}
+
+/// Inspect only a confirmed error from the ordinary validator. The same
+/// planner visits unused definitions, resolves versions and picks the first
+/// failure. No node is executed and no diagnostic text is parsed.
+pub fn arithmetic_wire_issue(project: &crate::Project, expected: &Diagnostic) -> Option<WireIssue> {
+    if !matches!(expected.code, "TYPE" | "PROMOTION") {
+        return None;
+    }
+    let mut issue = None;
+    let mut capture =
+        |graph: Option<&GraphRef>, node: &Node, types: &[Type], error: &Diagnostic| {
+            if error != expected
+                || types.len() != 2
+                || !matches!(node.op, Op::Add | Op::Subtract | Op::Multiply)
+            {
+                return;
+            }
+            let inputs: Vec<_> = node
+                .inputs
+                .iter()
+                .zip(types)
+                .enumerate()
+                .map(|(index, (source, &actual))| WireInput {
+                    source: source.clone(),
+                    index,
+                    actual,
+                })
+                .collect();
+            // PROMOTION means no common lossless type exists for the pair.
+            // TYPE identifies exactly those operands that are not numeric.
+            let invalid_indices = inputs
+                .iter()
+                .filter(|input| error.code == "PROMOTION" || input.actual.numeric().is_err())
+                .map(|input| input.index)
+                .collect();
+            issue = Some(WireIssue {
+                graph: graph.cloned(),
+                target: node.id.clone(),
+                code: error.code,
+                inputs,
+                invalid_indices,
+            });
+        };
+    if let Ok(planner) = prepare_library_with(&project.subgraphs, &mut capture) {
+        let _ = plan_graph_at(&project.graph, &planner.signatures, None, &mut capture);
+    }
+    issue
 }
 
 #[cfg(test)]

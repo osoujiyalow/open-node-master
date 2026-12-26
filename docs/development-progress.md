@@ -1137,3 +1137,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [DBG-004・009](phase11fv.md) 分岐元を共通化し、交差では対象を明示選択。Right-click automatic or manual wires to inspect sources without choosing an arbitrary producer.
 - Rust 865, schema 40, Chromium JA/EN, wire hit testing, crossing selection, F9, shared branches, zoom, workbench, debugger, routes and simulated IME passed.
+
+## 11FW　算術演算の型エラーを入力ごとに表示 / Identify incompatible arithmetic inputs during validation
+
+- [ED-007](phase11fw.md) Rust の検証器が特定した加減乗算の入力番号とグラフの版を図上で照合。Highlight non-numeric operands individually or both sides of a failed promotion without parsing error text.
+- Rust 866, schema 40, Chromium JA/EN, one and two invalid operands, mixed integers, graph versions, edits, rerun, undo, wire overlays and simulated IME passed.

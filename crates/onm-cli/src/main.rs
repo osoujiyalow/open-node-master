@@ -193,7 +193,7 @@ fn app(lang: &mut Lang) -> Result<(), RunFailure> {
     match (cmd, rest.get(1), rest.len()) {
         (None | Some("--help" | "-h"), None, _) => {
             println!(
-                "{} · Phase 11FV\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing region PROJECT PLAN.json NEW.csv | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | run-record-calls PROJECT NEW.json | run-record-transfers PROJECT RUN_ID NEW.json | replay-transfers EVENTS.json SPEED | regression REQUEST.json | report REQUEST.json | cycles PROJECT | call-history EVENTS.json | run-recursive PROJECT REQUEST.json | subgraph-help PROJECT REQUEST.json | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
+                "{} · Phase 11FW\nonm-cli [--lang ja|en] [--jobs 1..64] [--trace] signal FILE.json | mean COLUMN DIGITS FILE... | bridge inspect csv|tsv|onm FILE | bridge convert csv|tsv|onm FILE onm|csv|tsv DEST | state run PROJECT.onm STEPS.json | timing region PROJECT PLAN.json NEW.csv | timing run PLAN.json NEW.csv | timing analyze PERIOD_NS STARTS.json | daq capabilities | daq simulate FILE | daq sync FILE | daq record PROJECT CSV | daq stream PROJECT CSV CAPACITY TIMEOUT_MS [no-display] | check FILE | run FILE | check-region|run-region [--define NAME true|false]... [--region ID NAME FILE]... | conflicts BASE LOCAL EXTERNAL | run-record-calls PROJECT NEW.json | run-record-transfers PROJECT RUN_ID NEW.json | replay-transfers EVENTS.json SPEED | regression REQUEST.json | report REQUEST.json | cycles PROJECT | call-history EVENTS.json | run-recursive PROJECT REQUEST.json | subgraph-help PROJECT REQUEST.json | bind-implementation PROJECT CALL_ID CANDIDATES.json NEW.onm | select-implementation PROJECT REQUEST.json | plan-target compute|mock FILE | resolve-path BASE RELATIVE | diff OLD NEW | migrate INPUT OUTPUT | search QUERY | plugin inspect|pack|build|insert|run ... | languages | import python|rust INPUT OUTPUT | export python|rust INPUT OUTPUT",
                 onm_core::DISPLAY_NAME
             );
             println!(
@@ -558,7 +558,11 @@ onm-cli plugin run FILE.onmp ARGS_JSON --allow-pure"
         (Some("editor-run-cancellable"), None, 1) => {
             println!("{}", editor_controlled(std::io::stdin().lock(), *lang)?);
         }
-        (Some(command @ ("editor-check" | "editor-run" | "editor-draft")), None, 1) => {
+        (
+            Some(command @ ("editor-check" | "editor-check-ui" | "editor-run" | "editor-draft")),
+            None,
+            1,
+        ) => {
             let mut bytes = Vec::new();
             std::io::stdin()
                 .take((LIMIT + 1) as u64)
@@ -768,8 +772,16 @@ fn editor_inner(
             json!({"issue":issue, "document":document, "sourceVersion":project.schema_version}),
         );
     }
-    if command == "editor-check" {
-        Batch::prepare(&project)?;
+    if matches!(command, "editor-check" | "editor-check-ui") {
+        if let Err(error) = Batch::prepare(&project) {
+            if command == "editor-check-ui" {
+                if let Some(issue) = onm_core::arithmetic_wire_issue(&project, &error) {
+                    let message = render_failure(lang, &error.into());
+                    return Ok(json!({"error": message, "wireIssue": issue}));
+                }
+            }
+            return Err(error.into());
+        }
         return Ok(json!({"valid":true}));
     }
     let acquired = materialize(&project, |frame| {
@@ -789,6 +801,95 @@ fn editor_inner(
         .map(|m| json!({"id":m.id,"level":m.level,"ns":m.elapsed.as_nanos()}))
         .collect();
     Ok(json!({"outputs":result.outputs,"ns":result.elapsed.as_nanos(),"trace":trace}))
+}
+
+#[test]
+fn editor_check_highlights_only_confirmed_arithmetic_inputs() {
+    use serde_json::json;
+    let graph = |op: &str, a, b| {
+        json!({"nodes":[
+            {"id":"左","op":{"constant":a}},
+            {"id":"右","op":{"constant":b}},
+            {"id":"演算","op":op,"inputs":["左","右"]}
+        ]})
+    };
+    let valid = graph(
+        "add",
+        json!({"dtype":"i16","value":"1"}),
+        json!({"dtype":"u16","value":"2"}),
+    );
+    let bytes = |graph| {
+        serde_json::to_vec(&json!({"schema_version":2,"graph":graph,"subgraphs":[],"layout":{}}))
+            .unwrap()
+    };
+    assert_eq!(
+        editor(&bytes(valid.clone()), "editor-check-ui", Lang::En).unwrap(),
+        json!({"valid":true})
+    );
+    let bad = graph("add", json!(1), json!("private value"));
+    for lang in [Lang::Ja, Lang::En] {
+        let input = bytes(bad.clone());
+        let failure = editor(&input, "editor-check", lang).unwrap_err();
+        assert_eq!(failure.primary, Diagnostic::new("TYPE", "演算"));
+        let result = editor(&input, "editor-check-ui", lang).unwrap();
+        assert_eq!(result["error"], render_failure(lang, &failure));
+        assert_eq!(
+            result["wireIssue"],
+            json!({
+                "graph":null, "target":"演算", "code":"TYPE", "invalid_indices":[1],
+                "inputs":[{"source":"左","index":0,"actual":"number"},{"source":"右","index":1,"actual":"text"}]
+            })
+        );
+    }
+    for (graph, code, slots) in [
+        (graph("subtract", json!(true), json!(2)), "TYPE", json!([0])),
+        (
+            graph("multiply", json!([1]), json!(false)),
+            "TYPE",
+            json!([0, 1]),
+        ),
+        (
+            graph(
+                "add",
+                json!({"dtype":"i64","value":"1"}),
+                json!({"dtype":"u64","value":"2"}),
+            ),
+            "PROMOTION",
+            json!([0, 1]),
+        ),
+    ] {
+        let result = editor(&bytes(graph), "editor-check-ui", Lang::Ja).unwrap();
+        assert_eq!(result["wireIssue"]["code"], code);
+        assert_eq!(result["wireIssue"]["invalid_indices"], slots);
+    }
+    let nested = json!({"schema_version":2,"graph":bad,"layout":{},"subgraphs":[
+        {"id":"計測","version":1,"graph":valid,"output":"演算"},
+        {"id":"計測","version":2,"graph":bad,"output":"演算"}
+    ]});
+    let result = editor(
+        &serde_json::to_vec(&nested).unwrap(),
+        "editor-check-ui",
+        Lang::Ja,
+    )
+    .unwrap();
+    assert_eq!(
+        result["wireIssue"]["graph"],
+        json!({"id":"計測","version":2})
+    );
+    for graph in [
+        graph("concat", json!(1), json!(2)),
+        json!({"nodes":[{"id":"x","op":"add"}]}),
+    ] {
+        let input = bytes(graph);
+        assert_eq!(
+            editor(&input, "editor-check-ui", Lang::Ja)
+                .unwrap_err()
+                .primary,
+            editor(&input, "editor-check", Lang::Ja)
+                .unwrap_err()
+                .primary
+        );
+    }
 }
 
 #[test]

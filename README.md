@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Identify incompatible arithmetic inputs during validation](docs/phase11fw.md)
+
 > [Set probes and breakpoints directly on wires](docs/phase11fv.md)
 
 > [Separate overlapping vertical wire runs](docs/phase11fu.md)

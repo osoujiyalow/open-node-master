@@ -59,7 +59,7 @@ pub fn bind_implementation(
     }
 
     let planner = prepare_library(&project.subgraphs)?;
-    let (_, outputs) = plan_graph(&upstream, &planner.signatures, true)?;
+    let (_, outputs) = plan_graph(&upstream, &planner.signatures)?;
     let inputs: Vec<_> = call.inputs.iter().map(|id| outputs[id.as_str()]).collect();
     let target = select_implementation(&project.subgraphs, candidates, &inputs)?;
     let params = &planner.signatures[&target].params;

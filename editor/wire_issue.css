@@ -1,0 +1,12 @@
+#wires > path.wireIssue[data-wire-issue]:not(.debugEdge) {
+  stroke: #b32a45;
+  stroke-width: 3.5;
+  stroke-dasharray: 7 4;
+  animation: none;
+}
+#nodes .node > .pin.wireIssue {
+  border-color: #b32a45;
+  outline: 2px dashed #b32a45;
+  outline-offset: 2px;
+}
+#nodes .node > .pin.wireIssue:focus-visible { outline-style: solid; }

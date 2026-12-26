@@ -295,6 +295,7 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
   resetDebug();
   dbg.open = false;
   const source = held.length ? clone(project) : project;
+  if (!save && !buffer) checkedWires = null;
   if (held.length) {
     const pressed = new Set(held);
     for (const n of source.graph.nodes)
@@ -322,7 +323,10 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
     }
     if(data.frame){monitorFrame(data.frame);return;}
     stop(!data.error);
-    if (data.error) return fail(data.error);
+    if (data.error) {
+      if (!run && !save && !buffer && data.wireIssue) rememberWireIssue(source, data.wireIssue);
+      return fail(data.error);
+    }
     if (activeJob.stopping) return fail(t("停止しました", "Stopped"));
     if (save) {
       downloadBytes(new TextEncoder().encode(data.document), name + ".onm");
@@ -461,6 +465,7 @@ function change(fn) {
     return;
   }
   clearCycleWires();
+  checkedWires = null;
   record(undo, old);
   redo = [];
   dirty = true;
@@ -473,6 +478,7 @@ function change(fn) {
 }
 function travel(from, to) {
   if (!from.length || composing) return;
+  checkedWires = null;
   record(to, snapshot());
   renderFrame.trail = clone(from.at(-1).trail || []);
   ({ project, name, scope } = from.pop());
@@ -492,6 +498,7 @@ function go(i) {
   render();
 }
 function load(p, n) {
+  checkedWires = null;
   $("callsDialog")?.close();
   $("cycleDialog")?.close();
   $("transferDialog")?.close();
@@ -1104,6 +1111,7 @@ function lines(m) {
         edge.dataset.target = n.id;
         edge.dataset.index = i;
         paintCycleWire(edge, n, id, i, "input");
+        paintWireIssue(edge, n, i);
         const points = routePath(edge, id, n.id, i, p.x + viewWidth(byId.get(id)), p.y + viewHeight(byId.get(id)) / 2, x, y + pinY(n,i), frame,
           {top:p.y, bottom:p.y + viewHeight(byId.get(id))}, {top:y, bottom:y + viewHeight(n)});
         if (points) {
@@ -1364,6 +1372,7 @@ function draw() {
           p.setAttribute("aria-label", p.title);
         }
         paintCycleWire(p, n, source, i, "input");
+        paintWireIssue(p, n, i);
       }
     }
     pin(0, true);
