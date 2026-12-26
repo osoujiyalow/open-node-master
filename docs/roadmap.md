@@ -257,6 +257,7 @@
 | 11HU | [分岐と手順の出力を枠内で変更](phase11hu.md) | Choose the result of a branch or step in place |
 | 11HV | [順次領域の枠で既存の処理を囲む](phase11hv.md) | Draw a sequence around existing operations |
 | 11HW | [順次領域の枠から手順と後始末を追加する](phase11hw.md) | Append steps and cleanup in the sequence overview |
+| 11HX | [配線済みの処理をケース分岐で囲む](phase11hx.md) | Draw a case structure around existing operations |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

@@ -90,6 +90,7 @@ const armLoopDrawing = (() => {
       // Pass the rectangle as a draft. Escape and invalid plans must not
       // replace the previous selection or add an entry to the undo stack.
       if (next && kind === "sequence") openSequenceWrap(next);
+      else if (next && kind === "branch") openBranchWrap(next);
       else if (next) openLoopWrap(kind, next);
       return;
     }
@@ -128,9 +129,10 @@ const armLoopDrawing = (() => {
   }, { capture: true, passive: false });
 
   return kind => {
-    if (blocked() || gesture || job || dbg.worker || !["for_loop", "while_loop", "sequence"].includes(kind)) return;
+    if (blocked() || gesture || job || dbg.worker || !["for_loop", "while_loop", "sequence", "branch"].includes(kind)) return;
     cancel();
-    const name = kind === "for_loop" ? "For" : kind === "while_loop" ? "While" : t("順次領域", "Sequence");
+    const name = kind === "for_loop" ? "For" : kind === "while_loop" ? "While" :
+      kind === "branch" ? t("ケース分岐", "Case structure") : t("順次領域", "Sequence");
     const prompt = el(canvas, "div", name + t(" · 空白からドラッグして処理を囲む　Esc で取消",
       " · Drag from empty space around nodes · Esc to cancel"));
     prompt.id = "drawLoopHint";

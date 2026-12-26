@@ -33,13 +33,14 @@ function checkWrapOperation(n, type) {
 }
 
 function loopWrapPlan(region = selected) {
-  return regionWrapPlan(region, false);
+  return regionWrapPlan(region, "loop");
 }
 
-function regionWrapPlan(region, sequence) {
+function regionWrapPlan(region, kind) {
   const graph = current(), list = nodes();
   libraryIndex(defs());
-  const stepId = leafIdFactory()("step");
+  const fresh = leafIdFactory();
+  const stepId = fresh(kind === "branch" ? "matched" : "step");
   const inside = list.filter(n => region.has(n.id));
   const outside = list.filter(n => !region.has(n.id));
   if (!inside.length || inside.length !== region.size)
@@ -48,7 +49,8 @@ function regionWrapPlan(region, sequence) {
   const inputs = [...new Set(inside.flatMap(n => n.inputs || []).filter(id => !region.has(id)))];
   if (byId.size !== list.length || inputs.some(id => !id || !byId.has(id)))
     throw Error(t("未接続の入力または重複した ID を確認してください。", "Check unwired inputs or duplicate IDs."));
-  if (defs().length >= 256 || inside.length + inputs.length + (sequence ? 0 : 1) > 1024)
+  if (defs().length + (kind === "branch" ? 2 : 1) > 256 ||
+      inside.length + inputs.length + (kind === "loop" ? 1 : 0) > 1024)
     throw Error(t("サブグラフまたはノード数の上限を超えます。", "Too many subgraphs or nodes."));
 
   const users = new Map(list.map(n => [n.id, []]));
@@ -103,7 +105,28 @@ function regionWrapPlan(region, sequence) {
         "Use numbers, booleans, text or number arrays.") + " " + id);
   }
   for (const n of inside) checkWrapOperation(n, type);
-  if (sequence) {
+  if (kind === "branch") {
+    const fallbacks = inputs.filter(id => type(id) === type(output));
+    if (!fallbacks.length)
+      throw Error(t("既定の値に使うため、出力と同じ型の入力を枠の外に残してください。",
+        "Leave an input of the output type outside the rectangle for the fallback."));
+    const selectors = new Map();
+    for (const n of outside) {
+      if (!n.id || !ready.has(n.id) || downstream.has(n.id) || op(n) === "display") continue;
+      try {
+        const ty = type(n.id);
+        if (ty !== "text" && ty !== "bool") continue;
+        if ((comparisonOps.has(op(n)) || booleanOps.has(op(n)) || op(n) === "concat") &&
+            n.inputs?.length !== count(n)) continue;
+        selectors.set(n.id, ty);
+      } catch { /* An unrelated unfinished node cannot be a selector. */ }
+    }
+    if (!selectors.size)
+      throw Error(t("条件に使う真偽値か文字列を枠の外に用意してください。囲んだ処理の結果には接続できません。",
+        "Place a Boolean or text selector outside the rectangle, independent of its result."));
+    return {inputs, output, stepId, fallbackId:fresh("fallback"), selectors, fallbacks};
+  }
+  if (kind === "sequence") {
     if (inputs.length !== 1)
       throw Error(t("順次領域に渡す入力元を1つにしてください。定数も一緒に囲めます。",
         "Use one input source for a sequence. You can include constants in the rectangle."));
@@ -180,13 +203,13 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history
   if (history && nodes().length - region.size + 3 + (countNode ? 1 : 0) > 1024)
     throw Error(t("反復履歴を追加すると1024ノードを超えます。", "Adding history would exceed the 1024-node limit."));
 
-  const parent = current(), inside = nodes().filter(n => region.has(n.id));
+  const inside = nodes().filter(n => region.has(n.id));
   const extra = plan.inputs.filter(id => id !== state);
   const body = clone(inside);
   // Reuse source IDs locally so repeated uses, input order and routed wires
   // require no rewriting. Only the iteration index needs a fresh local ID.
   const args = [state, ...extra].map((id, i) => ({
-    id, op: {param: {index: i ? i + 1 : 0, ty: typeOf(parent, id)}}
+    id, op: {param: {index: i ? i + 1 : 0, ty: typeOf(current(), id)}}
   }));
   body.push(...args);
   const index = uid("iteration", body);
@@ -200,7 +223,7 @@ function wrapLoopSelection(kind, {state, count, iterations, stop, limit, history
 
 function wrapSequenceSelection(region) {
   if (composing || job || dbg.worker || drag || wire) return false;
-  const plan = regionWrapPlan(region, true);
+  const plan = regionWrapPlan(region, "sequence");
   const input = plan.inputs[0];
   const arg = {id:input, op:{param:{index:0, ty:typeOf(current(), input)}}};
   const body = clone(nodes().filter(n => region.has(n.id)));
@@ -210,8 +233,8 @@ function wrapSequenceSelection(region) {
   return commitRegionWrap(region, plan, def, [arg], frame);
 }
 
-function commitRegionWrap(region, plan, def, args, frame, {index, countNode, history} = {}) {
-  const parent = current(), inside = nodes().filter(n => region.has(n.id));
+function prepareRegionWrap(region, plan, def, args, frame, {index, countNode, history}) {
+  const inside = nodes().filter(n => region.has(n.id));
   const body = def.graph.nodes;
   // The editor-draft reader budgets each graph independently.
   const links = list => list.reduce((sum, n) =>
@@ -231,13 +254,13 @@ function commitRegionWrap(region, plan, def, args, frame, {index, countNode, his
     const bottom = Math.max(...[...layout].map(([id,p]) => p.y + height(node(id))));
     layout.set(index, {x:left, y:bottom + 40});
   }
-  change(() => {
+  // Branches can be sized from their full input list. Loops must first
+  // register their body so count(frame) can see the iteration parameters.
+  return (target, owner) => {
     const mapping = new Map([...inside, ...args].map(({id}) => [id,id]));
-    copyWireRoutes(inside, key, mapping);
+    copyWireRoutes(inside, key, mapping, 0, target.layout);
     const parentLayout = new Map(Object.entries(saved));
     const anchor = raw.get(original.id);
-    // count(frame) resolves the new body, so register it before measuring.
-    defs().push(def);
     const growth = Math.max(0, height(frame) - height(original));
     for (const n of nodes()) {
       if (region.has(n.id) && n.id !== plan.output) parentLayout.delete(n.id);
@@ -248,17 +271,26 @@ function commitRegionWrap(region, plan, def, args, frame, {index, countNode, his
       }
     }
     if (countNode) parentLayout.set(countNode.id, wrapCountPosition(anchor, parentLayout, countNode));
-    storePositions(parentLayout);
-    project.layout.onm3[key] = Object.fromEntries(layout);
-    parent.graph.nodes = nodes().flatMap(n =>
-      n === original ? [frame] : region.has(n.id) ? [] : [n]);
-    if (countNode) parent.graph.nodes.push(countNode);
+    target.layout.onm3 = {...target.layout.onm3, [layoutKey()]:Object.fromEntries(parentLayout),
+      [key]:Object.fromEntries(layout)};
+    owner.graph.nodes = owner.graph.nodes.flatMap(n =>
+      n.id === original.id ? [frame] : region.has(n.id) ? [] : [n]);
+    if (countNode) owner.graph.nodes.push(countNode);
+  };
+}
+
+function commitRegionWrap(region, plan, def, args, frame, options = {}) {
+  const {history} = options;
+  const install = prepareRegionWrap(region, plan, def, args, frame, options);
+  change(() => {
+    defs().push(def);
+    install(project, current());
     // Plan on the wrapped graph so ID reservations and routes include the
     // new count and frame. Commit all nodes in this single undo entry.
     if (history) {
       const {added, onm3} = planLoopHistory(frame);
       if (added) {
-        parent.graph.nodes.push(...added);
+        nodes().push(...added);
         project.layout.onm3 = onm3;
       }
     }
@@ -271,4 +303,47 @@ function commitRegionWrap(region, plan, def, args, frame, {index, countNode, his
   if (node(frame.id) !== frame) return false;
   fit();
   return true;
+}
+
+// Build and validate an isolated candidate. Reading the draft with the Rust
+// validator checks the selector, both signatures and all callers without running it.
+async function wrapBranchSelection(region, {selector, fallback, key}, before, stillCurrent) {
+  const plan = regionWrapPlan(region, "branch");
+  const ty = plan.selectors.get(selector);
+  if (!ty || !plan.fallbacks.includes(fallback))
+    throw Error(t("条件と既定の入力を選択してください。", "Choose a selector and a fallback input."));
+  if (ty === "text" && /[\uD800-\uDFFF]/u.test(key))
+    throw Error(t("無効な Unicode 文字を修正してください。", "Correct the invalid Unicode text."));
+  const args = plan.inputs.map((id, index) => ({
+    id, op:{param:{index, ty:typeOf(current(), id)}},
+  }));
+  const body = clone(nodes().filter(n => region.has(n.id)));
+  const matched = {id:plan.stepId, version:1, output:plan.output, graph:{nodes:[...body, ...args]}};
+  const other = {id:plan.fallbackId, version:1, output:fallback, graph:{nodes:clone(args)}};
+  const operation = ty === "text"
+    ? {text_branch:{arms:{[key]:ref(matched)}, default:ref(other)}}
+    : {branch:{when_true:ref(matched), when_false:ref(other)}};
+  // A selector can also be a data input. Keep the two distinct connections.
+  const frame = {id:plan.output, op:operation, inputs:[selector, ...plan.inputs]};
+  const draft = clone(project);
+  const owner = scope ? draft.subgraphs[scope - 1] : draft;
+  // prepareRegionWrap replaces the list without mutating its members.
+  // Retain unaffected control identities for session-only panel settings.
+  owner.graph.nodes = nodes();
+  draft.subgraphs.push(matched, other);
+  prepareRegionWrap(region, plan, matched, args, frame, {})(draft, owner);
+  await validateBranchCandidate(draft, scope, frame, before, matched);
+  if (!stillCurrent())
+    throw Error(t("編集対象が変わりました。選択し直してください。",
+      "The diagram changed. Select the nodes again."));
+  change(() => {
+    current().graph.nodes = owner.graph.nodes;
+    defs().push(matched, other);
+    project.layout = draft.layout;
+    selected = new Set([frame.id]);
+    expandedLoop = frame;
+    inlineSize = {w:620, h:340};
+  });
+  if (node(frame.id) !== frame) throw Error($("report").textContent);
+  fit();
 }

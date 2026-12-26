@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Draw a case structure around existing operations](docs/phase11hx.md)
+
 > [Append steps and cleanup in the sequence overview](docs/phase11hw.md)
 
 > [Draw a sequence around existing operations](docs/phase11hv.md)

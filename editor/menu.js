@@ -227,6 +227,7 @@
     );
     action("extract", t("サブグラフ化", "Extract subgraph"), extract);
     action("wrap-for", t("For ループで囲む", "Wrap in For loop"), () => openLoopWrap("for_loop"));
+    action("wrap-branch", t("ケース分岐で囲む", "Wrap in a case structure"), () => openBranchWrap());
     action("wrap-sequence", t("順次領域で囲む", "Wrap in a sequence"), () => openSequenceWrap());
     action("wrap-while", t("While ループで囲む", "Wrap in While loop"), () => openLoopWrap("while_loop"));
     divider();

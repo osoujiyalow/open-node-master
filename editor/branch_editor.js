@@ -222,6 +222,18 @@ async function applyBranchEdit(n, operation, before, dialog) {
   const container = candidate.subgraphs[index - 1] || candidate;
   const changed = container.graph.nodes.find(child => child.id === n.id);
   changed.op = operation;
+  await validateBranchCandidate(candidate, index, changed, before);
+  if (!dialog.open || composing || owner !== project || index !== scope ||
+      node(n.id) !== n || str(project) !== before)
+    throw Error(t("編集対象が変わりました。開き直してください。",
+      "The target changed. Reopen the editor."));
+  change(() => { n.op = operation; });
+}
+
+// Use the same check when wrapping operations. The matched body contains
+// the original output and is not yet in the live definition index.
+async function validateBranchCandidate(candidate, index, changed, before, matched) {
+  const container = candidate.subgraphs[index - 1] || candidate;
   const {issue} = await encodeProject(candidate);
   if (issue) {
     // A valid project may not acquire a new error, including downstream.
@@ -233,7 +245,8 @@ async function applyBranchEdit(n, operation, before, dialog) {
     if (index) {
       // A different draft error can mask failures in callers outside this
       // closure. Preserve the branch result type while those callers are unchecked.
-      if (str(typeOf(project.subgraphs[index - 1], n.id)) !== str(typeOf(container, n.id)))
+      const result = matched ? typeOf(matched, matched.output) : typeOf(container, changed.id);
+      if (str(typeOf(project.subgraphs[index - 1], changed.id)) !== str(result))
         throw Error(t("戻り型の変更前に既存のエラーを修正してください。",
           "Resolve existing errors before changing the result type."));
       focused.subgraphs = libraryClosure(candidate, container);
@@ -259,9 +272,4 @@ async function applyBranchEdit(n, operation, before, dialog) {
     const checked = await encodeProject(focused);
     if (checked.issue) throw Error(checked.issue);
   }
-  if (!dialog.open || composing || owner !== project || index !== scope ||
-      node(n.id) !== n || str(project) !== before)
-    throw Error(t("編集対象が変わりました。開き直してください。",
-      "The target changed. Reopen the editor."));
-  change(() => { n.op = operation; });
 }

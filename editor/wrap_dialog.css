@@ -1,4 +1,4 @@
-:is(#loopWrapDialog,#sequenceWrapDialog) {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) {
   width: min(540px, 90vw);
   max-width: 90vw;
   max-height: 90vh;
@@ -8,75 +8,93 @@
   box-shadow: 0 18px 60px #071d3d45;
   overflow-wrap: anywhere;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog)::backdrop {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog)::backdrop {
   background: #0c254973;
 }
-:is(#loopWrapTitle,#sequenceWrapTitle) {
+:is(#loopWrapTitle,#sequenceWrapTitle,#branchWrapTitle) {
   font-size: 19px;
   margin: 0;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) p {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) p {
   margin: 10px 0 16px;
   color: #405872;
   line-height: 1.6;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) .wrapField {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) .wrapField {
   margin-top: 12px;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) label,
-:is(#loopWrapDialog,#sequenceWrapDialog) dt {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) label,
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) dt {
   display: block;
   color: #254564;
   font-size: 13px;
   font-weight: 650;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) :is(input, select) {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) :is(input, select, textarea) {
   width: 100%;
   margin-top: 4px;
   border-color: #8194ab;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) dl {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) dl {
   margin: 14px 0;
   border-left: 4px solid #007465;
   padding: 12px 14px;
   background: #eef9f6;
   border-radius: 6px;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) dd {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) dd {
   margin: 3px 0 0;
   max-height: 14vh;
   overflow: auto;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) dd + dt {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) dd + dt {
   margin-top: 10px;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) :focus-visible {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) :focus-visible {
   outline: 3px solid #1d5691;
   outline-offset: 2px;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) [aria-invalid="true"] {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) [aria-invalid="true"] {
   border-color: #ad193a;
 }
-:is(#loopWrapError,#sequenceWrapError) {
+:is(#loopWrapError,#sequenceWrapError,#branchWrapError) {
   color: #a01936;
   margin-top: 12px;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) .wrapActions {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) .wrapActions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
 }
 
-:is(#loopWrapDialog,#sequenceWrapDialog) .wrapCountMode {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) .wrapCountMode {
   display: flex;
   gap: 8px;
   align-items: center;
   cursor: pointer;
 }
-:is(#loopWrapDialog,#sequenceWrapDialog) #loopWrapDirect {
+:is(#loopWrapDialog,#sequenceWrapDialog,#branchWrapDialog) #loopWrapDirect {
   width: 16px;
   height: 16px;
   margin: 0;
   accent-color: #007465;
 }
+#branchWrapDialog textarea {
+  min-height: 40px;
+  resize: vertical;
+  font: inherit;
+}
+#branchWrapDialog select { min-width: 0; }
+#branchWrapDialog .wrapField[hidden] { display: none; }
+#branchWrapDialog small { color: #405872; }
+#branchWrapDialog .wrapLiteral:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+#branchWrapDialog .wrapLiteral[hidden] { display: none; }
+#branchWrapLiteral { flex: 0 0 16px; height: 16px; accent-color: #007465; }
+.wrapLiteral span { white-space: pre; overflow: auto; }

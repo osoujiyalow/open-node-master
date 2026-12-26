@@ -194,7 +194,7 @@ function openSequenceWrap(region = selected) {
   const chosen = new Set(region), previous = new Set(selected);
   let plan;
   try {
-    plan = regionWrapPlan(chosen, true);
+    plan = regionWrapPlan(chosen, "sequence");
   } catch (error) {
     fail(error.message);
     return;
@@ -243,4 +243,119 @@ function openSequenceWrap(region = selected) {
   }, "primary").id = "sequenceWrapApply";
   dialog.showModal();
   cancel.focus();
+}
+
+function openBranchWrap(region = selected) {
+  if (composing || drag || wire || job || dbg.worker || document.querySelector("dialog[open]")) return;
+  const chosen = new Set(region), previous = new Set(selected);
+  let plan;
+  try {
+    plan = regionWrapPlan(chosen, "branch");
+  } catch (error) {
+    fail(error.message);
+    return;
+  }
+  const owner = project, parent = current(), before = str(project);
+  const dialog = el(document.body, "dialog");
+  dialog.id = "branchWrapDialog";
+  dialog.setAttribute("aria-labelledby", "branchWrapTitle");
+  dialog.setAttribute("aria-describedby", "branchWrapIntro");
+  let busy = false;
+  dialog.onclose = () => dialog.remove();
+  dialog.oncancel = e => { if (composing || busy) e.preventDefault(); };
+  el(dialog, "h2", t("ケース分岐で囲む", "Wrap in a case structure")).id = "branchWrapTitle";
+  el(dialog, "p", t("条件が真のとき、または文字列が一致したときだけ、囲んだ処理を実行します。",
+    "Run the enclosed operations only when the selector is true or matches the text key."))
+    .id = "branchWrapIntro";
+  function field(id, caption, tag = "select") {
+    const row = el(dialog, "div", undefined, "wrapField");
+    el(row, "label", caption).htmlFor = id;
+    const control = el(row, tag);
+    control.id = id;
+    control.setAttribute("aria-describedby", "branchWrapError");
+    return control;
+  }
+  const selector = field("branchWrapSelector", t("条件に使う端子", "Selector"));
+  selector.add(new Option(t("真偽値または文字列を選択", "Choose a Boolean or text source"), ""));
+  for (const [id, ty] of plan.selectors) {
+    const name = ty === "bool" ? t("真偽値", "Boolean") : t("文字列", "Text");
+    selector.add(new Option(id + " · " + name, id));
+  }
+  const key = field("branchWrapKey", t("一致させる文字列", "Text to match"), "textarea");
+  key.rows = 1;
+  key.spellcheck = false;
+  key.placeholder = t("空文字", "Empty string");
+  el(key.parentElement, "small", t("空白と改行を区別します。空欄は空文字に一致します。",
+    "Spaces and line breaks count. A blank key matches an empty string."));
+  // A textarea normalizes CRLF to LF. An existing string can be used
+  // verbatim, including carriage returns, without a textarea round trip.
+  const copy = el(key.parentElement, "label", undefined, "wrapLiteral");
+  const exact = el(copy, "input");
+  exact.type = "checkbox";
+  exact.id = "branchWrapLiteral";
+  const literal = el(copy, "span");
+  const constant = () => node(selector.value)?.op.constant;
+  key.parentElement.hidden = true;
+  selector.onchange = () => {
+    key.parentElement.hidden = plan.selectors.get(selector.value) !== "text";
+    exact.checked = key.disabled = false;
+    copy.hidden = typeof constant() !== "string";
+    literal.textContent = copy.hidden ? "" : t("定数の値をそのまま使用 · ", "Use exact constant · ") + str(constant());
+  };
+  exact.onchange = () => { key.disabled = exact.checked; };
+  const fallback = field("branchWrapFallback", t("それ以外のときに返す入力", "Input to return otherwise"));
+  fallback.add(new Option(t("出力と同じ型の入力を選択", "Choose a matching input"), ""));
+  for (const id of plan.fallbacks) fallback.add(new Option(id, id));
+  const list = el(dialog, "dl");
+  el(list, "dt", t("元の接続を引き継ぐ出力", "Output keeping its connections"));
+  el(list, "dd", plan.output);
+  showWrappedControls(list, chosen);
+  const alert = el(dialog, "div");
+  alert.setAttribute("role", "alert");
+  alert.id = "branchWrapError";
+  const actions = el(dialog, "div", undefined, "wrapActions");
+  const cancel = button(actions, t("取消", "Cancel"), () => {
+    if (!composing && !busy) dialog.close();
+  });
+  cancel.id = "branchWrapCancel";
+  function currentTarget() {
+    return dialog.open && !job && !dbg.worker && !drag && !wire && !composing &&
+      owner === project && current() === parent && str(project) === before &&
+      previous.size === selected.size && [...previous].every(id => selected.has(id));
+  }
+  function lock(value) {
+    busy = value;
+    dialog.setAttribute("aria-busy", String(value));
+    for (const field of [selector, exact, fallback, cancel, apply]) field.disabled = value;
+    key.disabled = value || exact.checked;
+  }
+  const apply = button(actions, t("ケース分岐を作成", "Create case structure"), async () => {
+    if (composing || busy || !dialog.open) return;
+    alert.textContent = "";
+    if (!currentTarget()) {
+      alert.textContent = t("編集対象が変わりました。選択し直してください。",
+        "The diagram changed. Select the nodes again.");
+      return;
+    }
+    if (!selector.value || !fallback.value) {
+      alert.textContent = t("条件と既定の入力を選択してください。", "Choose a selector and a fallback input.");
+      (!selector.value ? selector : fallback).focus();
+      return;
+    }
+    lock(true);
+    try {
+      await wrapBranchSelection(chosen, {
+        selector:selector.value, fallback:fallback.value, key:exact.checked ? constant() : key.value,
+      }, before, currentTarget);
+      dialog.close();
+      $("nodes").querySelector(".inlineBranch .branchExpand")?.focus({preventScroll:true});
+    } catch (error) {
+      alert.textContent = error.message;
+    } finally {
+      lock(false);
+    }
+  }, "primary");
+  apply.id = "branchWrapApply";
+  dialog.showModal();
+  selector.focus();
 }

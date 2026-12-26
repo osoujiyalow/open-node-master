@@ -35,17 +35,19 @@ function diagramPalette(menu, insert, close, region = null) {
   const drawing = el(palette, "div");
   drawing.id = "drawLoopActions";
   if (!region && nodes().length && !job && !dbg.worker) {
-    for (const kind of ["for_loop", "while_loop", "sequence"]) {
-      const name = kind === "for_loop" ? "For" : kind === "while_loop" ? "While" : t("順次領域", "sequence");
-      const b = button(drawing, kind === "sequence"
-        ? t("順次領域で囲む", "Draw sequence") : t(name + " で囲む", "Draw " + name + " loop"), () => {
+    for (const [kind, caption, hint] of [
+      ["for_loop", t("For で囲む", "Draw For loop"), t("For ループの範囲を描く", "Draw a For loop around nodes")],
+      ["while_loop", t("While で囲む", "Draw While loop"), t("While ループの範囲を描く", "Draw a While loop around nodes")],
+      ["sequence", t("順次領域で囲む", "Draw sequence"), t("順次領域の範囲を描く", "Draw a sequence around nodes")],
+      ["branch", t("ケース分岐で囲む", "Draw case"), t("真偽値・文字列で分岐する範囲を描く", "Draw a Boolean or text case structure")],
+    ]) {
+      const b = button(drawing, caption, () => {
         if (!b.isConnected || menu.hidden || composing || current() !== owner) return;
         close();
         armLoopDrawing(kind);
       });
       b.type = "button";
-      b.title = kind === "sequence" ? t("順次領域の範囲を描く", "Draw a sequence around nodes") :
-        t(name + " ループの範囲を描く", "Draw a " + name + " loop around nodes");
+      b.title = hint;
       b.dataset.drawLoop = kind;
       b.setAttribute("role", "menuitem");
     }
@@ -70,7 +72,8 @@ function diagramPalette(menu, insert, close, region = null) {
     for (const b of drawing.children) {
       b.hidden = !!query && !paletteQuery(b.textContent + " " + b.title).includes(query) &&
         !paletteMatches(b.dataset.drawLoop, query) &&
-        !paletteQuery(b.dataset.drawLoop === "sequence" ? "ストラクチャー draw structures" :
+        !(b.dataset.drawLoop === "branch" && paletteMatches("case", query)) &&
+        !paletteQuery(!b.dataset.drawLoop.endsWith("_loop") ? "ストラクチャー draw structures" :
           "ループ ストラクチャー draw loop structures").includes(query);
       b.disabled = b.hidden;
     }

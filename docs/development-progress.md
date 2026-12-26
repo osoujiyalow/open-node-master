@@ -1425,3 +1425,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [手順一覧からの追加](phase11hw.md)に対応。通常手順は直前の結果を、後始末は元の入力を受け取る。定義画面の途中挿入と処理を共通化し、ページをまたぐ追加時は新しい手順にフォーカスを移す。
 - Rust 866件、スキーマ40件、オフライン Chromium 19本に合格。入力元の検査追加後に関連4本を再実行した。日英の保存結果は一致し、CLIでも出力3を確認した。
 - Append a pass-through step or a single cleanup without leaving the parent diagram.
+
+## 11HX　配線済みの処理をケース分岐で囲む / Draw a case structure
+
+- [配線図での作成例](phase11hx.md)。条件端子と不一致時に返す入力を選んで真偽・文字列分岐を作る。元の出力ID・内部の配線経路・枠外の操作ロックを保ち、確定前にRustで検査する。
+- Rust 866件とスキーマ40件に合格。初回はChromium 25本と分岐の境界試験、修正後に関連16本を確認。日英の保存内容は一致し、CLIでも「測定開始」で3、「停止」で2を返した。実機IMEは未確認。
+- Wrap a selection in a Boolean or exact text branch, choosing the fallback input explicitly.

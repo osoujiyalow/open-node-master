@@ -28,8 +28,8 @@ function storeWirePoints(key, edge, points) {
 
 // Copy only wires entirely inside a selection. A duplicate follows its cards'
 // offset. Extracted wires move to the new graph and retain canvas coordinates.
-function copyWireRoutes(originals, key, mapping, offset = 0) {
-  const all = project.layout.wireRoutes;
+function copyWireRoutes(originals, key, mapping, offset = 0, layout = project.layout) {
+  const all = layout.wireRoutes;
   if (!all?.[layoutKey()]) return false;
   const routes = {};
   for (const n of originals) {
