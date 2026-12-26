@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Restore the selected case after editing](docs/phase11gn.md)
+
 > [Verify extraction and debugging from a blank diagram](docs/phase11gm.md)
 
 > [Choose registered case keys on the front panel](docs/phase11gl.md)

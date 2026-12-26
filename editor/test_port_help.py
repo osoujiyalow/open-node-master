@@ -4,7 +4,7 @@ import shutil
 
 from playwright.sync_api import expect, sync_playwright
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GM.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GN.html"
 markup = '<strong title="説明">値 & Sample</strong> **raw**'
 project = {
     "schema_version": 2,

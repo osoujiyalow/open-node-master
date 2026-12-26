@@ -1222,3 +1222,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [SUB-003・DBG-004〜011、シナリオ12.4](phase11gm.md) 端子とウォッチの表示番号を統一。条件式の番号を別途明示。Verified the 40-to-42 probe workflow with separate stops in the caller and body.
 - Rust 866, schema 40, offline Chromium JA/EN, call workflow, port help, history, breakpoints, wire probes and simulated IME passed.
+
+## 11GN　ケース編集から元の行に戻る / Return to the edited case row
+
+- [CTL-003・シナリオ11](phase11gn.md) キーの改名と前の行の削除をまたいで同じ行を表示し、元の位置・倍率を復元。Follow the exact row through rename, deletion, Apply or Back without normalizing keys.
+- Rust 866, schema 40, offline Chromium JA/EN, 200 and 203 rows, CRLF, CDP composition, duplicates, scroll, undo and all examples passed.

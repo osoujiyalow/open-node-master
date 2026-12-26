@@ -77,10 +77,11 @@ function restoreFrameView(frame, n) {
   // Only recenter it when a resized canvas has lost the entire frame.
   const x = dx + scale * point.x, y = dy + scale * point.y;
   const resized = w !== view.width || h !== view.height;
-  if (frame.scroll ? resized && (x >= w || x + scale * viewWidth(n) <= 0)
+  const expanded = frame.scroll || frame.caseView;
+  if (expanded ? resized && (x >= w || x + scale * viewWidth(n) <= 0)
                    : x < 0 || x + scale * viewWidth(n) > w)
     dx = w / 2 - scale * (point.x + viewWidth(n) / 2);
-  if (frame.scroll ? resized && (y >= h || y + scale * viewHeight(n) <= 0)
+  if (expanded ? resized && (y >= h || y + scale * viewHeight(n) <= 0)
                    : y < 0 || y + scale * viewHeight(n) > h)
     dy = h / 2 - scale * (point.y + viewHeight(n) / 2);
   transform();
@@ -127,6 +128,19 @@ function openFrame(n, step = 0) {
       frame.target = ref(target);
       frame.view = frameViewport();
       frame.scroll = [view.scrollLeft, view.scrollTop];
+    }
+  }
+  if (kind === "case" && loopExpanded(n)) {
+    const card = $("nodes").querySelector(".inlineCase");
+    if (card?.dataset.id === n.id) {
+      const offset = field => [field.scrollLeft, field.scrollTop];
+      const choice = card.querySelector(".caseSelect").value;
+      frame.view = frameViewport();
+      frame.caseView = {
+        key:choice === "default" || choice === "" ? null : Object.keys(n.op.case.arms)[Number(choice)],
+        label:offset(card.querySelector(".caseKey")),
+        value:offset(card.querySelector(".casePreview")),
+      };
     }
   }
   frameTrail().push(frame);
@@ -344,7 +358,20 @@ function sequenceTabs(parent, frame, owner, n) {
   );
 }
 
-function caseEditor(canvas, n) {
+function restoreCaseView(frame, n, key) {
+  if (!frame.caseView || scope !== frame.parent || node(frame.id) !== n ||
+      !n.op.case || nodes().filter(item => item.id === n.id).length !== 1) return;
+  inlineCaseSelection.set(n, {type:null, key});
+  expandedLoop = n;
+  inlineSize = {w:470, h:246};
+  restoreFrameView(frame, n);
+  const card = $("nodes").querySelector(".inlineCase");
+  if (key !== null || frame.caseView.key === null) {
+    card?.querySelector(".caseKey")?.scrollTo(...frame.caseView.label);
+    card?.querySelector(".casePreview")?.scrollTo(...frame.caseView.value);
+  }
+}
+function caseEditor(canvas, n, frame) {
   const box = el(canvas, "div");
   box.id = "caseFrame";
   for (const event of ["pointerdown", "wheel", "drop"])
@@ -372,12 +399,18 @@ function caseEditor(canvas, n) {
   button(
     controls,
     t("適用", "Apply"),
-    () =>
+    () => {
+      if (composing || !box.isConnected || frameTrail().at(-1) !== frame) return;
+      let key = frame.caseView?.key;
       change(() => {
-        n.op.case = rows.read(fallback);
+        const next = rows.read(fallback);
+        if (key != null) key = rows.follow(key);
+        n.op.case = next;
         frameTrail().pop();
         selected = new Set([n.id]);
-      }),
+      });
+      if (!box.isConnected && !$("caseFrame")) restoreCaseView(frame, n, key);
+    },
     "primary",
   ).id = "frameApply";
 }
@@ -421,6 +454,7 @@ function renderFrame() {
           if (frame.scroll) return returnToExpandedLoop(frame, n);
           trail.pop();
           go(frame.parent);
+          if (frame.caseView) restoreCaseView(frame, n, frame.caseView.key);
         },
       );
       back.id = "frameBack";
@@ -428,7 +462,7 @@ function renderFrame() {
       icon(head, kind);
       el(head, "b", title(kind) + " · " + n.id);
       if (kind === "case") {
-        caseEditor(canvas, n);
+        caseEditor(canvas, n, frame);
       } else {
         el(head, "small", current().id + " @" + current().version);
         if (kind === "sequence") sequenceTabs(bar, frame, owner, n);

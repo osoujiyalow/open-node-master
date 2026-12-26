@@ -6,6 +6,12 @@ function pagedCaseRows(list, arms) {
     return {original, key:original, text:str(value)};
   }
   const rows = Object.entries(arms).map(([key, value]) => draft(key, value));
+  const originals = new Map(rows.map(row => [row.original, row]));
+  // After read(), follow the draft itself across renames and page changes.
+  function follow(key) {
+    const original = originals.get(key);
+    return original && rows.includes(original) ? original.key : null;
+  }
   const pager = el(list, "div", undefined, "casePager");
   const prev = button(pager, t("前へ", "Previous"), () => turn(-limit), "casePagePrev");
   const status = el(pager, "span", undefined, "casePageStatus");
@@ -110,5 +116,5 @@ function pagedCaseRows(list, arms) {
     return {arms:result, default:value};
   }
   draw(0);
-  return {add, read, at};
+  return {add, read, at, follow};
 }

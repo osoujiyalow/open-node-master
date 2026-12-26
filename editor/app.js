@@ -2838,6 +2838,7 @@ function checkCaseTypes(arms, fallback) {
 function caseRows(list, arms) {
   if (Object.keys(arms).length > 200) return pagedCaseRows(list, arms);
   const readers = new WeakMap();
+  const originals = new Map();
   function add(key, value) {
     const row = el(list, "div", undefined, "row");
     const k = field("", key, true, row);
@@ -2861,7 +2862,14 @@ function caseRows(list, arms) {
     }).title = t("ケースを削除", "Remove case");
     return k;
   }
-  for (const [key, value] of Object.entries(arms)) add(key, value);
+  for (const [key, value] of Object.entries(arms)) {
+    const field = add(key, value);
+    originals.set(key, field.parentNode);
+  }
+  function follow(key) {
+    const row = originals.get(key);
+    return row?.parentNode === list ? readers.get(row)()[0] : null;
+  }
   function read(fallback) {
     const entries = Array.from(list.children, row => readers.get(row)());
     if (new Set(entries.map(([key]) => key)).size !== entries.length)
@@ -2870,7 +2878,7 @@ function caseRows(list, arms) {
     checkCaseTypes(spec.arms, spec.default);
     return spec;
   }
-  return { add, read, at: i => list.children[i]?.querySelector("textarea.key") };
+  return { add, read, follow, at: i => list.children[i]?.querySelector("textarea.key") };
 }
 
 function caseForm(c) {
