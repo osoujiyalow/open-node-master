@@ -225,6 +225,7 @@
 | 11GO | [展開した枠の入出力を直角配線に統一](phase11go.md) | Route expanded frame terminals at right angles |
 | 11GP | [展開枠を横切る直角配線を迂回](phase11gp.md) | Route orthogonal wires around expanded structures |
 | 11GQ | [ループと分岐の枠内に直角配線と分岐点を表示](phase11gq.md) | Show orthogonal connections and junctions inside loops and branches |
+| 11GR | [手動配置したループ内ノードを避けて配線](phase11gr.md) | Route around repositioned loop nodes |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

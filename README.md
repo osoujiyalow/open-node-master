@@ -2,6 +2,8 @@
 
 [Product](docs/PRODUCT.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md)
 
+> [Route around repositioned loop nodes](docs/phase11gr.md)
+
 > [Show orthogonal connections and junctions inside loops and branches](docs/phase11gq.md)
 
 > [Route orthogonal wires around expanded structures](docs/phase11gp.md)

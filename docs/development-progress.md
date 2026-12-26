@@ -1242,3 +1242,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-004〜007・018](phase11gq.md) For・While・真偽分岐・文字列分岐の中で、データ線を直角で結び、分岐点を表示。手動の列交換時は他のカードの裏を通る場合あり。
 - Orthogonal inner data wires and junctions exclude order-only edges. Rust 866, schema 40 and 15 offline Chromium suites passed, including JA/EN, simulated IME, execution and save checks.
+
+## 11GR　手動配置後の内部配線 / Wiring after manual moves
+
+- [ED-004〜007・018](phase11gr.md) 手動配置したループ内のデータ線をノードの外側に迂回。分岐位置の探索から再帰を除き、1,024 ノードの For で計算結果 8 と分岐点 1 個を検証。
+- A bounded pass routes around loop nodes. Iterative junction detection handles long shared paths. Rust 866, schema 40 and 15 offline Chromium suites passed, including JA/EN and simulated IME.

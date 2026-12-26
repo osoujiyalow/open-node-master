@@ -161,10 +161,61 @@ function renderLoopDiagram(card, n, body, editable, usage) {
       };
     });
   }
-  drawDiagramLinks(svg, links, width, height, h);
+  const manual = project.layout.loopPositions?.[libraryKey(body)];
+  drawDiagramLinks(svg, links, width, height, h, manual ? columns.flat() : null);
 }
 
-function drawDiagramLinks(svg, links, width, height, h) {
+// Manual positions can invalidate logical column adjacency. Check the final
+// paths after lane separation. The automatic grid needs no collision scan.
+function clearInnerCards(runs, blocks, width, height, h) {
+  const boxes = blocks.map(b => ({
+    left: b.x, right: b.x + width, top: b.y - height / 2, bottom: b.y + height / 2
+  }));
+  // Bound work on imported layouts with unusually large numbers of edges.
+  let budget = 2000000;
+  for (const {edge, points} of runs) {
+    if ((budget -= boxes.length * (points.length + 1)) < 0) break;
+    const blocked = boxes.some(({left, right, top, bottom}) => {
+      for (let i = 1; i < points.length; i++) {
+        const [x,y] = points[i-1], [u,v] = points[i];
+        if (Math.min(x,u) < right && Math.max(x,u) > left &&
+            Math.min(y,v) < bottom && Math.max(y,v) > top) return true;
+      }
+      return false;
+    });
+    if (!blocked) continue;
+    const [x,y] = points[0], [u,v] = points.at(-1);
+    const via = y + v < h ? 2 : h - 2;
+    // innerPositions leaves at least ten pixels between cards. Each
+    // vertical run can step around a card with three pixels to spare.
+    function shoulder(a, b) {
+      const sign = Math.sign(via - b);
+      const path = [[a,b]];
+      const hits = boxes.filter(r => r.left < a && a < r.right &&
+        r.top < Math.max(b,via) && r.bottom > Math.min(b,via));
+      hits.sort((p,q) => sign * (p.top - q.top));
+      for (const r of hits) {
+        const side = a - r.left < r.right - a ? r.left - 3 : r.right + 3;
+        const enter = sign > 0 ? r.top - 3 : r.bottom + 3;
+        // Even a card at the four-pixel margin must leave a distinct
+        // segment between the last bend and the outer rail.
+        const exit = sign > 0 ? Math.min(r.bottom + 3, via - 1) : Math.max(r.top - 3, via + 1);
+        path.push([a,enter], [side,enter], [side,exit], [a,exit]);
+      }
+      path.push([a,via]);
+      return path;
+    }
+    const lead = u > x ? Math.min(4, (u - x) / 3) : 4;
+    points.length = 1;
+    for (const point of shoulder(x + lead, y)) points.push(point);
+    for (const point of shoulder(u - lead, v).reverse()) points.push(point);
+    points.push([u,v]);
+    edge.setAttribute("d", points.map(([a,b], i) => !i ? "M" + a + " " + b :
+      b === points[i-1][1] ? "H" + a : "V" + b).join(" "));
+  }
+}
+
+function drawDiagramLinks(svg, links, width, height, h, blocks) {
   const ns = svg.namespaceURI;
   const runs = [], fanout = new Map();
   for (const {source, target, i, count, order} of links) {
@@ -181,7 +232,6 @@ function drawDiagramLinks(svg, links, width, height, h) {
       if (adjacent) {
         // Forward connections use the same lane spacing as the parent.
         points = orthogonalPath(x, y, u, v);
-        runs.push({edge, points});
       } else {
         // The compact grid has only nine pixels at its outer margins.
         const via = y + v < h ? 3 : h - 3;
@@ -191,6 +241,7 @@ function drawDiagramLinks(svg, links, width, height, h) {
         edge.setAttribute("d", "M" + x + " " + y + " H" + a + " V" + via +
           " H" + b + " V" + v + " H" + u);
       }
+      runs.push({edge, points});
       if (!fanout.has(source.child.id)) fanout.set(source.child.id, {paths:[]});
       fanout.get(source.child.id).paths.push(points);
     } else if (adjacent) {
@@ -204,7 +255,8 @@ function drawDiagramLinks(svg, links, width, height, h) {
     }
     svg.append(edge);
   }
-  separateWireLanes(runs);
+  separateWireLanes(runs.filter(r => r.points.length <= 4));
+  if (blocks) clearInnerCards(runs, blocks, width, height, h);
   drawJunctions(fanout, svg, 3);
 }
 

@@ -6,7 +6,7 @@ import shutil
 from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-html = root / "target/ONM-Phase11GQ.html"
+html = root / "target/ONM-Phase11GR.html"
 
 
 def document(kind):

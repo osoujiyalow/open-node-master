@@ -227,7 +227,10 @@ function drawJunctions(fanout, svg = $("wires"), radius = 4.5) {
   for (const [source, group] of fanout) {
     if (group.paths.length < 2) continue;
     const drawn = new Set();
-    function visit(paths, index) {
+    // Thousands of shared bends may precede the first split in a tall loop.
+    const pending = [[group.paths, 0]];
+    while (pending.length) {
+      const [paths, index] = pending.pop();
       const [x, y] = paths[0][index];
       const bends = new Map();
       let reach = 0;
@@ -261,10 +264,9 @@ function drawJunctions(fanout, svg = $("wires"), radius = 4.5) {
           }
         }
         for (const branch of branches.values())
-          if (branch.length > 1) visit(branch, index + 1);
+          if (branch.length > 1) pending.push([branch, index + 1]);
       }
     }
-    visit(group.paths, 0);
   }
 }
 
