@@ -1365,7 +1365,7 @@ function draw() {
           connect(n, i, wire);
       };
       paintWireType(p, out ? n.id : n.inputs?.[i], out);
-      if (callPin) callPin(p, i, out);
+      if (callPin) callPin(p, i, out, out ? null : n.inputs?.[i]);
       if (!out) {
         p.dataset.index = i;
         const source = n.inputs?.[i];

@@ -79,7 +79,12 @@ function renderWatch() {
     at.inputs.forEach((value, i) => {
       const input = el(args, "span");
       input.dataset.index = i;
-      el(input, "span", t("入力 ", "In ") + i + "  ");
+      // Match the numbered pins and port help. Break conditions retain
+      // their zero-based index, including existing saved expressions.
+      const indexHint = t("停止条件の入力番号 ", "Breakpoint input index ") + i;
+      input.title = indexHint;
+      input.setAttribute("aria-description", indexHint);
+      el(input, "span", t("入力 ", "In ") + (i + 1) + "  ");
       el(input, "code", debugValue(value));
     });
   }

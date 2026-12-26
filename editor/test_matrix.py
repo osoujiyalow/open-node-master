@@ -5,7 +5,7 @@ import shutil
 from playwright.sync_api import sync_playwright
 
 
-html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GL.html"
+html = Path(__file__).resolve().parents[1] / "target/ONM-Phase11GM.html"
 def tensor(values):
     return {"shape": ["3", "2"], "data": {"dtype": "u8", "values": list(values)}}
 

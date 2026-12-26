@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[空白からサブグラフ作成とデバッグを検証](docs/phase11gm.md)**
+
 **[登録したケースキーを操作パネルで選択](docs/phase11gl.md)**
 
 **[ケース検索と配線済みの文字列分岐](docs/phase11gk.md)**

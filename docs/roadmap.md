@@ -220,6 +220,7 @@
 | 11GJ | [ループから展開位置に戻る](phase11gj.md) | Return to an expanded loop without losing your place |
 | 11GK | [ケース検索と配線済みの文字列分岐](phase11gk.md) | Find a wired text branch by searching for Case Structure |
 | 11GL | [登録したケースキーを操作パネルで選択](phase11gl.md) | Choose registered case keys on the front panel |
+| 11GM | [空白からサブグラフ作成とデバッグを検証](phase11gm.md) | Verify extraction and debugging from a blank diagram |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

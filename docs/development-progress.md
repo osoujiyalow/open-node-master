@@ -1217,3 +1217,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [CTL-003・UI-005](phase11gl.md) 文字列制御器から接続先のケースキーを検索し、適用前の下書きに設定する。Preserve exact strings and line endings when choosing a key.
 - Rust 866, schema 40, offline Chromium JA/EN, direct and shared selectors, CR/LF/CRLF, Unicode, IME simulation, drafts, undo, redo and execution passed.
+
+## 11GM　サブグラフの作成とデバッグ / Subgraph extraction and debugging
+
+- [SUB-003・DBG-004〜011、シナリオ12.4](phase11gm.md) 端子とウォッチの表示番号を統一。条件式の番号を別途明示。Verified the 40-to-42 probe workflow with separate stops in the caller and body.
+- Rust 866, schema 40, offline Chromium JA/EN, call workflow, port help, history, breakpoints, wire probes and simulated IME passed.

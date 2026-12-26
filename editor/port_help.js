@@ -58,13 +58,13 @@ function callPinInfo(call) {
   const ids = new Map();
   for (const n of body.graph.nodes) ids.set(n.id, ids.has(n.id) ? null : n);
   if (args.some((n, i) => n.op.param.index !== i || ids.get(n.id) !== n)) return;
-  return (pin, index, out) => {
+  return (pin, index, out, source) => {
     const port = out ? ids.get(body.output) : args[index];
     if (!port?.id?.trim()) return;
     const names = port.label?.split(" / ");
     const name = names?.length === 2 ? t(...names) : port.label;
     pin.dataset.port = port.id;
-    const details = [port.id, name && name !== port.id ? name : null];
+    const details = [port.id, name && name !== port.id && name !== source ? name : null];
     if (!out) {
       const value = port.op.param.default;
       const required = value === undefined || value === null;

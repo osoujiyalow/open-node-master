@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Verify extraction and debugging from a blank diagram](docs/phase11gm.md)
+
 > [Choose registered case keys on the front panel](docs/phase11gl.md)
 
 > [Find a wired text branch by searching for Case Structure](docs/phase11gk.md)

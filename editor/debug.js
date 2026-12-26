@@ -328,8 +328,8 @@ function debugCondition(entry) {
   const current = entry.condition;
   const answer = prompt(
     t(
-      '入力番号（0から）と比較式  例  0 >= 3  または  0 == "測定開始"\n空欄で毎回停止',
-      'Zero-based input and comparison, e.g. 0 >= 3 or 0 == "Start"\nLeave empty to stop every time',
+      '入力 1 は条件式の番号 0、入力 2 は番号 1 です。\n例  0 >= 3  または  0 == "測定開始"\n空欄で毎回停止',
+      'Use zero-based indices. In 1 is index 0 and In 2 is index 1.\nFor example, 0 >= 3 or 0 == "Start"\nLeave empty to stop every time',
     ),
     current?.text || "",
   );
