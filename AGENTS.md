@@ -1,5 +1,15 @@
 # ONM development instructions
 
+## Before making changes
+
+Read these short guides, then follow their links to the requirements for the affected workflow.
+
+- [Product](docs/PRODUCT.md) identifies the user, task and expected outcome.
+- [Design](docs/DESIGN.md) covers interaction, bilingual editing and architecture.
+- [Security](docs/SECURITY.md) covers data, execution and device permissions.
+
+The [adopted decisions](docs/requirements/decisions.md) and linked requirements govern scope. If a proposed change would alter them, ask the owner before changing the specification. Keep the guides aligned when decisions change. Record implementation status in the [progress log](docs/development-progress.md).
+
 ## Product direction
 - Rust-first independent visual/dataflow development environment with original UI and assets.
 - Follow the agreed requirements in README.ja.md and docs/. Do not silently change confirmed design decisions. Record substantial changes as a reviewed decision.

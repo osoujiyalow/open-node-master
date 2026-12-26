@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+[製品の目的](docs/PRODUCT.md) · [設計指針](docs/DESIGN.md) · [安全と権限](docs/SECURITY.md)
+
 **[ループと分岐の枠内に直角配線と分岐点を表示](docs/phase11gq.md)**
 
 **[展開枠を横切る直角配線を迂回](docs/phase11gp.md)**
