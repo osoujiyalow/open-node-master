@@ -2886,12 +2886,16 @@ function inspect() {
       el(panel, "b", t("操作ガイド", "Quick guide"));
       for (const s of [
         t(
-          "左からノードをドラッグし、右の出力端子と左の入力端子を順にクリックします。",
-          "Drag a node from the palette. Click an output on the right and an input on the left.",
+          "空白を右クリックすると、配線図では関数やループ、操作パネルでは制御器や表示器を選べます。",
+          "Right-click blank space on the diagram for functions and loops, or on the front panel for controls and indicators.",
         ),
         t(
-          "端子の右クリックで配線の解除や表示ノードの追加ができます。",
-          "Right-click a pin to disconnect or add a display.",
+          "右の出力端子、左の入力端子の順にクリックします。同じ出力から別の入力につなぐと分岐します。",
+          "Click a right-hand output, then a left-hand input. Reuse the same output to branch a wire.",
+        ),
+        t(
+          "「検証」で型エラーの赤い破線が出たら、入力端子にポインターを合わせて理由を確認し、つなぎ直します。",
+          "Choose Check. If a red dashed wire indicates a type error, hover over the input for details and reconnect it.",
         ),
         t(
           "Shift で複数選択して右クリックすると部品化できます。ダブルクリックで内部を開きます。",
@@ -2907,16 +2911,16 @@ function inspect() {
         panel,
         "p",
         t(
-          "右クリックで停止点とプローブを設定し、F5 でデバッグを開始します。",
-          "Right-click to set breakpoints and probes, then press F5 to debug.",
+          "配線を右クリックして停止点やプローブを設定し、F5 でデバッグを開始します。",
+          "Right-click a wire to set breakpoints and probes, then press F5 to debug.",
         ),
       );
       el(
         panel,
         "p",
         t(
-          "操作パネルで定数を変えて実行できます。波形の例は上部から waveform を選びます。",
-          "Choose waveform above and open Front panel to adjust inputs and plot the output.",
+          "「並べて表示」で配線図を見ながら入力を変更し、実行できます。波形の例は waveform を選びます。",
+          "Choose Side by side to change inputs and run while viewing the diagram. Try waveform for a plot.",
         ),
       );
       button(panel, "ONM  ·  Licenses", () => $("licenses").showModal());

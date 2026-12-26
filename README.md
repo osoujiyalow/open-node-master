@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Verify addition, fan-out and type repair from a blank document](docs/phase11fz.md)
+
 > [Locate terminals and controls without leaving the paired view](docs/phase11fy.md)
 
 > [View the diagram and front panel side by side](docs/phase11fx.md)

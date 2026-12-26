@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[空の文書から加算・分岐・型エラー修正を確認](docs/phase11fz.md)**
+
 **[並べて表示したまま端子と部品を往復](docs/phase11fy.md)**
 
 **[配線図と操作パネルを並べて表示](docs/phase11fx.md)**

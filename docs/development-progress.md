@@ -1152,3 +1152,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [UI-022・ED-011](phase11fy.md) メインの端子・制御器・表示器の対応を左右表示のまま確認。Switch tabs, validate drafts and locate the correct terminal on Main without hiding either view.
 - Rust 866, schema 40, Chromium JA/EN, paired and standalone navigation, draft validation, undo, same-ID scopes, palettes and simulated IME passed.
+
+## 11FZ　空の文書から加算・分岐・型エラー修正を確認 / Addition, fan-out and type repair
+
+- [移行シナリオ12の手順2](phase11fz.md) 日英の操作記録と文書を保存。Build via UI, diagnose and repair input 2, run, save, reopen in the opposite language and confirm both outputs equal 42.
+- Rust 866, schema 40, offline Chromium JA/EN, simulated IME and paired view regressions passed. Experienced-user evaluation pending.

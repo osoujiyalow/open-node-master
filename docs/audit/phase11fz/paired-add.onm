@@ -1,0 +1,106 @@
+{
+  "schema_version": 2,
+  "graph": {
+    "nodes": [
+      {
+        "id": "add1",
+        "label": "",
+        "op": "add",
+        "inputs": [
+          "constant1",
+          "constant2"
+        ],
+        "after": []
+      },
+      {
+        "id": "constant1",
+        "label": "",
+        "op": {
+          "constant": 40.0
+        },
+        "inputs": [],
+        "after": []
+      },
+      {
+        "id": "constant2",
+        "label": "",
+        "op": {
+          "constant": 2.0
+        },
+        "inputs": [],
+        "after": []
+      },
+      {
+        "id": "constant3",
+        "label": "",
+        "op": {
+          "constant": "測定開始 / Start 🧪 が が"
+        },
+        "inputs": [],
+        "after": []
+      },
+      {
+        "id": "display1",
+        "label": "",
+        "op": "display",
+        "inputs": [
+          "add1"
+        ],
+        "after": []
+      },
+      {
+        "id": "display2",
+        "label": "",
+        "op": "display",
+        "inputs": [
+          "add1"
+        ],
+        "after": []
+      },
+      {
+        "id": "display3",
+        "label": "",
+        "op": "display",
+        "inputs": [
+          "constant3"
+        ],
+        "after": []
+      }
+    ]
+  },
+  "subgraphs": [],
+  "layout": {
+    "onm3": {
+      "main": {
+        "add1": {
+          "x": 433,
+          "y": 81.34439834024896
+        },
+        "constant1": {
+          "x": 24,
+          "y": 24
+        },
+        "constant2": {
+          "x": 24,
+          "y": 140
+        },
+        "constant3": {
+          "x": 24,
+          "y": 256
+        },
+        "display1": {
+          "x": 842,
+          "y": 24
+        },
+        "display2": {
+          "x": 842,
+          "y": 140
+        },
+        "display3": {
+          "x": 842,
+          "y": 256
+        }
+      }
+    }
+  }
+}
