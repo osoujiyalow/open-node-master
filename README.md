@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Separate overlapping vertical wire runs](docs/phase11fu.md)
+
 > [Mark missing sources at the affected inputs](docs/phase11ft.md)
 
 > [Highlight detected cycles on the diagram](docs/phase11fs.md)

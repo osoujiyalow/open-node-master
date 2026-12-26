@@ -1127,3 +1127,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-007](phase11ft.md) 現在のグラフにない接続元を破線と × で表示。Preserve the unresolved ID until the user reconnects or disconnects it.
 - Rust 865, schema 40, Chromium JA/EN, cross-graph IDs, empty slots, reconnect, undo, redo, zoom, cycle and type overlays and simulated IME passed.
+
+## 11FU　重なる縦配線を接続元ごとに分離 / Separate overlapping vertical wire runs
+
+- [ED-004〜007](phase11fu.md) 前向きの自動配線が縦方向に重なった場合に間隔を確保。Keep each producer's branches together and preserve manual geometry.
+- Rust 865, schema 40, Chromium JA/EN, shared and independent runs, frames, manual routes, zoom, execution, cycle, missing sources and simulated IME passed.

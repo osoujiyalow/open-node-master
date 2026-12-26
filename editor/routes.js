@@ -4,7 +4,7 @@ function routePath(edge, source, target, index, x, y, u, v, frame, src, dst) {
   edge.dataset.inputIndex = index;
   const points = wirePoints(source, target, index);
   if (!points.length) {
-    if (!frame) return orthogonalPath(edge, x, y, u, v, src, dst);
+    if (!frame) return orthogonalPath(x, y, u, v, src, dst);
     else if (source !== frame.id && target !== frame.id)
       avoidExpandedFrame(edge, frame, x, y, u, v);
     return;
@@ -202,7 +202,7 @@ function editWireRoute(n, index) {
 
 // Automatic data paths are display geometry. Keep saved waypoints and the
 // expanded-frame obstacle router independent of these short Manhattan runs.
-function orthogonalPath(edge, x, y, u, v, src, dst) {
+function orthogonalPath(x, y, u, v, src, dst) {
   const points = [[x, y]];
   if (u > x) {
     if (v !== y) {
@@ -222,7 +222,6 @@ function orthogonalPath(edge, x, y, u, v, src, dst) {
     points.push([right, y], [right, rail], [left, rail], [left, v]);
   }
   points.push([u, v]);
-  edge.setAttribute("d", points.map(([a, b], i) => (i ? "L" : "M") + a + " " + b).join(" "));
   return points;
 }
 
@@ -291,4 +290,48 @@ function missingInputStub(target, index, source, x, y) {
   title.textContent = missingInputHint(source);
   stub.append(title);
   $("wires").append(stub);
+}
+
+// Automatic wires from different sources sometimes share a vertical run.
+// Move only overlapping runs at the same x. Keep one lane per producer so
+// later junction detection sees exactly the path shown on the screen.
+function separateWireLanes(runs) {
+  const columns = new Map();
+  for (const {edge, points} of runs) {
+    if (points.length !== 4) continue;
+    const [[x, y], [middle], , [u, v]] = points;
+    if (!columns.has(middle)) columns.set(middle, new Map());
+    const column = columns.get(middle), id = edge.dataset.source;
+    if (!column.has(id)) column.set(id, {id, top:y, bottom:y, space:(u - x) / 2, paths:[]});
+    const lane = column.get(id);
+    lane.top = Math.min(lane.top, v);
+    lane.bottom = Math.max(lane.bottom, v);
+    lane.paths.push(points);
+  }
+  const xs = [...columns.keys()].sort((a, b) => a - b);
+  for (const [i, x] of xs.entries()) {
+    const lanes = [...columns.get(x).values()].sort((a,b) =>
+      a.top - b.top || a.bottom - b.bottom || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const clearance = Math.min(i ? x - xs[i-1] : Infinity,
+      i + 1 < xs.length ? xs[i+1] - x : Infinity) * .4;
+    for (let first = 0; first < lanes.length;) {
+      let end = first + 1, bottom = lanes[first].bottom;
+      let room = Math.min(clearance, lanes[first].space * .6);
+      while (end < lanes.length && lanes[end].top < bottom) {
+        bottom = Math.max(bottom, lanes[end].bottom);
+        room = Math.min(room, lanes[end].space * .6);
+        end++;
+      }
+      if (end > first + 1) {
+        const step = Math.min(12, 2 * room / (end - first - 1));
+        for (let j = first; j < end; j++) {
+          const offset = (j - (first + end - 1) / 2) * step;
+          for (const path of lanes[j].paths) path[1][0] = path[2][0] = x + offset;
+        }
+      }
+      first = end;
+    }
+  }
+  for (const {edge, points} of runs)
+    edge.setAttribute("d", points.map(([a,b], i) => (i ? "L" : "M") + a + " " + b).join(" "));
 }
