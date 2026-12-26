@@ -1237,3 +1237,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-004〜007・018](phase11gp.md) 分離後の直角配線で枠との交差を判定し、迂回後に分岐点を計算。Check actual geometry after lane separation and preserve unrelated junctions.
 - Rust 866, schema 40, offline Chromium JA/EN, frame clearance, lane separation, manual routes, branch markers, execution, save and simulated IME passed.
+
+## 11GQ　内部配線と分岐点 / Inner wiring and junctions
+
+- [ED-004〜007・018](phase11gq.md) For・While・真偽分岐・文字列分岐の中で、データ線を直角で結び、分岐点を表示。手動の列交換時は他のカードの裏を通る場合あり。
+- Orthogonal inner data wires and junctions exclude order-only edges. Rust 866, schema 40 and 15 offline Chromium suites passed, including JA/EN, simulated IME, execution and save checks.

@@ -238,3 +238,5 @@ svg.innerDragPreview {
   background: #e4f1ff;
 }
 .loopBodyNode.loopElement:not(.loopNext,.loopStop) { --body-bg: #edf6ff; }
+.loopDiagramStage svg .wireJunction { fill: #557495; stroke: none; }
+.branchDiagram svg .wireJunction { fill: #65577f; stroke: none; }

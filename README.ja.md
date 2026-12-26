@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[ループと分岐の枠内に直角配線と分岐点を表示](docs/phase11gq.md)**
+
 **[展開枠を横切る直角配線を迂回](docs/phase11gp.md)**
 
 **[展開した枠の入出力を直角配線に統一](docs/phase11go.md)**

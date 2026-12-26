@@ -6,7 +6,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GP.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GQ.html")
 
 crlf, lf = "測定\r\n開始", "測定\n開始"
 case_keys = ["測定開始", crlf, lf, "測定\r開始", "  ", "", "か\u3099", "が", " 停止 ", "停止", "Start"]

@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Show orthogonal connections and junctions inside loops and branches](docs/phase11gq.md)
+
 > [Route orthogonal wires around expanded structures](docs/phase11gp.md)
 
 > [Route expanded frame terminals at right angles](docs/phase11go.md)

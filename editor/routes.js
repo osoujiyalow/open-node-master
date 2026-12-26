@@ -223,7 +223,7 @@ function orthogonalPath(x, y, u, v, src, dst) {
 // A split requires two paths from the same output with a shared prefix.
 // At each bend, compare the outgoing directions and whether a sibling
 // continues straight. This is linear in path segments even for wide fan-out.
-function drawJunctions(fanout) {
+function drawJunctions(fanout, svg = $("wires"), radius = 4.5) {
   for (const [source, group] of fanout) {
     if (group.paths.length < 2) continue;
     const drawn = new Set();
@@ -252,12 +252,12 @@ function drawJunctions(fanout) {
             const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
             dot.classList.add("wireJunction");
             dot.dataset.source = source;
-            dot.dataset.wireKind = group.kind;
+            if (group.kind) dot.dataset.wireKind = group.kind;
             dot.setAttribute("cx", u);
             dot.setAttribute("cy", v);
-            dot.setAttribute("r", 4.5);
+            dot.setAttribute("r", radius);
             dot.setAttribute("aria-hidden", "true");
-            $("wires").append(dot);
+            svg.append(dot);
           }
         }
         for (const branch of branches.values())

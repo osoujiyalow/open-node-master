@@ -166,6 +166,7 @@ function renderLoopDiagram(card, n, body, editable, usage) {
 
 function drawDiagramLinks(svg, links, width, height, h) {
   const ns = svg.namespaceURI;
+  const runs = [], fanout = new Map();
   for (const {source, target, i, count, order} of links) {
     const x = source.x + width, y = source.y, u = target.x;
     const v = target.y + (i + 1) * (height - 10) / (count + 1) - (height - 10) / 2;
@@ -174,7 +175,25 @@ function drawDiagramLinks(svg, links, width, height, h) {
     edge.dataset.target = target.child.id;
     if (order) edge.classList.add("order");
     else edge.dataset.index = i;
-    if (target.col === source.col + 1 && u > x) {
+    const adjacent = target.col === source.col + 1 && u > x;
+    if (!order) {
+      let points;
+      if (adjacent) {
+        // Forward connections use the same lane spacing as the parent.
+        points = orthogonalPath(x, y, u, v);
+        runs.push({edge, points});
+      } else {
+        // The compact grid has only nine pixels at its outer margins.
+        const via = y + v < h ? 3 : h - 3;
+        const lead = u > x ? Math.min(7, (u - x) / 3) : 7;
+        const a = x + lead, b = u - lead;
+        points = [[x,y], [a,y], [a,via], [b,via], [b,v], [u,v]];
+        edge.setAttribute("d", "M" + x + " " + y + " H" + a + " V" + via +
+          " H" + b + " V" + v + " H" + u);
+      }
+      if (!fanout.has(source.child.id)) fanout.set(source.child.id, {paths:[]});
+      fanout.get(source.child.id).paths.push(points);
+    } else if (adjacent) {
       const mid = (x + u) / 2;
       edge.setAttribute("d", "M" + x + " " + y + " C" + mid + " " + y + " " + mid + " " + v + " " + u + " " + v);
     } else {
@@ -185,6 +204,8 @@ function drawDiagramLinks(svg, links, width, height, h) {
     }
     svg.append(edge);
   }
+  separateWireLanes(runs);
+  drawJunctions(fanout, svg, 3);
 }
 
 // Keep the pending connection local to this diagram. Redrawing or changing
