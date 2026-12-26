@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Show arithmetic input errors inside expanded structures](docs/phase11hd.md)
+
 > [Highlight cycle paths inside expanded structures](docs/phase11hc.md)
 
 > [Edit constants in sequence steps and cleanup](docs/phase11hb.md)

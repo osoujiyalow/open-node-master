@@ -13,11 +13,11 @@ function rememberWireIssue(owner, issue) {
       target.inputs?.length !== 2 || !issue.inputs.every(({source, index}, i) =>
         index === i && target.inputs[i] === source && byId.get(source))) return;
   checkedWires = {owner, body, target, issue};
-  if (!composing) draw();
+  if (!composing) drawKeepingRegionScroll();
 }
 
-function paintWireIssue(element, target, index) {
-  if (!checkedWires || checkedWires.owner !== project || checkedWires.body !== current() ||
+function paintWireIssue(element, target, index, body = current()) {
+  if (!checkedWires || checkedWires.owner !== project || checkedWires.body !== body ||
       checkedWires.target !== target) return;
   const {issue} = checkedWires;
   if (!issue.invalid_indices.includes(index) || issue.inputs[index]?.source !== target.inputs[index]) return;
@@ -33,8 +33,26 @@ function paintWireIssue(element, target, index) {
     element.title += "\n" + message;
     element.setAttribute("aria-label", element.title);
   } else {
-    const title = document.createElementNS(element.namespaceURI, "title");
-    title.textContent = message;
-    element.append(title);
+    appendWireHint(element, message);
   }
+}
+
+// Typed inner wires already have a tooltip. Keep the type and the diagnostic.
+function appendWireHint(element, message) {
+  const title = element.querySelector("title");
+  if (title) title.textContent += "\n" + message;
+  else {
+    const note = document.createElementNS(element.namespaceURI, "title");
+    note.textContent = message;
+    element.append(note);
+  }
+}
+
+// A diagnostic can trigger a redraw before and after a worker response.
+function drawKeepingRegionScroll() {
+  const viewport = () => $("nodes").querySelector(".loopDiagram, .branchStage");
+  const view = expandedLoop && viewport();
+  const scroll = view && [view.scrollLeft, view.scrollTop];
+  draw();
+  if (scroll) viewport()?.scrollTo(...scroll);
 }

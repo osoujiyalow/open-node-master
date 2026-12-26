@@ -36,13 +36,7 @@ function setCycleWires(paths) {
   }
   // openCycles guards both the request and the document snapshot. Never
   // replace an active composition or alter selection, history or run state.
-  if (!composing) {
-    const viewport = () => $("nodes").querySelector(".loopDiagram, .branchStage");
-    const view = expandedLoop && viewport();
-    const scroll = view && [view.scrollLeft, view.scrollTop];
-    draw();
-    if (scroll) viewport()?.scrollTo(...scroll);
-  }
+  if (!composing) drawKeepingRegionScroll();
 }
 
 function markCycleWire(element, body, target, source, index, kind) {
@@ -62,13 +56,7 @@ function markCycleWire(element, body, target, source, index, kind) {
     element.setAttribute("aria-label", element.title);
     return;
   }
-  const title = element.querySelector("title");
-  if (title) title.textContent += "\n" + label;
-  else {
-    const note = document.createElementNS(element.namespaceURI, "title");
-    note.textContent = label;
-    element.append(note);
-  }
+  appendWireHint(element, label);
   return true;
 }
 

@@ -1,3 +1,4 @@
+#nodes :is(.loopDiagramStage, .branchDiagram) path.wireIssue[data-wire-issue],
 #wires > path.wireIssue[data-wire-issue]:not(.debugEdge) {
   stroke: #b32a45;
   stroke-width: 3.5;

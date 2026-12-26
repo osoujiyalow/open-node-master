@@ -284,6 +284,7 @@ function drawDiagramLinks(svg, links, width, height, h, blocks, wireType, body) 
       edge.setAttribute("d", "M" + x + " " + y + " Q" + (x + 7) + " " + y + " " + (x + 7) + " " + via +
         " H" + (u - 7) + " Q" + (u - 7) + " " + v + " " + u + " " + v);
     }
+    if (!order && body) paintWireIssue(edge, target.child, i, body);
     // Layout combines both lists. Diagnostics number each list independently.
     const slot = order ? i - (target.child.inputs?.length || 0) : i;
     markCycleWire(edge, body, target.child, source.child.id, slot, order ? "after" : "input");

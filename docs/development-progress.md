@@ -1305,3 +1305,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [循環経路の表示](phase11hc.md)をループ・真偽分岐・文字列分岐・順次領域に拡張。検査が返した定義、版、接続元、接続先、種類と番号を照合し、該当する線だけを示す。
 - Rust 866件、スキーマ40件、オフライン Chromium 12本が合格。入力2本と先行2本の区別、自己依存、同名別版、日英の説明、スクロール、編集と取消を確認。
 - Exact reported cycle edges are marked in expanded diagrams. The data type and cycle description share one tooltip.
+
+## 11HD　枠内の演算の型エラー / Arithmetic errors in expanded diagrams
+
+- [検証結果に対応する配線](phase11hd.md)を枠内でも強調。数値以外の入力と、共通型がない数値同士を区別し、元の型とエラーを一緒に表示する。
+- Rust 866件、スキーマ40件、オフライン Chromium 11本が合格。日英と5構造で実際の検証、スクロール、親や別版・順序線の除外、修正後の再検証を確認。
+- Show only the exact inputs returned by the Rust arithmetic validator, preserving the viewport through validation.

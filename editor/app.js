@@ -334,6 +334,7 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
   dbg.open = false;
   const source = held.length ? clone(project) : project;
   if (!save && !buffer) checkedWires = null;
+  const redraw = !run && !save && !buffer ? drawKeepingRegionScroll : draw;
   if (held.length) {
     const pressed = new Set(held);
     for (const n of source.graph.nodes)
@@ -350,7 +351,7 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
   syncExecutionTools();
   result = null;
   trace = false;
-  draw();
+  redraw();
   report();
   $("status").textContent = "…";
   job.onmessage = ({ data }) => {
@@ -414,7 +415,7 @@ function execute(run, buffer, fileName, save = false, restored = false, held = [
       result = data;
       if (held.length) result.held = held;
       if (activeJob.sessionId) mirrorSessions.set(result, activeJob.sessionId);
-      draw();
+      redraw();
       report();
     }
   };
