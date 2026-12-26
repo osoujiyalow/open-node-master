@@ -50,6 +50,58 @@ function returnToCall(frame, n) {
   restoreFrameView(frame, n);
 }
 
+// The exact preview key can differ from the wired value. Retain it even
+// if several keys, including the fallback, share the same definition.
+function branchSite(frame) {
+  const parent = frame.parent ? defs()[frame.parent-1] : project;
+  if (!parent || (frame.parent && uniqueBranchTarget(frame.caller) !== parent)) return;
+  const matches = parent.graph.nodes.filter(n => n.id === frame.id);
+  const n = matches[0];
+  if (matches.length !== 1 || op(n) !== frame.kind) return;
+  const spec = n.op[frame.kind], view = frame.branchView;
+  if (!view) return branchTargets(n.op).some(r => same(frame.target, r)) ? n : undefined;
+  const key = view.key;
+  const r = n.op.branch ? (key ? spec.when_true : spec.when_false) :
+    key === null ? spec.default : Object.hasOwn(spec.arms, key) ? spec.arms[key] : null;
+  if (same(frame.target, r)) return n;
+}
+function openBranchFrame(n, body, child) {
+  if (!callNavigationReady() || !body || node(n.id) !== n ||
+      !isBranch(op(n)) || branchNavigationTarget(n) !== body) return false;
+  const active = loopExpanded(n) ? displayedBranch.get(n)?.() : null;
+  const frame = {
+    parent:scope, caller:scope ? ref(current()) : null, id:n.id, kind:op(n),
+    target:ref(body), view:frameViewport(),
+    branchView:active ? {key:active.key, scroll:active.scroll, child} : null,
+  };
+  if (branchSite(frame) !== n) return false;
+  frameTrail().push(frame);
+  go(defs().indexOf(body) + 1);
+  return true;
+}
+function returnToBranch(frame, n) {
+  if (!callNavigationReady() || frameTrail().at(-1) !== frame ||
+      branchSite(frame) !== n || uniqueBranchTarget(frame.target) !== current()) return;
+  frameTrail().pop();
+  go(frame.parent);
+  const view = frame.branchView;
+  if (view) {
+    const source = node(n.inputs?.[0]);
+    inlineBranchSelection.set(n, {
+      spec:n.op[frame.kind], source, selector:source?.op.constant, key:view.key,
+    });
+    expandedLoop = n;
+    inlineSize = {w:620, h:340};
+  }
+  restoreFrameView(frame, n);
+  if (!view) return;
+  const card = $("nodes").querySelector(".inlineBranch");
+  if (card?.dataset.id !== n.id) return;
+  card.querySelector(".branchStage")?.scrollTo(...view.scroll);
+  const child = [...card.querySelectorAll(".branchBodyNode")].find(b => b.dataset.bodyId === view.child);
+  (child || card.querySelector(".branchOpen"))?.focus({preventScroll:true});
+}
+
 function returnToExpandedStructure(frame, n) {
   if (frameTrail().at(-1) !== frame || !callNavigationReady()) return;
   const parent = frame.parent ? defs()[frame.parent - 1] : project;
@@ -86,7 +138,7 @@ function restoreFrameView(frame, n) {
   // Only recenter it when a resized canvas has lost the entire frame.
   const x = dx + scale * point.x, y = dy + scale * point.y;
   const resized = w !== view.width || h !== view.height;
-  const expanded = frame.scroll || frame.caseView || frame.sequenceView;
+  const expanded = frame.scroll || frame.caseView || frame.sequenceView || frame.branchView;
   if (expanded ? resized && (x >= w || x + scale * viewWidth(n) <= 0)
                    : x < 0 || x + scale * viewWidth(n) > w)
     dx = w / 2 - scale * (point.x + viewWidth(n) / 2);
@@ -456,12 +508,12 @@ function renderFrame() {
   const trail = frameTrail(),
     frame = trail.at(-1);
   if (frame) {
-    const kind = frame.kind, call = kind === "call",
-      n = call ? callSite(frame) : frameOwner(frame);
+    const kind = frame.kind, call = kind === "call", branch = isBranch(kind),
+      n = call ? callSite(frame) : branch ? branchSite(frame) : frameOwner(frame);
     if (
       !n ||
       op(n) !== kind ||
-      (call
+      (call || branch
         ? uniqueBranchTarget(frame.target) !== current()
         : kind === "case"
         ? scope !== frame.parent
@@ -472,7 +524,7 @@ function renderFrame() {
       const owner = frame.parent ? defs()[frame.parent - 1] : project;
       const bar = document.createElement("div");
       bar.id = "frameBar";
-      if (call) bar.className = "callFrame";
+      if (call || branch) bar.className = "callFrame";
       canvas.before(bar);
       const head = el(bar, "div", undefined, "frameRow");
       const parentName = frame.parent
@@ -484,6 +536,7 @@ function renderFrame() {
         () => {
           if (composing || !back.isConnected) return;
           if (call) return returnToCall(frame, n);
+          if (branch) return returnToBranch(frame, n);
           if (frame.scroll || frame.sequenceView) return returnToExpandedStructure(frame, n);
           trail.pop();
           go(frame.parent);
@@ -491,7 +544,7 @@ function renderFrame() {
         },
       );
       back.id = "frameBack";
-      if (call) back.title = t("呼出元に戻る", "Return to caller") + " · " + parentName + " · " + n.id;
+      if (call || branch) back.title = t("呼出元に戻る", "Return to caller") + " · " + parentName + " · " + n.id;
       icon(head, kind);
       el(head, "b", title(kind) + " · " + n.id);
       if (kind === "case") {
@@ -499,7 +552,7 @@ function renderFrame() {
       } else {
         el(head, "small", current().id + " @" + current().version);
         if (kind === "sequence") sequenceTabs(bar, frame, owner, n);
-        if (!call) framePorts(bar, owner, n, kind);
+        if (!call && !branch) framePorts(bar, owner, n, kind);
       }
     }
   }

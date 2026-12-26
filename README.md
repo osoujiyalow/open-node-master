@@ -2,6 +2,8 @@
 
 [Product](docs/PRODUCT.md) · [Design](docs/DESIGN.md) · [Security](docs/SECURITY.md)
 
+> [Return to the exact branch preview and viewport](docs/phase11gy.md)
+
 > [Identify data types inside expanded structures](docs/phase11gx.md)
 
 > [Inspect wiring inside a sequence step](docs/phase11gw.md)

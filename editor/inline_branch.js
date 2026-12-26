@@ -4,7 +4,7 @@ const inlineBranchSelection = new WeakMap();
 const displayedBranch = new WeakMap();
 function branchNavigationTarget(n) {
   if (!isBranch(op(n))) return;
-  if (loopExpanded(n)) return displayedBranch.get(n)?.();
+  if (loopExpanded(n)) return displayedBranch.get(n)?.()?.body;
   return uniqueBranchTarget(branchTargets(n.op).find(uniqueBranchTarget));
 }
 
@@ -44,7 +44,7 @@ function renderInlineBranch(card, n) {
   const next = button(bar, "›", e => move(1, e), "branchNext");
   const open = button(bar, t("開く ↗", "Open ↗"), e => {
     if (!ready(e) || !shown || branchNavigationTarget(n) !== shown) return;
-    go(defs().indexOf(shown) + 1);
+    openBranchFrame(n, shown);
   }, "branchOpen");
   for (const [b, label] of [[prev, t("前のページ", "Previous page")],
     [next, t("次のページ", "Next page")]]) {
@@ -108,7 +108,7 @@ function renderInlineBranch(card, n) {
     if (!view.isConnected || node(n.id) !== n || (n.op.text_branch || n.op.branch) !== spec ||
         !shown || choice.value !== String(index) || uniqueBranchTarget(target(keys[index])) !== shown)
       return;
-    return shown;
+    return {body:shown, key:keys[index], scroll:[stage.scrollLeft, stage.scrollTop]};
   });
   choice.onchange = e => select(choice.selectedIndex < 0 ? -1 : Number(choice.value), e);
   renderChoice();
@@ -146,8 +146,7 @@ function drawRegionBody(stage, definition, owner, openStep) {
       if (openStep) {
         if (!openStep() || current() !== definition) return;
       } else {
-        if (branchNavigationTarget(owner) !== definition) return;
-        go(defs().indexOf(definition) + 1);
+        if (!openBranchFrame(owner, definition, child.id)) return;
       }
       selected = new Set([child.id]);
       draw();

@@ -1452,7 +1452,7 @@ function draw() {
     b.ondblclick = () => {
       if (isBranch(k)) {
         const target = branchNavigationTarget(n);
-        if (target && !composing && !wire && !drag) go(defs().indexOf(target) + 1);
+        if (target) openBranchFrame(n, target);
         return;
       }
       if (k === "call") {

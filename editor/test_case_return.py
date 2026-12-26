@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 html = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GX.html")
+        Path(__file__).resolve().parents[1] / "target/ONM-Phase11GY.html")
 
 # Textareas display these keys identically. The preview and stored keys must not.
 crlf = "測定開始\r\n" + "計測条件\r\n" * 18 + "停止"

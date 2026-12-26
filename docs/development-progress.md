@@ -1277,3 +1277,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-004〜007](phase11gx.md) ループ、分岐、順次領域の内部配線・分岐点・ループ出力端子を型で色分け。親の同名ノードとは別に判定し、配列は太線、説明は日英対応。
 - Rust 866, schema 40 and 17 offline Chromium suites passed. CSS, type labels, arm selection, run results and simulated IME were checked in JA/EN.
+
+## 11GY　分岐先からの復帰 / Return from a branch definition
+
+- [CTL-003・004](phase11gy.md) 選択キーと実行入力を分離したまま、真偽・文字列の分岐から元の位置へ戻る。日本語・既定・同名キー、共有先の版、スクロール、倍率、フォーカスを確認。
+- Rust 866, schema 40 and 17 offline Chromium suites passed including JA/EN, simulated IME, exact key, execution and save checks.

@@ -2,6 +2,8 @@
 
 [製品の目的](docs/PRODUCT.md) · [設計指針](docs/DESIGN.md) · [安全と権限](docs/SECURITY.md)
 
+**[選んだ分岐と表示位置に戻る](docs/phase11gy.md)**
+
 **[枠内の配線にもデータ型を表示](docs/phase11gx.md)**
 
 **[順次領域の各手順に内部配線を表示](docs/phase11gw.md)**

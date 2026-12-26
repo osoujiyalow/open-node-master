@@ -204,7 +204,7 @@
         ["for_loop", "while_loop", "sequence", "case"].includes(k)
       ) {
         action("open", t("内部を開く", "Open inside"), () => {
-          if (isBranch(k) && (composing || wire || branchNavigationTarget(n) !== target)) return;
+          if (isBranch(k)) return openBranchFrame(n, target);
           if (k === "call") return openCallFrame(n, target);
           if (target) go(defs().indexOf(target) + 1);
           else openFrame(n);
