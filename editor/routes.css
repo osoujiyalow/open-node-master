@@ -22,3 +22,22 @@
 #wireRoute .row { flex-wrap: wrap; }
 #wireRoute input[aria-invalid] { border-color: #b1223b; }
 #wireRoute [role="alert"] { color: #b1223b; margin-bottom: 8px; }
+#wires > path.missingSource {
+  stroke: #b32a45;
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+#nodes .node > .pin.missingSource {
+  background: #fff;
+  border-color: #b32a45;
+  outline: 1px dashed #b32a45;
+  outline-offset: 2px;
+}
+#nodes .node > .pin.missingSource::after {
+  content: "×";
+  display: block;
+  color: #b32a45;
+  font: bold 12px/8px sans-serif;
+}
+#nodes .node > .pin.missingSource:focus-visible { outline: 3px solid #b32a45; }

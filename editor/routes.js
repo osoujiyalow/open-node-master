@@ -273,3 +273,22 @@ function drawJunctions(fanout) {
     visit(group.paths, 0);
   }
 }
+
+// A nonempty reference outside the current graph is different from an
+// intentionally empty input slot. Keep the ID available for repair.
+function missingInputHint(source) {
+  return t("接続元が見つかりません", "Missing source") + " · " + source +
+    t("（再接続または右クリックで解除）", " (Reconnect or right-click to disconnect)");
+}
+function missingInputStub(target, index, source, x, y) {
+  const ns = "http://www.w3.org/2000/svg";
+  const stub = document.createElementNS(ns, "path");
+  stub.classList.add("missingSource");
+  stub.dataset.target = target;
+  stub.dataset.index = index;
+  stub.setAttribute("d", "M" + (x - 30) + " " + y + "H" + x);
+  const title = document.createElementNS(ns, "title");
+  title.textContent = missingInputHint(source);
+  stub.append(title);
+  $("wires").append(stub);
+}

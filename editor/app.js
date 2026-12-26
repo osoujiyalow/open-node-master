@@ -1087,8 +1087,11 @@ function lines(m) {
   for (const n of nodes()) {
     const { x, y } = m.get(n.id);
     for (const [i, id] of (n.inputs || []).entries()) {
+      if (!id) continue;
       const p = m.get(id);
-      if (p) {
+      if (!p) {
+        missingInputStub(n.id, i, id, x, y + pinY(n, i));
+      } else {
         const edge = path(
           p.x + viewWidth(byId.get(id)),
           p.y + viewHeight(byId.get(id)) / 2,
@@ -1351,7 +1354,14 @@ function draw() {
       paintWireType(p, out ? n.id : n.inputs?.[i], out);
       if (!out) {
         p.dataset.index = i;
-        paintCycleWire(p, n, n.inputs?.[i], i, "input");
+        const source = n.inputs?.[i];
+        if (source && !m.has(source)) {
+          p.classList.add("missingSource");
+          p.setAttribute("aria-invalid", "true");
+          p.title += "\n" + missingInputHint(source);
+          p.setAttribute("aria-label", p.title);
+        }
+        paintCycleWire(p, n, source, i, "input");
       }
     }
     pin(0, true);

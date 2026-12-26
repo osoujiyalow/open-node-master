@@ -1,5 +1,7 @@
 # Open Node Master（ONM・仮称）
 
+**[見つからない接続元を入力端子に表示](docs/phase11ft.md)**
+
 **[循環経路を配線図で確認](docs/phase11fs.md)**
 
 **[自動配線の分岐点と交差を区別](docs/phase11fr.md)**

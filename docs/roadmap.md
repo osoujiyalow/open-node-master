@@ -201,6 +201,7 @@
 | 11FQ | [型を配線の色・太さと端子の形で表示](phase11fq.md) | Distinguish data types by wire color, weight and terminal shape |
 | 11FR | [自動配線の分岐点と交差を区別](phase11fr.md) | Distinguish wire junctions from crossings |
 | 11FS | [循環経路を配線図で確認](phase11fs.md) | Highlight detected cycles on the diagram |
+| 11FT | [見つからない接続元を入力端子に表示](phase11ft.md) | Mark missing sources at the affected inputs |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。

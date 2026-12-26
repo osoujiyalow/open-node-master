@@ -1122,3 +1122,8 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 
 - [ED-007・008](phase11fs.md) 循環検査の経路を端子番号とグラフの版に合わせて強調。Show the reported data and ordering edges and clear stale marks on edit.
 - Rust 865, schema 40, Chromium JA/EN, cycle inspection, reverse order geometry, repeated slots, undo/redo, wire counts, debug overlays and simulated IME passed.
+
+## 11FT　見つからない接続元を入力端子に表示 / Mark missing sources at the affected inputs
+
+- [ED-007](phase11ft.md) 現在のグラフにない接続元を破線と × で表示。Preserve the unresolved ID until the user reconnects or disconnects it.
+- Rust 865, schema 40, Chromium JA/EN, cross-graph IDs, empty slots, reconnect, undo, redo, zoom, cycle and type overlays and simulated IME passed.

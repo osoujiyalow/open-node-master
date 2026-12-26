@@ -1,5 +1,7 @@
 # Open Node Master (ONM)
 
+> [Mark missing sources at the affected inputs](docs/phase11ft.md)
+
 > [Highlight detected cycles on the diagram](docs/phase11fs.md)
 
 > [Distinguish wire junctions from crossings](docs/phase11fr.md)
