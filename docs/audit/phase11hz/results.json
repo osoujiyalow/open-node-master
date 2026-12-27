@@ -1,0 +1,40 @@
+{
+  "bundle": "ONM-Phase11HZ.html",
+  "sha256": "23d8f2362f2409f507a0b8a0c844207f0fa7b35ae41f3e0547a8348ef98b3a05",
+  "same_bundle_at_end": true,
+  "system": "Linux",
+  "browser": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+  "automated": {
+    "12.1": {
+      "toolbar": "pass",
+      "split_view": "pass",
+      "panel_viewport": "pass",
+      "split_locate": "pass",
+      "startup_workflow": "pass"
+    },
+    "12.2": {
+      "diagram_palette": "pass",
+      "migration_workflow": "pass"
+    },
+    "12.3": {
+      "structure_workflow": "pass",
+      "case_workflow": "pass",
+      "draw_loop": "pass",
+      "draw_sequence": "pass",
+      "sequence_append": "pass",
+      "draw_branch": "pass",
+      "wrap_branch": "pass",
+      "branch_focus": "pass"
+    },
+    "12.4": {
+      "call_workflow": "pass",
+      "call_type_hint": "pass",
+      "call_return": "pass"
+    }
+  },
+  "not_assessed_by_runner": [
+    "experienced_user",
+    "native_windows_ime",
+    "physical_hardware"
+  ]
+}

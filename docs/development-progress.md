@@ -1437,3 +1437,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [表示中の文字列キーに移動](phase11hy.md)。分岐表で該当行を選択し、重複を修正するときも編集した行に戻す。適用後のプレビューは改名したキーを追い、配線した条件には触れない。
 - Rust 866件、スキーマ40件、オフライン Chromium 19本に合格。日英で24キーの2ページ目、変換中の保護、検査中の対象変更、改名・削除・Undoを確認した。Windows IME実機は未確認。
 - Focus the displayed key across pages and keep the wired selector unchanged.
+
+## 11HZ　移行 UI の一括点検 / Migration workflow checks
+
+- [シナリオ12の4課題](phase11hz.md)をまとめて検査。初期表示で加算・減算を基本欄に移し、日英の表示範囲と画面往復時の位置・倍率・配線を確認した。
+- Rust 866件、スキーマ40件、Chromiumの移行試験18本と全例のブラウザ試験が合格。経験者評価・Windows IME実機は未実施。
+- Record automated outcomes separately from the bilingual observer sheet.

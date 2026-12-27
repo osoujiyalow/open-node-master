@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[移行UIの受入シナリオを一括点検](docs/phase11hz.md)**
+
 **[展開したケースから日本語キーの編集行を開く](docs/phase11hy.md)**
 
 **[配線済みの処理をケース分岐で囲む](docs/phase11hx.md)**

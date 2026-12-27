@@ -66,6 +66,16 @@ function diagramPalette(menu, insert, close, region = null) {
   const ordered = [...groups].sort((a, b) => rank(a) - rank(b));
 
 
+  // Keep arithmetic visible beside constants on first open. Preserve
+  // the catalog's actual categories for search and the inner palettes.
+  const basics = new Set(["add", "subtract"]);
+  const initial = ordered.map(([ja, english, color, keys]) => {
+    const members = keys.split(" ");
+    const visible = members.includes("constant") ? [...members, ...basics] :
+      members.filter(k => !basics.has(k));
+    return [ja, english, color, visible.join(" ")];
+  });
+
   function filter() {
     if (composing || !palette.isConnected) return;
     const query = paletteQuery(search.value);
@@ -79,7 +89,7 @@ function diagramPalette(menu, insert, close, region = null) {
     }
     results.replaceChildren();
     results.scrollTop = 0;
-    for (const [ja, english, , keys] of ordered) {
+    for (const [ja, english, , keys] of (query || region ? ordered : initial)) {
       const category = paletteQuery(ja + " " + english);
       const hits = keys.split(" ").filter(k =>
         (!region || k === "constant" || loopTargetTypes({op:k})) &&

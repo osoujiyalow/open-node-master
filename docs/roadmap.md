@@ -259,6 +259,7 @@
 | 11HW | [順次領域の枠から手順と後始末を追加する](phase11hw.md) | Append steps and cleanup in the sequence overview |
 | 11HX | [配線済みの処理をケース分岐で囲む](phase11hx.md) | Draw a case structure around existing operations |
 | 11HY | [展開したケースから日本語キーの編集行を開く](phase11hy.md) | Edit the displayed case key from its frame |
+| 11HZ | [移行UIの受入シナリオを一括点検](phase11hz.md) | Run the migration UI workflow checks |
 | 12 | Release | 安定版、ドキュメント、配布 |
 
 順序・条件は開発に応じてレビューする。MCP、変換、クロスプラットフォームは後付けにならないよう初期設計で考慮する。
