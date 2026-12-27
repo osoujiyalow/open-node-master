@@ -840,7 +840,15 @@ const namedPorts = {
 };
 const caseDirections = { upper: ["大文字", "Uppercase"], lower: ["小文字", "Lowercase"] };
 const trimEdges = { start: ["先頭", "Start"], end: ["末尾", "End"], both: ["両端", "Both ends"] };
+function arithmeticRole(k, index) {
+  if (index !== 0 && index !== 1) return;
+  if (k === "divide") return index ? t("除数", "Divisor") : t("被除数", "Dividend");
+  if (["add", "subtract", "multiply"].includes(k))
+    return index ? t("右の値", "Right operand") : t("左の値", "Left operand");
+}
 function inputCaption(k, index) {
+  const role = arithmeticRole(k, index);
+  if (role) return role;
   if (k === "case" && !index) return t("キー (文字列)", "Key (text)");
   if (isBranch(k)) {
     if (index) return t("共通引数 ", "Shared argument ") + index;
@@ -1396,9 +1404,16 @@ function draw() {
           : "pin" + (n.inputs?.[i] ? " connected" : ""),
       );
       p.style.top = (out ? viewHeight(n) / 2 : pinY(n, i)) - 8 + "px";
-      p.title = out
-        ? t("出力", "Output")
-        : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
+      const role = !out && arithmeticRole(k, i);
+      if (role) {
+        const source = n.inputs?.[i];
+        p.title = "#" + (i + 1) + " " + role + " · " + t("要求型 数値", "Expected numeric") +
+          (source ? t(" · 接続元 ", " · Source ") + source : "");
+      } else {
+        p.title = out
+          ? t("出力", "Output")
+          : ["#" + (i + 1), inputCaption(k, i), n.inputs?.[i] || items.get(k).sig].filter(Boolean).join(" ");
+      }
       if (booleanOps.has(k) || bitwiseOps.has(k) || namedPorts[k] || hasListPins(k)) {
         const id = out ? (namedPorts[k]?.output ?? "out")
           : hasListPins(k) ? listPort(k, i) : (namedPorts[k]?.inputs ?? logicInputs(k))[i];

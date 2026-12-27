@@ -18,6 +18,8 @@ Open the HTML file printed by the build in a desktop browser. Choose **EN** and 
 <details>
 <summary>Features and guides by phase</summary>
 
+> [Show arithmetic input roles and highlight invalid division wires](docs/phase11ia.md)
+
 > [Run the migration UI workflow checks](docs/phase11hz.md)
 
 > [Edit the displayed case key from its frame](docs/phase11hy.md)

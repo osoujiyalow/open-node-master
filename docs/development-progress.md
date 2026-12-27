@@ -1443,3 +1443,9 @@ fmt, Clippy, Rust 716, schema 40, Chromium 7 suites passed. Synthetic IME, no ph
 - [シナリオ12の4課題](phase11hz.md)をまとめて検査。初期表示で加算・減算を基本欄に移し、日英の表示範囲と画面往復時の位置・倍率・配線を確認した。
 - Rust 866件、スキーマ40件、Chromiumの移行試験18本と全例のブラウザ試験が合格。経験者評価・Windows IME実機は未実施。
 - Record automated outcomes separately from the bilingual observer sheet.
+
+## 11IA　四則演算の入力と型診断 / Arithmetic input hints and diagnostics
+
+- [除算の確認例](phase11ia.md)。端子の役割、要求型、接続元と実際の型を日英で表示。除算の誤配線も検証後に強調し、型の昇格に失敗した場合は両入力の型を併記する。
+- Rust 867件、スキーマ40件、オフライン Chromium 12本に合格。表示文言の調整後に関連3本を再確認した。CLIでも文字列のTYPE診断と修正後の商6を確認した。
+- Identify the dividend and divisor and mark invalid connections from the Rust validator.

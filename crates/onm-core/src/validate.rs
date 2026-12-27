@@ -1254,7 +1254,7 @@ pub fn arithmetic_wire_issue(project: &crate::Project, expected: &Diagnostic) ->
         |graph: Option<&GraphRef>, node: &Node, types: &[Type], error: &Diagnostic| {
             if error != expected
                 || types.len() != 2
-                || !matches!(node.op, Op::Add | Op::Subtract | Op::Multiply)
+                || !matches!(node.op, Op::Add | Op::Subtract | Op::Multiply | Op::Divide)
             {
                 return;
             }
@@ -1293,6 +1293,28 @@ pub fn arithmetic_wire_issue(project: &crate::Project, expected: &Diagnostic) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn division_marks_only_the_non_numeric_operand() {
+        let project = crate::Project {
+            schema_version: 2,
+            graph: Graph {
+                nodes: vec![
+                    number("left"),
+                    node("right", Op::Constant(Value::Text("停止".into())), &[]),
+                    node("quotient", Op::Divide, &["left", "right"]),
+                ],
+            },
+            subgraphs: vec![],
+            layout: BTreeMap::new(),
+        };
+        let error = validate(&project.graph).unwrap_err();
+        let issue = arithmetic_wire_issue(&project, &error).unwrap();
+        assert_eq!(issue.target, "quotient");
+        assert_eq!(issue.code, "TYPE");
+        assert_eq!(issue.invalid_indices, [1]);
+        assert_eq!(issue.inputs[1].source, "right");
+    }
 
     #[test]
     fn legacy_schedule_literals_remain_complete() {

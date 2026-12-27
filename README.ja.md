@@ -18,6 +18,8 @@ python3 editor/build.py
 <details>
 <summary>各フェーズの機能と使い方</summary>
 
+**[四則演算の端子名と除算の誤配線表示](docs/phase11ia.md)**
+
 **[移行UIの受入シナリオを一括点検](docs/phase11hz.md)**
 
 **[展開したケースから日本語キーの編集行を開く](docs/phase11hy.md)**

@@ -106,6 +106,17 @@ with sync_playwright() as pw:
 
     page.click("#lang")
     expect(page.locator("html")).to_have_attribute("lang", "en")
+    load(doc("divide", 12, "停止"))
+    check("TYPE")
+    marked(1)
+    load(doc("divide", integer("i64"), 2))
+    check("PROMOTION")
+    marked(0, 1, code="PROMOTION")
+    for index in (0, 1):
+        assert "i64 / f64" in pins.nth(index).get_attribute("title")
+    load(doc("divide", integer("u8"), 2))
+    check()
+    marked()
     load(doc("subtract", "not a number", 2))
     marked()
     check("TYPE")
